@@ -38,8 +38,8 @@ const TONES = [[0.5, 0.46, 0.62], [0.76, 0.72, 0.82], [1, 1, 1], [1.16, 1.14, 1.
 const LIGHT = [-0.42, 0.74, 0.52];
 
 // With `seam` set, only shapes flagged own:true are written out; the rest just hide what is behind them.
-export function drawFrame(img, W, ox, oy, prims, yaw, layered = false, seam = false, player = false, cell = player ? PLAYER_FRAME : FRAME) {
-  const S = cell, PPU = player ? PLAYER_PPU * cell / PLAYER_FRAME : 16, ORIGIN = [S / 2, S * 41 / 48], own = new Uint8Array(S * S), z = new Float32Array(S * S).fill(-1e9), px = new Uint8ClampedArray(S * S * 3), M = mul(rotX(PITCH), rotY(yaw));
+export function drawFrame(img, W, ox, oy, prims, yaw, layered = false, seam = false, player = false, cell = player ? PLAYER_FRAME : FRAME, density = 16) {
+  const S = cell, PPU = player ? PLAYER_PPU * cell / PLAYER_FRAME : density, ORIGIN = [S / 2, S * 41 / 48], own = new Uint8Array(S * S), z = new Float32Array(S * S).fill(-1e9), px = new Uint8ClampedArray(S * S * 3), M = mul(rotX(PITCH), rotY(yaw));
   for (const p of prims) {
     if (p.dot) continue;
     const c = app(M, p.c), A = mul(M, p.A), B = inv(A), q = [B[2], B[5], B[8]], qq = q[0] ** 2 + q[1] ** 2 + q[2] ** 2, base = rgb(p.col);

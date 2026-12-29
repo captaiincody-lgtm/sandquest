@@ -19,10 +19,11 @@ func _process(delta: float) -> void:
 	if p and Combat.flat_dist(p.global_position, global_position) < 5:
 		_facing = Combat.angle_to(global_position, p.global_position)
 		doll.play("idle")
+		_last = 0
 	else:
 		_facing = 2.2
 		doll.play("work")
-		var f := int(doll.t * 4) % 4
-		if f == 2 and _last != 2: Game.fx.burst(global_position + Vector3(1.3, 1.2, -1), ["#ffc84a", "#ff8a2e"], 5, {"speed": 2.5})
+		var f := int((doll.t + delta) * 12) % 12
+		if f >= 6 and _last < 6: Game.fx.burst(global_position + Vector3(1.3, 1.2, -1), ["#ffc84a", "#ff8a2e"], 5, {"speed": 2.5})
 		_last = f
 	doll.tick(delta, _facing, global_position.y)

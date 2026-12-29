@@ -10,6 +10,8 @@ var state := "idle"
 var stun := 0.0
 var slow := 0.0
 var _t := 0.0
+var _windup_time := 1.0
+var _strike_time := 1.0
 var _cd := 0.0
 var _hurt := 0.0
 var _dead := 0.0
@@ -237,13 +239,16 @@ func _physics_process(delta: float) -> void:
 					facing = to_player
 				elif far > def.reach * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), def.speed, delta)
 				else: facing = lerp_angle(facing, to_player, minf(1, delta * 8))
+				if state == "windup": _windup_time = _t
 			"windup":
 				anim = "attack"
-				frame = 0 if _t > def.windup * 0.5 else 1
+				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
 				if _t > 0.16: facing = lerp_angle(facing, to_player, minf(1, delta * 7)) # tracks you until the last moment
 				if _t <= 0:
 					state = "strike"
 					_t = 0.5 if _move == "charge" else (0.26 if def.has("lunge") else 0.16)
+					_strike_time = _t
+					frame = 4
 					_landed = _move == "slam"
 					if _move == "slam": _slam()
 					if def.has("shoots"):
@@ -252,7 +257,7 @@ func _physics_process(delta: float) -> void:
 						Sfx.play("arrow")
 			"strike":
 				anim = "attack"
-				frame = 2
+				frame = 4 if _t > _strike_time * 0.5 else 5
 				go = Combat.dir(facing) * (0.0 if _move == "slam" or def.has("shoots") else (15.0 if _move == "charge" else def.get("lunge", 5)))
 				if not _landed and far < 1.25 * def.size and absf(p.global_position.y - at.y) < 1.2: _landed = p.hurt(def.atk * randf_range(0.9, 1.1), at)
 				if _t <= 0:
@@ -260,7 +265,7 @@ func _physics_process(delta: float) -> void:
 					_t = 0.35
 			"recover":
 				anim = "attack"
-				frame = 3
+				frame = 6 + clampi(int(3.0 * (1.0 - _t / 0.35)), 0, 2)
 				if _t <= 0:
 					state = "chase"
 					_cd = def.cooldown * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
@@ -276,7 +281,7 @@ func _physics_process(delta: float) -> void:
 					_t = 1
 	if state in ["walk", "chase", "home"] and (go or (def.move == "hop" and far > def.reach * 0.75)) and anim == "idle":
 		anim = "move"
-		if def.move == "hop": frame = mini(5, int(_hop * 6))
+		if def.move == "hop": frame = mini(9, int(_hop * 10))
 	for m in Game.mobs: # don't stack up
 		if m != self and m.alive():
 			var gap := at - m.global_position
@@ -299,7 +304,7 @@ func _physics_process(delta: float) -> void:
 		_detour = 0.9
 	if _hurt > 0:
 		anim = "hurt"
-		frame = 0
+		frame = 0 if _hurt > 0.08 else 1
 		doll.flash(0.75)
 	elif state == "windup": doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
 	elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))

@@ -8,8 +8,8 @@ const D = Math.PI / 180;
 export const BASE = [['idle', 8], ['run', 10], ['roll', 8], ['jump', 4], ['hurt', 2]];
 export const TOOLS = [['chop', 8], ['mine', 8], ['fish', 8], ['forage', 8], ['dig', 8]];
 export const ATTACK = [['attack', 8], ['heavy', 8]];
-export const MOB = [['idle', 4], ['move', 6], ['attack', 4], ['hurt', 1]];
-export const NPC = [['idle', 4], ['work', 4]];
+import { MOB, beast, slime } from './wildlife.js';
+export const NPC = [['idle',8],['work',12]];
 
 const LOOKS = {
   fighter: { skin: '#f0bd94', hair: '#813c27', crest: '#f58b3d', main: '#a63240', trim: '#e8c15a', legs: '#4a4552', boots: '#6e4524', pauldron: '#b4c0ca', band: '#e8c15a' },
@@ -37,7 +37,7 @@ function weapon(type, h, w, side) { // h: hand position, w: pitch angle, side: s
     case 'wand': return [...rod(at(0), at(0.42), 0.045, 0.035, '#e8d6a0'), ball(at(0.43),0.1,'#ffc553'),ball(at(0.54),0.109,'#de78ff'),ball(at(0.61),0.058,'#fff2fc')];
     case 'pistol': return [...rod(at(-0.02), at(0.14), 0.07, 0.07, WOOD), ball(at(0.13),0.09,'#f7af4e'), ...rod(at(0.15), at(0.51), 0.067, 0.064, '#748298'),ball(at(0.51),0.084,'#e39c47'),ball(at(0.55),0.058,'#231933')];
     case 'gloves': return [ball(h, 0.17, '#d2483f')];
-    case 'hammer': return [...rod(at(-0.1), at(0.5), 0.045, 0.045, WOOD), ell(at(0.55), [0.12, 0.13, 0.2], '#7d8994')];
+    case 'hammer': return [...rod(at(-0.1), at(0.5), 0.045, 0.045, WOOD), ell(at(0.55), [0.145, 0.157, 0.233], '#47516b'), ell(at(0.556), [.152, .164, .068], '#df9044'), ball(at(-.095), .059, '#edaf54')];
   }
   return [];
 }
@@ -193,7 +193,6 @@ const SWINGS = {
   pistol: { attack: [A([85, 0], 90, 0, 0, [10, 20]), A([92, 0], 92, 0, 4, [10, 20]), A([118, 0], 130, -8, -8, [10, 25]), A([70, 5], 95, 0, 0, [5, 15])],
     heavy: [A([85, 0], 90, 0, 4, [80, -10]), A([90, 0], 90, 0, 8, [85, -10]), A([130, 5], 145, -15, -16, [40, 30]), A([75, 5], 95, 0, 0, [20, 15])] },
 };
-const RUN = [0, 1, 2, 3, 4, 5].map((i) => Math.sin((i / 6) * Math.PI * 2));
 
 const KNEEL = { legs: [-50, 62], crouch: 0.2 };
 const WORK = {
@@ -207,50 +206,32 @@ const WORK = {
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
   if (w !== 'hammer') return motion(base, w, anim, f, WORK[anim] || SWINGS[w]?.[anim]);
-  if (anim === 'idle') return { ...base, y: [0, -0.02, -0.045, -0.02][f], flow: [0, 0.02, 0.04, 0.02][f] };
-  if (anim === 'work') return [A([150, 5], 200, -10, -4, [70, 0]), A([165, 5], 215, -10, -6, [70, 0]), A([62, 0], 78, 10, 20, [70, 0]), A([70, 0], 90, 5, 16, [70, 0])][f];
-  return { flow: 0.2, ...(WORK[anim] || SWINGS[w][anim])[f] };
+  if (anim === 'idle') return { ...base, y: Math.sin(f*Math.PI/4)*.028, blink:f===6, w:66+Math.sin(f*Math.PI/4)*4 };
+  // The hammer hangs at the apex before accelerating into frame 6.
+  const [arm,angle,lean] = [[114,149,1],[139,184,-3],[155,205,-6],[166,218,-8],[165,216,-7],[127,172,3],[64,78,21],[62,76,23],[76,97,16],[71,91,14],[75,99,12],[91,122,7]][f];
+  return A([arm,9],angle,8-lean*.25,lean,[60+lean*.5,12],{crouch:Math.max(0,lean)*.003});
 }
 
-function slime(anim, f) {
-  let sq = 1, y = 0, z = 0;
-  if (anim === 'idle') sq = [1, 0.94, 0.88, 0.94][f];
-  if (anim === 'move') { sq = [0.72, 1.18, 1.12, 1.02, 1.1, 0.8][f]; y = [0, 0.12, 0.38, 0.45, 0.25, 0][f]; }
-  if (anim === 'attack') { sq = [0.62, 0.58, 1.1, 0.8][f]; z = [-0.1, -0.15, 0.4, 0.15][f]; y = [0, 0, 0.2, 0][f]; }
-  if (anim === 'hurt') sq = 0.7;
-  const w = 0.6 / Math.sqrt(sq), h = 0.52 * sq, cy = h * 0.82 + y, eye = (x) => { const ey = cy + h * 0.18; return [x, ey, z + w * 0.95]; };
-  return [ell([0, cy, z], [w, h, w], '#7ee06a'), ell([0, Math.max(0.08, cy - h * 0.7), z], [w * 0.92, h * 0.28, w * 0.92], '#5cc152'),
-    ell([-0.17, cy + h * 0.62, z + 0.12], [0.16, 0.08, 0.12], '#d8ffc9'), dot(eye(-0.2), '#21402a', 2, 3), dot(eye(0.17), '#21402a', 2, 3), dot([-0.03, cy - h * 0.08, z + w], '#21402a', 2, 1)];
-}
-function beast(o, anim, f) {
-  let s = 0, y = 0, lean = 0, z = 0, jaw = 0, tail = 0;
-  if (anim === 'idle') { y = [0, -0.015, -0.03, -0.015][f]; tail = [0, 10, 0, -10][f]; }
-  if (anim === 'move') { s = RUN[f]; y = Math.abs(s) * 0.1; lean = -s * 9; tail = s * 20; }
-  if (anim === 'attack') { lean = [14, 18, -20, -4][f]; y = [-0.1, -0.14, 0.18, 0][f]; z = [-0.12, -0.2, 0.3, 0.1][f]; jaw = [0, 0, 1, 0.4][f]; }
-  if (anim === 'hurt') { lean = -14; y = 0.05; }
-  const P = [], l = o.leg, by = l + o.body[1] * 0.7;
-  P.push(ell([0, by, -0.05], [o.body[0], o.body[1], o.body[2]], o.col), ell([0, by - 0.07, 0], [o.body[0] * 0.85, o.body[1] * 0.82, o.body[2] * 0.88], o.belly), ell([0, by + 0.06, o.body[2] * 0.45], [o.body[0] * 1.02, o.body[1] * 0.98, o.body[2] * 0.5], o.col));
-  if (o.mane) P.push(ell([0, by + 0.16, 0.05], [0.12, 0.18, 0.42], o.mane));
-  const hz = o.body[2] + o.neck, hy = by + o.headUp;
-  P.push(...rod([0, by + 0.05, o.body[2] * 0.6], [0, hy, hz], o.body[0] * 0.8, 0.17, o.col), ell([0, hy, hz], o.head, o.col), ...rod([0, hy - 0.06, hz + 0.12], [0, hy - 0.1 , hz + o.snout], 0.13, 0.07, o.col), ball([0, hy - 0.07, hz + o.snout + 0.05], 0.05, '#2a1d2b'));
-  if (jaw) P.push(...rod([0, hy - 0.14, hz + 0.1], [0, hy - 0.14 - jaw * 0.12, hz + o.snout - 0.05], 0.08, 0.05, '#b5453f'));
-  P.push(dot([-o.head[0] * 0.75, hy + 0.09, hz + o.head[2] * 0.72], o.eye, 1, 2), dot([o.head[0] * 0.75, hy + 0.09, hz + o.head[2] * 0.72], o.eye, 1, 2));
-  for (const x of [-1, 1]) {
-    if (o.round) P.push(ell([x * 0.19, hy + 0.2, hz - 0.08], [0.14, 0.15, 0.05], o.col), ell([x * 0.19, hy + 0.2, hz - 0.04], [0.09, 0.1, 0.04], o.inner));
-    else P.push(...rod([x * 0.13, hy + 0.14, hz - 0.06], [x * 0.17, hy + 0.42, hz - 0.1], 0.1, 0.03, o.col));
-    for (const q of [-1, 1]) { const a = s * x * q * 40 * D, top = [x * o.body[0] * 0.62, by - 0.08, q * o.body[2] * 0.62]; P.push(...rod(top, [top[0], Math.max(0.05, by - 0.08 - Math.cos(a) * (by - 0.14)), top[2] + Math.sin(a) * l], o.legR * 1.35, o.legR * 0.85, o.legCol || o.col)); }
+function smith(a,f){
+  const g=rig(pose('hammer',a,f)), L=LOOKS.blacksmith, brass='#ffc25b', leather='#512937';
+  const extra=[ell([0,1.64,0],[.365,.086,.345],leather),ell([0,.59,.02],[.306,.07,.256],leather),
+    ball([0,.59,.282],.067,brass),ell([0,1.4,.307],[.09,.067,.061],'#e28e64')];
+  for(const s of [-1,1]){
+    extra.push(ell([s*.138,1.66,.29],[.132,.114,.076],brass),ball([s*.138,1.66,.33],.092,'#284056'),
+      ball([s*.16,1.69,.405],.031,'#aff4eb'),ball([s*.33,1.36,.05],.051,brass),
+      ...rod([s*.045,1.36,.339],[s*.218,1.275,.26],.062,.035,'#ffebc1'),
+      ...rod([s*.116,1.25,.29],[s*.082,1.04,.34],.092,.04,'#b9aba7'),
+      ball([s*.082,1.08,.348],.049,brass),ball([s*.207,.79,.232],.031,brass));
   }
-  let t = [0, by + 0.05, -o.body[2]];
-  for (let i = 0; i < 4; i++) { const n = [t[0] + Math.sin((tail + i * tail) * D) * 0.2, t[1] + o.tailUp * (i < 2 ? -1 : 0.6) * 0.1, t[2] - 0.2]; P.push(...rod(t, n, o.tail[0] + (o.tail[1] - o.tail[0]) * i / 4, o.tail[0] + (o.tail[1] - o.tail[0]) * (i + 1) / 4, i > 2 && o.tip ? o.tip : o.tailCol)); t = n; }
-  return move(turn(P, rotX(lean * D), [0, l, 0]), [0, y, z]);
+  for(const arm of [g.L,g.R])extra.push(ball(arm.hand,.124,leather),ball(arm.elbow,.123,'#cf7543'));
+  return [...body(L,g),...g.up(extra),...held('hammer',g)];
 }
-const RAT = { col: '#9b8780', belly: '#cbb7ab', leg: 0.2, legR: 0.07, legCol: '#d99a94', body: [0.32, 0.32, 0.46], neck: 0.02, headUp: 0.06, head: [0.23, 0.22, 0.26], snout: 0.34, eye: '#d2263a', round: true, inner: '#e8aaa2', tail: [0.07, 0.03], tailUp: 0.6, tailCol: '#d99a94' };
-const COY = { col: '#c08a52', belly: '#ead3ab', leg: 0.46, legR: 0.075, body: [0.23, 0.26, 0.5], neck: 0.12, headUp: 0.3, head: [0.21, 0.2, 0.22], snout: 0.36, eye: '#ffd23d', mane: '#7d5532', tail: [0.09, 0.15], tailUp: 1, tailCol: '#a87543', tip: '#5a3b24' };
+const RAT = { col: '#927581', belly: '#cbb7ab', leg: 0.2, legR: 0.07, legCol: '#d99a94', body: [0.32, 0.32, 0.46], neck: 0.02, headUp: 0.06, head: [0.23, 0.22, 0.26], snout: 0.34, eye: '#d2263a', round: true, inner: '#e8aaa2', tail: [0.07, 0.03], tailUp: 0.6, tailCol: '#d99a94' };
+const COY = { col: '#e48740', belly: '#ead3ab', leg: 0.46, legR: 0.075, body: [0.23, 0.26, 0.5], neck: 0.12, headUp: 0.3, head: [0.21, 0.2, 0.22], snout: 0.36, eye: '#ffd23d', mane: '#7d5532', tail: [0.09, 0.15], tailUp: 1, tailCol: '#a87543', tip: '#5a3b24' };
 
-const EXT = { hammer: 1.12 };
 export const CREATURES = {
   slime: { cols: MOB, frame: slime }, giant_rat: { cols: MOB, frame: (a, f) => beast(RAT, a, f) }, coyote: { cols: MOB, frame: (a, f) => beast(COY, a, f) },
-  blacksmith: { cols: NPC, frame: (a, f) => { const g = rig(pose('hammer', a, f)), k = EXT.hammer; return [...body(LOOKS.blacksmith, g), ...held('hammer', g)].map((q) => ({ ...q, c: q.c.map((v) => v * k), A: q.A && q.A.map((v) => v * k) })); } },
+  blacksmith: { cols: NPC, frame: smith },
 };
 export const CLASS_WEAPONS = { fighter: ['sword'], ranger: ['bow'], thief: ['daggers'], magician: ['staff', 'wand'], pirate: ['gloves', 'pistol'] };
 export const ALL_WEAPONS = Object.values(CLASS_WEAPONS).flat();

@@ -10,8 +10,8 @@ const PLAYER_ANIMS := {
 	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
 	"attack": ["attack", 0, 8, 0.0], "heavy": ["attack", 8, 8, 0.0],
 }
-const MOB_ANIMS := {"idle": ["", 0, 4, 4.0], "move": ["", 4, 6, 10.0], "attack": ["", 10, 4, 0.0], "hurt": ["", 14, 1, 0.0]}
-const NPC_ANIMS := {"idle": ["", 0, 4, 3.0], "work": ["", 4, 4, 4.0]}
+const MOB_ANIMS := {"idle": ["", 0, 8, 6.0], "move": ["", 8, 10, 16.0], "attack": ["", 18, 9, 0.0], "hurt": ["", 27, 2, 0.0]}
+const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const COLUMNS := {"base": 32, "tools": 40, "attack": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
@@ -143,7 +143,7 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	var c := Vector2i(a[1] + f, row)
 	if c != _cell:
 		_cell = c
-		var cols: float = COLUMNS.get(a[0], 8 if anims == NPC_ANIMS else 15)
+		var cols: float = COLUMNS.get(a[0], 20 if anims == NPC_ANIMS else 29)
 		_mat.set_shader_parameter("cell", Vector4(c.x / cols, c.y / 8.0, 1.0 / cols, 1.0 / 8.0))
 	_quad.rotation.y = Game.cam_yaw
 	_quad.scale = Vector3(size, size * minf(1.25, 1.0 / cos(Game.cam_pitch * 0.9)), size) # undo squash from looking down

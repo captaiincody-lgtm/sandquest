@@ -5,7 +5,7 @@ import { deflateSync, crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { drawFrame, FRAME as SMALL, PLAYER_FRAME } from './raster.js';
+import { drawFrame, PLAYER_FRAME } from './raster.js';
 import * as C from './characters.js';
 import { drawFoes, reforge } from './foes.js';
 import { ITEMS, SKILLS, LIFE, DYES, COINS } from './catalog.js';
@@ -24,11 +24,12 @@ let wrote = 0, kept = 0;
 function save(name, w, h, data) { const f = join(out, name + '.png'), b = png(w, h, data); if (existsSync(f) && known[name] !== sum(readFileSync(f))) { kept++; return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, b); known[name] = sum(b); wrote++; }
 const canvas = (name, c) => save(name, c.width, c.height, c.data());
 function sheet(name, cols, frame, layered = false, seam = false) {
+  if (process.argv.includes('--creatures') && !name.startsWith('sprites/creatures/')) return;
   const detail = /^sprites\/player\/(body|clothes)\//.test(name);
   if (process.argv.includes('--heroes') && !detail) return;
-  const player = name.startsWith("sprites/player/"), FRAME = detail ? 96 : player ? PLAYER_FRAME : SMALL;
+  const player = name.startsWith("sprites/player/"), FRAME = detail ? 96 : player ? PLAYER_FRAME : 88;
   const n = cols.reduce((a, c) => a + c[1], 0), W = n * FRAME, img = new Uint8ClampedArray(W * FRAME * 8 * 4); let k = 0;
-  for (const [anim, count] of cols) for (let f = 0; f < count; f++, k++) { const q = frame(anim, f); for (let d = 0; d < 8; d++) drawFrame(img, W, k * FRAME, d * FRAME, q, d * Math.PI / 4, layered, seam, player, FRAME); }
+  for (const [anim, count] of cols) for (let f = 0; f < count; f++, k++) { const q = frame(anim, f); for (let d = 0; d < 8; d++) drawFrame(img, W, k * FRAME, d * FRAME, q, d * Math.PI / 4, layered, seam, player, FRAME, 27); }
   save(name, W, FRAME * 8, img);
 }
 const set = (dir, weapons, fn, tools, seam) => { sheet(`${dir}/base`, C.BASE, (a, f) => fn(weapons[0], a, f), !!seam || seam === 0, !!seam); if (tools) sheet(`${dir}/tools`, C.TOOLS, (a, f) => fn('sword', a, f), !!seam || seam === 0, !!seam); for (const w of weapons) sheet(`${dir}/attack_${w}`, C.ATTACK, (a, f) => fn(w, a, f), !!seam || seam === 0, !!seam); };
@@ -45,10 +46,12 @@ for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weapo
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
 if (!process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
-  for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
-  for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i));
-  COINS.forEach(([a, b], i) => canvas('icons/coin_' + i, drawIcon(['coin', a, b])));
   drawFoes(save);
+  if (!process.argv.includes('--creatures')) {
+    for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
+    for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i));
+    COINS.forEach(([a, b], i) => canvas('icons/coin_' + i, drawIcon(['coin', a, b])));
+  }
 }
 writeFileSync(manifest, JSON.stringify(known, null, 1));
 console.log(`${wrote} images written, ${kept} hand-painted files left alone`);

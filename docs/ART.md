@@ -30,11 +30,13 @@ A folder holds up to three kinds of sheet. **Rows** are facings, **columns** are
 
 Rows, top to bottom: toward camera, down-right, right, up-right, away, up-left, left, down-left.
 
-Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 15 columns: idle 0-3, move 4-9, attack 10-13 (0-1 wind up, 2 strike, 3 recover), hurt 14. The direwolf, bear and Goblin Chieftain use bigger frames (72 x 72 placeholders covering 4.5 meters, set by `frame` in `monsters.gd`). The blacksmith has 8: idle 0-3, hammering 4-7.
+Creatures use a single sheet each in `assets/sprites/creatures/`. Monster columns cover idle (0–7), move (8–17), attack (18–26) and hurt (27–28). The first four attack frames follow the actual windup, including boss moves. The next two show the strike and the last three show recovery. Brannoc uses idle (0–7) and hammering (8–19), with sparks on column 14.
+
+Run `node tools/placeholder_art/generate.js --creatures` to rebuild these sheets. Edit `wildlife.js` for animals and slime, `characters.js` for Brannoc and `foes.js` for goblin poses. After Godot imports them, run `godot --headless res://tests/creature_motion.tscn` to check every frame.
 
 ## Rules that keep it lined up
 
-- Body and default clothing cells are 96 × 96 with the foot anchor at (48, 82). Gear and tool cells are 72 × 72 with the foot anchor at (36, 61.5). Creature cells are 48 × 48 with the anchor at (24, 41). Use the same proportions for larger square cells.
+- Body and default clothing cells are 96 × 96 with the foot anchor at (48, 82). Gear and tool cells are 72 × 72 with the foot anchor at (36, 61.5). Creature cells are 88 × 88 for 3 meters or 120 × 120 for 4.5 meters (bear, direwolf and chieftain). Anchor feet at half width and 41/48 height. Use the same proportions for larger square cells.
 - A layer contains only its own pixels. Leave out whatever the body or an arm hides, because layers are simply painted on top of each other.
 - Edges are hard. A pixel is either solid or clear.
 - If you change the body's poses, the armor, weapon and tool layers have to follow the same poses. Repainting colors, shading and detail is safe on any single file. **Start with `body/`, then `worn/`.**
@@ -66,7 +68,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 1. **Plants and gathering sites (implemented).** [Software preview](vegetation.png) with staged spacing, simplified lighting and no wind. Meadow flowers, forest undergrowth, desert plants and shoreline reeds use single upright cards. Sage remains interactive at every foliage setting. Check regrowth, digging and fishing after changes.
 2. **Landmarks and atmosphere (implemented).** [Landmark studies](landmarks.jpg) show the watch light, quarry hoist, Leaning Stones, Mirror Lake crossing and Redfang Flats. These are offline renders of the static meshes and adapted sky and water shaders with simplified lighting. Foliage, actors and loot are omitted. Check fog at all three view distances and follow the paired lights to the island.
 3. **Player (implemented).** Two appearances per class, five classes, seven weapons, worn gear, dyes and gathering tools share the expanded motion sheets.
-4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.
+4. **Creatures and NPCs (implemented).** Brannoc, six wildlife species and the five Grubtooth goblins share the eight facing directions. Keep attack windups readable against each habitat.
 5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.
 6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.
 

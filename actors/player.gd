@@ -1,0 +1,315 @@
+class_name Player extends CharacterBody3D
+## Movement, attacks, dodging, jumping, skills and gathering.
+const RUN := 6.2
+const JUMP := 8.6
+const GRAVITY := 24.0
+
+var doll: Doll
+var facing := PI
+var invuln := 0.0
+var dead := 0.0
+var spin := 0.0
+var cooldowns := {}      ## skill id -> Game.time when ready
+var act := {}            ## what we're busy with: type, t, dur, hit, done, fire / node
+var target: Node3D       ## what F would use
+var _queue := []
+var _combo := 0
+var _last_attack := -9.0
+var _roll_ready := 0.0
+var _hurt := 0.0
+var _push := Vector3.ZERO
+var _dash := Vector3.ZERO
+var _dash_t := 0.0
+var _coyote := 0.0
+var _step := 0.0
+var _aimed: Mob
+var _line := MeshInstance3D.new()
+
+func _init() -> void:
+	collision_layer = 4
+	collision_mask = World.LAND | World.PROPS
+	floor_max_angle = deg_to_rad(48)
+	floor_snap_length = 0.35
+	var c := CollisionShape3D.new()
+	var s := CapsuleShape3D.new()
+	s.radius = 0.34
+	s.height = 1.5
+	c.shape = s
+	c.position.y = 0.75
+	add_child(c)
+	doll = Doll.new()
+	add_child(doll)
+	_line.mesh = ImmediateMesh.new()
+	_line.top_level = true
+	_line.material_override = Fx.flat(Color("#f4f0e6"))
+	add_child(_line)
+
+func busy() -> bool: return dead > 0 or (act and act.type != "gather")
+
+## World angle of the held movement keys, or null.
+func wish() -> Variant:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	return null if v.length() < 0.2 else Game.cam_yaw + atan2(v.x, v.y)
+
+func _aim(reach: float) -> Mob:
+	var w: Variant = wish()
+	_aimed = Combat.aim(global_position, w if w != null else facing, reach)
+	if _aimed: facing = Combat.angle_to(global_position, _aimed.global_position)
+	elif w != null: facing = w
+	return _aimed
+
+func dash(speed: float, sec: float) -> void:
+	_dash = Combat.dir(facing) * speed
+	_dash_t = sec
+
+# ---------- Actions ----------
+func attack(heavy: bool) -> void:
+	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type()].duplicate()
+	if heavy: w.merge(w.heavy, true)
+	var s := Game.stats
+	var speed: float = 1 + s.atkSpeed / 100
+	var reach: float = w.range * (1 + s.range / 100)
+	var melee: bool = w.kind == "melee"
+	var t := _aim(reach + 2 if melee else reach)
+	_combo = (_combo + 1) % 3 if Game.time - _last_attack < 0.5 else 0
+	if melee and t and Combat.flat_dist(global_position, t.global_position) > 1.4: dash(9 if heavy else 6, 0.12)
+	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else (1.25 if _combo == 2 else 1.0)), "knock": float(w.knock)}
+	act = {"type": "heavy" if heavy else "attack", "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
+		if melee:
+			Game.fx.arc(global_position + Vector3.UP * (0.75 + (_combo % 2) * 0.2), facing, reach, w.arc, Color("#ffe08a") if heavy else Color.WHITE, 0.24 if heavy else 0.16)
+			Combat.melee(global_position, facing, reach, w.arc, opt)
+			Sfx.play("heavy" if heavy else "swing")
+			if heavy: Game.add_shake(0.18)
+			return
+		if is_instance_valid(_aimed) and _aimed.alive(): facing = Combat.angle_to(global_position, _aimed.global_position)
+		var n: int = w.get("count", 1)
+		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt})
+		Sfx.play(w.proj)}
+	_last_attack = Game.time + w.time
+
+func roll() -> void:
+	if Game.time < _roll_ready or dead > 0: return
+	var w: Variant = wish()
+	if w != null: facing = w
+	act = {"type": "roll", "t": 0.0, "dur": 0.44}
+	invuln = maxf(invuln, 0.34)
+	_roll_ready = Game.time + 0.44 + 0.35 / (1 + Game.stats.rollCd / 50)
+	_queue = []
+	Sfx.play("roll")
+	Game.fx.burst(global_position, ["#d8c8a8"], 6, {"speed": 2.0, "up": 1.5})
+
+func cast(i: int) -> void:
+	var id: String = Game.p.binds[i]
+	if id == "" or busy() or cooldowns.get(id, 0.0) > Game.time: return
+	var s: Dictionary = Classes.SKILLS[id]
+	if Game.p.res < s.cost:
+		Sfx.play("deny")
+		Game.toast.emit("Not enough " + Classes.ALL[Game.p.cls].resource)
+		return
+	Game.p.res -= s.cost
+	cooldowns[id] = Game.time + s.cd
+	_aim(16)
+	var power := Classes.skill_power(id, Game.p.skills[id])
+	act = {"type": "skill", "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
+
+## Starts working on a tree, ore vein, fishing spot, bush or dig spot.
+func gather(node: Node3D, skill: String) -> void:
+	facing = Combat.angle_to(global_position, node.global_position)
+	act = {"type": "gather", "node": node, "skill": skill, "t": 0.0, "dur": Life.ALL[skill].time / Life.speed(Game.p.life[skill].lv), "beat": 0}
+
+func quick_use(ids: Array, stat: String) -> void:
+	for b in Game.p.bag:
+		if not ids.has(b.id): continue
+		if Hero.use_item(b):
+			var c := "#7ee08a" if stat == "hp" else "#8fc7ff"
+			Game.pop(global_position + Vector3.UP * 2, "+%d" % Items.ALL[b.id].use[stat], Color(c))
+			Game.fx.burst(global_position + Vector3.UP * 0.8, [c], 12, {"grav": -3.0, "speed": 1.4, "up": 2.0})
+		return
+	Sfx.play("deny")
+	Game.toast.emit("No healing items" if stat == "hp" else "No tonics")
+
+## Returns true if the hit landed.
+func hurt(dmg: float, from: Vector3) -> bool:
+	if invuln > 0 or dead > 0: return false
+	var n := maxi(1, roundi(dmg * 60 / (60 + Game.stats.def * 2)))
+	Game.p.hp -= n
+	invuln = 0.6
+	_hurt = 0.22
+	_push = Combat.dir(Combat.angle_to(from, global_position)) * 6
+	if act and act.type == "gather": act = {}
+	Game.add_shake(0.35)
+	Sfx.play("hurt")
+	Game.pop(global_position + Vector3.UP * 2, str(n), Color("#ff6a5e"), 1.15)
+	Game.fx.burst(global_position + Vector3.UP * 0.9, ["#ff6a5e"], 8)
+	Game.player_hurt.emit()
+	if Game.p.hp <= 0:
+		Game.p.hp = 0.0
+		dead = 0.001
+		act = {}
+		Sfx.play("die")
+		Game.player_died.emit()
+		Game.after(2.8, respawn)
+	return true
+
+func respawn() -> void:
+	for s in WorldMap.STONES: if s.id == Game.p.way: global_position = Vector3(s.x, WorldMap.height(s.x, s.z + 1.8) + 0.1, s.z + 1.8)
+	dead = 0.0
+	invuln = 2.0
+	velocity = Vector3.ZERO
+	Game.p.hp = Game.stats.hp
+	Game.p.res = Game.stats.res
+	for m in Game.mobs: m.calm()
+	Game.player_respawned.emit()
+
+# ---------- Every frame ----------
+func _nearest() -> Node3D:
+	var best: Node3D = null
+	var bd := 1e9
+	for t in Game.things:
+		if not t.ready_to_use: continue
+		var d := Combat.flat_dist(t.global_position, global_position)
+		if d < t.reach and d < bd and absf(t.global_position.y - global_position.y) < 2.4:
+			bd = d
+			best = t
+	return best
+
+func _read_input() -> void:
+	target = _nearest()
+	if Input.is_action_just_pressed("interact") and target and not busy() and act.get("node") != target: target.interact()
+	if Input.is_action_just_pressed("roll"): roll()
+	if Input.is_action_just_pressed("attack"): _queue = ["attack", Game.time]
+	elif Input.is_action_just_pressed("heavy_attack"): _queue = ["heavy", Game.time]
+	for i in 6: if Input.is_action_just_pressed("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
+	if Input.is_action_just_pressed("heal"): quick_use(["lake_trout", "health_potion"], "hp")
+	if Input.is_action_just_pressed("tonic"): quick_use(["vigor_tonic"], "res")
+	if busy(): return
+	if _queue and Game.time - _queue[1] < 0.35:
+		var q := _queue
+		_queue = []
+		act = {}
+		if q[0] == "skill": cast(q[2])
+		else: attack(q[0] == "heavy")
+	elif Input.is_action_pressed("attack"): attack(false)
+
+func _physics_process(delta: float) -> void:
+	var s := Game.stats
+	invuln -= delta
+	_hurt -= delta
+	spin -= delta
+	Game.p.played += delta
+	velocity.y -= GRAVITY * delta
+	if dead > 0:
+		dead += delta
+		velocity = Vector3(0, velocity.y, 0)
+		move_and_slide()
+		doll.play("hurt", 0)
+		doll.flash(minf(0.6, dead * 0.3), Color("#2a1d2b"))
+		doll.show_body(true)
+		doll.tick(delta, facing, global_position.y)
+		return
+	Game.p.hp = minf(s.hp, Game.p.hp + s.hpRegen * delta)
+	Game.p.res = minf(s.res, Game.p.res + s.resRegen * delta)
+	_read_input()
+	var w: Variant = wish()
+	if act and act.type == "gather" and (w != null or Input.is_action_just_pressed("jump")): act = {}
+	var speed: float = RUN * (1 + s.speed / 100)
+	var flat := Vector3.ZERO
+	if act:
+		act.t += delta
+		match act.type:
+			"roll": flat = Combat.dir(facing) * 12 * (1 - act.t / act.dur * 0.45)
+			"gather": _work()
+			_:
+				speed *= 0.25 if act.type == "heavy" else 0.45
+				if not act.done and act.t >= act.hit:
+					act.done = true
+					act.fire.call()
+		if act and act.type != "gather" and act.t >= act.dur: act = {}
+	var wading := global_position.y < WorldMap.WATER
+	if w != null and act.get("type") != "roll":
+		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
+		if not act: facing = rotate_toward(facing, w, delta * 14)
+	if _dash_t > 0:
+		_dash_t -= delta
+		flat += _dash
+	flat += _push
+	_push = _push.move_toward(Vector3.ZERO, delta * maxf(8, _push.length() * 9))
+	# keep out of deep water
+	var next := global_position + flat * delta * 2
+	if WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.62:
+		if WorldMap.height(next.x, global_position.z) < WorldMap.WATER - 0.62: flat.x = 0
+		if WorldMap.height(global_position.x, next.z) < WorldMap.WATER - 0.62: flat.z = 0
+		if flat.x and flat.z: flat = Vector3.ZERO
+	velocity.x = flat.x
+	velocity.z = flat.z
+	_coyote = 0.1 if is_on_floor() else _coyote - delta
+	if Input.is_action_just_pressed("jump") and _coyote > 0 and act.get("type") != "roll":
+		velocity.y = JUMP
+		_coyote = 0
+		Sfx.play("jump")
+	var falling := velocity.y
+	move_and_slide()
+	if is_on_floor() and falling < -7:
+		Sfx.play("land")
+		Game.fx.burst(global_position, ["#d8c8a8"], 6, {"speed": 2.4, "up": 1.4})
+	_animate(delta, w != null, s)
+
+## One beat of tool work: strike in time with the animation, and finish when the bar fills.
+func _work() -> void:
+	var l: Dictionary = Life.ALL[act.skill]
+	var n: Node3D = act.node
+	if not is_instance_valid(n) or not n.ready_to_use:
+		act = {}
+		return
+	var beat := int(act.t / 0.6 + 0.45) if act.skill != "fishing" else int(act.t / 0.9 + 0.5)
+	if beat > act.beat:
+		act.beat = beat
+		Sfx.play(l.sfx)
+		Game.fx.burst(n.global_position + Vector3.UP * (0.9 if act.skill in ["lumberjacking", "mining"] else 0.25), l.chips, 6, {"speed": 2.5})
+		n.nudge()
+	if act.t >= act.dur:
+		act = {}
+		n.finish()
+
+func _animate(delta: float, moving: bool, s: Dictionary) -> void:
+	_line.visible = false
+	if act:
+		var k: float = act.t / act.dur
+		match act.type:
+			"roll": doll.play("roll", mini(3, int(k * 4)))
+			"gather":
+				var a: String = Life.ALL[act.skill].anim
+				var q := fmod(act.t, 0.6) / 0.6
+				if a == "fish":
+					doll.play(a, 0 if act.t < 0.25 else (1 if act.t < 0.5 else 2 + int(act.t * 2) % 2))
+					if act.t > 0.4: _draw_line(act.node.global_position)
+				else: doll.play(a, 0 if q < 0.35 else (1 if q < 0.55 else (2 if q < 0.8 else 3)))
+			_: doll.play("attack" if act.type == "attack" else "heavy", 0 if act.t < act.hit * 0.6 else (1 if act.t < act.hit else (2 if act.t < act.hit + (act.dur - act.hit) * 0.6 else 3)))
+	elif _hurt > 0: doll.play("hurt", 0)
+	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1): doll.play("jump", 0)
+	elif moving:
+		doll.play("run", -1, 1 + s.speed / 100)
+		_step -= delta
+		if _step < 0:
+			_step = 0.27
+			Game.fx.burst(global_position, ["#bfe6f0" if global_position.y < WorldMap.WATER else "#d8c8a8"], 2, {"speed": 1.0, "up": 1.4, "size": 0.1, "life": 0.3})
+	else: doll.play("idle")
+	if spin > 0:
+		facing += delta * 24
+		doll.play("attack", 1)
+	doll.flash(0.65 if _hurt > 0 else 0.0)
+	doll.show_body(not (invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and int(Game.time * 18) % 2))
+	doll.tick(delta, facing, global_position.y if is_on_floor() else Game.world.floor_at(global_position))
+
+func _draw_line(to: Vector3) -> void:
+	var m: ImmediateMesh = _line.mesh
+	var a := global_position + Combat.dir(facing) * 1.35 + Vector3.UP * 1.35
+	var b := Vector3(to.x, WorldMap.WATER + 0.05, to.z)
+	m.clear_surfaces()
+	m.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for i in 9:
+		var k := i / 8.0
+		m.surface_add_vertex(a.lerp(b, k) + Vector3.DOWN * sin(k * PI) * 0.35)
+	m.surface_end()
+	_line.global_transform = Transform3D.IDENTITY
+	_line.visible = true

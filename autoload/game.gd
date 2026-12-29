@@ -1,0 +1,103 @@
+extends Node
+## Shared live state and the save file. Everything that gets saved is inside `p`.
+signal toast(text: String)
+signal banner(title: String, sub: String, color: Color)
+signal looted(id: String, n: int)
+signal coins_gained(n: int)
+signal player_hurt
+signal player_died
+signal player_respawned
+signal shop_opened
+signal text_popped(pos: Vector3, text: String, color: Color, size: float)
+
+const PATH := "user://saves.dat"
+var p := {}              ## the current character
+var stats := {}          ## totals from Hero.recalc()
+var playing := false
+var player: Player
+var mobs: Array[Mob] = []
+var things: Array = []   ## anything with interact(): nodes, chests, waystones, the smith
+var world: World
+var fx: Fx
+var time := 0.0          ## seconds of unpaused play
+var cam_yaw := 0.0
+var cam_pitch := 0.42
+var cam_dist := 9.0
+var shake := 0.0
+var _stop_until := 0
+
+func _process(delta: float) -> void:
+	if not get_tree().paused: time += delta
+	if Engine.time_scale < 1.0 and Time.get_ticks_msec() >= _stop_until: Engine.time_scale = 1.0
+
+## A few frames of slow motion so hits land with weight.
+func hitstop(sec: float) -> void:
+	_stop_until = maxi(_stop_until, Time.get_ticks_msec() + int(sec * 1000))
+	Engine.time_scale = 0.08
+
+func add_shake(v: float) -> void:
+	if Settings.at("shake"): shake = maxf(shake, v)
+
+func pop(pos: Vector3, text: String, color := Color.WHITE, size := 1.0) -> void:
+	text_popped.emit(pos, text, color, size)
+
+## Runs `fn` after `sec` of game time. Cancelled if the game ends first.
+func after(sec: float, fn: Callable) -> void:
+	var who: Player = player
+	await get_tree().create_timer(sec, false).timeout
+	if playing and who == player: fn.call()
+
+# ---------- Saves ----------
+func _read() -> Dictionary:
+	if not FileAccess.file_exists(PATH): return {}
+	var f := FileAccess.open(PATH, FileAccess.READ)
+	var v: Variant = f.get_var() if f else null
+	return v if v is Dictionary else {}
+
+func _write(all: Dictionary) -> void:
+	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
+	if f == null:
+		toast.emit("Could not write the save file")
+		return
+	f.store_var(all)
+	f.close()
+	DirAccess.rename_absolute(PATH + ".tmp", PATH)
+
+func saves() -> Array:
+	var a := _read().values()
+	a.sort_custom(func(x, y): return x.saved > y.saved)
+	return a
+
+func save() -> void:
+	if p.is_empty(): return
+	if player and player.dead <= 0.0: p.pos = player.global_position
+	p.saved = Time.get_unix_time_from_system()
+	var all := _read()
+	all[p.id] = p.duplicate(true)
+	_write(all)
+
+func delete_save(id: String) -> void:
+	var all := _read()
+	all.erase(id)
+	_write(all)
+
+func new_character(cls: String) -> Dictionary:
+	var c: Dictionary = Classes.ALL[cls]
+	var equip := {}
+	for s in c.start.equip: equip[s] = {"id": c.start.equip[s], "plus": 0}
+	var bag := []
+	for id in c.start.bag: bag.append({"id": id, "n": 1, "plus": 0})
+	bag.append({"id": "health_potion", "n": 3, "plus": 0})
+	return upgrade({
+		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
+		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""],
+		"pos": null, "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
+	})
+
+## Fills in anything a newer version added, so old saves keep loading.
+func upgrade(d: Dictionary) -> Dictionary:
+	if not d.has("life"): d.life = {}
+	for k in Life.ALL: if not d.life.has(k): d.life[k] = {"lv": 1, "exp": 0}
+	if not d.has("best"): d.best = {}
+	for k in Monsters.ALL: if not d.best.has(k): d.best[k] = {"exp": 0, "kills": 0, "found": {}}
+	return d

@@ -1,0 +1,185 @@
+extends Node
+## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
+const BAG_SLOTS := 50
+
+func exp_need(lv: int) -> int: return roundi(50.0 * pow(lv, 1.55))
+
+func recalc() -> void:
+	var p := Game.p
+	var c: Dictionary = Classes.ALL[p.cls]
+	var s := {}
+	for k in Stats.ALL: s[k] = 0.0
+	var add := func(d: Dictionary, k: float): for n in d: s[n] += d[n] * k
+	add.call(c.base, 1.0)
+	add.call(c.grow, p.level - 1)
+	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
+	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
+	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
+	Game.stats = s
+	p.hp = minf(p.hp, s.hp)
+	p.res = minf(p.res, s.res)
+
+func changed() -> void:
+	recalc()
+	if Game.player: Game.player.doll.refresh()
+
+func weapon_type() -> String:
+	var w: Variant = Game.p.equip.get("main")
+	return Items.ALL[w.id].weapon if w else Classes.ALL[Game.p.cls].weapons[0]
+
+func gain_exp(n: int) -> void:
+	var p := Game.p
+	p.exp += n
+	var up := false
+	while p.exp >= exp_need(p.level):
+		p.exp -= exp_need(p.level)
+		p.level += 1
+		p.sp += 1
+		up = true
+	if up:
+		recalc()
+		p.hp = Game.stats.hp
+		p.res = Game.stats.res
+		Sfx.play("level")
+		Game.banner.emit("Level %d" % p.level, "+1 skill point. Health and energy restored", Color("#ffe08a"))
+
+# ---------- Bag ----------
+func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("plus", 0) == b.get("plus", 0)
+
+func find(inst: Dictionary) -> Variant:
+	for b in Game.p.bag: if same(b, inst): return b
+	return null
+
+func add_item(id: String, n := 1, plus := 0) -> bool:
+	var b: Variant = find({"id": id, "plus": plus})
+	if b:
+		b.n += n
+		return true
+	if Game.p.bag.size() >= BAG_SLOTS: return false
+	Game.p.bag.append({"id": id, "n": n, "plus": plus})
+	return true
+
+func remove_item(inst: Dictionary, n := 1) -> bool:
+	var b: Variant = find(inst)
+	if b == null or b.n < n: return false
+	b.n -= n
+	if b.n <= 0: Game.p.bag.erase(b)
+	return true
+
+func count(id: String) -> int:
+	var t := 0
+	for b in Game.p.bag: if b.id == id: t += b.n
+	return t
+
+func has_mats(m: Dictionary) -> bool: return m.keys().all(func(id): return count(id) >= m[id])
+func take_mats(m: Dictionary) -> void: for id in m: remove_item({"id": id, "plus": 0}, m[id])
+
+# ---------- Gear ----------
+func slots_for(id: String) -> Array:
+	var d: Dictionary = Items.ALL[id]
+	if d.slot == "ring": return ["ring1", "ring2", "ring3", "ring4"]
+	return ["main", "off"] if d.get("offhand", false) else [d.slot]
+
+func why_not(id: String) -> String:
+	var d: Dictionary = Items.ALL[id]
+	if d.has("classes") and not d.classes.has(Game.p.cls): return Classes.ALL[d.classes[0]].name + " only"
+	return "Needs level %d" % d.level if d.get("level", 1) > Game.p.level else ""
+
+func can_wear(id: String) -> bool: return Items.ALL[id].tab == "equipment" and why_not(id) == ""
+
+func equip(inst: Dictionary, slot := "") -> void:
+	if not can_wear(inst.id):
+		Sfx.play("deny")
+		Game.toast.emit(why_not(inst.id))
+		return
+	var e: Dictionary = Game.p.equip
+	var opts := slots_for(inst.id)
+	if not opts.has(slot):
+		slot = opts[0]
+		for o in opts: if not e.get(o): slot = o; break
+	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
+	var old: Variant = e.get(slot)
+	if not remove_item(it): return
+	e[slot] = it
+	if old: add_item(old.id, 1, old.plus)
+	Sfx.play("equip")
+	changed()
+
+func unequip(slot: String) -> void:
+	var it: Variant = Game.p.equip.get(slot)
+	if not it: return
+	if not add_item(it.id, 1, it.plus):
+		Sfx.play("deny")
+		Game.toast.emit("Your bag is full")
+		return
+	Game.p.equip.erase(slot)
+	Sfx.play("equip")
+	changed()
+
+func use_item(inst: Dictionary) -> bool:
+	var d: Dictionary = Items.ALL[inst.id]
+	var p := Game.p
+	if d.get("dye", false):
+		p.dye = "" if p.dye == inst.id else inst.id
+		Sfx.play("equip")
+		changed()
+		return true
+	if not d.has("use"): return false
+	var k: String = d.use.keys()[0]
+	if p[k] >= Game.stats[k]:
+		Sfx.play("deny")
+		Game.toast.emit("Already at full health" if k == "hp" else "Already full")
+		return false
+	p[k] = minf(Game.stats[k], p[k] + d.use[k])
+	remove_item(inst)
+	Sfx.play("drink")
+	return true
+
+# ---------- Skills ----------
+func learn(id: String) -> void:
+	var p := Game.p
+	var r: int = p.skills.get(id, 0)
+	if p.sp <= 0 or r >= Classes.SKILLS[id].max:
+		Sfx.play("deny")
+		return
+	p.sp -= 1
+	p.skills[id] = r + 1
+	if Classes.SKILLS[id].type == "active" and r == 0 and not p.binds.has(id) and p.binds.has(""): p.binds[p.binds.find("")] = id
+	Sfx.play("rank")
+	changed()
+
+func bind(id: String, i: int) -> void:
+	var b: Array = Game.p.binds
+	var was := b.find(id)
+	if was == i: b[i] = ""
+	else:
+		if was >= 0: b[was] = b[i]
+		b[i] = id
+	Sfx.play("click")
+
+# ---------- Bestiary mastery ----------
+func rank_of(id: String) -> int:
+	var r := 0
+	while r < Monsters.RANKS.size() - 1 and Game.p.best[id].exp >= Monsters.RANKS[r + 1].at: r += 1
+	return r
+
+func coin_bonus(id: String) -> int: return rank_of(id) * Monsters.COIN_PER_RANK
+
+func record_kill(id: String) -> void:
+	var b: Dictionary = Game.p.best[id]
+	var was := rank_of(id)
+	b.kills += 1
+	b.exp += 1
+	var now := rank_of(id)
+	if now > was:
+		Sfx.play("rank")
+		Game.banner.emit("%s mastery: %s" % [Monsters.ALL[id].name, Monsters.RANKS[now].name], "+%d%% coins from %ss" % [coin_bonus(id), Monsters.ALL[id].name], Color("#bfa6ff"))
+
+func gain_life(skill: String, n: int) -> void:
+	var l: Dictionary = Game.p.life[skill]
+	l.exp += n
+	while l.exp >= Life.need(l.lv):
+		l.exp -= Life.need(l.lv)
+		l.lv += 1
+		Sfx.play("rank")
+		Game.banner.emit("%s %d" % [Life.ALL[skill].name, l.lv], "Life skill level up", Color.WHITE)

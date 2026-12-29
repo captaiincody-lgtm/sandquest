@@ -1,49 +1,55 @@
 # Sandquest
 
-A sandbox action RPG built around exploration. 2D pixel-art characters with 8 facings, in a 3D world wearing pixel-art textures. No story, on purpose.
+A sandbox action RPG about exploring, made in Godot. Pixel-art characters with 8 facings, in a 3D world wearing pixel-art textures. No story, on purpose.
 
 ## Run it
 
-```
-npm install
-npm run dev      # play while you edit
-npm run build    # writes dist/index.html, one file you can open or host anywhere
-```
+Open the folder in Godot (tested on 4.5.1 and 4.7.1) and press F5. The first open takes a moment while Godot imports the images.
+
+The earlier browser version is on the `web-prototype` branch.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
 | W A S D | Move |
-| Z / X | Attack / heavy attack (left and right click also work once the mouse is captured) |
+| Mouse, Q E, arrows | Camera |
+| Z / X (or left / right click) | Attack / heavy attack |
 | C | Dodge roll |
 | Space | Jump |
 | 1 to 6 | Skills |
-| F | Interact, gather |
+| F | Interact, gather, dig |
 | R / T | Healing item / tonic |
-| Q E, arrows, mouse | Camera |
 | Tab | Menu |
+
+Rebind them in Project Settings, Input Map.
 
 ## Where things live
 
 | Want to change | Go to |
 | --- | --- |
-| Classes, weapons, skill numbers | `src/data/classes.js` (what an active skill does: `src/systems/skills.js`) |
-| Items, prices, upgrade costs | `src/data/items.js` |
-| Monsters, drops, mastery ranks | `src/data/monsters.js` |
-| Life skills, brewing | `src/data/life.js` |
-| Regions, spawns, chests, waystones, paths | `src/world/map.js` |
-| Buildings and props | `src/world/build.js` |
-| Bag size, EXP curve, stat math | `src/systems/character.js` |
-| Menus and shop | `src/ui/menu.js`, `src/ui/ui.css` |
-| Art | `docs/ART.md` |
+| Classes, weapons, skill numbers | `data/classes.gd` (what an active skill does: `actors/skills.gd`) |
+| Items, prices, upgrade costs | `data/items.gd` |
+| Monsters, drops, mastery ranks | `data/monsters.gd` |
+| Life skills, brewing, buried treasure | `data/life.gd` |
+| Regions, spawns, chests, waystones, roads, land shape | `world/world_map.gd` |
+| Buildings, props, light, fog | `world/world.gd` |
+| Stats, bag size, EXP curve | `autoload/hero.gd` |
+| Saves | `autoload/game.gd` (`user://saves.dat`) |
+| Menus, HUD, colors | `ui/menu.gd`, `ui/hud.gd`, `ui/kit.gd` |
+| Art and sound | `docs/ART.md` |
 
-**Add a monster:** an entry in `monsters.js`, a look in `src/art/characters.js`, and a line in `SPAWNS` in `map.js`. The bestiary picks it up by itself.
+**Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in `world_map.gd`. The bestiary picks it up by itself.
 
-**Add an item:** one line in `items.js`. Icons are drawn from a shape name and two colors until you supply a PNG.
+**Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
-## Console toys
+**Add a skill:** an entry in `Classes.SKILLS`, its id in the class's `skills` list, and for active skills a function of the same name in `actors/skills.gd`.
 
-`SQ` is available in the browser console: `SQ.give('slime_king_crown')`, `SQ.exp(500)`, `SQ.coins(10000)`, `SQ.warp(0, 50)`, `SQ.heal()`, `SQ.drop('prismatic_core')`.
+## Check that nothing broke
 
-Saves are kept in the browser's local storage, and autosave runs every 20 seconds.
+```
+godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (about 90 seconds)
+godot -- --screenshots                            saves pictures of every screen to the user data folder
+```
+
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, shops, saves and loads.

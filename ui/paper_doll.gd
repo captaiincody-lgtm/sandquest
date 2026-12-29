@@ -1,0 +1,39 @@
+class_name PaperDoll extends Control
+## Draws a character or creature in the UI with the same layers as in the world.
+var who := {}           ## a character dictionary, or empty when showing a creature
+var creature := ""
+var anim := "idle"
+var row := 0
+var still := false
+var spin := false
+var crop := Rect2(0, 0, 1, 1) ## part of the frame to show
+static func hero(p: Dictionary, size_px := 144.0) -> PaperDoll:
+	var d := PaperDoll.new()
+	d.who = p
+	d.custom_minimum_size = Vector2(size_px, size_px)
+	return d
+static func beast(id: String, facing: int, size_px: float) -> PaperDoll:
+	var d := PaperDoll.new()
+	d.creature = id
+	d.row = facing
+	d.custom_minimum_size = Vector2(size_px, size_px)
+	return d
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
+func area() -> Rect2:
+	var s := minf(size.x, size.y)
+	return Rect2((size - Vector2(s, s)) / 2, Vector2(s, s))
+func _draw() -> void:
+	if creature == "" and who.is_empty(): return
+	var now := Time.get_ticks_msec() / 1000.0
+	var r := int(now * 1.3) % 8 if spin else row
+	var a: Array = (Doll.MOB_ANIMS if creature else Doll.PLAYER_ANIMS)[anim]
+	var f: int = a[1] + (0 if still else int(now * a[3]) % a[2])
+	var tex: Array[Texture2D] = []
+	if creature: tex.append(Doll.creature_sheet(creature))
+	else: tex = Doll.textures(who, anim, r)
+	for t in tex:
+		var n := t.get_height() / 8.0
+		draw_texture_rect_region(t, area(), Rect2(f * n + crop.position.x * n, r * n + crop.position.y * n, n * crop.size.x, n * crop.size.y))

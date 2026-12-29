@@ -1,0 +1,459 @@
+class_name World extends Node3D
+## Builds the land, buildings, props and light, then fills it with things to find.
+## To add your own scenes, just add them as children in the editor or in a function here.
+## Collision layers: 1 land, 2 props, 3 player, 4 monsters.
+const LAND := 1
+const PROPS := 2
+
+var sun := DirectionalLight3D.new()
+var env := Environment.new()
+var forge := OmniLight3D.new()
+var solid := StaticBody3D.new()
+var _foliage: Array[Node] = []
+var _rng := RandomNumberGenerator.new()
+var _water: MeshInstance3D
+var _smoke_at := Vector3.ZERO
+
+func build() -> void:
+	Game.world = self
+	_rng.seed = 7
+	WorldMap.bake()
+	solid.collision_layer = PROPS
+	add_child(solid)
+	_light()
+	_land()
+	_town()
+	_ruins()
+	_flats()
+	_standing_stones()
+	_scatter()
+	_plant()
+	Settings.changed.connect(_on_setting)
+	_on_setting("")
+
+func _on_setting(k: String) -> void:
+	env.fog_depth_begin = Settings.at("view") * 0.4
+	env.fog_depth_end = Settings.at("view")
+	sun.shadow_enabled = Settings.at("shadows")
+	if k == "foliage": _plant()
+
+func r(a := 0.0, b := 1.0) -> float: return _rng.randf_range(a, b)
+func h(x: float, z: float) -> float: return WorldMap.height(x, z)
+
+# ---------- Collision helpers ----------
+func block(x: float, z: float, hx: float, hz: float, bottom: float, top: float) -> CollisionShape3D:
+	var s := BoxShape3D.new()
+	s.size = Vector3(hx * 2, top - bottom, hz * 2)
+	return _shape(s, Vector3(x, (top + bottom) / 2, z))
+func pillar(x: float, z: float, radius: float, bottom: float, top: float) -> CollisionShape3D:
+	var s := CylinderShape3D.new()
+	s.radius = radius
+	s.height = top - bottom
+	return _shape(s, Vector3(x, (top + bottom) / 2, z))
+func _shape(s: Shape3D, at: Vector3) -> CollisionShape3D:
+	var c := CollisionShape3D.new()
+	c.shape = s
+	c.position = at
+	solid.add_child(c)
+	return c
+
+## True if a ball of radius `rad` here would touch a prop.
+func blocked(pos: Vector3, rad: float) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = rad
+	q.shape = s
+	q.transform.origin = pos
+	q.collision_mask = PROPS
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).size() > 0
+func ray(from: Vector3, to: Vector3, mask := PROPS) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
+## Height of whatever you would land on below this point.
+func floor_at(pos: Vector3) -> float:
+	var hit := ray(pos + Vector3.UP * 0.4, pos + Vector3.DOWN * 12, LAND | PROPS)
+	return hit.position.y if hit else h(pos.x, pos.z)
+## A random dry, walkable, unobstructed spot, or null.
+func free_spot(cx: float, cz: float, radius: float, max_slope := 0.6, room := 0.8, clear_road := 0.0) -> Variant:
+	for n in 40:
+		var a := randf() * TAU
+		var d := sqrt(randf()) * radius
+		var x := cx + cos(a) * d
+		var z := cz + sin(a) * d
+		var y := h(x, z)
+		if WorldMap.path_dist(x, z) < clear_road: continue
+		if y > WorldMap.WATER + 0.3 and WorldMap.slope(x, z) < max_slope and not blocked(Vector3(x, y + room + 0.05, z), room): return Vector3(x, y, z)
+	return null
+
+# ---------- Building ----------
+func _light() -> void:
+	sun.rotation = Vector3(-0.88, 0.69, 0)
+	sun.light_color = Color("#fff0d0")
+	sun.light_energy = 0.62
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 48
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 0.0
+	add_child(sun)
+	var sky := ShaderMaterial.new()
+	sky.shader = load("res://world/sky.gdshader")
+	env.sky = Sky.new()
+	env.sky.sky_material = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#cfdcf0")
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color("#b8dcea")
+	env.fog_depth_curve = 1.0
+	env.fog_sky_affect = 0.0
+	var w := WorldEnvironment.new()
+	w.environment = env
+	add_child(w)
+
+func _land() -> void:
+	var S := WorldMap.SIZE
+	var H := WorldMap.HALF
+	var tint := PackedColorArray()
+	var nrm := PackedVector3Array()
+	for j in S + 1:
+		for i in S + 1:
+			var t := 0.86 + WorldMap.noise((i - H) * 0.09 + 3, (j - H) * 0.09) * 0.28
+			tint.append(Color(t, t, t))
+			nrm.append(Vector3(WorldMap.vert(i - 1, j) - WorldMap.vert(i + 1, j), 2, WorldMap.vert(i, j - 1) - WorldMap.vert(i, j + 1)).normalized())
+	var V := {}
+	for id in WorldMap.TILES: V[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
+	for j in S:
+		for i in S:
+			var id := WorldMap.tile_at(i - H + 0.5, j - H + 0.5)
+			var q: Array = V[id]
+			var cliff := id == "rock" or id == "redrock"
+			var steep_x := absf(WorldMap.vert(i + 1, j) - WorldMap.vert(i, j)) > absf(WorldMap.vert(i, j + 1) - WorldMap.vert(i, j))
+			for c in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+				var x: int = i + c[0]
+				var z: int = j + c[1]
+				var y := WorldMap.vert(x, z)
+				q[0].append(Vector3(x - H, y, z - H))
+				q[1].append(nrm[z * (S + 1) + x])
+				q[2].append((Vector2(z, -y) if steep_x else Vector2(x, -y)) / 2.0 if cliff else Vector2(x, z) / 2.0)
+				q[3].append(tint[z * (S + 1) + x])
+	var m := ArrayMesh.new()
+	for id in V:
+		if V[id][0].is_empty(): continue
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = V[id][0]
+		a[Mesh.ARRAY_NORMAL] = V[id][1]
+		a[Mesh.ARRAY_TEX_UV] = V[id][2]
+		a[Mesh.ARRAY_COLOR] = V[id][3]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(m.get_surface_count() - 1, Shapes.surface(id, true))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var hm := HeightMapShape3D.new()
+	hm.map_width = S + 1
+	hm.map_depth = S + 1
+	hm.map_data = WorldMap.heights()
+	shape.shape = hm
+	body.add_child(shape)
+	for q in [Vector4(1, 0, -H + 3, 0), Vector4(-1, 0, -H + 3, 0), Vector4(0, 1, -H + 3, 0), Vector4(0, -1, -H + 3, 0)]: # edge of the world
+		var wall := CollisionShape3D.new()
+		var plane := WorldBoundaryShape3D.new()
+		plane.plane = Plane(Vector3(q.x, 0, q.y), q.z)
+		wall.shape = plane
+		body.add_child(wall)
+	add_child(body)
+	_water = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(64, 60)
+	_water.mesh = pm
+	var wm := ShaderMaterial.new()
+	wm.shader = load("res://world/water.gdshader")
+	wm.set_shader_parameter("tex", load("res://assets/tiles/water.png"))
+	_water.material_override = wm
+	_water.position = Vector3(0, WorldMap.WATER, 68)
+	add_child(_water)
+
+func _house(b: Shapes.Batch, x: float, z: float, w: float, d: float, ht: float, ry: float, roof: String) -> void:
+	var y := 0.45
+	var side := absf(sin(ry)) > 0.5
+	var f := Vector2(sin(ry), cos(ry))
+	var s := Vector2(cos(ry), -sin(ry))
+	b.add("brick", Shapes.box(w + 0.3, 0.6, d + 0.3), x, y - 0.2, z, ry).add("plaster", Shapes.box(w, ht, d), x, y + 0.4, z, ry).add(roof, Shapes.roof(w + 1.2, 2.6, d + 1), x, y + 0.4 + ht, z, ry)
+	var face := func(o: float, up: float, g: PackedVector3Array, id: String, t := 0.06): b.add(id, g, x + f.x * (d / 2 + t) + s.x * o, y + up, z + f.y * (d / 2 + t) + s.y * o, ry)
+	face.call(0, 0.1, Shapes.box(1.3, 2.1, 0.12), "darkwood")
+	face.call(0, 0, Shapes.box(1.8, 0.35, 0.9), "brick", 0.3)
+	for o in [-w * 0.32, w * 0.32]:
+		face.call(o, 1.3, Shapes.box(1.1, 1.1, 0.1), "darkwood")
+		face.call(o, 1.42, Shapes.box(0.8, 0.86, 0.14), "water")
+	b.add("brick", Shapes.box(0.8, 2.6, 0.8), x + s.x * w * 0.28, y + ht + 1, z + s.y * w * 0.28, ry)
+	block(x, z, (d if side else w) / 2, (w if side else d) / 2, 0, y + ht + 2)
+
+func _town() -> void:
+	var b := Shapes.Batch.new()
+	_house(b, 11, -9, 7, 5.5, 3, 0, "roof")
+	_house(b, 17.5, 8.2, 6, 5, 2.8, -PI / 2, "slate")
+	_house(b, -13, 13, 7, 5.5, 3.2, PI / 2, "slate")
+	_house(b, -6, 19.5, 6.5, 5, 2.8, PI, "roof")
+	# Smithy: open front, forge at the back
+	var x := WorldMap.SMITH.x
+	var z := WorldMap.SMITH.y
+	var y := 0.5
+	var X := x - 2.2
+	var Z := z - 4.2
+	b.add("brick", Shapes.box(9, 0.2, 7), X, y - 0.1, Z).add("brick", Shapes.box(9, 3.2, 0.5), X, y, Z - 3.2).add("brick", Shapes.box(0.5, 3.2, 4), X - 4.2, y, Z - 1.4)
+	block(X, Z, 4.5, 3.5, 0, y + 0.1)
+	for p in [[-4.2, 3], [4.2, 3], [4.2, -3]]:
+		b.add("darkwood", Shapes.box(0.4, 3.2, 0.4), X + p[0], y, Z + p[1])
+		block(X + p[0], Z + p[1], 0.25, 0.25, 0, 4)
+	b.add("slate", Shapes.roof(8.4, 2.2, 10.2), X, y + 3.2, Z, PI / 2).add("brick", Shapes.box(2.8, 1.2, 1.6), X - 1.6, y, Z - 2.1).add("ember", Shapes.box(2, 0.25, 1), X - 1.6, y + 1.1, Z - 2).add("brick", Shapes.box(1.6, 5.4, 1), X - 1.6, y + 1.1, Z - 2.6)
+	b.add("metal", Shapes.box(1.2, 0.35, 0.55), x + 1.5, y + 0.75, z - 1.1).add("metal", Shapes.box(0.5, 0.4, 0.4), x + 1.5, y + 0.4, z - 1.1).add("darkwood", Shapes.cyl(0.45, 0.4, 0.45, 8), x + 1.5, y - 0.02, z - 1.1)
+	b.add("darkwood", Shapes.box(0.25, 3, 0.25), x + 4.4, y, z + 0.6).add("darkwood", Shapes.box(1.6, 0.18, 0.18), x + 3.7, y + 2.8, z + 0.6).add("planks", Shapes.box(1.2, 0.9, 0.12), x + 3.6, y + 1.75, z + 0.6).add("metal", Shapes.box(0.7, 0.25, 0.2), x + 3.6, y + 2.2, z + 0.6).add("metal", Shapes.box(0.3, 0.35, 0.2), x + 3.6, y + 1.95, z + 0.6)
+	b.add("planks", Shapes.box(1.1, 1, 1.1), X + 3, y, Z - 1.8).add("planks", Shapes.cyl(0.5, 0.5, 1.1, 9), X + 1.6, y, Z - 2.3)
+	block(X, Z - 3.2, 4.5, 0.3, 0, 4)
+	block(X - 4.2, Z - 1.4, 0.3, 2, 0, 4)
+	block(X - 1.6, Z - 2.1, 1.4, 0.9, 0, 4)
+	block(x + 1.5, z - 1.1, 0.5, 0.3, 0, y + 1.1)
+	block(X + 2.4, Z - 2, 1.2, 0.7, 0, y + 1.1)
+	pillar(x + 4.4, z + 0.6, 0.2, 0, 4)
+	forge.position = Vector3(X - 1.6, y + 2, Z - 1)
+	forge.light_color = Color("#ff8a3c")
+	forge.omni_range = 9
+	add_child(forge)
+	_smoke_at = Vector3(X - 1.6, y + 6.8, Z - 2.6)
+	# Well
+	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), 0, y - 0.1, 0).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), 0, y + 0.8, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), -1, y, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), 1, y, 0).add("roof", Shapes.roof(1.8, 0.9, 2.8), 0, y + 2.1, 0, PI / 2)
+	pillar(0, 0, 1.2, 0, y + 0.8)
+	# Fence, crates
+	for a in 44:
+		var t := a / 44.0 * TAU
+		var fx := cos(t) * 25
+		var fz := sin(t) * 25
+		if WorldMap.path_dist(fx, fz) < 3.6: continue
+		var fy := h(fx, fz)
+		b.add("planks", Shapes.box(0.28, 1.2, 0.28), fx, fy - 0.1, fz).add("planks", Shapes.box(3.5, 0.2, 0.12), fx, fy + 0.65, fz, -t + PI / 2)
+		pillar(fx, fz, 0.9, fy - 0.5, fy + 1)
+	for c in [[7, -5.4, 1], [7.4, -6.5, 1], [13.6, 10.4, 0.9], [-9, 13.8, 1], [-2.4, 15.6, 0.9]]:
+		b.add("planks", Shapes.box(c[2], c[2], c[2]), c[0], y - 0.05, c[1], r())
+		block(c[0], c[1], c[2] / 2.0, c[2] / 2.0, 0, y + c[2] - 0.05)
+	add_child(b.node())
+
+func _slab(b: Shapes.Batch, id: String, x: float, z: float, w: float, d: float, ht: float) -> void:
+	var y := h(x, z) - 0.3
+	b.add(id, Shapes.box(w, ht, d), x, y, z)
+	block(x, z, w / 2, d / 2, y - 1, y + ht)
+
+func _ruins() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("ruins")
+	for w in [[-3.5, -10, 8, 3, 1], [-13.5, -6, 1, 2.2, 8], [8, 9, 1, 2.8, 9], [3, 13.5, 9, 1.6, 1], [13, -4, 1, 3.6, 6], [-4, 6, 4, 1.2, 1], [-15, 9, 1, 2, 6]]: _slab(b, "ruin", q.x + w[0], q.z + w[1], w[2], w[4], w[3])
+	for i in 9:
+		var a := i * 0.7 + 0.3
+		var x: float = q.x + cos(a) * 17
+		var z: float = q.z + sin(a) * 17
+		var ht := 1.2 + r() * 3.6
+		var y := h(x, z) - 0.2
+		if WorldMap.path_dist(x, z) < 3.5: continue
+		b.add("ruin", Shapes.cyl(0.7, 0.62, ht, 8), x, y, z).add("ruin", Shapes.box(1.7, 0.35, 1.7), x, y, z)
+		if ht > 3: b.add("ruin", Shapes.box(1.6, 0.4, 1.6), x, y + ht, z)
+		pillar(x, z, 0.75, y - 1, y + ht + (0.4 if ht > 3 else 0.0))
+	# Broken tower: climb the blocks to the chest
+	_slab(b, "ruin", 74, -24, 4, 4, 2.9)
+	_slab(b, "ruin", 71, -23, 1.8, 1.8, 1.5)
+	_slab(b, "ruin", 70.9, -20.8, 1.6, 1.6, 0.8)
+	_slab(b, "ruin", 75.7, -24, 0.6, 4, 5.4)
+	_slab(b, "ruin", 74, -25.7, 4, 0.6, 4.4)
+	add_child(b.node())
+
+func _flats() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("flats")
+	var mx := -84.0
+	var mz := -62.0
+	var base := h(mx, mz)
+	var ledge := func(x: float, z: float, w: float, top: float):
+		var y := h(x, z) - 1
+		b.add("redrock", Shapes.box(w, base + top - y, w), x, y, z)
+		block(x, z, w / 2, w / 2, y, base + top)
+	ledge.call(mx, mz, 7, 6)
+	# a spiral of ledges, each one jump higher than the last
+	ledge.call(mx + 5.6, mz + 5, 2.6, 1.1)
+	ledge.call(mx + 5.4, mz + 1.6, 2.6, 2.2)
+	ledge.call(mx + 5.4, mz - 1.8, 2.6, 3.3)
+	ledge.call(mx + 4.6, mz - 5.2, 2.6, 4.4)
+	ledge.call(mx + 1, mz - 5, 2.6, 5.3)
+	for i in 16:
+		var a := r() * TAU
+		var d := 12 + r() * 20
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		var s := 0.8 + r() * 1.7
+		if WorldMap.path_dist(x, z) < 4 or Vector2(x - mx, z - mz).length() < 11: continue
+		var y := h(x, z) - 0.4
+		b.add("redrock", Shapes.blob(s, 1.3, 0), x, y + s * 0.6, z, r() * 6)
+		pillar(x, z, s * 0.8, y - 1, y + s * 1.7)
+	for i in 9:
+		var a := r() * TAU
+		var d := 8 + r() * 24
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 3 or Vector2(x - mx, z - mz).length() < 9: continue
+		var y := h(x, z) - 0.1
+		b.add("leaf", Shapes.cyl(0.32, 0.3, 2.4, 7), x, y, z).add("leaf", Shapes.box(1.2, 0.35, 0.35), x + 0.5, y + 1.1, z).add("leaf", Shapes.box(0.35, 0.9, 0.35), x + 1, y + 1.1, z)
+		pillar(x, z, 0.35, y - 1, y + 2.4)
+	add_child(b.node())
+
+func _standing_stones() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("stones")
+	for i in 9:
+		var a := i / 9.0 * TAU
+		var x: float = q.x + cos(a) * 8
+		var z: float = q.z + sin(a) * 8
+		var y := h(x, z) - 0.5
+		var ht := 3 + r() * 2
+		b.add("moss", Shapes.box(1.4, ht, 0.9), x, y, z, -a, r(-0.17, 0.17), r(-0.17, 0.17))
+		pillar(x, z, 0.75, y, y + ht)
+	add_child(b.node())
+
+static func tree_mesh(kind: String) -> ArrayMesh:
+	var b := Shapes.Batch.new()
+	if kind == "pine":
+		b.add("bark", Shapes.cyl(0.24, 0.18, 1.3, 6), 0, -0.2, 0)
+		var i := 0
+		for q in [[1.5, 0.9, 1.9], [1.2, 1.9, 1.7], [0.8, 2.9, 1.6]]:
+			b.add("pine", Shapes.cyl(q[0], 0.12, q[2], 7), 0, q[1], 0, i)
+			i += 1
+	else:
+		b.add("bark", Shapes.cyl(0.32, 0.22, 2.2, 7), 0, -0.2, 0)
+		for q in [[0, 2.7, 0, 1.25], [0.75, 2.3, 0.25, 0.85], [-0.6, 2.35, -0.45, 0.9], [-0.15, 3.4, 0.2, 0.8]]: b.add(kind, Shapes.blob(q[3], 0.82), q[0], q[1], q[2])
+	return b.mesh()
+
+func _many(m: Mesh, at: Array, shadows := true) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = m
+	mm.instance_count = at.size()
+	for i in at.size(): mm.set_instance_transform(i, at[i])
+	var n := MultiMeshInstance3D.new()
+	n.multimesh = mm
+	if not shadows: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	return n
+
+func _scatter() -> void:
+	var put := {"pine": [], "leaf": [], "deadleaf": [], "rock": []}
+	for i in 900:
+		var x := r(-111, 111)
+		var z := r(-111, 111)
+		var id := WorldMap.tile_at(x, z)
+		if not id in ["grass", "forest", "rock", "meadow"] or WorldMap.path_dist(x, z) < 4.2 or WorldMap.slope(x, z) > 1.3: continue
+		var near: bool = WorldMap.REGIONS.any(func(q): return Vector2(x - q.x, z - q.z).length() < q.r * {"glade": 0.95, "grove": 0.92, "lake": 0.9}.get(q.id, 1.02))
+		if near or r() > (0.95 if id == "forest" else (0.7 if WorldMap.noise(x * 0.04 + 70, z * 0.04) > 0.5 else 0.2)): continue
+		var y := h(x, z)
+		var k := r()
+		var s := r(0.85, 1.35)
+		var b := Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s)
+		if k < 0.12:
+			put.rock.append(Transform3D(b, Vector3(x, y + 0.2, z)))
+			pillar(x, z, s * 0.75, y - 1, y + 0.2 + s * 0.7)
+			continue
+		put["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")].append(Transform3D(b, Vector3(x, y, z)))
+		pillar(x, z, 0.34 * s, y - 1, y + 3 * s)
+	for k in ["pine", "leaf", "deadleaf"]: _many(tree_mesh(k), put[k])
+	_many(Shapes.Batch.new().add("rock", Shapes.blob(0.9, 0.8, 0)).mesh(), put.rock)
+	var b2 := Shapes.Batch.new()
+	var q2 := WorldMap.region("quarry")
+	for i in 26:
+		var a := i / 26.0 * TAU
+		var d: float = q2.r * r(1, 1.12)
+		var x: float = q2.x + cos(a) * d
+		var z: float = q2.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 4: continue
+		var s := r(1.5, 3.1)
+		var y := h(x, z)
+		b2.add("rock", Shapes.blob(s, 1.1, 0), x, y + s * 0.4, z, r() * 6)
+		pillar(x, z, s * 0.85, y - 1, y + s * 1.3)
+	add_child(b2.node())
+
+## Grass, flowers and dry stalks, as crossed cards that sway.
+func _plant() -> void:
+	for n in _foliage: n.queue_free()
+	_foliage.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var at := {"tuft": [], "flower": [], "dry": []}
+	for i in int(Settings.at("foliage")):
+		var x := rng.randf_range(-108, 108)
+		var z := rng.randf_range(-108, 108)
+		var y := h(x, z)
+		var id := WorldMap.tile_at(x, z)
+		if y < WorldMap.WATER + 0.6: continue
+		var c := rng.randf()
+		var kind := ""
+		match id:
+			"meadow": kind = "flower" if c < 0.3 else "tuft"
+			"grass": kind = "flower" if c < 0.05 else "tuft"
+			"forest": kind = "tuft"
+			"redsand": kind = "dry" if c < 0.3 else ""
+		if kind == "" or Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6 or (id == "grass" and WorldMap.noise(x * 0.15, z * 0.15) < 0.4): continue
+		at[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * 3).scaled(Vector3.ONE * rng.randf_range(0.65, 1.15)), Vector3(x, y - 0.05, z)))
+	for k in at:
+		var m := card_mesh(1.0)
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://world/plant.gdshader")
+		sm.set_shader_parameter("tex", load("res://assets/tiles/%s.png" % k))
+		m.surface_set_material(0, sm)
+		_foliage.append(_many(m, at[k], false))
+
+static func card_mesh(size: float) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var u := PackedVector2Array()
+	for t in [Vector3.RIGHT, Vector3.BACK]:
+		for c in [[-0.5, 0], [-0.5, 1], [0.5, 1], [-0.5, 0], [0.5, 1], [0.5, 0]]:
+			v.append((t * c[0] + Vector3.UP * c[1]) * size)
+			u.append(Vector2(c[0] + 0.5, 1 - c[1]))
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_TEX_UV] = u
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+# ---------- Things to find ----------
+## Call once physics has seen the props, so nothing spawns inside a wall.
+func populate() -> void:
+	for g in WorldMap.GATHER:
+		var put: Array[Vector3] = []
+		for n in 600:
+			if put.size() >= g.count: break
+			var a := randf() * TAU
+			var d: float = sqrt(randf()) * g.r
+			var pos := Vector3(g.x + cos(a) * d, 0, g.z + sin(a) * d)
+			pos.y = h(pos.x, pos.z)
+			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if g.skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
+			var gap := 5.0 if g.skill == "lumberjacking" else 4.0
+			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)
+			if not ok or crowded or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
+			put.append(pos)
+			_place(GatherNode.new(g.skill), pos)
+	for c in WorldMap.CHESTS: _place(Chest.new(c), Vector3(c.x, h(c.x, c.z) + c.get("y", 0.0), c.z))
+	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
+	_place(Smith.new(), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	for i in Life.DIG_SPOTS: _place(DigSpot.new(), Vector3.ZERO)
+
+func _place(n: Node3D, pos: Vector3) -> void:
+	n.position = pos
+	add_child(n)
+	Game.things.append(n)
+
+func _process(delta: float) -> void:
+	forge.light_energy = 2.4 + sin(Game.time * 13) * 0.25 + sin(Game.time * 7.3) * 0.3
+	if Game.fx and randf() < delta * 6: Game.fx.burst(_smoke_at, ["#8a8590", "#a9a4ad"], 1, {"grav": -2.0, "speed": 0.4, "up": 1.0, "size": 0.35, "life": 2.2})

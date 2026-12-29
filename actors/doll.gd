@@ -1,0 +1,151 @@
+class_name Doll extends Node3D
+## A flat pixel character that always turns to the camera and shows one of 8 facings.
+## Players are a stack of layers, like a paper doll: body, worn gear, weapon or tool.
+
+## animation -> [sheet, first column, frames, fps]. fps 0 means the caller picks the frame.
+const PLAYER_ANIMS := {
+	"idle": ["base", 0, 4, 4.0], "run": ["base", 4, 6, 11.0], "roll": ["base", 10, 4, 0.0], "jump": ["base", 14, 1, 0.0], "hurt": ["base", 15, 1, 0.0],
+	"chop": ["tools", 0, 4, 0.0], "mine": ["tools", 4, 4, 0.0], "fish": ["tools", 8, 4, 0.0], "forage": ["tools", 12, 4, 0.0], "dig": ["tools", 16, 4, 0.0],
+	"attack": ["attack", 0, 4, 0.0], "heavy": ["attack", 4, 4, 0.0],
+}
+const MOB_ANIMS := {"idle": ["", 0, 4, 4.0], "move": ["", 4, 6, 10.0], "attack": ["", 10, 4, 0.0], "hurt": ["", 14, 1, 0.0]}
+const NPC_ANIMS := {"idle": ["", 0, 4, 3.0], "work": ["", 4, 4, 4.0]}
+const COLUMNS := {"base": 16, "tools": 20, "attack": 8}
+const DIR := "res://assets/sprites/player/"
+const FEET := 41.0 / 48.0 ## how far down the frame the feet are
+
+var anims := PLAYER_ANIMS
+var anim := "idle"
+var fixed := -1
+var rate := 1.0
+var t := 0.0
+var _mat := ShaderMaterial.new()
+var _quad := MeshInstance3D.new()
+var _shadow := MeshInstance3D.new()
+var _creature := ""
+var _key := ""
+var _cell := Vector2i(-1, -1)
+var size := 1.0
+
+func _init(creature := "", scale_by := 1.0, shadow := 1.0) -> void:
+	_creature = creature
+	size = scale_by
+	_mat.shader = load("res://actors/doll.gdshader")
+	var q := QuadMesh.new()
+	q.size = Vector2(3, 3)
+	q.center_offset = Vector3(0, 3.0 * FEET - 1.5, 0.12)
+	_quad.mesh = q
+	_quad.material_override = _mat
+	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_quad)
+	var sq := PlaneMesh.new()
+	sq.size = Vector2.ONE * 1.15 * shadow
+	_shadow.mesh = sq
+	_shadow.material_override = shadow_material()
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shadow)
+	if creature:
+		anims = NPC_ANIMS if creature == "blacksmith" else MOB_ANIMS
+		_mat.set_shader_parameter("l0", creature_sheet(creature))
+
+static func creature_sheet(id: String) -> Texture2D: return load("res://assets/sprites/creatures/%s.png" % id)
+
+static var _sm: StandardMaterial3D
+static func shadow_material() -> StandardMaterial3D:
+	if _sm: return _sm
+	var i := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16: for x in 16: if Vector2(x - 7.5, y - 7.5).length() < 7.5: i.set_pixel(x, y, Color(0.1, 0.08, 0.19, 0.4))
+	_sm = StandardMaterial3D.new()
+	_sm.albedo_texture = ImageTexture.create_from_image(i)
+	_sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sm.render_priority = -1
+	return _sm
+
+# ---------- Layers ----------
+## Folders to draw, bottom first. `back` is true for the three facings that look away, where a cape covers everything.
+static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[String]:
+	var e: Dictionary = p.equip
+	var out: Array[String] = []
+	var dye: String = "@" + p.dye if p.get("dye", "") else ""
+	var worn := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id)
+	var or_clothes := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id) else: out.append("clothes/%s_%s%s" % [p.cls, slot, dye])
+	out.append("body/" + p.cls + dye)
+	if not back: worn.call("cape")
+	worn.call("feet")
+	or_clothes.call("legs")
+	worn.call("chest")
+	worn.call("neck")
+	or_clothes.call("head")
+	worn.call("eyes")
+	worn.call("gloves")
+	if back: worn.call("cape")
+	worn.call("off")
+	if sheet_name == "tools": out.append("tool")
+	elif e.get("main"): out.append("weapon/" + Items.ALL[e.main.id].weapon)
+	return out
+
+static var _found := {}
+## The texture for one layer, or null if that layer has nothing to draw.
+static func texture(layer: String, sheet_name: String) -> Texture2D:
+	var f := DIR + layer + "/" + sheet_name + ".png"
+	if not _found.has(f):
+		var use := f if ResourceLoader.exists(f) else ""
+		if use == "" and "@" in layer: use = DIR + layer.get_slice("@", 0) + "/" + sheet_name + ".png" # no dyed version painted yet
+		_found[f] = load(use) if use and ResourceLoader.exists(use) else null
+	return _found[f]
+
+static func sheet_for(a: String, p: Dictionary) -> String:
+	if a != "attack" and a != "heavy": return PLAYER_ANIMS[a][0]
+	var w: Variant = p.equip.get("main")
+	return "attack_" + (Items.ALL[w.id].weapon if w else Classes.ALL[p.cls].weapons[0])
+
+static func textures(p: Dictionary, a: String, row: int) -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	var s := sheet_for(a, p)
+	for l in layers(p, row in [3, 4, 5], s):
+		var x := texture(l, s)
+		if x: out.append(x)
+	return out
+
+func refresh() -> void: _key = ""
+
+# ---------- Animation ----------
+func play(a: String, frame := -1, speed := 1.0) -> void:
+	if a != anim:
+		anim = a
+		t = 0.0
+	fixed = frame
+	rate = speed
+
+func flash(v: float, color := Color.WHITE) -> void:
+	_mat.set_shader_parameter("flash", v)
+	_mat.set_shader_parameter("tint", color)
+
+func tick(delta: float, facing: float, floor_y: float) -> void:
+	t += delta * rate
+	var a: Array = anims[anim]
+	var f: int = fixed if fixed >= 0 else int(t * a[3]) % a[2]
+	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
+	if _creature == "":
+		var k := "%s%s" % [sheet_for(anim, Game.p), row in [3, 4, 5]]
+		if k != _key:
+			_key = k
+			_cell = Vector2i(-1, -1)
+			var tex := textures(Game.p, anim, row)
+			_mat.set_shader_parameter("count", tex.size())
+			for i in tex.size(): _mat.set_shader_parameter("l%d" % i, tex[i])
+	var c := Vector2i(a[1] + f, row)
+	if c != _cell:
+		_cell = c
+		var cols: float = COLUMNS.get(a[0], 8 if anims == NPC_ANIMS else 15)
+		_mat.set_shader_parameter("cell", Vector4(c.x / cols, c.y / 8.0, 1.0 / cols, 1.0 / 8.0))
+	_quad.rotation.y = Game.cam_yaw
+	_quad.scale = Vector3(size, size * minf(1.25, 1.0 / cos(Game.cam_pitch * 0.9)), size) # undo squash from looking down
+	var p := global_position
+	_shadow.global_position = Vector3(p.x, floor_y + 0.06, p.z)
+	if absf(floor_y - WorldMap.height(p.x, p.z)) < 0.15: _shadow.rotation = Vector3(atan((WorldMap.height(p.x, p.z - 0.4) - WorldMap.height(p.x, p.z + 0.4)) / 0.8), 0, atan((WorldMap.height(p.x + 0.4, p.z) - WorldMap.height(p.x - 0.4, p.z)) / 0.8))
+	else: _shadow.rotation = Vector3.ZERO
+
+func show_body(v: bool) -> void: _quad.visible = v

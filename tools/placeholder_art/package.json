@@ -1,0 +1,1 @@
+{ "name": "sandquest-placeholder-art", "private": true, "type": "module", "scripts": { "art": "node generate.js" } }

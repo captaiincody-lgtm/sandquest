@@ -48,10 +48,10 @@ static func surface(id: String, vertex_color := false) -> StandardMaterial3D:
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	m.roughness = 1.0
 	m.vertex_color_use_as_albedo = vertex_color
-	if id == "ember":
+	if id in ["ember", "lantern"]:
 		m.emission_enabled = true
 		m.emission_texture = m.albedo_texture
-		m.emission_energy_multiplier = 1.2
+		m.emission_energy_multiplier = 1.2 if id == "ember" else 0.55
 	_mats[k] = m
 	return m
 
@@ -73,6 +73,10 @@ class Batch:
 			var a := n.abs()
 			for k in 3:
 				var p := tris[i + k]
+				# Run shingle courses parallel to the ridge on both pitches.
+				if id in ["roof", "slate"] and a.x > 0.01 and a.y > 0.01:
+					us.append(Vector2(p.z, absf(p.x) / a.y) / 2.0)
+					continue
 				us.append((Vector2(p.x, p.z) if a.y > a.x and a.y > a.z else (Vector2(p.z, -p.y) if a.x > a.z else Vector2(p.x, -p.y))) / 2.0)
 			var w := b * n
 			ns.append_array([w, w, w])

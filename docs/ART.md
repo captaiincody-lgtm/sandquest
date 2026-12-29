@@ -1,6 +1,6 @@
 # Art and sound
 
-Everything in `assets/` is a generated placeholder. **To replace one, paint over the PNG and save it in place.** No code changes.
+Most sprites and icons are generated placeholders. The world also uses finished environment tiles. **To replace one, paint over the PNG and save it in place.** No code changes.
 
 You can also ask for all placeholders again with `node tools/placeholder_art/generate.js`. It never overwrites a file you've changed.
 
@@ -45,3 +45,18 @@ Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 
 - `assets/icons/`: 16 x 16, any square size works. Item icons are also what lies on the ground.
 - `assets/audio/`: replace any `.wav`, or `music.ogg`. Regenerate with `tools/placeholder_audio/generate.py`.
 - Trees, houses and rocks are built in `world/world.gd`. The sky is `world/sky.gdshader`. Menu colors and fonts are at the top of `ui/kit.gd`.
+
+## Environment pass and graphics roadmap
+
+[View the Hearthmere and tree studies](environment.png). These are software renders of the project meshes and textures with simplified light. The trees are staged together for comparison. Use the game to judge shadows, motion and camera clearance.
+
+The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake ripples and architectural detail. Keep roads quieter than pickups, use warm window light against cool stone and reserve the yellow-green oak crown for harvestable wood. Use 32 px for most two-meter tiles and 64 px for architectural patterns. Check the roof from both sides of the ridge. The window material is `lantern.png`. Decorative road stones use a separate seed so they never move gathering sites.
+
+### Suggested order for the next passes
+
+1. **Plants and gathering sites.** Redraw tuft, flower, dry and sage cards, ore, stumps and dig markers. Compare active and depleted states from the default camera. Keep sage distinct from meadow flowers.
+2. **Landmarks and atmosphere.** Give the quarry, tower, mesa, standing stones and lake shore unique silhouettes. Follow with sky, distance fog and shoreline effects. Check each chest climb and the submerged causeway.
+3. **Player.** Finish one class body in all eight directions, then fit worn pieces, default clothes, weapons, tools and dyes. Verify every pose before applying that treatment to other classes.
+4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.
+5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.
+6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.

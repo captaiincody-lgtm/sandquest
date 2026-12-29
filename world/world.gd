@@ -22,6 +22,7 @@ func build() -> void:
 	add_child(solid)
 	_light()
 	_land()
+	_road_edges()
 	_town()
 	_ruins()
 	_flats()
@@ -180,6 +181,23 @@ func _land() -> void:
 	_water.position = Vector3(0, WorldMap.WATER, 68)
 	add_child(_water)
 
+# Scatter worn stones at the road margins without changing pathfinding or spawn RNG.
+func _road_edges() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 319
+	var stones := Shapes.Batch.new()
+	for z in range(-WorldMap.HALF, WorldMap.HALF):
+		for x in range(-WorldMap.HALF, WorldMap.HALF):
+			var tile := WorldMap.tile_at(x, z)
+			if tile != "path" and tile != "dirt": continue
+			for step in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				if WorldMap.tile_at(x + step.x, z + step.y) not in ["grass", "forest", "meadow"]: continue
+				for i in rng.randi_range(1, 3):
+					var p: Vector2 = Vector2(x + 0.5, z + 0.5) + step * rng.randf_range(0.48, 0.79) + step.orthogonal() * rng.randf_range(-0.48, 0.48)
+					var size := rng.randf_range(0.05, 0.19)
+					stones.add(tile, Shapes.cyl(size, size * 0.82, 0.09, 5), p.x, h(p.x, p.y) - 0.067, p.y, rng.randf() * TAU)
+	add_child(stones.node())
+
 func _house(b: Shapes.Batch, x: float, z: float, w: float, d: float, ht: float, ry: float, roof: String) -> void:
 	var y := 0.45
 	var side := absf(sin(ry)) > 0.5
@@ -189,9 +207,47 @@ func _house(b: Shapes.Batch, x: float, z: float, w: float, d: float, ht: float, 
 	var face := func(o: float, up: float, g: PackedVector3Array, id: String, t := 0.06): b.add(id, g, x + f.x * (d / 2 + t) + s.x * o, y + up, z + f.y * (d / 2 + t) + s.y * o, ry)
 	face.call(0, 0.1, Shapes.box(1.3, 2.1, 0.12), "darkwood")
 	face.call(0, 0, Shapes.box(1.8, 0.35, 0.9), "brick", 0.3)
+	# Timber frame, recessed door, shuttered lights and a capped ridge.
+	var eaves := y + ht + 0.4
+	for end in [-1, 1]:
+		var peak: Vector2 = f * (d * 0.5 + 0.5) * end
+		b.add("plaster", Shapes.roof(w + 1.15, 2.57, 0.04), x + peak.x, eaves, z + peak.y, ry)
+		b.add("darkwood", Shapes.box(w + 1.24, 0.19, 0.19), x + peak.x, eaves - 0.1, z + peak.y, ry)
+		b.add("darkwood", Shapes.box(0.19, 2.6, 0.15), x + peak.x, eaves, z + peak.y, ry)
+	for side_x in [-1, 1]:
+		var off: float = side_x * w * 0.5
+		# Frame both gables, with the same local axes as the roof prism.
+		var half_span := w * 0.5 + 0.6
+		var rake := Vector2(half_span, 2.6)
+		for end in [-1, 1]:
+			var gable: Vector2 = f * (d * 0.5 + 0.5) * end
+			var beam: Vector2 = gable + s * half_span * side_x
+			b.add("darkwood", Shapes.box(0.17, rake.length(), 0.17), x + beam.x, eaves, z + beam.y, ry, 0, side_x * atan2(half_span, 2.6))
+			b.add("darkwood", Shapes.box(0.18, 1.65, 0.18), x + s.x * off + f.x * end * (d * 0.5 - 0.2), eaves - 1.38, z + s.y * off + f.y * end * (d * 0.5 - 0.2), ry, -end * 0.74)
+		b.add("darkwood", Shapes.box(0.18, ht, 0.22), x + s.x * off, y + 0.4, z + s.y * off, ry)
+		for end in [-1, 1]:
+			var corner: Vector2 = s * off + f * d * 0.5 * end
+			b.add("darkwood", Shapes.box(0.24, ht, 0.24), x + corner.x, y + 0.4, z + corner.y, ry)
+		b.add("darkwood", Shapes.box(0.24, 0.22, d + 1.08), x + s.x * off, eaves - 0.21, z + s.y * off, ry)
+		b.add("darkwood", Shapes.box(w + 1.26, 0.21, 0.22), x + f.x * d * 0.5 * side_x, eaves - 0.2, z + f.y * d * 0.5 * side_x, ry)
+		b.add("darkwood", Shapes.box(0.16, 0.16, d + 1.06), x + s.x * off * (w + 1.1) / w, eaves - 0.1, z + s.y * off * (w + 1.1) / w, ry)
+		face.call(side_x * 0.71, 0.31, Shapes.box(0.16, 2.04, 0.23), "darkwood")
+		face.call(side_x * 0.55, 0.22, Shapes.box(0.12, 1.99, 0.08), "planks", 0.14)
+	face.call(0, 2.23, Shapes.box(1.86, 0.23, 0.32), "darkwood", 0.13)
+	face.call(0.34, 1.13, Shapes.box(0.13, 0.14, 0.15), "copper", 0.17)
+	for up in [0.61, 1.82]:
+		face.call(-0.35, up, Shapes.box(0.51, 0.1, 0.07), "metal", 0.18)
+	b.add("darkwood", Shapes.box(0.32, 0.18, d + 1.14), x, eaves + 2.48, z, ry)
 	for o in [-w * 0.32, w * 0.32]:
-		face.call(o, 1.3, Shapes.box(1.1, 1.1, 0.1), "darkwood")
-		face.call(o, 1.42, Shapes.box(0.8, 0.86, 0.14), "water")
+		face.call(o, 1.24, Shapes.box(1.23, 1.28, 0.16), "darkwood")
+		face.call(o, 1.37, Shapes.box(0.98, 1.02, 0.07), "lantern", 0.15)
+		face.call(o, 1.34, Shapes.box(0.09, 1.1, 0.08), "darkwood", 0.21)
+		face.call(o, 1.89, Shapes.box(1.05, 0.09, 0.08), "darkwood", 0.21)
+		for dx in [-0.82, 0.82]:
+			face.call(o + dx, 1.31, Shapes.box(0.36, 1.12, 0.14), "planks", 0.11)
+		face.call(o, 1.16, Shapes.box(1.45, 0.14, 0.44), "darkwood", 0.17)
+		face.call(o, 2.54, Shapes.box(1.52, 0.12, 0.46), roof, 0.17)
+	b.add("brick", Shapes.box(1.04, 0.21, 1.04), x + s.x * w * 0.28, y + ht + 3.49, z + s.y * w * 0.28, ry)
 	b.add("brick", Shapes.box(0.8, 2.6, 0.8), x + s.x * w * 0.28, y + ht + 1, z + s.y * w * 0.28, ry)
 	block(x, z, (d if side else w) / 2, (w if side else d) / 2, 0, y + ht + 2)
 
@@ -230,6 +286,22 @@ func _town() -> void:
 	# Well
 	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), 0, y - 0.1, 0).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), 0, y + 0.8, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), -1, y, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), 1, y, 0).add("roof", Shapes.roof(1.8, 0.9, 2.8), 0, y + 2.1, 0, PI / 2)
 	pillar(0, 0, 1.2, 0, y + 0.8)
+	# Well curb, winding drum, rope and iron-bound bucket.
+	for i in 12:
+		var a := i * TAU / 12
+		b.add("brick", Shapes.box(0.54, 0.17, 0.38), sin(a) * 1.07, y + 0.8, cos(a) * 1.07, a)
+	b.add("planks", Shapes.cyl(0.11, 0.11, 2.58, 8), -1.2, y + 1.72, 0, 0, 0, -PI / 2)
+	b.add("darkwood", Shapes.cyl(0.043, 0.043, 0.73, 6), 0, y + 0.99, 0)
+	b.add("planks", Shapes.cyl(0.19, 0.24, 0.32, 8), 0, y + 0.9, 0)
+	b.add("metal", Shapes.cyl(0.25, 0.25, 0.055, 8), 0, y + 1.18, 0)
+	b.add("darkwood", Shapes.box(0.12, 0.5, 0.12), 1.31, y + 1.28, 0)
+	# Smithy fascia and iron hoops.
+	b.add("darkwood", Shapes.box(9.86, 0.26, 0.27), X, y + 2.98, Z + 3)
+	for dx in [-4.2, 4.2]:
+		b.add("brick", Shapes.box(0.62, 0.44, 0.62), X + dx, y, Z + 3)
+		b.add("darkwood", Shapes.box(0.23, 1.42, 0.23), X + dx, y + 2, Z + 3, 0, 0, signf(dx) * 0.78)
+	for up in [0.12, 0.86]:
+		b.add("metal", Shapes.cyl(0.52, 0.52, 0.09, 9), X + 1.6, y + up, Z - 2.3)
 	# Fence, crates
 	for a in 44:
 		var t := a / 44.0 * TAU
@@ -261,6 +333,8 @@ func _ruins() -> void:
 		var y := h(x, z) - 0.2
 		if WorldMap.path_dist(x, z) < 3.5: continue
 		b.add("ruin", Shapes.cyl(0.7, 0.62, ht, 8), x, y, z).add("ruin", Shapes.box(1.7, 0.35, 1.7), x, y, z)
+		b.add("moss", Shapes.cyl(0.82, 0.71, 0.24, 8), x, y + 0.35, z)
+		b.add("brick", Shapes.cyl(0.69, 0.69, 0.14, 8), x, y + ht - 0.16, z)
 		if ht > 3: b.add("ruin", Shapes.box(1.6, 0.4, 1.6), x, y + ht, z)
 		pillar(x, z, 0.75, y - 1, y + ht + (0.4 if ht > 3 else 0.0))
 	# Broken tower: climb the blocks to the chest
@@ -280,6 +354,7 @@ func _flats() -> void:
 	var ledge := func(x: float, z: float, w: float, top: float):
 		var y := h(x, z) - 1
 		b.add("redrock", Shapes.box(w, base + top - y, w), x, y, z)
+		b.add("redsand", Shapes.box(w + 0.03, 0.18, w + 0.03), x, base + top - 0.18, z)
 		block(x, z, w / 2, w / 2, y, base + top)
 	ledge.call(mx, mz, 7, 6)
 	# a spiral of ledges, each one jump higher than the last
@@ -306,6 +381,9 @@ func _flats() -> void:
 		if WorldMap.path_dist(x, z) < 3 or Vector2(x - mx, z - mz).length() < 9: continue
 		var y := h(x, z) - 0.1
 		b.add("leaf", Shapes.cyl(0.32, 0.3, 2.4, 7), x, y, z).add("leaf", Shapes.box(1.2, 0.35, 0.35), x + 0.5, y + 1.1, z).add("leaf", Shapes.box(0.35, 0.9, 0.35), x + 1, y + 1.1, z)
+		b.add("leaf", Shapes.cyl(0.17, 0.15, 0.75, 7), x - 0.5, y + 0.94, z)
+		b.add("leaf", Shapes.box(0.54, 0.29, 0.29), x - 0.27, y + 0.83, z)
+		b.add("roof", Shapes.blob(0.18, 0.83, 0), x - 0.5, y + 1.68, z)
 		pillar(x, z, 0.35, y - 1, y + 2.4)
 	add_child(b.node())
 
@@ -318,21 +396,36 @@ func _standing_stones() -> void:
 		var z: float = q.z + sin(a) * 8
 		var y := h(x, z) - 0.5
 		var ht := 3 + r() * 2
+		b.add("ruin", Shapes.box(1.64, 0.85, 1.13), x, y, z, -a)
 		b.add("moss", Shapes.box(1.4, ht, 0.9), x, y, z, -a, r(-0.17, 0.17), r(-0.17, 0.17))
 		pillar(x, z, 0.75, y, y + ht)
 	add_child(b.node())
 
 static func tree_mesh(kind: String) -> ArrayMesh:
 	var b := Shapes.Batch.new()
+	# Shared by the scenery and fellable oaks. Keep the base at the chopping pivot.
+	b.add("bark", Shapes.cyl(0.47, 0.28, 0.68, 7), 0, -0.23, 0)
+	b.add("bark", Shapes.cyl(0.3, 0.16, 2.24, 7), 0, 0.38, 0)
+	for i in 5:
+		var a := i * TAU / 5
+		b.add("bark", Shapes.cyl(0.13, 0.22, 0.65, 5), cos(a) * 0.64, -0.09, -sin(a) * 0.64, a, 0, 0.97)
 	if kind == "pine":
-		b.add("bark", Shapes.cyl(0.24, 0.18, 1.3, 6), 0, -0.2, 0)
-		var i := 0
-		for q in [[1.5, 0.9, 1.9], [1.2, 1.9, 1.7], [0.8, 2.9, 1.6]]:
-			b.add("pine", Shapes.cyl(q[0], 0.12, q[2], 7), 0, q[1], 0, i)
-			i += 1
+		for i in 5:
+			var radius := 1.36 - i * 0.21
+			var y := 0.86 + i * 0.63
+			b.add("pine", Shapes.cyl(radius, 0.04, 1.36, 9), 0, y, 0, i)
+			for j in 6:
+				var a := j * TAU / 6 + i
+				b.add("pine", Shapes.cyl(radius * 0.37, 0, 0.86, 5), cos(a) * radius * 0.72, y - 0.13, -sin(a) * radius * 0.72, a, 0, 0.53)
 	else:
-		b.add("bark", Shapes.cyl(0.32, 0.22, 2.2, 7), 0, -0.2, 0)
-		for q in [[0, 2.7, 0, 1.25], [0.75, 2.3, 0.25, 0.85], [-0.6, 2.35, -0.45, 0.9], [-0.15, 3.4, 0.2, 0.8]]: b.add(kind, Shapes.blob(q[3], 0.82), q[0], q[1], q[2])
+		for i in 7:
+			var a := i * TAU / 7
+			var y := 2.28 + sin(4.0 * i) * 0.24
+			b.add("bark", Shapes.cyl(0.16, 0.09, 1.22, 5), 0, y - 0.98, 0, a, 0, -0.83)
+			b.add(kind, Shapes.blob(0.87, 0.81, 0), cos(a), y, -sin(a), a)
+			b.add(kind, Shapes.blob(0.51, 0.74, 0), cos(a + 0.31) * 1.49, y - 0.12, -sin(a + 0.31) * 1.49, a)
+		b.add(kind, Shapes.blob(1.41, 0.81), 0, 2.97, 0)
+		b.add(kind, Shapes.blob(0.86, 0.8), -0.28, 3.63, 0.13)
 	return b.mesh()
 
 func _many(m: Mesh, at: Array, shadows := true) -> MultiMeshInstance3D:

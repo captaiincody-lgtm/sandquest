@@ -1,5 +1,6 @@
 // Tiny software renderer: draws 3D blobs into a small pixel frame with banded shading and a dark outline.
 // It exists so placeholder characters get 8 consistent facings without hand-drawing 200 frames each.
+export const PLAYER_FRAME = 72, PLAYER_PPU = 22;
 export const PPU = 16;          // pixels per world unit
 export const FRAME = 48;        // placeholder frame size in pixels (3 x 3 world units)
 export const ORIGIN = [24, 41]; // where the feet sit inside a frame
@@ -37,8 +38,8 @@ const TONES = [[0.5, 0.46, 0.62], [0.76, 0.72, 0.82], [1, 1, 1], [1.16, 1.14, 1.
 const LIGHT = [-0.42, 0.74, 0.52];
 
 // With `seam` set, only shapes flagged own:true are written out; the rest just hide what is behind them.
-export function drawFrame(img, W, ox, oy, prims, yaw, layered = false, seam = false, player = false, cell = FRAME) {
-  const S = cell, ORIGIN = [S / 2, S * 41 / 48], own = new Uint8Array(S * S), z = new Float32Array(S * S).fill(-1e9), px = new Uint8ClampedArray(S * S * 3), M = mul(rotX(PITCH), rotY(yaw));
+export function drawFrame(img, W, ox, oy, prims, yaw, layered = false, seam = false, player = false, cell = player ? PLAYER_FRAME : FRAME) {
+  const S = cell, PPU = player ? PLAYER_PPU * cell / PLAYER_FRAME : 16, ORIGIN = [S / 2, S * 41 / 48], own = new Uint8Array(S * S), z = new Float32Array(S * S).fill(-1e9), px = new Uint8ClampedArray(S * S * 3), M = mul(rotX(PITCH), rotY(yaw));
   for (const p of prims) {
     if (p.dot) continue;
     const c = app(M, p.c), A = mul(M, p.A), B = inv(A), q = [B[2], B[5], B[8]], qq = q[0] ** 2 + q[1] ** 2 + q[2] ** 2, base = rgb(p.col);
@@ -69,6 +70,9 @@ export function drawFrame(img, W, ox, oy, prims, yaw, layered = false, seam = fa
   }
   const at = (x, y) => (x < 0 || y < 0 || x >= S || y >= S ? -1e9 : z[y * S + x]), mine = (x, y) => x >= 0 && y >= 0 && x < S && y < S && own[y * S + x];
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    // Most of a padded cell is transparent. Skip it before allocating neighbor data.
+    const atPixel = y*S+x;
+    if (z[atPixel] < -1e8 && !(x && z[atPixel-1]>-1e8 || x+1<S && z[atPixel+1]>-1e8 || y && z[atPixel-S]>-1e8 || y+1<S && z[atPixel+S]>-1e8)) continue;
     const i = y * S + x, o = ((oy + y) * W + ox + x) * 4, N = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]], near = Math.max(...N.map((n) => at(...n)));
     if (z[i] > -1e8) {
       if (layered && !own[i]) continue;

@@ -1,0 +1,50 @@
+extends Node
+## Run with godot --headless res://tests/character_creation.tscn
+var failures := 0
+var picked := {}
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(message)
+
+func _ready() -> void:
+	var title := TitleScreen.new()
+	title.theme = Kit.theme()
+	title.chosen.connect(func(character): picked = character)
+	add_child(title)
+	await get_tree().process_frame
+	for cls in Classes.ALL:
+		var before := title._variant
+		var card := title._root.find_child("Class_" + cls, true, false) as Tile
+		card.pressed.emit()
+		check(title._variant == before, "Changed appearance when switching class")
+		for style in ["male", "female"]:
+			var option := title._root.find_child("Look_" + style, true, false) as Tile
+			option.pressed.emit()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, "Creation UI overflow")
+			picked = {}
+			for button in title._root.find_children("*", "Button", true, false):
+				if button.text.begins_with("Begin as "): button.pressed.emit()
+			check(picked.get("cls") == cls and picked.get("variant") == style, "Wrong character selected")
+			if picked.is_empty(): continue
+			var loaded := Game.upgrade(bytes_to_var(var_to_bytes(picked)))
+			check(loaded.variant == style, "Save round trip changed appearance")
+			var folder: String = "body/" + cls + ("_female" if style == "female" else "")
+			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
+				loaded.dye = dye
+				var layer: String = folder + ("@" + dye if dye else "")
+				for back in [true, false]:
+					check(Doll.layers(loaded, back, "base")[0] == layer, "Missing body layer " + layer)
+				var sheets := ["base", "tools"]
+				for weapon in Classes.ALL[cls].weapons: sheets.append("attack_" + weapon)
+				for sheet in sheets:
+					var path: String = Doll.DIR + layer + "/" + sheet + ".png"
+					check(ResourceLoader.exists(path), path)
+	var legacy := Game.new_character("fighter")
+	legacy.erase("variant")
+	check(Game.upgrade(legacy).variant == "male", "Missing legacy appearance")
+	print("Character creation: 10 choices, %d failures" % failures)
+	get_tree().quit(1 if failures else 0)

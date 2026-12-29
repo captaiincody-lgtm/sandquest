@@ -55,7 +55,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 ### Suggested order for the next passes
 
 1. **Plants and gathering sites (implemented).** [Software preview](vegetation.png) with staged spacing, simplified lighting and no wind. Meadow flowers, forest undergrowth, desert plants and shoreline reeds use single upright cards. Sage remains interactive at every foliage setting. Check regrowth, digging and fishing after changes.
-2. **Landmarks and atmosphere.** Give the quarry, tower, mesa, standing stones and lake shore unique silhouettes. Follow with sky, distance fog and shoreline effects. Check each chest climb and the submerged causeway.
+2. **Landmarks and atmosphere (implemented).** [Landmark studies](landmarks.jpg) show the watch light, quarry hoist, Leaning Stones, Mirror Lake crossing and Redfang Flats. These are offline renders of the static meshes and adapted sky and water shaders with simplified lighting. Foliage, actors and loot are omitted. Check fog at all three view distances and follow the paired lights to the island.
 3. **Player.** Finish one class body in all eight directions, then fit worn pieces, default clothes, weapons, tools and dyes. Verify every pose before applying that treatment to other classes.
 4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.
 5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.

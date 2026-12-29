@@ -2,6 +2,7 @@ class_name World extends Node3D
 ## Builds the land, buildings, props and light, then fills it with things to find.
 ## To add your own scenes, just add them as children in the editor or in a function here.
 ## Collision layers: 1 land, 2 props, 3 player, 4 monsters.
+const Landmarks = preload("res://world/landmarks.gd")
 const LAND := 1
 const PROPS := 2
 
@@ -33,7 +34,7 @@ func build() -> void:
 	_on_setting("")
 
 func _on_setting(k: String) -> void:
-	env.fog_depth_begin = Settings.at("view") * 0.4
+	env.fog_depth_begin = Settings.at("view") * 0.28
 	env.fog_depth_end = Settings.at("view")
 	sun.shadow_enabled = Settings.at("shadows")
 	if k == "foliage": _plant()
@@ -107,8 +108,8 @@ func _light() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("#b8dcea")
-	env.fog_depth_curve = 1.0
+	env.fog_light_color = Color("#c2dce6")
+	env.fog_depth_curve = 1.35
 	env.fog_sky_affect = 0.0
 	var w := WorldEnvironment.new()
 	w.environment = env
@@ -177,9 +178,19 @@ func _land() -> void:
 	var wm := ShaderMaterial.new()
 	wm.shader = load("res://world/water.gdshader")
 	wm.set_shader_parameter("tex", load("res://assets/tiles/water.png"))
+	# Sample the baked lake bed once. A texel covers a quarter meter.
+	var bed := Image.create(257, 241, false, Image.FORMAT_R8)
+	for j in bed.get_height():
+		for i in bed.get_width():
+			var depth := WorldMap.WATER - h(i * 0.25 - 32, j * 0.25 + 38)
+			bed.set_pixel(i, j, Color(clampf(depth / 2.4, 0, 1), 0, 0))
+	wm.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
 	_water.material_override = wm
 	_water.position = Vector3(0, WorldMap.WATER, 68)
 	add_child(_water)
+	var shore := Shapes.Batch.new()
+	Landmarks.shore(shore)
+	add_child(shore.node())
 
 # Scatter worn stones at the road margins without changing pathfinding or spawn RNG.
 func _road_edges() -> void:
@@ -343,6 +354,7 @@ func _ruins() -> void:
 	_slab(b, "ruin", 70.9, -20.8, 1.6, 1.6, 0.8)
 	_slab(b, "ruin", 75.7, -24, 0.6, 4, 5.4)
 	_slab(b, "ruin", 74, -25.7, 4, 0.6, 4.4)
+	Landmarks.tower(b)
 	add_child(b.node())
 
 func _flats() -> void:
@@ -357,6 +369,7 @@ func _flats() -> void:
 		b.add("redsand", Shapes.box(w + 0.03, 0.18, w + 0.03), x, base + top - 0.18, z)
 		block(x, z, w / 2, w / 2, y, base + top)
 	ledge.call(mx, mz, 7, 6)
+	Landmarks.mesa(b, mx, base, mz)
 	# a spiral of ledges, each one jump higher than the last
 	ledge.call(mx + 5.6, mz + 5, 2.6, 1.1)
 	ledge.call(mx + 5.4, mz + 1.6, 2.6, 2.2)
@@ -373,6 +386,7 @@ func _flats() -> void:
 		var y := h(x, z) - 0.4
 		b.add("redrock", Shapes.blob(s, 1.3, 0), x, y + s * 0.6, z, r() * 6)
 		pillar(x, z, s * 0.8, y - 1, y + s * 1.7)
+		if i % 3 == 0: Landmarks.crown(b, x, y, z, s)
 	for i in 9:
 		var a := r() * TAU
 		var d := 8 + r() * 24
@@ -396,8 +410,8 @@ func _standing_stones() -> void:
 		var z: float = q.z + sin(a) * 8
 		var y := h(x, z) - 0.5
 		var ht := 3 + r() * 2
-		b.add("ruin", Shapes.box(1.64, 0.85, 1.13), x, y, z, -a)
-		b.add("moss", Shapes.box(1.4, ht, 0.9), x, y, z, -a, r(-0.17, 0.17), r(-0.17, 0.17))
+		b.add("ruin", Shapes.box(1.64, 0.85, 1.13), x, y, z, PI / 2 - a)
+		Landmarks.monolith(b, Vector3(x, y, z), ht, PI / 2 - a, r(-0.17, 0.17), r(-0.17, 0.17), i)
 		pillar(x, z, 0.75, y, y + ht)
 	add_child(b.node())
 
@@ -473,6 +487,7 @@ func _scatter() -> void:
 		var y := h(x, z)
 		b2.add("rock", Shapes.blob(s, 1.1, 0), x, y + s * 0.4, z, r() * 6)
 		pillar(x, z, s * 0.85, y - 1, y + s * 1.3)
+		if i == 0: Landmarks.hoist(b2, x, y + s * 0.27, z)
 	add_child(b2.node())
 
 # Card widths in meters. Sage is a separate interactive node and stays on at all settings.

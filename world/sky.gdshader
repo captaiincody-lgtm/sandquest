@@ -1,15 +1,41 @@
 shader_type sky;
-// Banded blue sky with chunky pixel clouds.
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+
+float hash_cell(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float cloud_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash_cell(i), hash_cell(i + vec2(1, 0)), f.x),
+		mix(hash_cell(i + vec2(0, 1)), hash_cell(i + vec2(1, 1)), f.x), f.y);
+}
+
 void sky() {
-	float up = clamp(EYEDIR.y, 0.0, 1.0);
-	float band = floor(up * 14.0) / 14.0;
-	vec3 c = mix(vec3(0.72, 0.863, 0.918), vec3(0.302, 0.561, 0.82), clamp(band * 1.9, 0.0, 1.0));
-	vec2 p = vec2(atan(EYEDIR.x, EYEDIR.z) * 9.0 + TIME * 0.01, EYEDIR.y * 26.0);
-	p = floor(p * 9.0) / 9.0;
-	float d = n(p * vec2(0.55, 0.8)) * 0.65 + n(p * vec2(1.7, 2.1)) * 0.35;
-	float m = smoothstep(0.08, 0.16, up) * (1.0 - smoothstep(0.4, 0.62, up));
-	if (d * m > 0.6) c = vec3(1.0); else if (d * m > 0.56) c = vec3(0.863, 0.925, 0.95);
+	// Quantize directions in 3D to avoid a vertical seam where the panorama wraps.
+	vec3 ray = floor(EYEDIR * 196.0 + 0.5) / 196.0;
+	float up = max(ray.y, 0.0);
+	float band = floor(22.0 * up) / 22.0;
+	vec3 haze = vec3(0.761, 0.863, 0.902);
+	vec3 c = mix(haze, vec3(0.20, 0.48, 0.78), smoothstep(0.0, 0.78, band));
+	float sun = length(ray - normalize(vec3(0.41, 0.77, 0.49)));
+	c += vec3(0.26, 0.19, 0.08) * (1.0 - smoothstep(0.04, 0.36, sun));
+	if (sun < 0.068) c = vec3(1.0, 0.96, 0.78);
+
+	// Two distant ridgelines, with a clear band of mist at the waterline.
+	vec2 horizon = ray.xz;
+	float ridge = cloud_noise(horizon * 9.0) * 0.11 + cloud_noise(horizon * 31.0) * 0.045;
+	if (up < ridge) c = vec3(0.66, 0.76, 0.85);
+	if (up < cloud_noise(horizon * 16.0 + 6.0) * 0.074) c = vec3(0.56, 0.71, 0.79);
+	c = mix(haze, c, smoothstep(0.0, 0.085, up));
+
+	vec2 p = ray.xz * (4.2 / (up + 0.36)) + vec2(floor(TIME * 3.0) * 0.006, 0.0);
+	float density = cloud_noise(p) * 0.68 + cloud_noise(p * 3.6) * 0.32;
+	density *= smoothstep(0.095, 0.18, up);
+	if (density > 0.57) {
+		float edge = cloud_noise(p + vec2(0.045, 0.065)) * 0.68 + cloud_noise(p * 3.6 + 0.18) * 0.32;
+		c = edge < 0.56 ? vec3(1.0, 0.97, 0.86) : (density > 0.64 ? vec3(0.99, 0.99, 1.0) : vec3(0.83, 0.89, 0.96));
+	}
 	COLOR = pow(c, vec3(2.2));
 }

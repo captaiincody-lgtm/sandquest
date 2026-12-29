@@ -19,7 +19,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	texture_filter = TEXTURE_FILTER_NEAREST
-	_face.crop = Rect2(0.27, 0.14, 0.46, 0.46)
+	_face.crop = Rect2(0.29, 0.19, 0.42, 0.42)
 	_face.still = true
 	_face.position = Vector2(22, 20)
 	_face.size = Vector2(66, 66)

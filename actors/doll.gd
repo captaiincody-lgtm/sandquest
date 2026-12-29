@@ -4,13 +4,15 @@ class_name Doll extends Node3D
 
 ## animation -> [sheet, first column, frames, fps]. fps 0 means the caller picks the frame.
 const PLAYER_ANIMS := {
-	"idle": ["base", 0, 4, 4.0], "run": ["base", 4, 6, 11.0], "roll": ["base", 10, 4, 0.0], "jump": ["base", 14, 1, 0.0], "hurt": ["base", 15, 1, 0.0],
-	"chop": ["tools", 0, 4, 0.0], "mine": ["tools", 4, 4, 0.0], "fish": ["tools", 8, 4, 0.0], "forage": ["tools", 12, 4, 0.0], "dig": ["tools", 16, 4, 0.0],
-	"attack": ["attack", 0, 4, 0.0], "heavy": ["attack", 4, 4, 0.0],
+	"idle": ["base", 0, 8, 4.0], "run": ["base", 8, 10, 18.5],
+	"roll": ["base", 18, 8, 0.0], "jump": ["base", 26, 4, 0.0], "hurt": ["base", 30, 2, 0.0],
+	"chop": ["tools", 0, 8, 0.0], "mine": ["tools", 8, 8, 0.0],
+	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
+	"attack": ["attack", 0, 8, 0.0], "heavy": ["attack", 8, 8, 0.0],
 }
 const MOB_ANIMS := {"idle": ["", 0, 4, 4.0], "move": ["", 4, 6, 10.0], "attack": ["", 10, 4, 0.0], "hurt": ["", 14, 1, 0.0]}
 const NPC_ANIMS := {"idle": ["", 0, 4, 3.0], "work": ["", 4, 4, 4.0]}
-const COLUMNS := {"base": 16, "tools": 20, "attack": 8}
+const COLUMNS := {"base": 32, "tools": 40, "attack": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
@@ -32,8 +34,9 @@ func _init(creature := "", scale_by := 1.0, shadow := 1.0) -> void:
 	size = scale_by
 	_mat.shader = load("res://actors/doll.gdshader")
 	var q := QuadMesh.new()
-	q.size = Vector2(3, 3)
-	q.center_offset = Vector3(0, 3.0 * FEET - 1.5, 0.12)
+	var span := 3.0 if creature else 72.0 / 22.0
+	q.size = Vector2.ONE * span
+	q.center_offset = Vector3(0, span * (FEET - 0.5), 0.12)
 	_quad.mesh = q
 	_quad.material_override = _mat
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

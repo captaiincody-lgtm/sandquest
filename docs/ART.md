@@ -1,8 +1,8 @@
 # Art and sound
 
-Most sprites and icons are generated placeholders. The world also uses finished environment tiles. **To replace one, paint over the PNG and save it in place.** No code changes.
+Player sheets and environment textures are replaceable PNGs. **To replace one, paint over the PNG and save it in place.** No code changes.
 
-You can also ask for all placeholders again with `node tools/placeholder_art/generate.js`. It never overwrites a file you've changed.
+Run `node tools/placeholder_art/generate.js --player` to rebuild only the player layers. The generator skips hand-edited files. Recheck any skipped layers when poses change.
 
 ## How a character is drawn
 
@@ -22,9 +22,9 @@ A folder holds up to three kinds of sheet. **Rows** are facings, **columns** are
 
 | Sheet | Columns |
 | --- | --- |
-| `base.png` (16) | idle 0-3, run 4-9, roll 10-13, jump 14, hurt 15 |
-| `tools.png` (20) | chop 0-3, mine 4-7, fish 8-11, forage 12-15, dig 16-19 |
-| `attack_<weapon>.png` (8) | attack 0-3, heavy 4-7 |
+| `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
+| `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
+| `attack_<weapon>.png` (16) | attack 0-7, heavy 8-15 |
 
 Rows, top to bottom: toward camera, down-right, right, up-right, away, up-left, left, down-left.
 
@@ -32,12 +32,19 @@ Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 
 
 ## Rules that keep it lined up
 
-- Placeholder frames are 48 x 48. Any square size works (64, 96...) if the row and column counts stay the same. Layers can even be different sizes.
-- Feet sit at (24, 41) in a 48 x 48 frame.
+- Player cells are 72 × 72 with the foot anchor at (36, 61.5). Creature cells are 48 × 48 with the anchor at (24, 41). Use the same proportions for larger square cells.
 - A layer contains only its own pixels. Leave out whatever the body or an arm hides, because layers are simply painted on top of each other.
 - Edges are hard. A pixel is either solid or clear.
 - If you change the body's poses, the armor, weapon and tool layers have to follow the same poses. Repainting colors, shading and detail is safe on any single file. **Start with `body/`, then `worn/`.**
 - Dyed versions are folders ending in `@dye_ember` and so on. Delete those you haven't repainted and the undyed art is used.
+
+## Player motion
+
+Edit joint paths in `tools/placeholder_art/motion.js` and the rig, costumes and action keys in `characters.js`. Regenerate the complete stack after moving joints. The main weapon disappears during a roll, and long cloth folds inward. Running contacts land on local frames 0 and 5.
+
+For attacks and repeated strikes, local frames 0–3 anticipate, 4 makes contact, and 5–7 recover. `Player.strike_frame` follows the combat hit time and gathering beat. Fishing uses a cast followed by a 5–6–7–6 waiting cycle. If the rod geometry changes, update the local tip offsets in `Player._draw_line`.
+
+After import run `godot --headless res://tests/player_motion.tscn` to check the sheet layouts and every weapon's contact timing, then run the full playtest in the README.
 
 ## Everything else
 
@@ -56,7 +63,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 
 1. **Plants and gathering sites (implemented).** [Software preview](vegetation.png) with staged spacing, simplified lighting and no wind. Meadow flowers, forest undergrowth, desert plants and shoreline reeds use single upright cards. Sage remains interactive at every foliage setting. Check regrowth, digging and fishing after changes.
 2. **Landmarks and atmosphere (implemented).** [Landmark studies](landmarks.jpg) show the watch light, quarry hoist, Leaning Stones, Mirror Lake crossing and Redfang Flats. These are offline renders of the static meshes and adapted sky and water shaders with simplified lighting. Foliage, actors and loot are omitted. Check fog at all three view distances and follow the paired lights to the island.
-3. **Player.** Finish one class body in all eight directions, then fit worn pieces, default clothes, weapons, tools and dyes. Verify every pose before applying that treatment to other classes.
+3. **Player (implemented).** Five classes, seven weapons, worn gear, dyes and gathering tools share the expanded motion sheets.
 4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.
 5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.
 6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.

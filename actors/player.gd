@@ -21,7 +21,8 @@ var _push := Vector3.ZERO
 var _dash := Vector3.ZERO
 var _dash_t := 0.0
 var _coyote := 0.0
-var _step := 0.0
+var _landing := 0.0
+var _last_step := -1
 var _aimed: Mob
 var _line := MeshInstance3D.new()
 
@@ -195,6 +196,7 @@ func _physics_process(delta: float) -> void:
 	var s := Game.stats
 	invuln -= delta
 	_hurt -= delta
+	_landing -= delta
 	spin -= delta
 	Game.p.played += delta
 	velocity.y -= GRAVITY * delta
@@ -250,6 +252,7 @@ func _physics_process(delta: float) -> void:
 	var falling := velocity.y
 	move_and_slide()
 	if is_on_floor() and falling < -7:
+		_landing = 0.085
 		Sfx.play("land")
 		Game.fx.burst(global_position, ["#d8c8a8"], 6, {"speed": 2.4, "up": 1.4})
 	_animate(delta, w != null, s)
@@ -271,39 +274,63 @@ func _work() -> void:
 		act = {}
 		n.finish()
 
+# Use the actual damage or gathering beat as the boundary between windup and
+# follow-through. A faster weapon scales both phases without moving the hit.
+static func strike_frame(elapsed: float, hit: float, duration: float) -> int:
+	if elapsed < hit:
+		var lead := elapsed / maxf(hit, 0.001)
+		if lead < 0.22: return 0
+		if lead < 0.51: return 1
+		if lead < 0.79: return 2
+		return 3
+	var recovery := (elapsed - hit) / maxf(duration - hit, 0.001)
+	if recovery < 0.26: return 4
+	if recovery < 0.45: return 5
+	if recovery < 0.72: return 6
+	return 7
+
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
 	if act:
 		var k: float = act.t / act.dur
 		match act.type:
-			"roll": doll.play("roll", mini(3, int(k * 4)))
+			"roll": doll.play("roll", mini(7, int(k * 8)))
 			"gather":
 				var a: String = Life.ALL[act.skill].anim
 				var q := fmod(act.t, 0.6) / 0.6
 				if a == "fish":
-					doll.play(a, 0 if act.t < 0.25 else (1 if act.t < 0.5 else 2 + int(act.t * 2) % 2))
-					if act.t > 0.4: _draw_line(act.node.global_position)
-				else: doll.play(a, 0 if q < 0.35 else (1 if q < 0.55 else (2 if q < 0.8 else 3)))
-			_: doll.play("attack" if act.type == "attack" else "heavy", 0 if act.t < act.hit * 0.6 else (1 if act.t < act.hit else (2 if act.t < act.hit + (act.dur - act.hit) * 0.6 else 3)))
-	elif _hurt > 0: doll.play("hurt", 0)
-	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1): doll.play("jump", 0)
+					var cast_frame := mini(4, int(act.t * 10))
+					if act.t >= 0.5:
+						cast_frame = [5, 6, 7, 6][int((act.t - 0.5) / 0.225) % 4]
+					doll.play(a, cast_frame)
+					if act.t >= 0.4: _draw_line(act.node.global_position, cast_frame)
+				else: doll.play(a, strike_frame(q, 0.55, 1.0))
+			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
+	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
+	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
+		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
+	elif _landing > 0: doll.play("jump", 3)
 	elif moving:
-		doll.play("run", -1, 1 + s.speed / 100)
-		_step -= delta
-		if _step < 0:
-			_step = 0.27
+		var pace := clampf(Vector2(velocity.x, velocity.z).length() / RUN, 0.35, 2.5)
+		doll.play("run", -1, pace)
+		var half_cycle := int((doll.t + delta * pace) * Doll.PLAYER_ANIMS.run[3] / 5.0)
+		if _last_step != half_cycle:
+			_last_step = half_cycle
 			Game.fx.burst(global_position, ["#bfe6f0" if global_position.y < WorldMap.WATER else "#d8c8a8"], 2, {"speed": 1.0, "up": 1.4, "size": 0.1, "life": 0.3})
 	else: doll.play("idle")
+	if doll.anim != "run": _last_step = -1
 	if spin > 0:
 		facing += delta * 24
-		doll.play("attack", 1)
+		doll.play("attack", 4)
 	doll.flash(0.65 if _hurt > 0 else 0.0)
 	doll.show_body(not (invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and int(Game.time * 18) % 2))
 	doll.tick(delta, facing, global_position.y if is_on_floor() else Game.world.floor_at(global_position))
 
-func _draw_line(to: Vector3) -> void:
+func _draw_line(to: Vector3, frame: int) -> void:
 	var m: ImmediateMesh = _line.mesh
-	var a := global_position + Combat.dir(facing) * 1.35 + Vector3.UP * 1.35
+	# Rod tips in local space for the follow-through and three waiting poses.
+	var tips := [Vector3(-0.206, 1.331, 1.359), Vector3(-0.302, 1.490, 1.341), Vector3(-0.287, 1.392, 1.345), Vector3(-0.280, 1.337, 1.346)]
+	var a: Vector3 = global_position + tips[frame - 4].rotated(Vector3.UP, facing)
 	var b := Vector3(to.x, WorldMap.WATER + 0.05, to.z)
 	m.clear_surfaces()
 	m.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)

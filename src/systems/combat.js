@@ -18,7 +18,7 @@ export function aimTarget(from, dir, range, cone = 1.1) {
 export function strike(m, { mult = 1, knock = 2, stun = 0, slow = 0, from = G.player, light = false } = {}) {
   if (!alive(m)) return;
   const s = G.stats, crit = Math.random() * 100 < s.crit, dir = facingOf(from, m), behind = Math.cos(m.facing - dir) > 0.35;
-  let dmg = s.atk * mult * rand(0.92, 1.08) - m.def.def * 0.6; if (crit) dmg *= 1.5 + s.critDmg / 200; if (behind) dmg *= 1 + s.backstab / 100; dmg = Math.max(1, Math.round(dmg));
+  let dmg = s.atk * mult * rand(0.92, 1.08) - m.def.def * 0.6; if (crit) dmg *= 1 + s.critDmg / 100; if (behind) dmg *= 1 + s.backstab / 100; dmg = Math.max(1, Math.round(dmg));
   m.damage(dmg, dir, knock, stun, slow);
   floatText(m.x, m.y + 1.5 * m.def.size, m.z, dmg, crit ? '#ffd23d' : '#ffffff', crit ? 1.45 : 1);
   burst(m.x, m.y + 0.7, m.z, [m.def.color, '#ffffff'], crit ? 14 : 7, { speed: 4 }); sfx(crit ? 'crit' : 'hit');

@@ -56,7 +56,7 @@ func _ready() -> void:
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
 	wait.queue_free()
-	for t in ["playtest", "screenshots"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -73,6 +73,7 @@ func play(p: Dictionary) -> void:
 		at.y = WorldMap.height(at.x, at.z)
 	var pl := Player.new()
 	pl.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	if at.y < WorldMap.height(at.x, at.z): at.y = WorldMap.height(at.x, at.z) # the land may have changed since this save
 	pl.position = at + Vector3.UP * 0.05
 	world.add_child(pl)
 	Game.player = pl
@@ -83,12 +84,7 @@ func play(p: Dictionary) -> void:
 	for t in Game.things: if t.has_method("reset"): t.reset()
 	for s in WorldMap.SPAWNS:
 		for i in s.count:
-			var m := Mob.new(s.mob, s)
-			m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-			world.add_child(m)
-			m.place()
-			m.reset_physics_interpolation()
-			Game.mobs.append(m)
+			Mob.spawn(s.mob, s)
 	hud.start()
 	title.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -140,11 +136,12 @@ func _process(delta: float) -> void:
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
 	var at := Vector3(p.x, _focus + 1.35, p.z)
 	var back := Vector3(sin(Game.cam_yaw) * cos(Game.cam_pitch), sin(Game.cam_pitch), cos(Game.cam_yaw) * cos(Game.cam_pitch))
-	var hit := world.ray(at + back * 0.6, at + back * (Game.cam_dist + 0.3))
-	var want := maxf(2.2, at.distance_to(hit.position) - 0.4) if hit else Game.cam_dist
+	var under := WorldMap.roofed(p.x, p.z)
+	var hit := world.ray(at + back * 0.6, at + back * (Game.cam_dist + 0.3), World.PROPS | World.LAND if under else World.PROPS)
+	var want := maxf(1.6 if under else 2.2, at.distance_to(hit.position) - 0.4) if hit else Game.cam_dist
 	_zoom = lerpf(_zoom, want, minf(1, delta * (14.0 if want < _zoom else 3.0)))
 	var eye := at + back * _zoom
-	eye.y = maxf(eye.y, WorldMap.height(eye.x, eye.z) + 0.6)
+	if not under: eye.y = maxf(eye.y, WorldMap.height(eye.x, eye.z) + 0.6)
 	camera.look_at_from_position(eye, at)
 	if Game.shake > 0:
 		camera.position += Vector3(randf() - 0.5, randf() - 0.5, 0) * Game.shake

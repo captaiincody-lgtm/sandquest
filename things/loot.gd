@@ -74,6 +74,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		if not _rest:
 			_v.y -= 20 * delta
+			var to_x := position + _v * delta
+			if WorldMap.height(to_x.x, to_x.z) > position.y + 1.2: # don't bounce into rock
+				_v.x = 0
+				_v.z = 0
 			position += _v * delta
 			var g := Game.world.floor_at(position) + 0.05
 			if position.y < g:

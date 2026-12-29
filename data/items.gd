@@ -85,6 +85,36 @@ const ALL := {
 	"jeweled_brooch": {"name": "Jeweled Brooch", "tab": "valuables", "value": 1500, "desc": "The pin is bent. The rubies are not.", "rarity": "rare"},
 	"pearl_drops": {"name": "Pearl Drops", "tab": "equipment", "slot": "ears", "stats": {"hp": 25, "crit": 3, "coin": 5}, "value": 900, "rarity": "rare", "desc": "Still packed with dirt. Still lovely."},
 	"buried_signet": {"name": "Buried Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 4, "def": 4, "hp": 20}, "value": 1200, "rarity": "rare", "desc": "The crest has worn smooth."},
+	# Monster rares, cave finds and the Chieftain's hoard ("hoard" weapons drop from the boss chest)
+	"wolf_pelt": {"name": "Wolf Pelt", "tab": "valuables", "value": 16, "desc": "Thick winter coat.", "rarity": "common"},
+	"dire_fang": {"name": "Dire Fang", "tab": "valuables", "value": 38, "desc": "As long as your hand.", "rarity": "uncommon"},
+	"bear_claw": {"name": "Bear Claw", "tab": "valuables", "value": 55, "desc": "Heavy, hooked and slightly sticky.", "rarity": "uncommon"},
+	"goblin_trinket": {"name": "Goblin Trinket", "tab": "valuables", "value": 28, "desc": "String, teeth and somebody's button.", "rarity": "common"},
+	"grubtooth_loop": {"name": "Grubtooth Loop", "tab": "equipment", "slot": "ring", "stats": {"atk": 4, "crit": 3}, "value": 900, "rarity": "rare", "desc": "Bent out of a spoon by someone very proud of it."},
+	"echo_studs": {"name": "Echo Studs", "tab": "equipment", "slot": "ears", "stats": {"res": 25, "resRegen": 1.5, "crit": 2}, "value": 900, "rarity": "rare", "desc": "They hum when you stand still underground."},
+	"winterfang": {"name": "Winterfang", "tab": "equipment", "slot": "neck", "stats": {"atk": 10, "crit": 5, "atkSpeed": 4}, "value": 70000, "rarity": "epic", "desc": "Cold to the touch, even in August."},
+	"packleader_mantle": {"name": "Packleader's Mantle", "tab": "equipment", "slot": "cape", "stats": {"atk": 18, "def": 12, "hp": 80, "speed": 10}, "value": 350000, "rarity": "legendary", "desc": "Others fall in step behind it."},
+	"direclaw_gauntlets": {"name": "Direclaw Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"atk": 14, "atkSpeed": 8, "def": 6}, "value": 120000, "rarity": "epic", "desc": "Your handshake is no longer welcome."},
+	"howling_helm": {"name": "Howling Helm", "tab": "equipment", "slot": "head", "stats": {"atk": 20, "def": 18, "hp": 120, "critDmg": 30}, "value": 500000, "rarity": "legendary", "desc": "Wind through the ear holes does the rest."},
+	"clawmarked_ring": {"name": "Claw-Marked Ring", "tab": "equipment", "slot": "ring", "stats": {"hp": 120, "def": 8, "hpRegen": 3}, "value": 180000, "rarity": "epic", "desc": "The bear missed. Barely."},
+	"bearhide_cuirass": {"name": "Bearhide Cuirass", "tab": "equipment", "slot": "chest", "stats": {"hp": 320, "def": 30, "hpRegen": 6}, "value": 700000, "rarity": "legendary", "desc": "Warm. Terribly, terribly warm."},
+	"pickpocket_gloves": {"name": "Pickpocket's Gloves", "tab": "equipment", "slot": "gloves", "stats": {"coin": 25, "atkSpeed": 6, "crit": 5}, "value": 90000, "rarity": "epic", "desc": "The fingertips are worn through from use."},
+	"shadowstitch_cape": {"name": "Shadowstitch Cape", "tab": "equipment", "slot": "cape", "stats": {"speed": 14, "backstab": 25, "crit": 10, "rollCd": 20}, "value": 400000, "rarity": "legendary", "desc": "Sewn in the dark, by feel."},
+	"warpaint_greaves": {"name": "Warpaint Greaves", "tab": "equipment", "slot": "legs", "stats": {"atk": 10, "def": 14, "hp": 50}, "value": 90000, "rarity": "epic", "desc": "The paint is mostly paint."},
+	"gorehorn_helm": {"name": "Gorehorn Helm", "tab": "equipment", "slot": "head", "stats": {"atk": 22, "def": 14, "hp": 90, "lifesteal": 3}, "value": 420000, "rarity": "legendary", "desc": "Doorways are now your enemy."},
+	"bulwark_sabatons": {"name": "Bulwark Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 16, "hp": 70, "speed": 3}, "value": 110000, "rarity": "epic", "desc": "They do not step back."},
+	"unbroken_cuirass": {"name": "Unbroken Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 40, "hp": 180, "atk": 8}, "value": 550000, "rarity": "legendary", "desc": "Every dent is somebody else's broken sword."},
+	"fletcher_goggles": {"name": "Fletcher's Goggles", "tab": "equipment", "slot": "eyes", "stats": {"range": 15, "crit": 7, "atk": 6}, "value": 90000, "rarity": "epic", "desc": "One lens is scratched with a tiny crosshair."},
+	"hawkfeather_charm": {"name": "Hawkfeather Charm", "tab": "equipment", "slot": "neck", "stats": {"crit": 12, "critDmg": 35, "range": 10}, "value": 420000, "rarity": "legendary", "desc": "It turns to face the wind, and your target."},
+	"chieftain_signet": {"name": "Chieftain's Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 16, "hp": 60, "coin": 20}, "value": 150000, "rarity": "epic", "desc": "The seal is a thumbprint. A big one."},
+	"crown_of_teeth": {"name": "Crown of Teeth", "tab": "equipment", "slot": "head", "stats": {"atk": 28, "def": 20, "hp": 150, "crit": 8, "coin": 20}, "value": 900000, "rarity": "legendary", "desc": "Please do not ask whose."},
+	"chieftain_cleaver": {"name": "Chieftain's Cleaver", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "def": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Too heavy for a goblin. Nobody told him.", "weapon": "sword", "classes": ["fighter"], "hoard": true},
+	"gutstring_greatbow": {"name": "Gutstring Greatbow", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "range": 15, "critDmg": 25}, "value": 25000, "rarity": "legendary", "desc": "It thrums a half second before you let go.", "weapon": "bow", "classes": ["ranger"], "hoard": true},
+	"grubtooth_shiv": {"name": "Grubtooth Shiv", "tab": "equipment", "slot": "main", "stats": {"atk": 18, "crit": 7, "backstab": 20}, "value": 25000, "rarity": "legendary", "desc": "Something green keeps dripping off it. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "hoard": true, "offhand": true},
+	"hexroot_staff": {"name": "Hexroot Staff", "tab": "equipment", "slot": "main", "stats": {"atk": 24, "res": 50, "heavy": 15}, "value": 25000, "rarity": "legendary", "desc": "The root is still growing.", "weapon": "staff", "classes": ["magician"], "hoard": true},
+	"bonecharm_wand": {"name": "Bonecharm Wand", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "resRegen": 4, "atkSpeed": 12}, "value": 25000, "rarity": "legendary", "desc": "It whispers spell names, mostly wrong.", "weapon": "wand", "classes": ["magician"], "hoard": true},
+	"brasstooth_knuckles": {"name": "Brasstooth Knuckles", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "atkSpeed": 12, "lifesteal": 2}, "value": 25000, "rarity": "legendary", "desc": "Bites on the backswing too.", "weapon": "gloves", "classes": ["pirate"], "hoard": true},
+	"warren_thunderer": {"name": "Warren Thunderer", "tab": "equipment", "slot": "main", "stats": {"atk": 23, "crit": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Goblin engineering. Stand to one side.", "weapon": "pistol", "classes": ["pirate"], "hoard": true},
 }
 
 const MAX_PLUS := 10
@@ -105,6 +135,12 @@ static func stats_of(inst: Dictionary) -> Dictionary:
 
 static func title(inst: Dictionary) -> String:
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
+
+## The boss chest weapon for this class. Classes with two weapon types get the kind they are holding.
+static func hoard_weapon(cls: String, holding: String) -> String:
+	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", false) and ALL[k].classes.has(cls))
+	for k in fits: if ALL[k].weapon == holding: return k
+	return fits[0]
 
 static func color(id: String) -> Color:
 	return Color(RARITY[ALL[id].rarity])

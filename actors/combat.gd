@@ -27,12 +27,15 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var dmg: float = s.atk * opt.get("mult", 1.0) * randf_range(0.92, 1.08) - m.def.def * 0.6
 	if crit: dmg *= 1.0 + s.critDmg / 100.0
 	if cos(m.facing - a) > 0.35: dmg *= 1.0 + s.backstab / 100.0
+	var guarded := m.guards(a, opt.get("knock", 2.0))
+	if guarded: dmg *= 1.0 - m.def.guard
 	var n := maxi(1, roundi(dmg))
 	var at := m.global_position
 	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))
 	Game.pop(at + Vector3.UP * 1.5 * m.def.size, str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
 	Game.fx.burst(at + Vector3.UP * 0.7, [m.def.color, "#ffffff"], 14 if crit else 7)
-	Sfx.play("crit" if crit else "hit")
+	Sfx.play("guard" if guarded else ("crit" if crit else "hit"))
+	if guarded: Game.pop(at + Vector3.UP * 2.1, "Guarded", Color("#b9c4cc"), 0.8)
 	if s.lifesteal: Game.p.hp = minf(s.hp, Game.p.hp + n * s.lifesteal / 100.0)
 	if not opt.get("light", false):
 		Game.hitstop(0.06 if crit else 0.035)

@@ -133,7 +133,7 @@ func hurt(dmg: float, from: Vector3) -> bool:
 	if invuln > 0 or dead > 0: return false
 	var n := maxi(1, roundi(dmg * 60 / (60 + Game.stats.def * 2)))
 	Game.p.hp -= n
-	invuln = 0.6
+	invuln = 0.5
 	_hurt = 0.22
 	_push = Combat.dir(Combat.angle_to(from, global_position)) * 6
 	if act and act.type == "gather": act = {}

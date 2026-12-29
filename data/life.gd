@@ -10,7 +10,7 @@ const ALL := {
 }
 
 ## Dig spots: how many exist at once, and how long before a dug one turns up somewhere else.
-const DIG_SPOTS := 16
+const DIG_SPOTS := 24
 const DIG_RESPAWN := [45.0, 90.0]
 ## Every buried chest has coins plus 2 picks from this list. [item, weight, min, max]
 const DIG_COINS := [20, 55]

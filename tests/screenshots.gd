@@ -55,6 +55,18 @@ func _ready() -> void:
 	await wait(0.6)
 	await snap("fight")
 	Input.action_release("attack")
+	# the northern woods and the goblin cave
+	for q in [["duskwood", 0, -100, 0.4, 11], ["hollow", -70, -104, 0.3, 11], ["rise", 64, -108, 0.2, 11], ["gate", -72, 22, PI / 2, 11], ["cave_1", -99, 22, PI / 2, 8], ["cave_2", -115, 21, PI / 2, 9], ["cave_3", -112, 38, PI - 0.4, 8], ["cave_4", -117, -2, 0.2, 8], ["cave_5", -134.5, -1, PI / 2, 8], ["cave_6", -134, 33, PI / 2, 9]]:
+		Game.player.invuln = 99
+		await warp(q[1], q[2], q[3], q[4])
+		Game.player.invuln = 0
+		await wait(1.4)
+		await snap(q[0])
+	Game.player.invuln = 99
+	Game.mobs.filter(func(m): return m.def.has("boss"))[0].damage(99999, 0, 0, 0, 0)
+	await warp(-142.5, 33, PI / 2, 8)
+	await wait(2.6)
+	await snap("hoard")
 	main.menu.open()
 	for k in Menu.PAGES:
 		main.menu.page = k

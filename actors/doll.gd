@@ -27,13 +27,14 @@ var _key := ""
 var _cell := Vector2i(-1, -1)
 var size := 1.0
 
-func _init(creature := "", scale_by := 1.0, shadow := 1.0) -> void:
+func _init(creature := "", scale_by := 1.0, shadow := 1.0, meters := 3.0) -> void:
 	_creature = creature
 	size = scale_by
 	_mat.shader = load("res://actors/doll.gdshader")
 	var q := QuadMesh.new()
-	q.size = Vector2(3, 3)
-	q.center_offset = Vector3(0, 3.0 * FEET - 1.5, 0.12)
+	var span := meters
+	q.size = Vector2.ONE * span
+	q.center_offset = Vector3(0, span * (FEET - 0.5), 0.12)
 	_quad.mesh = q
 	_quad.material_override = _mat
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -83,7 +84,7 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	if back: worn.call("cape")
 	worn.call("off")
 	if sheet_name == "tools": out.append("tool")
-	elif e.get("main"): out.append("weapon/" + Items.ALL[e.main.id].weapon)
+	elif e.get("main"): out.append("weapon/" + (e.main.id if ResourceLoader.exists(DIR + "weapon/%s/base.png" % e.main.id) else Items.ALL[e.main.id].weapon)) # named weapons can have their own look
 	return out
 
 static var _found := {}

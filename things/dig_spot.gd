@@ -37,8 +37,8 @@ func reset() -> void:
 	_mound.scale = Vector3.ONE
 	ready_to_use = true
 	for n in 60:
-		var q: Variant = Game.world.free_spot(0, 0, 118, 0.45, 1.0, 2.6)
-		if q == null or Vector2(q.x, q.z).length() < 27: continue
+		var q: Variant = Game.world.free_spot(0, 0, 152, 0.45, 1.0, 2.6)
+		if q == null or Vector2(q.x, q.z).length() < 27 or WorldMap.near_cave(q.x, q.z): continue
 		if Game.player and Combat.flat_dist(q, Game.player.global_position) < 25: continue
 		if Game.things.any(func(t): return t != self and Combat.flat_dist(t.global_position, q) < (20.0 if t is DigSpot else 3.0)): continue
 		position = q

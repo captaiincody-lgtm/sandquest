@@ -28,7 +28,7 @@ A folder holds up to three kinds of sheet. **Rows** are facings, **columns** are
 
 Rows, top to bottom: toward camera, down-right, right, up-right, away, up-left, left, down-left.
 
-Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 15 columns: idle 0-3, move 4-9, attack 10-13 (0-1 wind up, 2 strike, 3 recover), hurt 14. The blacksmith has 8: idle 0-3, hammering 4-7.
+Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 15 columns: idle 0-3, move 4-9, attack 10-13 (0-1 wind up, 2 strike, 3 recover), hurt 14. The direwolf, bear and Goblin Chieftain use bigger frames (72 x 72 placeholders covering 4.5 meters, set by `frame` in `monsters.gd`). The blacksmith has 8: idle 0-3, hammering 4-7.
 
 ## Rules that keep it lined up
 
@@ -60,3 +60,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.
 5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.
 6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.
+
+## New in the goblin cave update
+
+These are still placeholders: the eight sheets from `wolf` to `goblin_chieftain` (drawn by `tools/placeholder_art/foes.js`), the tiles `deepwood`, `cave`, `caverock`, `bone`, `hide` and `gold`, and the icons and worn sheets for their drops. The seven named weapons from the Chieftain's chest have their own folders in `sprites/player/weapon/`, named by item id. Any weapon can have one; without it the plain weapon type is drawn.

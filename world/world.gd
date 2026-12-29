@@ -14,6 +14,7 @@ var _foliage: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
 var _water: MeshInstance3D
 var _smoke_at := Vector3.ZERO
+var cave: Cave
 
 func build() -> void:
 	Game.world = self
@@ -30,12 +31,13 @@ func build() -> void:
 	_standing_stones()
 	_scatter()
 	_plant()
+	cave = Cave.new()
+	add_child(cave)
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
 
 func _on_setting(k: String) -> void:
-	env.fog_depth_begin = Settings.at("view") * 0.28
-	env.fog_depth_end = Settings.at("view")
+	if cave: cave.refresh()
 	sun.shadow_enabled = Settings.at("shadows")
 	if k == "foliage": _plant()
 
@@ -125,13 +127,15 @@ func _land() -> void:
 			var t := 0.86 + WorldMap.noise((i - H) * 0.09 + 3, (j - H) * 0.09) * 0.28
 			tint.append(Color(t, t, t))
 			nrm.append(Vector3(WorldMap.vert(i - 1, j) - WorldMap.vert(i + 1, j), 2, WorldMap.vert(i, j - 1) - WorldMap.vert(i, j + 1)).normalized())
-	var V := {}
-	for id in WorldMap.TILES: V[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
+	var chunks := {} # 40 m squares, so off-screen land is skipped. Cave floors use small ones to stay under the light limit.
 	for j in S:
 		for i in S:
 			var id := WorldMap.tile_at(i - H + 0.5, j - H + 0.5)
-			var q: Array = V[id]
-			var cliff := id == "rock" or id == "redrock"
+			var at := Vector3i(floori(i / 12.0), floori(j / 12.0), 1) if id in ["cave", "caverock"] else Vector3i(floori(i / 40.0), floori(j / 40.0), 0)
+			if not chunks.has(at): chunks[at] = {}
+			if not chunks[at].has(id): chunks[at][id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
+			var q: Array = chunks[at][id]
+			var cliff := id in ["rock", "redrock", "caverock"]
 			var steep_x := absf(WorldMap.vert(i + 1, j) - WorldMap.vert(i, j)) > absf(WorldMap.vert(i, j + 1) - WorldMap.vert(i, j))
 			for c in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 				var x: int = i + c[0]
@@ -141,21 +145,7 @@ func _land() -> void:
 				q[1].append(nrm[z * (S + 1) + x])
 				q[2].append((Vector2(z, -y) if steep_x else Vector2(x, -y)) / 2.0 if cliff else Vector2(x, z) / 2.0)
 				q[3].append(tint[z * (S + 1) + x])
-	var m := ArrayMesh.new()
-	for id in V:
-		if V[id][0].is_empty(): continue
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = V[id][0]
-		a[Mesh.ARRAY_NORMAL] = V[id][1]
-		a[Mesh.ARRAY_TEX_UV] = V[id][2]
-		a[Mesh.ARRAY_COLOR] = V[id][3]
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		m.surface_set_material(m.get_surface_count() - 1, Shapes.surface(id, true))
-	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	for at in chunks: add_child(surface_mesh(chunks[at]))
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
@@ -191,6 +181,23 @@ func _land() -> void:
 	var shore := Shapes.Batch.new()
 	Landmarks.shore(shore)
 	add_child(shore.node())
+
+## Turns {tile: [vertices, normals, uvs, colors]} into one mesh.
+static func surface_mesh(V: Dictionary) -> MeshInstance3D:
+	var m := ArrayMesh.new()
+	for id in V:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = V[id][0]
+		a[Mesh.ARRAY_NORMAL] = V[id][1]
+		a[Mesh.ARRAY_TEX_UV] = V[id][2]
+		a[Mesh.ARRAY_COLOR] = V[id][3]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.surface_set_material(m.get_surface_count() - 1, Shapes.surface(id, true))
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 # Scatter worn stones at the road margins without changing pathfinding or spawn RNG.
 func _road_edges() -> void:
@@ -462,7 +469,7 @@ func _scatter() -> void:
 		var id := WorldMap.tile_at(x, z)
 		if not id in ["grass", "forest", "rock", "meadow"] or WorldMap.path_dist(x, z) < 4.2 or WorldMap.slope(x, z) > 1.3: continue
 		var near: bool = WorldMap.REGIONS.any(func(q): return Vector2(x - q.x, z - q.z).length() < q.r * {"glade": 0.95, "grove": 0.92, "lake": 0.9}.get(q.id, 1.02))
-		if near or r() > (0.95 if id == "forest" else (0.7 if WorldMap.noise(x * 0.04 + 70, z * 0.04) > 0.5 else 0.2)): continue
+		if near or WorldMap.near_cave(x, z) or r() > (0.95 if id == "forest" else (0.7 if WorldMap.noise(x * 0.04 + 70, z * 0.04) > 0.5 else 0.2)): continue
 		var y := h(x, z)
 		var k := r()
 		var s := r(0.85, 1.35)
@@ -472,6 +479,24 @@ func _scatter() -> void:
 			pillar(x, z, s * 0.75, y - 1, y + 0.2 + s * 0.7)
 			continue
 		put["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")].append(Transform3D(b, Vector3(x, y, z)))
+		pillar(x, z, 0.34 * s, y - 1, y + 3 * s)
+	# Second pass: the outer wilds, and Duskwood's crowded pines
+	var trunks := {} # occupied 3.4 m cells, so trees keep their distance
+	for i in 2600:
+		var x := r(-150, 150)
+		var z := r(-150, 150)
+		var id := WorldMap.tile_at(x, z)
+		var deep := id == "deepwood" or (z < -88 and id in ["grass", "forest"])
+		if not deep and (maxf(absf(x), absf(z)) < 111 or not id in ["grass", "forest", "rock", "meadow"]): continue
+		if WorldMap.path_dist(x, z) < 3.6 or WorldMap.slope(x, z) > 1.2 or WorldMap.near_cave(x, z): continue
+		if r() > (0.8 if deep else 0.4) or WorldMap.STONES.any(func(q): return Vector2(x - q.x, z - q.z).length() < 4): continue
+		var cell := Vector2i(floori(x / 3.4), floori(z / 3.4))
+		if [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN].any(func(o): return trunks.has(cell + o) and trunks[cell + o].distance_squared_to(Vector2(x, z)) < 11.0): continue
+		trunks[cell] = Vector2(x, z)
+		var y := h(x, z)
+		var s := r(1.05, 1.6) if deep else r(0.85, 1.35)
+		var kind := "pine" if r() < (0.86 if deep else 0.45) else ("deadleaf" if r() < 0.5 else "leaf")
+		put[kind].append(Transform3D(Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z)))
 		pillar(x, z, 0.34 * s, y - 1, y + 3 * s)
 	for k in ["pine", "leaf", "deadleaf"]: _many(tree_mesh(k), put[k])
 	_many(Shapes.Batch.new().add("rock", Shapes.blob(0.9, 0.8, 0)).mesh(), put.rock)
@@ -501,12 +526,12 @@ func _plant() -> void:
 	rng.seed = 99
 	var at := {}
 	for k in PLANTS: at[k] = []
-	for i in int(Settings.at("foliage")):
-		var x := rng.randf_range(-108, 108)
-		var z := rng.randf_range(-108, 108)
+	for i in int(Settings.at("foliage") * 1.7):
+		var x := rng.randf_range(-146, 146)
+		var z := rng.randf_range(-146, 146)
 		var y := h(x, z)
 		var id := WorldMap.tile_at(x, z)
-		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss"]: continue
+		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood"]: continue
 		if y < WorldMap.WATER - 0.12 or WorldMap.slope(x, z) > 0.68: continue
 		if Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6: continue
 		# Shared noise groups flowers into drifts and leaves clearings in the woods.
@@ -523,7 +548,7 @@ func _plant() -> void:
 			"grass":
 				if patch < 0.41: continue
 				if roll < 0.09: kind = "flower"
-			"forest", "moss":
+			"forest", "moss", "deepwood":
 				if patch < 0.29: continue
 				if patch > 0.58 and roll < 0.22: kind = "caps"
 				elif roll < 0.56: kind = "fern"
@@ -575,12 +600,13 @@ func populate() -> void:
 			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if g.skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
 			var gap := 5.0 if g.skill == "lumberjacking" else 4.0
 			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)
-			if not ok or crowded or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
+			if not ok or crowded or WorldMap.near_cave(pos.x, pos.z) or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
 			put.append(pos)
 			_place(GatherNode.new(g.skill), pos)
 	for c in WorldMap.CHESTS: _place(Chest.new(c), Vector3(c.x, h(c.x, c.z) + c.get("y", 0.0), c.z))
 	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
 	_place(Smith.new(), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	_place(Hoard.new(), Vector3(-147.5, h(-147.5, 33), 33))
 	for i in Life.DIG_SPOTS: _place(DigSpot.new(), Vector3.ZERO)
 
 func _place(n: Node3D, pos: Vector3) -> void:

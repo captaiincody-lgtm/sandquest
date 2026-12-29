@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drawFrame, FRAME } from './raster.js';
 import * as C from './characters.js';
+import { drawFoes, reforge } from './foes.js';
 import { ITEMS, SKILLS, LIFE, DYES, COINS } from './catalog.js';
 
 // Just enough of a canvas for the tile and icon painters.
@@ -34,12 +35,14 @@ for (const [cls, ws] of Object.entries(C.CLASS_WEAPONS)) for (const [tag, dye] o
   set(`${P}/body/${cls}${tag}`, ws, (w, a, f) => C.bodyFrame(cls, w, a, f, dye), true);
   for (const slot in C.DRESS[cls] || {}) set(`${P}/clothes/${cls}_${slot}${tag}`, ws, (w, a, f) => C.dressFrame(cls, slot, w, a, f, dye), true, 1);
 }
-for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`, it.only ? C.CLASS_WEAPONS[it.only] : C.ALL_WEAPONS, (w, a, f) => C.gearFrame(it.worn, w, a, f), !it.only || it.back, 1);
+for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`, it.only ? C.CLASS_WEAPONS[it.only] : C.ALL_WEAPONS, (w, a, f) => (it.held ? reforge(C.gearFrame(it.worn, w, a, f), it.held.slice(1)) : C.gearFrame(it.worn, w, a, f)), !it.only || it.back, 1);
+for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => reforge(C.weaponFrame(it.held[0], a, f), it.held.slice(1)), false, 0);
 for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weaponFrame(w, a, f), false, 0);
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
 for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
 for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
 for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i));
 COINS.forEach(([a, b], i) => canvas('icons/coin_' + i, drawIcon(['coin', a, b])));
+drawFoes(save);
 writeFileSync(manifest, JSON.stringify(known, null, 1));
 console.log(`${wrote} images written, ${kept} hand-painted files left alone`);

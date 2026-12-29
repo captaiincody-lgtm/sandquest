@@ -32,7 +32,10 @@ Rebind them in Project Settings, Input Map.
 | Items, prices, upgrade costs | `data/items.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | Life skills, brewing, buried treasure | `data/life.gd` |
-| Regions, spawns, chests, waystones, roads, land shape | `world/world_map.gd` |
+| Regions, spawns, chests, waystones, roads, land shape, cave layout | `world/world_map.gd` |
+| Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
+| Monster behavior, boss attacks | `actors/mob.gd` |
+| The Chieftain's chest | `things/hoard.gd` |
 | Buildings, props, light, fog | `world/world.gd` |
 | Stats, bag size, EXP curve | `autoload/hero.gd` |
 | Saves | `autoload/game.gd` (`user://saves.dat`) |
@@ -41,6 +44,8 @@ Rebind them in Project Settings, Input Map.
 
 **Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in `world_map.gd`. The bestiary picks it up by itself.
 
+**Reshape the cave:** edit `CAVE` in `world_map.gd`. Rooms are circles and halls are lines. The land, ceiling, minimap and mountain follow. Torches and furniture are placed by hand in `cave.gd`.
+
 **Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
 **Add a skill:** an entry in `Classes.SKILLS`, its id in the class's `skills` list, and for active skills a function of the same name in `actors/skills.gd`.
@@ -48,8 +53,10 @@ Rebind them in Project Settings, Input Map.
 ## Check that nothing broke
 
 ```
-godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (about 90 seconds)
+godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
 godot -- --screenshots                            saves pictures of every screen to the user data folder
 ```
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, shops, saves and loads.
+`godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
+
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears the cave, shops, saves and loads.

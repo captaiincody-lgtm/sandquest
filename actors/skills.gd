@@ -27,6 +27,7 @@ static func piercing_shot(p: Player, m: float) -> void:
 static func arrow_rain(p: Player, m: float) -> void:
 	var t := Combat.aim(p.global_position, p.facing, 18)
 	var at := t.global_position if t else p.global_position + Combat.dir(p.facing) * 8
+	if WorldMap.height(at.x, at.z) > p.global_position.y + 4: at = p.global_position
 	at.y = WorldMap.height(at.x, at.z)
 	for i in 6: Game.after(0.15 + i * 0.22, func():
 		Game.fx.ring(at, 3.6, Color("#cfe6a8"), 0.25)
@@ -41,7 +42,7 @@ static func shadowstep(p: Player, m: float) -> void:
 	Sfx.play("step")
 	if t:
 		var to := t.global_position - Combat.dir(t.facing) * 1.4 + Vector3.UP * 0.3
-		if Game.world.blocked(to + Vector3.UP * 0.8, 0.35): to = t.global_position + Vector3.UP * 0.3
+		if Game.world.blocked(to + Vector3.UP * 0.8, 0.35) or WorldMap.height(to.x, to.z) > to.y + 1: to = t.global_position + Vector3.UP * 0.3
 		p.global_position = to
 		p.facing = Combat.angle_to(to, t.global_position)
 		Combat.strike(t, {"mult": m, "knock": 1.0, "stun": 0.6}, p.global_position)

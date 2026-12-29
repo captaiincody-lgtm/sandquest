@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 		p.at += p.v * delta
 		if p.g > 0:
 			var h := WorldMap.height(p.at.x, p.at.z) + 0.05
-			if p.at.y < h:
+			if p.at.y < h and h < p.at.y + 1.5:
 				p.at.y = h
 				p.v = Vector3(p.v.x * 0.6, p.v.y * -0.3, p.v.z * 0.6)
 	_mm.visible_instance_count = _p.size()

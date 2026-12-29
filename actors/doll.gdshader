@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
+global uniform vec4 daylight; // dims characters inside the cave
 // Stacks up to 12 sprite layers (body, armor, weapon...) in order, bottom first.
 uniform sampler2D l0 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l1 : source_color, filter_nearest, hint_default_transparent;
@@ -33,5 +34,5 @@ void fragment() {
 	if (count > 10) c = over(c, texture(l10, uv));
 	if (count > 11) c = over(c, texture(l11, uv));
 	if (c.a < 0.5) discard;
-	ALBEDO = mix(c.rgb, tint, flash);
+	ALBEDO = mix(c.rgb * daylight.rgb, tint, flash);
 }

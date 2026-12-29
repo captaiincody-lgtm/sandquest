@@ -8,6 +8,8 @@ signal player_hurt
 signal player_died
 signal player_respawned
 signal shop_opened
+signal boss_slain(id: String)
+signal boss_returned(id: String)
 signal text_popped(pos: Vector3, text: String, color: Color, size: float)
 
 const PATH := "user://saves.dat"

@@ -11,6 +11,7 @@ var _veil := 0.0
 var _ouch := 0.0
 var _region := ""
 var _map: ImageTexture
+var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
 var _face := PaperDoll.new()
 var _f := Kit.body()
 var _icons := {}
@@ -47,14 +48,20 @@ func start() -> void:
 	_face.who = Game.p
 
 func _build_map() -> void:
-	var c := {"grass": "#6da84f", "meadow": "#8cc45a", "forest": "#4f8344", "dirt": "#b98d5e", "path": "#c2b6a3", "sand": "#ead29a", "redsand": "#d58f5c", "gravel": "#a39c98", "rock": "#7d7571", "redrock": "#a3532f", "moss": "#9da08c"}
+	var c := {"grass": "#6da84f", "meadow": "#8cc45a", "forest": "#4f8344", "dirt": "#b98d5e", "path": "#c2b6a3", "sand": "#ead29a", "redsand": "#d58f5c", "gravel": "#a39c98", "rock": "#7d7571", "redrock": "#a3532f", "moss": "#9da08c", "deepwood": "#3f6b45", "cave": "#7d7571", "caverock": "#7d7571"}
+	var cave := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
 	var i := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
 	for y in WorldMap.SIZE:
 		for x in WorldMap.SIZE:
 			var X := x - WorldMap.HALF + 0.5
 			var Z := y - WorldMap.HALF + 0.5
 			i.set_pixel(x, y, Color("#4fa3c4") if WorldMap.height(X, Z) < WorldMap.WATER else Color(c[WorldMap.tile_at(X, Z)]))
+			cave.set_pixel(x, y, Color("#8d8298") if WorldMap.roofed(X, Z) else (Color("#1f1927") if X < WorldMap.CAVE.mouth else i.get_pixel(x, y)))
+	for z in range(-31, 66): # from outside, the mountain is just rock
+		for x in range(-157, WorldMap.CAVE.mouth):
+			if WorldMap.pocket(x, z) < 6: i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.rock))
 	_map = ImageTexture.create_from_image(i)
+	_cave_map = ImageTexture.create_from_image(cave)
 
 func _process(delta: float) -> void:
 	visible = Game.playing
@@ -72,7 +79,7 @@ func _process(delta: float) -> void:
 	var id: String = r.get("id", "")
 	if id != _region:
 		_region = id
-		if id and not Game.p.regions.has(id):
+		if id and id != WorldMap.CAVE.id and not Game.p.regions.has(id): # the cave announces itself
 			Game.p.regions.append(id)
 			Sfx.play("discover")
 			Game.banner.emit(r.name, r.sub, Kit.INK)
@@ -125,6 +132,10 @@ func _world_labels() -> void:
 	for m in Game.mobs:
 		if not m.alive(): continue
 		var fight: bool = not m.state in ["idle", "walk"] or m.hp < m.def.hp
+		if m.def.has("boss"):
+			if m.fighting(): _boss_bar(m)
+			continue
+		if WorldMap.roofed(m.global_position.x, m.global_position.z) != WorldMap.roofed(pp.x, pp.z): continue
 		if Combat.flat_dist(m.global_position, pp) > (24.0 if fight else 11.0): continue
 		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * 1.75 * m.def.size)
 		if s == null: continue
@@ -167,6 +178,11 @@ func _world_labels() -> void:
 			draw_rect(Rect2(r.position + Vector2(7, 6), Vector2(20, 20)), Kit.HOT)
 			_txt("F", r.position + Vector2(17, 22), 20, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 			_txt(n.label(), r.position + Vector2(38, 23), 21, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+
+func _boss_bar(m: Mob) -> void:
+	var r := Rect2((size.x - 520) / 2, 44, 520, 22)
+	_txt("%s, %s" % [m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
+	_bar(r, float(m.hp) / m.def.hp, Color("#c23b32"), "")
 
 func _vitals() -> void:
 	var p := Game.p
@@ -217,8 +233,10 @@ func _minimap() -> void:
 	var pos := Game.player.global_position
 	var corner := Vector2(roundf(pos.x) + WorldMap.HALF - 37, roundf(pos.z) + WorldMap.HALF - 37)
 	_frame(Rect2(o - Vector2(5, 5), Vector2(160, 160)))
-	draw_texture_rect_region(_map, Rect2(o, Vector2(150, 150)), Rect2(corner, Vector2(75, 75)))
+	var under := WorldMap.roofed(pos.x, pos.z)
+	draw_texture_rect_region(_cave_map if under else _map, Rect2(o, Vector2(150, 150)), Rect2(corner, Vector2(75, 75)))
 	var mark := func(at: Vector3, c: Color, r: int):
+		if WorldMap.roofed(at.x, at.z) != under: return
 		var q := (Vector2(roundf(at.x) + WorldMap.HALF, roundf(at.z) + WorldMap.HALF) - corner) * 2
 		if q.x < 4 or q.y < 4 or q.x > 146 or q.y > 146: return
 		draw_rect(Rect2(o + q - Vector2.ONE * (r + 2), Vector2.ONE * (r + 2) * 2), Kit.DARK)

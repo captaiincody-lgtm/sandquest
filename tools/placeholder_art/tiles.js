@@ -53,6 +53,12 @@ export const TILES = {
   ember: () => make(51, speckle('#ff8a2e', [['#ffc84a', 4, 2], ['#e2452c', 4, 2], ['#fff0a0', 2, 1]], 50)),
   copper: () => make(53, (P, r, x, w, h) => { rock('#8f8884')(P, r, x, w, h); for (let i = 0; i < 9; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#e08a4c', 4, 3); P(X, Y, '#ffc08a', 2, 1); P(X, Y + 3, '#8d4a26', 4, 1); } }),
   water: () => make(55, (P, r, x, w, h) => { speckle('#4fa3c4', [['#489aba', 7, 1], ['#5aaecd', 6, 1]], 34)(P, r, x, w, h); for (let i = 0; i < 6; i++) P(r() * w, r() * h, '#a5dcea', 4, 1); }),
+  deepwood: () => make(61, speckle('#3f6b45', [['#375f3e', 4, 2], ['#4a7a4c', 3, 1], ['#5d5236', 3, 1], ['#54854f', 1, 2], ['#2f5236', 2, 1]], 66)),
+  cave: () => make(63, (P, r, x, w, h) => { speckle('#6b6274', [['#615869', 5, 2], ['#766c80', 4, 1], ['#554c5d', 2, 1]], 50)(P, r, x, w, h); for (let i = 0; i < 6; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#857a90', 3, 2); P(X, Y + 2, '#4a4252', 3, 1); } }),
+  caverock: () => make(65, rock('#5f5769')),
+  bone: () => make(67, speckle('#e6dcc4', [['#d3c6a8', 3, 1], ['#f3ecd9', 2, 1]], 30)),
+  hide: () => make(69, (P, r, x, w, h) => { speckle('#9a5a3c', [['#8a4f34', 5, 2], ['#a9684a', 4, 1]], 34)(P, r, x, w, h); for (let i = 0; i < 4; i++) P(0, i * 8, '#6b3b26', w, 1); }),
+  gold: () => make(71, speckle('#e0ad3c', [['#f2cc62', 4, 1], ['#b8862b', 4, 1], ['#fff0a8', 1, 1]], 34)),
   soil: () => make(59, (P, r, x, w, h) => { speckle('#7d5638', [['#6b482e', 5, 2], ['#93694a', 3, 1], ['#573a26', 2, 2]], 60)(P, r, x, w, h); }),
   stonegem: () => make(57, (P, r, x, w, h) => { bricks('#8f95a3', '#626878', 16, 8)(P, r, x, w, h); P(-4, 9, '#5fe0d0', 8, 14); P(-2, 6, '#5fe0d0', 4, 20); P(-1, 10, '#d8fff8', 2, 11); }),
 };

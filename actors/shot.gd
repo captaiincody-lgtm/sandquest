@@ -11,6 +11,7 @@ var pierce := 0
 var splash := 0.0
 var fat := 1.0
 var opt := {}
+var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through monsters.
 var trail := "#ffffff"
 var _hit := []
 var _tt := 0.0
@@ -18,7 +19,7 @@ var _tt := 0.0
 static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> void:
 	var s := Shot.new()
 	s.v = Combat.dir(angle) * o.get("speed", 20.0) + Vector3.UP * o.get("rise", 0.0)
-	for k in ["grav", "pierce", "splash", "opt"]: if o.has(k): s.set(k, o[k])
+	for k in ["grav", "pierce", "splash", "opt", "foe"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
 	s.fat = o.get("scale", 1.0)
 	s.trail = LOOKS[kind][2]
@@ -43,8 +44,17 @@ func _physics_process(delta: float) -> void:
 		position += v * delta / n
 		left -= ground * delta / n
 		var gy := WorldMap.height(position.x, position.z)
+		if gy > position.y + 1.0: # flew into a wall of rock
+			position = was
+			return _end()
 		if grav == 0.0 and position.y < gy + 0.45: position.y = gy + 0.45 # straight shots hug rising ground
 		if left <= 0 or position.y < gy + 0.1 or Game.world.ray(was, position): return _end()
+		if foe > 0:
+			var p := Game.player
+			if p and Combat.flat_dist(p.global_position, position) < 0.55 and absf(p.global_position.y + 0.8 - position.y) < 1.1 and p.dead <= 0 and p.act.get("type") != "roll":
+				p.hurt(foe, position - v)
+				return _end()
+			continue
 		for m: Mob in Game.mobs:
 			var q := m.global_position
 			if not m.alive() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.def.size + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9: continue
@@ -59,7 +69,7 @@ func _physics_process(delta: float) -> void:
 		Game.fx.burst(position, [trail], 1, {"speed": 0.3, "up": 0.3, "size": 0.12 * fat, "life": 0.25, "grav": 0.0, "spread": 0.05})
 
 func _end() -> void:
-	if splash > 0: Combat.blast(Vector3(position.x, WorldMap.height(position.x, position.z), position.z), splash, opt, trail)
+	if splash > 0: Combat.blast(Vector3(position.x, Game.world.floor_at(position), position.z), splash, opt, trail)
 	else: Game.fx.burst(position, [trail], 5, {"speed": 2.0, "up": 2.0})
 	queue_free()
 	set_physics_process(false)

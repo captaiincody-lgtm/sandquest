@@ -50,6 +50,7 @@ func _ready() -> void:
 	await _climbs()
 	await _classes()
 	await _fights()
+	await _cave()
 	await _gathering()
 	await _digging()
 	await _gear_and_shop()
@@ -65,7 +66,8 @@ func _roads() -> void:
 	print("Walking every road")
 	await start("fighter")
 	quiet()
-	for q in {"meadow": [[2, -30], [2, -50]], "ruins": [[30, 2], [56, -9]], "flats": [[-26, -14], [-48, -36]], "grove": [[-28, 14], [-46, 29]], "quarry": [[14, 26], [22, 46], [42, 44], [54, 48]], "glade": [[30, 2], [56, -9], [54, -36], [58, -62]]}.values():
+	for q in {"meadow": [[2, -30], [2, -50]], "ruins": [[30, 2], [56, -9]], "flats": [[-26, -14], [-48, -36]], "grove": [[-28, 14], [-46, 29]], "quarry": [[14, 26], [22, 46], [42, 44], [54, 48]], "glade": [[30, 2], [56, -9], [54, -36], [58, -62]],
+		"duskwood": [[2, -30], [2, -54], [0, -82], [-4, -110]], "hollow": [[2, -30], [2, -54], [0, -82], [-4, -112], [-38, -108], [-68, -112]], "rise": [[2, -30], [2, -54], [0, -82], [-4, -112], [30, -112], [58, -117]], "cave": [[-28, 14], [-47, 30], [-66, 24], [-80, 22], [-90, 22]]}.values():
 		await warp(2.5, 3)
 		var off := 0.0
 		for w in q: off = maxf(off, await walk(w[0], w[1]))
@@ -123,33 +125,116 @@ func _classes() -> void:
 				await frames(40)
 			print("        damage: ", out)
 
+## Fights `kills` of one monster by walking up and holding attack, no dodging, potions or skills. Returns [kills, seconds, lowest health].
+func brawl(cls: String, id: String, kills: int, level := 1, gear := [], seconds := 150, careful := false) -> Array:
+	await start(cls)
+	Game.p.level = level
+	for g in gear: Hero.add_item(g); Hero.equip({"id": g, "plus": 0})
+	Hero.recalc()
+	Game.p.hp = Game.stats.hp
+	var roll_t := 0
+	if careful:
+		Hero.add_item("health_potion", 5)
+		Game.p.equip.main.plus = 3
+		var k := 0
+		for q in Classes.ALL[cls].skills:
+			Game.p.skills[q] = 2 if Classes.SKILLS[q].type == "active" else 1
+			if Classes.SKILLS[q].type == "active": Game.p.binds[k] = q; k += 1
+		Hero.recalc()
+		Game.p.hp = Game.stats.hp
+	var low := 1.0
+	var t := 0
+	var z: Dictionary = WorldMap.SPAWNS.filter(func(q): return q.mob == id)[0]
+	await warp(z.x, z.z + 3)
+	var far: float = {"ranger": 10.0, "magician": 9.0}.get(cls, 1.8)
+	while Game.p.best[id].kills < kills and t < 60 * seconds and Game.player.dead <= 0:
+		var me := Game.player.global_position
+		var near: Array = Game.mobs.filter(func(m): return m.id == id and m.alive())
+		near.sort_custom(func(q, w): return Combat.flat_dist(q.global_position, me) < Combat.flat_dist(w.global_position, me))
+		if near:
+			var d := Combat.flat_dist(near[0].global_position, me)
+			Game.cam_yaw = Combat.angle_to(near[0].global_position, me)
+			if d > far: Input.action_press("move_up")
+			else: Input.action_release("move_up")
+			if d < far + 2: Input.action_press("attack")
+			else: Input.action_release("attack")
+		if careful: # rolls away from wind-ups, uses skills, drinks when hurt
+			if roll_t > 0:
+				roll_t -= 1
+				if roll_t == 0: for a in ["roll", "move_left"]: Input.action_release(a)
+			elif Game.mobs.any(func(m): return m.alive() and m.state == "windup" and m._t < 0.17 and Combat.flat_dist(m.global_position, me) < (6.0 if m.def.has("boss") else 4.0)):
+				Input.action_release("attack")
+				for a in ["roll", "move_left"]: Input.action_press(a)
+				roll_t = 14
+			if t % 40 == 0: Input.action_press("skill_%d" % (1 + (t / 40) % 2))
+			elif t % 40 == 3: for a in ["skill_1", "skill_2"]: Input.action_release(a)
+			if Game.p.hp < Game.stats.hp * 0.45 and Hero.count("health_potion") and t % 60 == 0: Hero.use_item({"id": "health_potion", "plus": 0})
+		await frames(1)
+		t += 1
+		low = minf(low, Game.p.hp / Game.stats.hp)
+	for a in ["move_up", "attack", "roll", "move_left", "skill_1", "skill_2"]: Input.action_release(a)
+	return [Game.p.best[id].kills, t / 60, roundi(low * 100)]
+
 func _fights() -> void:
-	print("Fighting at level 1 without dodging")
+	print("Difficulty")
 	for cls in ["fighter", "ranger", "magician"]:
-		for id in Monsters.ALL:
+		var r := await brawl(cls, "slime", 3)
+		check(r[0] >= 3, "level 1 %s can handle slimes: %d kills, %ds, lowest health %d%%" % [cls, r[0], r[1], r[2]])
+		r = await brawl(cls, "coyote", 12)
+		check(r[0] < 12 and Game.player.dead > 0, "level 1 %s can't farm coyotes: fell after %d" % [cls, r[0]])
+
+func _cave() -> void:
+	print("Grubtooth Warren")
+	await start("fighter")
+	quiet()
+	var heard := []
+	var listen := func(a, b, _c): heard.append(a + ": " + b)
+	Game.banner.connect(listen)
+	await warp(-78, 22)
+	check(world().cave.inside == 0.0, "daylight outside")
+	await walk(-97, 22)
+	await frames(60)
+	check(heard.any(func(q): return "entered a dungeon" in q), "walking in announces the dungeon")
+	check(world().cave.inside > 0.5, "it gets dark inside")
+	for q in [[-103, 22, "gatehouse"], [-110, 20.4, "first hall"], [-117, 20.5, "great hall"], [-117.8, 27, "south hall"], [-112.5, 40, "rogues' den"], [-117.8, 27, "south hall"], [-117, 20, "great hall"], [-117.4, 14, "great hall"], [-118.7, 8, "north hall"], [-116.5, -3, "archery range"], [-127, -3.1, "west hall"], [-137, -1, "guard post"], [-139.6, 8, "long hall"], [-140.4, 20, "long hall"], [-141, 27, "throne room"]]:
+		var off := await walk(q[0], q[1], 0, 900)
+		var up := world().ray(Game.player.global_position + Vector3.UP, Game.player.global_position + Vector3.UP * 14)
+		var eye: Vector3 = main.camera.global_position
+		check(off < 1.5 and up and WorldMap.roofed(q[0], q[1]), "%s (off by %.1f, ceiling %.1f m up)" % [q[2], off, up.position.y - Game.player.global_position.y if up else -1.0])
+		check(eye.y < WorldMap.ceiling(eye.x, eye.z) + 0.5, "camera stays under the ceiling")
+	Game.banner.disconnect(listen)
+	check(WorldMap.CAVE.rooms.size() >= 5, "%d rooms" % WorldMap.CAVE.rooms.size())
+	check(Game.things.filter(func(t): return t is Chest and WorldMap.roofed(t.global_position.x, t.global_position.z)).size() == 2, "two treasure chests")
+	for k in ["rogue", "warrior", "tank", "ranger", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "goblin_" + k and WorldMap.roofed(m.global_position.x, m.global_position.z)), "goblin %s lives there" % k)
+	for m in Game.mobs: if m.zone.has("respawn"): check(m.global_position.y < 3 and m.global_position.y > 0.5, "%s stands on the cave floor" % m.id)
+	check(Game.things.all(func(t): return t is Chest or t is Hoard or not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "nothing else spawned in the mountain")
+	print("The Chieftain")
+	for cls in Classes.ALL:
+		for w in Classes.ALL[cls].weapons:
 			await start(cls)
-			var low := 1.0
-			var t := 0
-			var z: Dictionary = WorldMap.SPAWNS.filter(func(s): return s.mob == id)[0]
-			await warp(z.x, z.z + 4)
-			var far: float = 1.8 if cls == "fighter" else 8.0
-			while Game.p.best[id].kills < 5 and t < 60 * 100 and Game.player.dead <= 0:
-				var near: Array = Game.mobs.filter(func(m): return m.id == id and m.alive())
-				near.sort_custom(func(a, b): return Combat.flat_dist(a.global_position, Game.player.global_position) < Combat.flat_dist(b.global_position, Game.player.global_position))
-				if near:
-					var d := Combat.flat_dist(near[0].global_position, Game.player.global_position)
-					Game.cam_yaw = Combat.angle_to(near[0].global_position, Game.player.global_position)
-					if d > far: Input.action_press("move_up")
-					else: Input.action_release("move_up")
-					if d < far + 2: Input.action_press("attack")
-					else: Input.action_release("attack")
-				await frames(1)
-				t += 1
-				low = minf(low, Game.p.hp / Game.stats.hp)
-			for a in ["move_up", "attack"]: Input.action_release(a)
-			# the ruins have walls this simple bot can't path around, so it gets some slack there
-			var fair_loss: bool = Game.player.dead > 0 and id == "coyote" # standing still in a level 3 pack at level 1
-			check(fair_loss or Game.p.best[id].kills >= (2 if id == "giant_rat" else 5), "%s vs %s: %d kills in %ds, lowest health %d%%" % [cls, id, Game.p.best[id].kills, t / 60.0, low * 100])
+			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
+			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
+			var boss: Mob = Game.mobs.filter(func(m): return m.def.has("boss"))[0]
+			check(not hoard.visible and not hoard.ready_to_use, "hoard hidden at first") if cls == "fighter" else null
+			await warp(-143, 30)
+			Game.player.invuln = 999
+			await frames(30)
+			boss.damage(roundi(boss.def.hp * 0.4), 0, 0, 0, 0)
+			await frames(20)
+			if cls == "fighter": check(Game.mobs.any(func(m): return m.zone.has("called")), "he calls for help")
+			boss.damage(9999, 0, 0, 0, 0)
+			await frames(150)
+			check(hoard.visible and hoard.ready_to_use, "the hoard rises")
+			await warp(-145, 33)
+			await frames(5)
+			await tap("interact")
+			await frames(160)
+			var prize := Items.hoard_weapon(cls, w)
+			check(Hero.count(prize) == 1 and Items.ALL[prize].weapon == w, "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
+			Hero.equip({"id": prize, "plus": 0})
+			check(("weapon/" + prize) in Doll.layers(Game.p, false, "base"), "and it shows in hand")
+
+func world() -> World: return Game.world
 
 func _gathering() -> void:
 	print("Gathering")

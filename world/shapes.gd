@@ -88,7 +88,7 @@ class Batch:
 		_n[id].append_array(ns)
 		_uv[id].append_array(us)
 		return self
-	func mesh() -> ArrayMesh:
+	func mesh(materials := {}) -> ArrayMesh:
 		var m := ArrayMesh.new()
 		for id in _v:
 			var a := []
@@ -97,7 +97,7 @@ class Batch:
 			a[Mesh.ARRAY_NORMAL] = _n[id]
 			a[Mesh.ARRAY_TEX_UV] = _uv[id]
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-			m.surface_set_material(m.get_surface_count() - 1, Shapes.surface(id))
+			m.surface_set_material(m.get_surface_count() - 1, materials[id] if materials.has(id) else Shapes.surface(id))
 		return m
 	func node() -> MeshInstance3D:
 		var m := MeshInstance3D.new()

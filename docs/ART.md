@@ -53,7 +53,7 @@ After import run `godot --headless res://tests/character_creation.tscn` for the 
 ## Everything else
 
 - `assets/tiles/`: seamless 32 x 32 textures covering 2 x 2 meters. 64 or 128 also work. The cut-out plants are listed in `World.PLANTS` plus harvestable `sage`.
-- `assets/icons/`: 16 x 16, any square size works. Item icons are also what lies on the ground.
+- `assets/icons/`: 32 × 32, with nearest-neighbor filtering. Item icons are also what lies on the ground.
 - `assets/audio/`: replace any `.wav`, or `music.ogg`. Regenerate with `tools/placeholder_audio/generate.py`.
 - Trees, houses and rocks are built in `world/world.gd`. The sky is `world/sky.gdshader`. Menu colors and fonts are at the top of `ui/kit.gd`.
 
@@ -69,9 +69,9 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 2. **Landmarks and atmosphere (implemented).** [Landmark studies](landmarks.jpg) show the watch light, quarry hoist, Leaning Stones, Mirror Lake crossing and Redfang Flats. These are offline renders of the static meshes and adapted sky and water shaders with simplified lighting. Foliage, actors and loot are omitted. Check fog at all three view distances and follow the paired lights to the island.
 3. **Player (implemented).** Two appearances per class, five classes, seven weapons, worn gear, dyes and gathering tools share the expanded motion sheets.
 4. **Creatures and NPCs (implemented).** Brannoc, six wildlife species and the five Grubtooth goblins share the eight facing directions. Keep attack windups readable against each habitat.
-5. **Objects and effects.** Unify chests, waystones, item icons, ground loot, hits and spell effects. Check small icons at native scale.
+5. **Objects and effects (implemented).** Use `node tools/placeholder_art/generate.js --icons` for the icon set. Chests and waystones use batched meshes. Projectiles share geometry by type. Keep the boss warning at its full damage radius. Run `godot --headless res://tests/treasure.tscn` after import to check icons, shots, awakening, chest resets and effect cleanup.
 6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.
 
 ## New in the goblin cave update
 
-These are still placeholders: the eight sheets from `wolf` to `goblin_chieftain` (drawn by `tools/placeholder_art/foes.js`), the tiles `deepwood`, `cave`, `caverock`, `bone`, `hide` and `gold`, and the icons and worn sheets for their drops. The seven named weapons from the Chieftain's chest have their own folders in `sprites/player/weapon/`, named by item id. Any weapon can have one; without it the plain weapon type is drawn.
+The remaining placeholder art includes the tiles `deepwood`, `cave`, `caverock`, `bone`, `hide` and `gold`, and the worn sheets for their drops. The seven named weapons from the Chieftain's chest have their own folders in `sprites/player/weapon/`, named by item id. Any weapon can have one; without it the plain weapon type is drawn.

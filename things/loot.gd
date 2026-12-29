@@ -12,6 +12,7 @@ var _rest := false
 var _sure := false
 var _base := 0.75
 var _beam: MeshInstance3D
+var _spark: MeshInstance3D
 var _y := 0.0
 
 static func _make(tex: String, size: float, at: Vector3) -> Loot:
@@ -38,13 +39,21 @@ static func drop(id: String, n: int, at: Vector3, sure := false) -> void:
 	l.amount = n
 	if Items.ALL[id].rarity in ["rare", "epic", "legendary"]:
 		l._beam = MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.3, 9, 0.3)
+		var b := CylinderMesh.new()
+		b.bottom_radius = 0.16
+		b.top_radius = 0.024
+		b.radial_segments = 6
+		b.height = 9.0
 		l._beam.mesh = b
 		l._beam.position.y = 4.5
-		l._beam.material_override = Fx.flat(Color(Items.color(id), 0.45))
+		l._beam.material_override = Fx.flat(Color(Items.color(id), 0.39))
 		l._beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		l.add_child(l._beam)
+		l._spark = Shapes.Batch.new().add("gold", Shapes.blob(0.085, 1.8, 0)).node()
+		l._spark.material_override = Fx.flat(Items.color(id).lightened(0.4))
+		l._spark.position.y = 1.0
+		l._spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		l.add_child(l._spark)
 	Game.world.add_child(l)
 
 static func drop_coins(n: int, at: Vector3) -> void:
@@ -89,6 +98,12 @@ func _physics_process(delta: float) -> void:
 		if _t > 0.7 and (d < PULL or _sure) and p.dead <= 0: _zoom = 0.001
 		if _t > 180 and _beam == null: queue_free()
 	rotation.y = Game.cam_yaw
+	if _beam:
+		_beam.visible = _zoom <= 0
+		_spark.visible = _beam.visible
+		_spark.position.y = 1.04 + sin(_t * 4.5) * 0.09
+		_spark.rotation.y = _t * 3.0
+	if coins: scale.x = 0.22 + 0.78 * absf(cos(_t * 5.0))
 
 func _collect() -> void:
 	if coins:

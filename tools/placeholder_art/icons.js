@@ -68,13 +68,80 @@ const K = {
   chestbox: (g, a, b) => g.r(2, 5, 12, 9, a).r(2, 4, 12, 3, mix(a, 1.2)).r(2, 7, 12, 1, b).r(7, 6, 2, 4, b),
 };
 export const SHAPES = Object.keys(K);
-export function drawIcon([shape, a, b]) {
-  const c = document.createElement('canvas'); c.width = c.height = 16;
-  const g = new Grid(); K[shape](g, a, b || mix(a, 0.6));
-  const x = c.getContext('2d'), solid = (i, j) => i >= 0 && j >= 0 && i < 16 && j < 16 && g.g[j * 16 + i];
-  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
-    const v = solid(i, j) || ((solid(i - 1, j) || solid(i + 1, j) || solid(i, j - 1) || solid(i, j + 1)) ? '#201624' : null);
-    if (v) { x.fillStyle = v; x.fillRect(i, j, 1, 1); }
+// The 16-unit silhouettes keep their readability at HUD scale. Paint the
+// bevels, engraved details and edge lighting on a separate 32px grid.
+export function drawIcon([shape, a, b], id = '') {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = new Grid(), ink = '#251931', gold = '#ffbf53', light = '#fff6cf';
+  b ||= mix(a, .6);
+  K[shape](g,a,b);
+  const pixels = Array(1024).fill(null);
+  const at = (x,y) => x>=0 && x<32 && y>=0 && y<32 ? pixels[y*32+x] : null;
+  function rect(x,y,w,h,col) {
+    for(let j=y;j<y+h;j++) for(let i=x;i<x+w;i++)
+      if(i>=1 && i<31 && j>=1 && j<31) pixels[j*32+i]=col;
+  }
+  function facet(x,y,r,col) {
+    for(let j=-r;j<=r;j++) {
+      const n=r-Math.abs(j);
+      rect(x-n,y+j,n+1,1,mix(col,j<0?1.35:.87));
+      rect(x+1,y+j,n,1,mix(col,j<0?1.07:.64));
+    }
+    rect(x-1,y-1,2,1,light);
+  }
+  function star(x,y) {rect(x-2,y,5,1,light);rect(x,y-2,1,5,light);}
+  function disk(x,y,r,col) {
+    for(let j=-r;j<=r;j++){
+      const w=Math.floor(Math.sqrt((r+.3)**2-j*j));
+      rect(x-w,y+j,w*2+1,1,col);
+    }
+  }
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++)rect(i*2,j*2,2,2,g.g[j*16+i]);
+  if(shape==='coin'){
+    pixels.fill(null);
+    disk(16,17,12,b); disk(16,15,12,a); disk(16,15,10,b);disk(16,15,9,a);
+    for(let i=0;i<12;i++)rect(15+Math.round(Math.cos(i*Math.PI/6)*11),14+Math.round(Math.sin(i*Math.PI/6)*11),2,2,i<6?b:light);
+    facet(16,15,7,b);facet(16,15,4,mix(a,1.15));star(9,6);
+  }
+  if(shape==='potion'){
+    pixels.fill(null);
+    disk(16,19,10,'#c4e7f4');disk(16,19,9,'#637aa2');
+    rect(12,6,8,7,'#9ad2de');rect(13,2,6,5,'#ab653c');rect(10,6,12,3,'#d8f5f7');
+    for(let j=-4;j<9;j++){let w=Math.floor(Math.sqrt(76-j*j));rect(16-w,19+j,2*w+1,1,j===-4?b:j>4?mix(a,.76):a);}
+    rect(11,10,10,2,gold);rect(10,17,2,5,light);rect(12,15,2,2,light);rect(19,23,2,2,b);rect(17,20,1,1,light);
+  }
+  if(shape==='gem'){pixels.fill(null);facet(16,16,13,b);facet(16,16,9,a);facet(16,16,5,b);star(11,9);}
+  if(shape==='sword'||shape==='dagger'){
+    if(id==='chieftain_cleaver')for(let i=0;i<13;i++)rect(11+i,16-i,6,5,a);
+    for(let i=0;i<(shape==='sword'?14:10);i++)rect(12+i,19-i,1,2,light);
+    facet(11,21,4,gold);facet(11,21,2,b);rect(3,26,3,3,gold);
+  }
+  if(shape==='staff'||shape==='wand'){facet(22,9,6,gold);facet(22,9,4,b);star(19,6);rect(7,24,4,2,gold);}
+  if(shape==='chest'){rect(13,8,6,2,b);rect(11,10,10,1,b);rect(9,20,14,3,'#573147');facet(16,21,3,gold);}
+  if(shape==='helm'){rect(15,5,2,11,b);facet(16,14,3,gold);rect(15,17,2,6,a);}
+  if(shape==='boots'||shape==='legs')for(let x of [10,22])facet(x,shape==='boots'?12:19,2,gold);
+  if(shape==='ring'||shape==='necklace'){const y=shape==='ring'?7:24;facet(16,y,6,a);facet(16,y,4,b);star(14,y-2);}
+  if(shape==='shield'||shape==='book')facet(16,15,5,b);
+  if(shape==='bow'){rect(21,12,4,7,b);rect(10,14,18,1,light);facet(27,14,2,gold);}
+  if(id==="long_draw"){star(24,7);rect(3,18,13,1,"#8becff");rect(6,21,8,1,"#8becff");}
+  if(shape==='chestbox'){for(let x of [7,22])rect(x,8,3,20,b);facet(16,15,4,gold);}
+  if(shape==='cape') {rect(8,6,16,2,b);facet(16,8,4,gold);}
+  if(shape==='glove')for(let i=0;i<4;i++)rect(9+4*i,9,2,2,gold);
+  if(shape==='herb')for(const [x,y] of [[8,9],[22,7],[15,13]])facet(x,y,2,'#eda6ff');
+  if(id.startsWith('grubtooth_')||['gutstring_greatbow','bonecharm_wand','hexroot_staff','brasstooth_knuckles','warren_thunderer','chieftain_cleaver'].includes(id))star(6,5);
+  const ctx=c.getContext('2d');
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+    const base=at(x,y), up=at(x,y-1), left=at(x-1,y), down=at(x,y+1), right=at(x+1,y);
+    let col;
+    if(!base){
+      if(!(up||left||down||right||at(x-1,y-1)||at(x+1,y-1)))continue;
+      col=ink;
+    } else {
+      const f=(!up||!left)?1.31:(!down||!right)?.58:up!==base?1.17:down!==base?.72:(x+y<26?1.06:x+y>37?.87:1);
+      const [r,g,b]=rgb(mix(base,f));
+      col='rgb('+[r,g,Math.min(255,b+(f<1?10:0))].join(',')+')';
+    }
+    ctx.fillStyle=col;ctx.fillRect(x,y,1,1);
   }
   return c;
 }

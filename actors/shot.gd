@@ -15,6 +15,8 @@ var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through
 var trail := "#ffffff"
 var _hit := []
 var _tt := 0.0
+var _model: MeshInstance3D
+var _spin := false
 
 static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> void:
 	var s := Shot.new()
@@ -23,19 +25,18 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.left = o.get("range", 15.0)
 	s.fat = o.get("scale", 1.0)
 	s.trail = LOOKS[kind][2]
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = LOOKS[kind][0] * s.fat
-	m.mesh = b
-	m.material_override = Fx.flat(Color(LOOKS[kind][1]))
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	s.add_child(m)
+	s._model = model(kind)
+	s._model.scale = Vector3.ONE * s.fat
+	s._spin = kind in ["fire", "bolt", "spark", "ball"]
+	s.add_child(s._model)
 	s.position = from
 	s.rotation.y = angle
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 
 func _physics_process(delta: float) -> void:
+	if _spin: _model.rotation.z += delta * 8
+	_model.rotation.x = -atan2(v.y, Vector2(v.x, v.z).length())
 	var ground := Vector2(v.x, v.z).length()
 	var n := maxi(1, ceili(ground * delta / 0.4))
 	for k in n:
@@ -73,3 +74,38 @@ func _end() -> void:
 	else: Game.fx.burst(position, [trail], 5, {"speed": 2.0, "up": 2.0})
 	queue_free()
 	set_physics_process(false)
+
+static var _models := {}
+static func model(kind: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _models.has(kind):
+		m.mesh = _models[kind]
+		return m
+	var b := Shapes.Batch.new()
+	if kind in ["arrow", "knife"]:
+		var arrow := kind == "arrow"
+		var length := 0.86 if arrow else 0.52
+		b.add("darkwood", Shapes.box(0.054, 0.054, length), 0, -0.027)
+		b.add("metal", Shapes.cyl(0.095, 0, 0.22 if arrow else 0.41, 4), 0, 0, 0.27 if arrow else -0.06, 0, PI / 2)
+		if arrow:
+			for s in [-1, 1]:
+				b.add("bone", Shapes.box(0.07, 0.032, 0.22), s * 0.049, -0.016, -0.32, -s * 0.24)
+		else: b.add("gold", Shapes.box(0.29, 0.065, 0.06), 0, -0.033, -0.068)
+	elif kind == "bullet":
+		b.add("gold", Shapes.cyl(0.056, 0.025, 0.36, 6), 0, 0, -0.18, 0, PI / 2)
+	elif kind == "ball":
+		b.add("slate", Shapes.blob(0.26))
+		b.add("ember", Shapes.cyl(0.27, 0.27, 0.05, 8), 0, -0.025)
+	else:
+		var r: float = LOOKS[kind][0].x * 0.5
+		b.add("core", Shapes.blob(r * 0.86, 1, 0), 0, 0, r * 0.45)
+		for i in 5:
+			var a := TAU * i / 5
+			var length := r * (2.4 + 0.5 * sin(i * 4.0))
+			b.add("flame", Shapes.cyl(r * 0.44, 0, length, 4), r * cos(a) * 0.65, r * sin(a) * 0.65, 0, 0, -PI / 2)
+		var tint := Color(LOOKS[kind][1])
+		m.mesh = b.mesh({"core": Fx.flat(tint.lightened(0.65)), "flame": Fx.flat(tint)})
+	if not m.mesh: m.mesh = b.mesh()
+	_models[kind] = m.mesh
+	return m

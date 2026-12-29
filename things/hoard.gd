@@ -21,9 +21,14 @@ func _ready() -> void:
 	for x in [-1, 1]:
 		for z in [-1, 1]: b.add("gold", Shapes.blob(0.2, 1, 0), x * 1.12, 0.1, z * 0.68)
 	b.add("bone", Shapes.blob(0.26, 0.95, 0), 0, 0.72, 0.82)
+	for side in [-1, 1]:
+		b.add("bone", Shapes.cyl(0.105, 0.014, 0.5, 5), side * 0.36, 0.44, 0.84, 0, 0, -side * 0.35)
+		b.add("deepwood", Shapes.blob(0.068, 1, 0), side * 0.096, 0.75, 1.032)
+		for x in [0.54, 0.95]:
+			b.add("gold", Shapes.blob(0.083, 1, 0), side * x, 0.65, 0.77)
 	_box.add_child(b.node())
 	var l := Shapes.Batch.new().add("roof", Shapes.box(2.3, 0.4, 1.4), 0, 0, 0.7).add("roof", Shapes.roof(2.3, 0.01, 1.4), 0, 0.4, 0.7).add("roof", Shapes.box(2.1, 0.25, 1.0), 0, 0.4, 0.7)
-	for x in [-0.95, 0, 0.95]: l.add("gold", Shapes.box(0.2, 0.46, 1.5), x, 0, 0.7).add("gold", Shapes.box(0.2, 0.3, 1.08), x, 0.4, 0.7)
+	for x in [-0.95, 0, 0.95]: l.add("gold", Shapes.box(0.2, 0.46, 1.5), x, -0.012, 0.7).add("gold", Shapes.box(0.2, 0.3, 1.08), x, 0.4, 0.7)
 	l.add("stonegem", Shapes.blob(0.24, 1.0, 0), 0, 0.72, 0.7).add("gold", Shapes.box(0.42, 0.5, 0.16), 0, -0.25, 1.46)
 	_lid = l.node()
 	_lid.position = Vector3(0, 1.2, -0.7)

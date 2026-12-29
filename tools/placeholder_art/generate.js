@@ -24,6 +24,7 @@ let wrote = 0, kept = 0;
 function save(name, w, h, data) { const f = join(out, name + '.png'), b = png(w, h, data); if (existsSync(f) && known[name] !== sum(readFileSync(f))) { kept++; return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, b); known[name] = sum(b); wrote++; }
 const canvas = (name, c) => save(name, c.width, c.height, c.data());
 function sheet(name, cols, frame, layered = false, seam = false) {
+  if (process.argv.includes("--icons")) return;
   if (process.argv.includes('--creatures') && !name.startsWith('sprites/creatures/')) return;
   const detail = /^sprites\/player\/(body|clothes)\//.test(name);
   if (process.argv.includes('--heroes') && !detail) return;
@@ -46,11 +47,11 @@ for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weapo
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
 if (!process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
-  drawFoes(save);
+  if (!process.argv.includes("--icons")) drawFoes(save);
   if (!process.argv.includes('--creatures')) {
-    for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
-    for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i));
-    COINS.forEach(([a, b], i) => canvas('icons/coin_' + i, drawIcon(['coin', a, b])));
+    if (!process.argv.includes("--icons")) for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
+    for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i, id));
+    COINS.forEach(([a, b], i) => canvas('icons/coin_' + i, drawIcon(["coin", a, b], "coin_" + i)));
   }
 }
 writeFileSync(manifest, JSON.stringify(known, null, 1));

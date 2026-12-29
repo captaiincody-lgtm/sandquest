@@ -33,6 +33,7 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var at := m.global_position
 	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))
 	Game.pop(at + Vector3.UP * 1.5 * m.def.size, str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
+	Game.fx.impact(at + Vector3.UP * 0.76 * m.def.size, crit, guarded)
 	Game.fx.burst(at + Vector3.UP * 0.7, [m.def.color, "#ffffff"], 14 if crit else 7)
 	Sfx.play("guard" if guarded else ("crit" if crit else "hit"))
 	if guarded: Game.pop(at + Vector3.UP * 2.1, "Guarded", Color("#b9c4cc"), 0.8)

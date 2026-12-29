@@ -81,7 +81,7 @@ func delete_save(id: String) -> void:
 	all.erase(id)
 	_write(all)
 
-func new_character(cls: String) -> Dictionary:
+func new_character(cls: String, variant := "male") -> Dictionary:
 	var c: Dictionary = Classes.ALL[cls]
 	var equip := {}
 	for s in c.start.equip: equip[s] = {"id": c.start.equip[s], "plus": 0}
@@ -89,13 +89,14 @@ func new_character(cls: String) -> Dictionary:
 	for id in c.start.bag: bag.append({"id": id, "n": 1, "plus": 0})
 	bag.append({"id": "health_potion", "n": 3, "plus": 0})
 	return upgrade({
-		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
+		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
 		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""],
 		"pos": null, "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
 	})
 
 ## Fills in anything a newer version added, so old saves keep loading.
 func upgrade(d: Dictionary) -> Dictionary:
+	if d.get("variant", "") not in ["male", "female"]: d.variant = "male"
 	if not d.has("life"): d.life = {}
 	for k in Life.ALL: if not d.life.has(k): d.life[k] = {"lv": 1, "exp": 0}
 	if not d.has("best"): d.best = {}

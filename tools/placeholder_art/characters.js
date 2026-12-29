@@ -1,3 +1,4 @@
+import { heroDetails } from './details.js';
 import { motion } from './motion.js';
 import { ell, ball, dot, rod, turn, move, rotX, rotY, rotZ } from './raster.js';
 const D = Math.PI / 180;
@@ -84,13 +85,13 @@ function rig(p) {
 }
 const HY = 1.46;
 function hair(L) { return [ell([0, HY + 0.11, -0.06], [0.36, 0.28, 0.34], L.hair), ell([0, HY - 0.02, -0.14], [0.35, 0.32, 0.25], L.hair)]; }
-function body(L, g) {
+function body(L, g, cls, female) {
   const up = [];
-  up.push(ell([0, 0.86, 0], [0.29, 0.33, 0.21], L.main), ell([0, 0.62, 0], [0.27, 0.09, 0.2], L.trim));
+  up.push(ell([0, 0.86, 0], [female ? 0.253 : 0.29, 0.33, 0.21], L.main), ell([0, 0.62, 0], [0.27, 0.09, 0.2], L.trim));
   for (const a of [g.R, g.L]) up.push(...rod(a.sh, a.elbow, 0.125, 0.1, L.main), ...rod(a.elbow, a.hand, 0.096, 0.08, L.skin), ball(a.elbow,0.108,L.trim), ball(a.hand, 0.105, L.skin));
   if (L.vest) up.push(ell([0.15, 0.88, 0], [0.17, 0.31, 0.225], L.vest), ell([-0.15, 0.88, 0], [0.17, 0.31, 0.225], L.vest));
   if (L.apron) up.push(ell([0, 0.72, 0.06], [0.26, 0.36, 0.2], L.apron));
-  if (L.pauldron) up.push(ball(g.R.sh, 0.16, L.pauldron), ball(g.L.sh, 0.16, L.pauldron));
+  if (L.pauldron) up.push(ball(g.R.sh, female ? 0.136 : 0.16, L.pauldron), ball(g.L.sh, female ? 0.136 : 0.16, L.pauldron));
   if (L.scarf) up.push(ell([0, 1.14, 0], [0.24, 0.1, 0.22], L.scarf));
   // Collar, belt, buckle, shoulder strap and split fringe.
   up.push(ell([0,1.13,0],[0.25,0.094,0.225],L.trim),
@@ -98,7 +99,10 @@ function body(L, g) {
     ell([0,0.67,0.24],[0.085,0.065,0.035],'#ffca63'),
     ...rod([0.207,1.08,0.16],[-0.176,0.71,0.185],0.046,0.041,'#673835'),
     ball([0.144,1.017,0.219],0.041,'#ffd174'));
-  up.push(ell([0, HY, 0], [0.34, 0.326, 0.31], L.skin));
+  up.push(ell([0, HY, 0], [female ? 0.328 : 0.34, 0.326, 0.31], L.skin));
+  const detail = cls ? heroDetails(cls, female, L, g) : null;
+  if (detail) up.push(...detail.top);
+  else {
   for (const side of [-1,1]) {
     const x = side * 0.136;
     up.push(ball([side*0.322,HY-0.04,0],0.068,L.skin),
@@ -124,15 +128,16 @@ function body(L, g) {
   up.push(...hair(L)); if (!L.flat) up.push(ball([-0.16, HY + 0.23, 0.18], 0.13, L.hair), ball([0.06, HY + 0.26, 0.2], 0.12, L.hair), ball([0.2, HY + 0.18, 0.16], 0.11, L.hair));
   if (L.band) up.push(ell([0, HY + 0.1, 0], [0.365, 0.045, 0.345], L.band));
   if (L.beard) up.push(ell([0, HY - 0.2, 0.2], [0.24, 0.22, 0.16], L.hair));
-  const low = []; for (const q of g.legs) low.push(...rod(q.hip,q.knee,0.137,0.11,L.legs), ...rod(q.knee,q.foot,0.113,0.09,L.boots), ell([q.foot[0], q.foot[1], q.foot[2] + 0.05], [0.12, 0.1, 0.17], L.boots));
+  }
+  const low = detail ? detail.legs : []; for (const q of g.legs) low.push(...rod(q.hip,q.knee,0.137,0.11,L.legs), ...rod(q.knee,q.foot,0.113,0.09,L.boots), ell([q.foot[0], q.foot[1], q.foot[2] + 0.05], [0.12, 0.1, 0.17], L.boots));
   return [...g.low(low), ...g.up(up)];
 }
 // Everything worn or held. Each returns shapes for one layer.
 export const GEAR = {
   // class clothes that armor replaces
-  hood: (g, a) => g.up([...rod([0.3,HY+0.21,0.1],[0.49,HY+0.56,-0.13],0.077,0.018,'#f4be56'),ell([0, HY + 0.08, -0.08], [0.4, 0.37, 0.37], a), ...rod([0, HY + 0.32, -0.22], [0, HY + 0.12, -0.5], 0.15, 0.05, a)]),
-  hat: (g, a, b) => g.up([ell([0, HY + 0.2, 0], [0.56, 0.06, 0.52], a), ball([0,HY+0.27,0.36],0.093,'#82fbfe'),ell([0, HY + 0.27, 0], [0.37, 0.08, 0.35], b), ell([0, HY + 0.3, -0.02], [0.37, 0.14, 0.35], a), ...rod([0, HY + 0.34, 0], [0.06, HY + 0.78, -0.16], 0.31, 0.05, a)]),
-  bandana: (g, a) => g.up([ell([0, HY + 0.18, -0.01], [0.385, 0.23, 0.375], a), ball([0.1, HY + 0.06, -0.38], 0.09, a), ...rod([0.12, HY + 0.04, -0.4], [0.2, HY - 0.16, -0.46], 0.06, 0.04, a)]),
+  hood: (g, a) => g.up([...rod([0.3,HY+0.21,0.1],[0.49,HY+0.56,-0.13],0.077,0.018,'#f4be56'),ball([0.306,HY+0.21,0.127],0.072,'#ffd35a'),ell([0, HY + 0.08, -0.08], [0.4, 0.37, 0.37], a), ...rod([0, HY + 0.32, -0.22], [0, HY + 0.12, -0.5], 0.15, 0.05, a)]),
+  hat: (g, a, b) => g.up([ell([0, HY+0.185, 0],[0.568,0.032,0.528],b),ell([0, HY + 0.2, 0], [0.56, 0.06, 0.52], a), ball([0,HY+0.27,0.36],0.093,'#82fbfe'),ell([0, HY + 0.27, 0], [0.37, 0.08, 0.35], b), ell([0, HY + 0.3, -0.02], [0.37, 0.14, 0.35], a), ...rod([0, HY + 0.34, 0], [0.06, HY + 0.78, -0.16], 0.31, 0.05, a)]),
+  bandana: (g, a) => g.up([ell([0, HY+0.099,0],[0.382,0.028,0.367],'#ffbf59'),ell([0, HY + 0.18, -0.01], [0.385, 0.23, 0.375], a), ball([0.1, HY + 0.06, -0.38], 0.09, a), ...rod([0.12, HY + 0.04, -0.4], [0.2, HY - 0.16, -0.46], 0.06, 0.04, a)]),
   skirt: (g, a, b) => { const s = g.legs[0].foot[2], t = g.legs[1].foot[2], w = Math.min(0.2, Math.abs(s - t) * 0.22), c = g.p.crouch || 0; return g.low([ell([0, 0.42 - c * 0.5, 0], [0.3, 0.38 - c * 0.5, 0.25 + w * 0.5], a), ell([0, 0.17, (s + t) * 0.2], [0.34, 0.16, 0.29 + w], a), ell([0, 0.07, (s + t) * 0.2], [0.35, 0.05, 0.3 + w], b)]); },
   // armor
   cap: (g, a, b) => g.up([ell([0, HY + 0.14, -0.02], [0.41, 0.33, 0.4], a), ell([0, HY + 0.06, -0.12], [0.4, 0.3, 0.3], a), ell([0, HY + 0.09, 0], [0.425, 0.05, 0.415], b), ball([0, HY + 0.47, -0.02], 0.07, b)]),
@@ -262,7 +267,7 @@ function tucked(g, k, parts) {
     A: p.A.map(v => v * (k === 'hat' ? 0.94 : 0.83)) }));
 }
 const mark = (cover, q) => [...cover, ...q.map((v) => ({ ...v, own: true }))];
-export const bodyFrame = (cls, w, a, f, dye) => body(dyed(LOOKS[cls], dye), rig(pose(w, a, f)));
+export const bodyFrame = (cls, w, a, f, dye, female = false) => body(dyed(LOOKS[cls], dye), rig(pose(w, a, f)), cls, female);
 export const dressFrame = (cls, slot, w, a, f, dye) => { const [k, ...c] = DRESS[cls][slot], L = dyed(LOOKS[cls], dye), g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c.map((n) => (n === 'bandana' && dye ? dye[1] : L[n]))))); };
 export const gearFrame = ([k, ...c], w, a, f) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c))); };
 export const weaponFrame = (w, a, f) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(held(w, g))); };

@@ -74,7 +74,8 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	var dye: String = "@" + p.dye if p.get("dye", "") else ""
 	var worn := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id)
 	var or_clothes := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id) else: out.append("clothes/%s_%s%s" % [p.cls, slot, dye])
-	out.append("body/" + p.cls + dye)
+	var suffix := "_female" if p.get("variant") == "female" else ""
+	out.append("body/" + p.cls + suffix + dye)
 	if not back: worn.call("cape")
 	worn.call("feet")
 	or_clothes.call("legs")

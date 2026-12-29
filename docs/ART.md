@@ -41,7 +41,7 @@ Creatures are a single sheet each in `assets/sprites/creatures/`. Monsters have 
 
 ## Everything else
 
-- `assets/tiles/`: seamless 32 x 32 textures covering 2 x 2 meters. 64 or 128 also work. `tuft`, `flower`, `dry` and `sage` are cut-out plants.
+- `assets/tiles/`: seamless 32 x 32 textures covering 2 x 2 meters. 64 or 128 also work. The cut-out plants are listed in `World.PLANTS` plus harvestable `sage`.
 - `assets/icons/`: 16 x 16, any square size works. Item icons are also what lies on the ground.
 - `assets/audio/`: replace any `.wav`, or `music.ogg`. Regenerate with `tools/placeholder_audio/generate.py`.
 - Trees, houses and rocks are built in `world/world.gd`. The sky is `world/sky.gdshader`. Menu colors and fonts are at the top of `ui/kit.gd`.
@@ -54,7 +54,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 
 ### Suggested order for the next passes
 
-1. **Plants and gathering sites.** Redraw tuft, flower, dry and sage cards, ore, stumps and dig markers. Compare active and depleted states from the default camera. Keep sage distinct from meadow flowers.
+1. **Plants and gathering sites (implemented).** [Software preview](vegetation.png) with staged spacing, simplified lighting and no wind. Meadow flowers, forest undergrowth, desert plants and shoreline reeds use single upright cards. Sage remains interactive at every foliage setting. Check regrowth, digging and fishing after changes.
 2. **Landmarks and atmosphere.** Give the quarry, tower, mesa, standing stones and lake shore unique silhouettes. Follow with sky, distance fog and shoreline effects. Check each chest climb and the submerged causeway.
 3. **Player.** Finish one class body in all eight directions, then fit worn pieces, default clothes, weapons, tools and dyes. Verify every pose before applying that treatment to other classes.
 4. **Creatures and NPCs.** Start with the smith and slimes, then rats and coyotes. Keep attack windups readable against each habitat.

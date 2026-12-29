@@ -475,49 +475,75 @@ func _scatter() -> void:
 		pillar(x, z, s * 0.85, y - 1, y + s * 1.3)
 	add_child(b2.node())
 
-## Grass, flowers and dry stalks, as crossed cards that sway.
+# Card widths in meters. Sage is a separate interactive node and stays on at all settings.
+const PLANTS := {"tuft": 0.55, "flower": 0.68, "poppy": 0.74, "dry": 0.76,
+	"agave": 0.87, "fern": 0.94, "caps": 0.48, "reed": 1.26}
+
 func _plant() -> void:
 	for n in _foliage: n.queue_free()
 	_foliage.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	var at := {"tuft": [], "flower": [], "dry": []}
+	var at := {}
+	for k in PLANTS: at[k] = []
 	for i in int(Settings.at("foliage")):
 		var x := rng.randf_range(-108, 108)
 		var z := rng.randf_range(-108, 108)
 		var y := h(x, z)
 		var id := WorldMap.tile_at(x, z)
-		if y < WorldMap.WATER + 0.6: continue
-		var c := rng.randf()
-		var kind := ""
+		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss"]: continue
+		if y < WorldMap.WATER - 0.12 or WorldMap.slope(x, z) > 0.68: continue
+		if Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6: continue
+		# Shared noise groups flowers into drifts and leaves clearings in the woods.
+		var patch := WorldMap.noise(x * 0.16, z * 0.16)
+		var roll := rng.randf()
+		var kind := "tuft"
 		match id:
-			"meadow": kind = "flower" if c < 0.3 else "tuft"
-			"grass": kind = "flower" if c < 0.05 else "tuft"
-			"forest": kind = "tuft"
-			"redsand": kind = "dry" if c < 0.3 else ""
-		if kind == "" or Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6 or (id == "grass" and WorldMap.noise(x * 0.15, z * 0.15) < 0.4): continue
-		at[kind].append(Transform3D(Basis(Vector3.UP, rng.randf() * 3).scaled(Vector3.ONE * rng.randf_range(0.65, 1.15)), Vector3(x, y - 0.05, z)))
+			"sand":
+				if patch < 0.49 or absf(x - 1.5) < 3.0 or roll > 0.52: continue
+				kind = "reed"
+			"meadow":
+				if patch > 0.60 and roll < 0.72: kind = "poppy"
+				elif patch < 0.44 and roll < 0.67: kind = "flower"
+			"grass":
+				if patch < 0.41: continue
+				if roll < 0.09: kind = "flower"
+			"forest", "moss":
+				if patch < 0.29: continue
+				if patch > 0.58 and roll < 0.22: kind = "caps"
+				elif roll < 0.56: kind = "fern"
+			"redsand":
+				if roll > 0.38 or WorldMap.path_dist(x, z) < 2.0: continue
+				kind = "agave" if patch > 0.62 else "dry"
+		var basis := Basis(Vector3.UP, rng.randf() * PI).scaled(Vector3.ONE * rng.randf_range(0.73, 1.16))
+		at[kind].append(Transform3D(basis, Vector3(x, y - 0.035, z)))
 	for k in at:
-		var m := card_mesh(1.0)
-		var sm := ShaderMaterial.new()
-		sm.shader = load("res://world/plant.gdshader")
-		sm.set_shader_parameter("tex", load("res://assets/tiles/%s.png" % k))
-		m.surface_set_material(0, sm)
-		_foliage.append(_many(m, at[k], false))
+		if not at[k].is_empty():
+			_foliage.append(_many(plant_mesh(k, PLANTS[k]), at[k], false))
+
+static func plant_mesh(kind: String, size: float) -> ArrayMesh:
+	var m := card_mesh(size)
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://world/plant.gdshader")
+	sm.set_shader_parameter("tex", load("res://assets/tiles/%s.png" % kind))
+	sm.set_shader_parameter("sway", {"caps": 0.0, "agave": 0.01, "sage": 0.04, "reed": 0.1}.get(kind, 0.075))
+	m.surface_set_material(0, sm)
+	return m
 
 static func card_mesh(size: float) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var u := PackedVector2Array()
-	for t in [Vector3.RIGHT, Vector3.BACK]:
-		for c in [[-0.5, 0], [-0.5, 1], [0.5, 1], [-0.5, 0], [0.5, 1], [0.5, 0]]:
-			v.append((t * c[0] + Vector3.UP * c[1]) * size)
-			u.append(Vector2(c[0] + 0.5, 1 - c[1]))
+	for c in [[-0.5, 0], [-0.5, 1], [0.5, 1], [-0.5, 0], [0.5, 1], [0.5, 0]]:
+		v.append((Vector3.RIGHT * c[0] + Vector3.UP * c[1]) * size)
+		u.append(Vector2(c[0] + 0.5, 1 - c[1]))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_TEX_UV] = u
+	# Include the rotated card and wind in visibility tests.
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.custom_aabb = AABB(Vector3(-0.62, 0, -0.62) * size, Vector3(1.24, 1, 1.24) * size)
 	return m
 
 # ---------- Things to find ----------

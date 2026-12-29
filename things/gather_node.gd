@@ -25,20 +25,31 @@ func _ready() -> void:
 			_live = MeshInstance3D.new()
 			_live.mesh = World.tree_mesh("oak")
 			_live.rotation.y = _seed
-			spent.add("bark", Shapes.cyl(0.36, 0.33, 0.5, 7), 0, -0.1, 0)
+			spent.add("bark", Shapes.cyl(0.36, 0.33, 0.5, 9), 0, -0.1, 0)
+			spent.add("planks", Shapes.cyl(0.29, 0.29, 0.025, 9), 0, 0.4, 0)
+			for i in 5:
+				var a := TAU * i / 5
+				spent.add("bark", Shapes.cyl(0.13, 0.16, 0.44, 5), cos(a) * 0.55, -0.06, -sin(a) * 0.55, a, 0, 0.87)
 			_shape = Game.world.pillar(position.x, position.z, 0.42, y - 1, y + 3)
 		"mining":
-			_live = Shapes.Batch.new().add("copper", Shapes.blob(0.95, 0.95, 0), 0, 0.45, 0, _seed).add("copper", Shapes.blob(0.55, 1, 0), 0.75, 0.25, 0.3, _seed * 2).node()
+			var vein := Shapes.Batch.new()
+			vein.add("rock", Shapes.blob(0.94, 0.84, 0), 0, 0.4, 0, _seed)
+			vein.add("rock", Shapes.blob(0.51, 0.9, 0), 0.7, 0.21, 0.3, _seed * 2)
+			for i in 6:
+				var a := TAU * i / 6 + _seed
+				var radius := 0.18 + 0.05 * (i % 2)
+				vein.add("copper", Shapes.cyl(radius, radius * 0.72, 0.56, 5), cos(a) * 0.5, 0.63, -sin(a) * 0.5, a, 0, -0.52)
+			vein.add("copper", Shapes.cyl(0.29, 0.2, 0.48, 5), 0, 0.92, 0, _seed)
+			_live = vein.node()
 			spent.add("rock", Shapes.blob(0.7, 0.4, 0), 0, 0.05, 0, _seed).add("rock", Shapes.blob(0.35, 0.5, 0), 0.7, 0.05, 0.3)
 			_shape = Game.world.pillar(position.x, position.z, 0.8, y - 1, y + 1.3)
 		"foraging":
 			_live = MeshInstance3D.new()
-			var m := World.card_mesh(1.5)
-			var sm := ShaderMaterial.new()
-			sm.shader = load("res://world/plant.gdshader")
-			sm.set_shader_parameter("tex", load("res://assets/tiles/sage.png"))
-			m.surface_set_material(0, sm)
-			_live.mesh = m
+			_live.mesh = World.plant_mesh("sage", 1.38)
+			_live.rotation.y = _seed
+			for i in 5:
+				var a := TAU * i / 5
+				spent.add("pine", Shapes.cyl(0.047, 0.025, 0.26, 5), cos(a) * 0.08, -0.04, -sin(a) * 0.08, a, 0, -0.55)
 		"fishing":
 			position.y = WorldMap.WATER
 			_live = Node3D.new()
@@ -55,9 +66,11 @@ func _ready() -> void:
 				_live.add_child(r)
 				_rings.append(r)
 			_fish = MeshInstance3D.new()
-			var b := BoxMesh.new()
-			b.size = Vector3(0.16, 0.2, 0.5)
-			_fish.mesh = b
+			var fish := Shapes.Batch.new()
+			fish.add("water", Shapes.blob(0.15, 0.82, 0), 0, 0, 0.08)
+			fish.add("water", Shapes.blob(0.13, 0.77, 0), 0, 0, -0.07)
+			fish.add("water", Shapes.cyl(0.12, 0.036, 0.18, 4), 0, 0, -0.33, 0, PI / 2)
+			_fish.mesh = fish.mesh()
 			_fish.material_override = Fx.flat(Color("#7fb2c9"))
 			_live.add_child(_fish)
 	_spent = spent.node()

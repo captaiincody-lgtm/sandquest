@@ -15,6 +15,10 @@ func _ready() -> void:
 	var b := Shapes.Batch.new().add("soil", Shapes.blob(0.85, 0.28, 1), 0, 0.02, 0).add("soil", Shapes.blob(0.3, 0.6, 0), 0.5, 0.1, 0.35, 1).add("soil", Shapes.blob(0.24, 0.7, 0), -0.55, 0.1, 0.2, 2)
 	# two crossed sticks mark the spot
 	b.add("planks", Shapes.box(0.11, 0.95, 0.11), -0.34, 0.12, 0, 0, 0, -0.75).add("planks", Shapes.box(0.11, 0.95, 0.11), 0.34, 0.12, 0.05, 0, 0, 0.75)
+	# A binding and a short pennant keep the X visible among the flowers.
+	b.add("darkwood", Shapes.box(0.23, 0.13, 0.21), 0, 0.42, 0.03)
+	b.add("roof", Shapes.box(0.31, 0.13, 0.09), 0.4, 0.71, 0.01)
+	b.add("roof", Shapes.box(0.12, 0.08, 0.09), 0.51, 0.65, 0.01)
 	_mound = b.node()
 	add_child(_mound)
 	var h := Shapes.Batch.new()

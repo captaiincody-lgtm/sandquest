@@ -15,6 +15,8 @@ var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout st
 var _face := PaperDoll.new()
 var _f := Kit.body()
 var _icons := {}
+var _trim := Kit.frame(Kit.BG2)
+var _tray := Kit.frame(Color(Kit.DARK, 0.94), Kit.LINE)
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -55,8 +57,18 @@ func _build_map() -> void:
 		for x in WorldMap.SIZE:
 			var X := x - WorldMap.HALF + 0.5
 			var Z := y - WorldMap.HALF + 0.5
-			i.set_pixel(x, y, Color("#4fa3c4") if WorldMap.height(X, Z) < WorldMap.WATER else Color(c[WorldMap.tile_at(X, Z)]))
-			cave.set_pixel(x, y, Color("#8d8298") if WorldMap.roofed(X, Z) else (Color("#1f1927") if X < WorldMap.CAVE.mouth else i.get_pixel(x, y)))
+			var h := WorldMap.height(X, Z)
+			var slope := h - WorldMap.height(X - 1, Z - 1)
+			var tile := WorldMap.tile_at(X, Z)
+			var shade := Color(c[tile])
+			if h < WorldMap.WATER:
+				shade = Color("#438399") if h < WorldMap.WATER - 0.5 else Color("#72bec4")
+			elif tile == "path":
+				shade = Color("#f4d79a")
+			elif slope > 0.24: shade = shade.lightened(0.19)
+			elif slope < -0.24: shade = shade.darkened(0.28)
+			i.set_pixel(x, y, shade)
+			cave.set_pixel(x, y, Color("#b39891") if WorldMap.roofed(X, Z) else (Color("#292035") if X < WorldMap.CAVE.mouth else shade))
 	for z in range(-31, 66): # from outside, the mountain is just rock
 		for x in range(-157, WorldMap.CAVE.mouth):
 			if WorldMap.pocket(x, z) < 6: i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.rock))
@@ -97,13 +109,13 @@ func _txt(s: String, at: Vector2, px := 20, c := Kit.INK, align := HORIZONTAL_AL
 func _icon(id: String, r: Rect2, c := Color.WHITE) -> void:
 	if not _icons.has(id): _icons[id] = load("res://assets/icons/%s.png" % id)
 	draw_texture_rect(_icons[id], r, false, c)
-func _frame(r: Rect2, bg := Kit.BG2) -> void:
-	draw_rect(r, Kit.DARK)
-	draw_rect(r.grow(-3), Kit.LINE)
-	draw_rect(r.grow(-5), bg)
+func _frame(r: Rect2) -> void:
+	draw_style_box(_trim, r)
+
 func _bar(r: Rect2, k: float, c: Color, s: String) -> void:
 	draw_rect(r, Kit.DARK)
-	draw_rect(r.grow(-3), Color("#3a2230"))
+	draw_rect(r.grow(-1), Kit.BRASS)
+	draw_rect(r.grow(-3), Kit.BG)
 	var i := Rect2(r.position + Vector2(3, 3), Vector2((r.size.x - 6) * clampf(k, 0, 1), r.size.y - 6))
 	draw_rect(i, c)
 	draw_rect(Rect2(i.position, Vector2(i.size.x, 4)), Color(1, 1, 1, 0.22))
@@ -111,8 +123,7 @@ func _bar(r: Rect2, k: float, c: Color, s: String) -> void:
 	_txt(s, r.position + Vector2(10, r.size.y / 2 + 6), 18)
 func _coins(n: int, at: Vector2, px := 21) -> float:
 	for q in Coins.split(n):
-		draw_rect(Rect2(at + Vector2(0, -13), Vector2(13, 13)), Kit.DARK)
-		draw_rect(Rect2(at + Vector2(2, -11), Vector2(9, 9)), Color(Kit.TIERS[q[0]]))
+		_icon("coin_%d" % q[0], Rect2(at + Vector2(-3, -17), Vector2(20, 20)))
 		_txt(str(q[1]), at + Vector2(17, 0), px)
 		at.x += 26 + _f.get_string_size(str(q[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	return at.x
@@ -187,13 +198,14 @@ func _boss_bar(m: Mob) -> void:
 func _vitals() -> void:
 	var p := Game.p
 	var s := Game.stats
+	draw_style_box(_tray, Rect2(12, 10, 352, 94))
 	_frame(Rect2(18, 16, 74, 74))
 	draw_rect(Rect2(76, 74, 27, 26), Kit.DARK)
 	draw_rect(Rect2(79, 77, 21, 20), Kit.HOT)
 	_txt(str(p.level), Vector2(89.5, 94), 21, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 	var res: String = Classes.ALL[p.cls].resource
 	_bar(Rect2(102, 16, 250, 25), p.hp / s.hp, Color("#e5533f"), "HP %d/%d" % [ceili(p.hp), s.hp])
-	_bar(Rect2(102, 44, 206, 23), p.res / s.res, Color(Classes.RESOURCES[res].color), "%s %d/%d" % [res, int(p.res), s.res])
+	_bar(Rect2(102, 44, 250, 23), p.res / s.res, Color(Classes.RESOURCES[res].color), "%s %d/%d" % [res, int(p.res), s.res])
 	_coins(p.coins, Vector2(112, 90))
 	var n := Hero.exp_need(p.level)
 	draw_rect(Rect2(0, size.y - 18, size.x, 18), Kit.DARK)
@@ -205,17 +217,22 @@ func _skill_bar() -> void:
 	var p := Game.p
 	var x := size.x / 2 - 246
 	var y := size.y - 88
+	draw_style_box(_tray, Rect2(x - 9, y - 8, 510, 70))
+	draw_rect(Rect2(x + 364, y + 7, 3, 40), Kit.BRASS)
 	for i in 6:
 		var r := Rect2(x + i * 60, y, 54, 54)
 		_frame(r)
 		var id: String = p.binds[i]
+		if not id:
+			draw_rect(Rect2(r.position + Vector2(24, 24), Vector2(6, 6)), Kit.LINE)
 		if id:
 			var s: Dictionary = Classes.SKILLS[id]
 			_icon(id, Rect2(r.position + Vector2(11, 11), Vector2(32, 32)), Color.WHITE if p.res >= s.cost else Color(0.45, 0.4, 0.5))
 			var left: float = Game.player.cooldowns.get(id, 0.0) - Game.time
 			if left > 0:
-				var k: float = 44 * left / s.cd
-				draw_rect(Rect2(r.position + Vector2(5, 49 - k), Vector2(44, k)), Color(Kit.DARK, 0.7))
+				var k: float = 44 * clampf(left / s.cd, 0, 1)
+				draw_rect(Rect2(r.position + Vector2(5, 49 - k), Vector2(44, k)), Color(Kit.DARK, 0.8))
+				draw_rect(Rect2(r.position + Vector2(5, 48 - k), Vector2(44, 2)), Kit.JADE)
 				_txt("%.1f" % left if left < 1 else str(ceili(left)), r.position + Vector2(27, 36), 27, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		_txt(str(i + 1), r.position + Vector2(5, 15), 18, Kit.INK if id else Kit.DIM)
 	var j := 0
@@ -232,7 +249,7 @@ func _minimap() -> void:
 	var o := Vector2(size.x - 174, 16)
 	var pos := Game.player.global_position
 	var corner := Vector2(roundf(pos.x) + WorldMap.HALF - 37, roundf(pos.z) + WorldMap.HALF - 37)
-	_frame(Rect2(o - Vector2(5, 5), Vector2(160, 160)))
+	draw_style_box(_trim, Rect2(o - Vector2(7, 7), Vector2(164, 188)))
 	var under := WorldMap.roofed(pos.x, pos.z)
 	draw_texture_rect_region(_cave_map if under else _map, Rect2(o, Vector2(150, 150)), Rect2(corner, Vector2(75, 75)))
 	var mark := func(at: Vector3, c: Color, r: int):
@@ -243,12 +260,15 @@ func _minimap() -> void:
 		draw_rect(Rect2(o + q - Vector2.ONE * r, Vector2.ONE * r * 2), c)
 	for t: Thing in Game.things: if (t.ready_to_use or t is Waystone) and Combat.flat_dist(t.global_position, pos) < t.dot_range: mark.call(t.global_position, t.dot, t.dot_size + 1)
 	for m in Game.mobs: if m.alive(): mark.call(m.global_position, MOB_DOT, 1)
+	for i in range(10, 150, 10):
+		draw_rect(Rect2(o + Vector2(i, 0), Vector2(2, 5 if i % 50 == 0 else 3)), Kit.DARK)
+	_txt("N", o + Vector2(75, 16), 18, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
 	var me := o + Vector2(74, 74)
 	var a := Game.player.facing
 	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 9, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 7, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 7], Kit.DARK)
 	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 6, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 4, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 4], Color.WHITE)
 	var r := WorldMap.region_at(pos.x, pos.z)
-	_txt(r.get("name", "The Wilds"), o + Vector2(75, 176), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_txt(r.get("name", "The Wilds"), o + Vector2(75, 170), 18, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _messages() -> void:
 	var y := 226.0
@@ -275,10 +295,9 @@ func _messages() -> void:
 	if _toast and _toast.t < 2.2:
 		var w := _f.get_string_size(_toast.s, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 28
 		var r := Rect2(size.x / 2 - w / 2, size.y - 140, w, 34)
-		draw_rect(r, Kit.LINE)
-		draw_rect(r.grow(-2), Kit.BG)
+		draw_style_box(_trim, r)
 		_txt(_toast.s, Vector2(size.x / 2, size.y - 116), 22, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 	if Game.p.played < 16:
 		var lines := ["WASD move, mouse or Q and E to look", "Z attack, X heavy, C roll, Space jump", "1 to 6 skills, F interact, Tab menu"]
-		draw_rect(Rect2(18, size.y - 118, 318, 84), Color(Kit.BG, 0.88))
+		draw_style_box(_tray, Rect2(18, size.y - 118, 318, 84))
 		for i in 3: _txt(lines[i], Vector2(30, size.y - 93 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)

@@ -9,6 +9,9 @@ func check(ok: bool, message: String) -> void:
 		push_error(message)
 
 func _ready() -> void:
+	get_window().size = Vector2i(1280, 720)
+	await get_tree().process_frame
+	Sfx._music.stop()
 	var title := TitleScreen.new()
 	title.theme = Kit.theme()
 	title.chosen.connect(func(character): picked = character)
@@ -46,5 +49,6 @@ func _ready() -> void:
 	var legacy := Game.new_character("fighter")
 	legacy.erase("variant")
 	check(Game.upgrade(legacy).variant == "male", "Missing legacy appearance")
+	await get_tree().create_timer(0.35).timeout
 	print("Character creation: 10 choices, %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

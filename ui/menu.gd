@@ -25,11 +25,12 @@ var _scrolls := {}
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	texture_filter = TEXTURE_FILTER_NEAREST
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	visible = false
 	_tip.top_level = true
 	_tip.z_index = 50
-	_tip.add_theme_stylebox_override("panel", Kit.box(Kit.DARK, Kit.LINE, 2, 13, 9))
+	_tip.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BRASS, 14, 11))
 	add_child(_tip)
 	_tip.visible = false
 	Game.shop_opened.connect(func(): open("shop"))
@@ -86,14 +87,16 @@ func render() -> void:
 		remove_child(_root)
 	var tabs := PAGES if mode == "menu" else SHOP
 	var on := page if mode == "menu" else shop
-	var nav := Kit.row([], 3)
+	var nav := Kit.row([], 4)
+	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "settings":"lucky_compass", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2"}
 	for k in tabs:
 		var b := Kit.button(tabs[k] + ("  +%d" % Game.p.sp if k == "skills" and Game.p.sp else ""), go.bind(k))
-		var s := Kit.box(Kit.BG if k == on else Kit.BG2, Kit.HOT, 0, 17, 9)
-		if k == on: s.border_width_top = 4
-		b.add_theme_stylebox_override("normal", s)
-		b.add_theme_stylebox_override("hover", s)
-		b.add_theme_color_override("font_color", Kit.INK if k == on else Kit.DIM)
+		b.icon = load("res://assets/icons/%s.png" % emblems[k])
+		b.add_theme_constant_override("icon_max_width", 24)
+		b.add_theme_constant_override("h_separation", 6)
+		b.add_theme_stylebox_override("normal", Kit.frame(Kit.BG3 if k == on else Kit.BG, Kit.HOT if k == on else Kit.BG3, 13, 9))
+		b.add_theme_stylebox_override("hover", Kit.frame(Kit.BG3, Kit.JADE, 13, 9))
+		b.add_theme_color_override("font_color", Kit.HOT if k == on else Kit.DIM)
 		nav.add_child(b)
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close (Tab)", close))
@@ -102,8 +105,8 @@ func render() -> void:
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
 	Kit.grow(pad, true)
-	var win := Kit.panel(Kit.col([Kit.panel(nav, Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 5, 5)), pad], 0), Kit.box(Kit.BG, Kit.LINE, 3, 3, 3))
-	win.custom_minimum_size = Vector2(1120, 690) if mode == "menu" else Vector2(880, 600)
+	var win := Kit.panel(Kit.col([Kit.panel(nav, Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 5, 5)), pad], 0), Kit.frame(Kit.BG, Kit.BRASS, 7, 7))
+	win.custom_minimum_size = Vector2(1120, 690) if mode == "menu" else Vector2(1010, 628)
 	var shade := ColorRect.new()
 	shade.color = Color(Kit.DARK, 0.62)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -176,6 +179,13 @@ func _item_row(i: Dictionary, sub: String, extra: Array = []) -> HBoxContainer:
 	return r
 
 # ---------- Equipment ----------
+const SLOT_ICONS := {
+	"head":"iron_helm", "eyes":"scout_goggles", "ears":"copper_studs", "neck":"wayfarer_charm",
+	"chest":"iron_cuirass", "legs":"iron_greaves", "feet":"leather_boots", "gloves":"leather_gloves",
+	"main":"training_sword", "off":"wooden_shield", "cape":"traveler_cape",
+	"ring1":"buried_signet", "ring2":"buried_signet", "ring3":"buried_signet", "ring4":"buried_signet"
+}
+
 func _slot_box(k: String) -> Control:
 	var it: Variant = Game.p.equip.get(k)
 	var inner := Control.new()
@@ -188,11 +198,22 @@ func _slot_box(k: String) -> Control:
 			var pl := Kit.label("+%d" % it.plus, 18, Color("#ffe08a"))
 			pl.position = Vector2(-4, -10)
 			inner.add_child(pl)
+	else:
+		var empty := Kit.icon(SLOT_ICONS[k], 26)
+		empty.position = Vector2(4,4)
+		empty.modulate = Color(Kit.DIM, 0.34)
+		inner.add_child(empty)
 	var edge: Color = {"common": Kit.LINE, "uncommon": Color("#6fae58"), "rare": Color("#4f96d6"), "epic": Color("#b96fe0"), "legendary": Color("#ffb14a")}[Items.ALL[it.id].rarity] if it else Color(Kit.LINE, 0.55)
 	var t := Tile.make(inner, act(func():
 		slot = "" if slot == k else k
-		Sfx.play("click")), slot == k, Kit.BG2 if it else Color("#33263c"), edge, 6)
+		Sfx.play("click")), slot == k, Kit.BG2 if it else Kit.DARK, edge, 6)
 	t.size_flags_horizontal = SIZE_SHRINK_CENTER
+	t.focus_entered.connect(func():
+		hover = k
+		_lines.queue_redraw())
+	t.focus_exited.connect(func():
+		if hover == k: hover = ""
+		_lines.queue_redraw())
 	t.mouse_entered.connect(func():
 		hover = k
 		_lines.queue_redraw())
@@ -223,14 +244,30 @@ func _equipment() -> Control:
 	_lines.draw.connect(_draw_lines)
 	_lines.resized.connect(_lines.queue_redraw)
 	var both := MarginContainer.new() # stacks the lines over the doll
+	var plinth := Control.new()
+	plinth.mouse_filter = MOUSE_FILTER_IGNORE
+	plinth.draw.connect(_draw_plinth.bind(plinth))
+	both.add_child(plinth)
 	both.add_child(stage)
 	both.add_child(_lines)
 	Kit.grow(both, true)
 	(func(): if is_instance_valid(_lines): _lines.queue_redraw()).call_deferred()
 	get_tree().process_frame.connect(func(): if is_instance_valid(_lines): _lines.queue_redraw(), CONNECT_ONE_SHOT)
-	var side := Kit.panel(Kit.scroll(_slot_side() if slot else _stat_side(), "side" + slot), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 14, 12))
+	var side := Kit.panel(Kit.scroll(_slot_side() if slot else _stat_side(), "side" + slot), Kit.frame(Kit.BG2, Kit.LINE, 16, 14))
 	side.custom_minimum_size.x = 330
 	return Kit.row([both, side], 16)
+
+func _draw_plinth(bg: Control) -> void:
+	var center := bg.size * 0.5
+	var r := minf(bg.size.x, bg.size.y) * 0.395
+	for i in range(5, 0, -1):
+		bg.draw_circle(center, r * i / 5.0, Color(Kit.BG3, 0.23))
+	for radius in [r, r - 10]:
+		bg.draw_arc(center, radius, 0, TAU, 48, Color(Kit.BRASS, 0.46), 2)
+	for i in 24:
+		var p := center + Vector2.from_angle(i * TAU / 24) * (r - 5)
+		var w := 6 if i % 6 == 0 else 3
+		bg.draw_rect(Rect2(p.round() - Vector2.ONE * w, Vector2.ONE * w * 2), Kit.HOT if w == 6 else Kit.BRASS)
 
 func _draw_lines() -> void:
 	var a := _doll.area()
@@ -240,18 +277,19 @@ func _draw_lines() -> void:
 		var left: bool = LEFT.has(k)
 		var p0 := t.global_position - _lines.global_position + Vector2(t.size.x if left else 0.0, t.size.y / 2)
 		var p1: Vector2 = o + ANCHOR[k] / 48.0 * a.size
-		var on: bool = k == slot or k == hover
-		var c := Kit.HOT if on else Color("#b99ac2", 0.5)
-		_lines.draw_polyline([p0, p0 + Vector2(24 if left else -24, 0), p1], c, 4 if on else 2)
-		_lines.draw_rect(Rect2(p1 - Vector2(4, 4), Vector2(8, 8)), Color.WHITE if on else Color("#b99ac2", 0.8))
+		if k != (hover if hover else slot): continue
+		var c := Kit.JADE
+		_lines.draw_polyline([p0, p0 + Vector2(24 if left else -24, 0), p1], c, 3)
+		_lines.draw_rect(Rect2(p1 - Vector2(4, 4), Vector2(8, 8)), Kit.INK)
 
 func _stat_side() -> Control:
 	var c: Dictionary = Classes.ALL[Game.p.cls]
-	var kids := [Kit.title("%s, level %d" % [c.name, Game.p.level])]
+	var kids := [Kit.heading("%s   Lv. %d" % [c.name, Game.p.level]), Kit.meter(float(Game.p.exp) / Hero.exp_need(Game.p.level), Kit.PURPLE, "%d / %d EXP" % [Game.p.exp, Hero.exp_need(Game.p.level)]), Kit.label("Attributes", 22, Kit.JADE)]
 	for k in Stats.ALL:
 		if Stats.ALL[k].get("hidden", false) or (not Game.stats[k] and not k in ["hp", "res", "atk", "def", "crit"]): continue
-		kids.append(Kit.row([Kit.label("Max " + c.resource if k == "res" else Stats.ALL[k].name, 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]))]))
-	kids.append(Kit.label("Pick a slot to change what's in it.", 19, Kit.DIM, true))
+		var line := Kit.row([Kit.label("Max " + c.resource if k == "res" else Stats.ALL[k].name, 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]), 21, Kit.INK)])
+		kids.append(Kit.panel(line, Kit.box(Kit.BG if kids.size() % 2 else Kit.BG2, Color.TRANSPARENT, 0, 9, 4)))
+	kids.append(Kit.label("Select a slot to compare gear.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
 
 func _slot_side() -> Control:
@@ -280,6 +318,13 @@ func _inventory() -> Control:
 		Sfx.play("click"))))
 	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [bag.size(), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
 	var cells := []
+	var detail := Kit.col([], 8)
+	var inspect := func(item: Dictionary):
+		for child in detail.get_children(): child.free()
+		var image := Kit.icon(item.id, 96)
+		image.size_flags_horizontal = SIZE_SHRINK_CENTER
+		detail.add_child(image)
+		detail.add_child(_card(item, false))
 	for i in bag:
 		if Items.ALL[i.id].tab != bag_tab: continue
 		var inner := Control.new()
@@ -300,14 +345,24 @@ func _inventory() -> Control:
 			inner.add_child(n)
 		var t := Tile.make(inner, act(_use.bind(i)), Game.p.dye == i.id, Kit.BG2, Items.color(i.id).darkened(0.25), 6)
 		if bag_tab == "equipment" and not Hero.can_wear(i.id): t.modulate.a = 0.5
-		cells.append(tipped(t, i))
+		t.mouse_entered.connect(inspect.bind(i))
+		t.focus_entered.connect(inspect.bind(i))
+		if cells.is_empty(): inspect.call(i)
+		cells.append(t)
+	if cells.is_empty():
+		detail.add_child(Kit.label("No items in this category.", 21, Kit.DIM, true))
 	for n in Hero.BAG_SLOTS - bag.size():
 		var e := Panel.new()
 		e.custom_minimum_size = Vector2(70, 66)
-		e.add_theme_stylebox_override("panel", Kit.box(Color("#32253b"), Kit.BG3, 3))
+		e.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BG2, 0, 0))
 		cells.append(e)
 	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to Brannoc, or spend them on upgrades and brewing.", "cosmetics": "Click a dye to wear it. Click again to take it off."}[bag_tab]
-	return Kit.col([Kit.row(top), Kit.scroll(Kit.grid(cells, 14, 6), "bag"), Kit.label(hint, 19, Kit.DIM)], 12)
+	var side := Kit.panel(Kit.scroll(detail, "inspect"), Kit.frame(Kit.BG2, Kit.LINE, 16, 16))
+	side.custom_minimum_size.x = 314
+	var grid := Kit.grid(cells, 10, 5)
+	grid.size_flags_vertical = SIZE_SHRINK_BEGIN
+	var content := Kit.row([Kit.scroll(grid, "bag"), side], 12)
+	return Kit.col([Kit.row(top), Kit.grow(content, true), Kit.label(hint, 19, Kit.DIM)], 12)
 
 func _use(i: Dictionary) -> void:
 	if Items.ALL[i.id].tab == "equipment": Hero.equip(i)
@@ -401,7 +456,8 @@ func _bestiary() -> Control:
 	var stats := []
 	for q in [["Level", m.level], ["HP", m.hp], ["Attack", m.atk], ["Defense", m.def], ["EXP", m.exp], ["Speed", m.speed]]: stats.append(Kit.col([Kit.label(q[0], 18, Kit.DIM), Kit.label(Stats.num(q[1]), 25)], -3))
 	var pic := PaperDoll.beast(beast, 1, 192)
-	var top := Kit.row([Kit.panel(pic, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 0, 0)), Kit.grow(Kit.col([Kit.title(m.name, 26), Kit.label(m.desc, 20, Kit.INK, true), Kit.row(stats, 24), Kit.row([Kit.label("Coins", 20, Kit.DIM), Kit.coins(m.coins[0], 20), Kit.label("to", 20, Kit.DIM), Kit.coins(m.coins[1], 20)], 8)], 6))], 16)
+	pic.spin = true
+	var top := Kit.row([Kit.panel(pic, Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)), Kit.grow(Kit.col([Kit.title(m.name, 26), Kit.label(m.desc, 20, Kit.INK, true), Kit.row(stats, 24), Kit.row([Kit.label("Coins", 20, Kit.DIM), Kit.coins(m.coins[0], 20), Kit.label("to", 20, Kit.DIM), Kit.coins(m.coins[1], 20)], 8)], 6))], 16)
 	var ranks := []
 	for i in Monsters.RANKS.size(): ranks.append(Kit.panel(Kit.label(Monsters.RANKS[i].name, 19, Kit.DARK if i == r else (Kit.INK if i < r else Color("#8f7b94"))), Kit.box(Kit.PURPLE if i == r else (Kit.BG3 if i < r else Kit.BG2), Color.TRANSPARENT, 0, 10, 2)))
 	var at: int = Monsters.RANKS[r].at
@@ -461,7 +517,11 @@ func _settings() -> Control:
 
 # ---------- Blacksmith ----------
 func _counter(says: String, inner: Control) -> Control:
-	return Kit.col([Kit.row([Kit.label(Smith.NAME, 21, Color("#ffd9a0")), Kit.label(says, 20, Kit.DIM), Kit.gap(), Kit.coins(Game.p.coins)]), Kit.grow(inner, true)], 12)
+	var smith := PaperDoll.beast("blacksmith", 0, 64)
+	smith.crop = Rect2(0.25, 0.24, 0.5, 0.5)
+	var greeting := Kit.col([Kit.heading(Smith.NAME), Kit.label(says, 20, Kit.DIM)], 0)
+	var counter := Kit.row([smith, greeting, Kit.gap(), Kit.coins(Game.p.coins)], 14)
+	return Kit.col([Kit.panel(counter, Kit.frame(Kit.BG2, Kit.BRASS, 16, 6)), Kit.grow(inner, true)], 12)
 
 func _upgrade() -> Control:
 	var e: Dictionary = Game.p.equip
@@ -482,7 +542,7 @@ func _upgrade() -> Control:
 		else:
 			var c := Items.upgrade_cost(picked.plus)
 			var next := {"id": picked.id, "plus": picked.plus + 1}
-			kids.append_array([Kit.row([Kit.label("Attack %d  to" % Items.stats_of(picked).atk, 23), Kit.label(str(Items.stats_of(next).atk), 25, Kit.GOOD)]), _mats(c.mats), Kit.coins(c.coins), Kit.primary("Upgrade to +%d" % next.plus, act(_do_upgrade), Game.p.coins < c.coins or not Hero.has_mats(c.mats)), Kit.label("Upgrades never fail.", 19, Kit.DIM)])
+			kids.append_array([Kit.row([Kit.label("Attack   %d  to" % Items.stats_of(picked).atk, 23), Kit.label(str(Items.stats_of(next).atk), 25, Kit.GOOD)]), _mats(c.mats), Kit.coins(c.coins), Kit.primary("Upgrade to +%d" % next.plus, act(_do_upgrade), Game.p.coins < c.coins or not Hero.has_mats(c.mats)), Kit.label("Upgrades never fail.", 19, Kit.DIM)])
 	var mid := Kit.col(kids, 10)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	for k in kids: k.size_flags_horizontal = SIZE_SHRINK_CENTER

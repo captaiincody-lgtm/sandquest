@@ -70,7 +70,7 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 3. **Player (implemented).** Two appearances per class, five classes, seven weapons, worn gear, dyes and gathering tools share the expanded motion sheets.
 4. **Creatures and NPCs (implemented).** Brannoc, six wildlife species and the five Grubtooth goblins share the eight facing directions. Keep attack windups readable against each habitat.
 5. **Objects and effects (implemented).** Use `node tools/placeholder_art/generate.js --icons` for the icon set. Chests and waystones use batched meshes. Projectiles share geometry by type. Keep the boss warning at its full damage radius. Run `godot --headless res://tests/treasure.tscn` after import to check icons, shots, awakening, chest resets and effect cleanup.
-6. **Interface.** Finish title, HUD, map, equipment and shop screens. Compare screenshots at each pixel scale and run the README playthrough after each pass.
+6. **Interface (implemented).** The title, HUD, minimap, equipment, inventory and smith use the indigo and brass palette in `ui/kit.gd`. Keep the 12-pixel corners of `Kit.frame` fixed. Run `godot --headless res://tests/interface.tscn` and the character creation test at 1280 × 720. Use `--screenshots` with a graphical display for final artwork checks.
 
 ## New in the goblin cave update
 

@@ -1,15 +1,15 @@
 class_name Kit
 ## Colors, fonts and small UI building blocks. Restyle the whole game from here.
-const BG := Color("#2b1f33")
-const BG2 := Color("#3a2b44")
-const BG3 := Color("#4b3a55")
-const LINE := Color("#8b6f94")
+const BG := Color("#16192f")
+const BG2 := Color("#242942")
+const BG3 := Color("#34405c")
+const LINE := Color("#687796")
 const INK := Color("#fff4e6")
-const DIM := Color("#c9b6c6")
-const HOT := Color("#ff9a6b")
+const DIM := Color("#bcc9df")
+const HOT := Color("#ffcb73")
 const GOOD := Color("#8fe09a")
 const BAD := Color("#ff8f7a")
-const DARK := Color("#1c1322")
+const DARK := Color("#0c0e20")
 const PURPLE := Color("#a987ff")
 const TIERS := ["#d98a4e", "#cfd8de", "#f2c84b", "#a8e6df", "#7fa8ff", "#6fcf7a", "#ff5a4a"]
 
@@ -33,9 +33,9 @@ static func theme() -> Theme:
 	t.default_font = body()
 	t.default_font_size = 21
 	for q in ["Button", "OptionButton"]:
-		t.set_stylebox("normal", q, box(BG3, LINE, 2))
-		t.set_stylebox("hover", q, box(Color("#5d4969"), Color("#b797bf"), 2))
-		t.set_stylebox("pressed", q, box(HOT, Color("#ffd0b3"), 2))
+		t.set_stylebox("normal", q, frame(BG3, LINE, 12, 6))
+		t.set_stylebox("hover", q, frame(Color("#425676"), JADE, 12, 6))
+		t.set_stylebox("pressed", q, box(HOT, Color("#fff1b6"), 2))
 		t.set_stylebox("disabled", q, box(Color(BG3, 0.45), Color(LINE, 0.4), 2))
 		var f := box(Color.TRANSPARENT, HOT, 3)
 		f.draw_center = false
@@ -46,7 +46,7 @@ static func theme() -> Theme:
 		t.set_color("font_pressed_color", q, DARK)
 		t.set_color("font_disabled_color", q, Color(INK, 0.4))
 	t.set_color("font_color", "Label", INK)
-	t.set_stylebox("panel", "PopupMenu", box(BG3, LINE, 2))
+	t.set_stylebox("panel", "PopupMenu", frame(BG3, LINE, 12, 6))
 	t.set_stylebox("panel", "PanelContainer", box(BG2))
 	var track := box(DARK, LINE, 2, 0, 5)
 	t.set_stylebox("slider", "HSlider", track)
@@ -87,14 +87,16 @@ static func icon(id: String, size := 32) -> TextureRect:
 static func button(s: String, fn: Callable, off := false) -> Button:
 	var b := Button.new()
 	b.text = s
+	b.texture_filter = Control.TEXTURE_FILTER_NEAREST
+	if not off: b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.disabled = off
 	b.pressed.connect(fn)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
 static func primary(s: String, fn: Callable, off := false) -> Button:
 	var b := button(s, fn, off)
-	b.add_theme_stylebox_override("normal", box(HOT, Color("#ffd0b3"), 2, 22, 9))
-	b.add_theme_stylebox_override("hover", box(Color("#ffb48f"), Color.WHITE, 2, 22, 9))
+	b.add_theme_stylebox_override("normal", frame(HOT, BRASS, 22, 9))
+	b.add_theme_stylebox_override("hover", frame(Color("#ffdf96"), INK, 22, 9))
 	b.add_theme_stylebox_override("disabled", box(Color(HOT, 0.35), Color.TRANSPARENT, 2, 22, 9))
 	for c in ["font_color", "font_hover_color"]: b.add_theme_color_override(c, DARK)
 	b.add_theme_font_size_override("font_size", 24)
@@ -102,7 +104,7 @@ static func primary(s: String, fn: Callable, off := false) -> Button:
 static func toggle(s: String, on: bool, fn: Callable) -> Button:
 	var b := button(s, fn)
 	if on:
-		for n in ["normal", "hover"]: b.add_theme_stylebox_override(n, box(HOT, Color("#ffd0b3"), 2))
+		for n in ["normal", "hover"]: b.add_theme_stylebox_override(n, box(HOT, Color("#fff1b6"), 2))
 		for c in ["font_color", "font_hover_color"]: b.add_theme_color_override(c, DARK)
 	return b
 static func row(kids: Array, gap := 10) -> HBoxContainer: return _fill(HBoxContainer.new(), kids, gap)
@@ -125,7 +127,7 @@ static func grow(c: Control, v := false) -> Control:
 static func gap() -> Control: return grow(Control.new())
 static func panel(kid: Control, style: StyleBox = null) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", style if style else box(BG2, Color.TRANSPARENT, 0, 12, 9))
+	p.add_theme_stylebox_override("panel", style if style else frame(BG2, BG3, 12, 9))
 	p.add_child(kid)
 	return p
 static func scroll(kid: Control, key := "") -> ScrollContainer:
@@ -139,10 +141,8 @@ static func scroll(kid: Control, key := "") -> ScrollContainer:
 static func coins(n: int, size := 21) -> HBoxContainer:
 	var kids := []
 	for q in Coins.split(n):
-		var sw := Panel.new()
-		sw.custom_minimum_size = Vector2(13, 13)
-		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		sw.add_theme_stylebox_override("panel", box(Color(TIERS[q[0]]), DARK, 2, 0, 0))
+		var sw := icon("coin_%d" % q[0], 18)
+		sw.mouse_filter = Control.MOUSE_FILTER_PASS
 		sw.tooltip_text = Coins.TIERS[q[0]]
 		kids.append(row([sw, label(str(q[1]), size)], 4))
 	var h := row(kids, 9)
@@ -169,3 +169,43 @@ static func ghost(c: Control) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in c.get_children(): if k is Control: ghost(k)
 	return c
+
+const JADE := Color("#72edce")
+const BRASS := Color("#bb8554")
+static var _frames := {}
+
+# Nine-slice copper corners. Only the flat center stretches as text changes.
+static func frame(bg := BG, edge := BRASS, px := 12.0, py := 10.0) -> StyleBoxTexture:
+	var key := bg.to_html() + edge.to_html()
+	if not _frames.has(key):
+		var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32:
+			for x in 32:
+				var u := mini(x, 31 - x)
+				var v := mini(y, 31 - y)
+				var d := mini(u, v)
+				if u + v < 4: continue
+				var c := bg
+				if d == 0 or u + v < 6: c = DARK
+				elif d <= 2: c = edge if y < 28 else edge.darkened(0.3)
+				elif d == 3: c = DARK
+				elif d == 4: c = bg.lightened(0.14) if y < 27 else bg.darkened(0.25)
+				if u + v >= 6 and u + v <= 10 and d >= 2: c = edge
+				if u == 4 and v == 4: c = edge.lightened(0.65)
+				if d == 1 and maxi(u,v) in [7,8,9]: c = edge.lightened(0.48)
+				im.set_pixel(x,y,c)
+		_frames[key] = ImageTexture.create_from_image(im)
+	var style := StyleBoxTexture.new()
+	style.texture = _frames[key]
+	style.set_texture_margin_all(12)
+	style.content_margin_left = px
+	style.content_margin_right = px
+	style.content_margin_top = py
+	style.content_margin_bottom = py
+	return style
+
+static func heading(text: String) -> Control:
+	var l := title(text, 20, HOT)
+	l.add_theme_color_override("font_outline_color", DARK)
+	l.add_theme_constant_override("outline_size", 5)
+	return l

@@ -128,6 +128,9 @@ func check_life() -> void:
 	for id in Life.ALL:
 		menu._root.find_child("Trade_" + id, true, false).pressed.emit()
 		await layout(id)
+		if id == "alchemy":
+			check(menu._root.find_child("Cauldron", true, false) != null, "Alchemy opens recipes")
+			continue
 		var view = menu._root.find_child("GatherStudy", true, false)
 		view.set_process(false)
 		check(view.skill == id and view.hero.anim == Life.ALL[id].anim, id + " tool")
@@ -432,11 +435,18 @@ func check_skillbook() -> void:
 func check_cauldron() -> void:
 	Game.p = Game.new_character("fighter")
 	Hero.recalc()
+	check(Game.p.life.alchemy == {"lv": 1, "exp": 0}, "New alchemist")
+	var old := Game.upgrade({"life": {"foraging": {"lv": 4, "exp": 16}}})
+	check(old.life.alchemy.lv == 2 and old.life.foraging.exp == 16, "Keep previous unlock")
+	old.life.alchemy.exp = 7
+	check(Game.upgrade(old).life.alchemy.exp == 7, "Upgrade must not reset Alchemy")
+	Hero.gain_life("foraging", Life.need(1)+9)
+	check(Game.upgrade(Game.p).life.alchemy.lv == 1, "Foraging cannot unlock tonics")
 	Hero.add_item("sageleaf", 12)
 	Hero.add_item("slime_gel", 6)
 	menu.open()
 	menu.go("life")
-	press_button("Open cauldron")
+	menu._root.find_child("Trade_alchemy", true, false).pressed.emit()
 	await layout("cauldron")
 	var tonic: Dictionary = Life.RECIPES[1]
 	var before := Game.p.duplicate(true)
@@ -444,7 +454,7 @@ func check_cauldron() -> void:
 	menu._brew(tonic)
 	await layout("locked recipe")
 	check(Game.p == before, "Locked recipe consumed materials")
-	Game.p.life.foraging.lv = 2
+	Hero.gain_life("alchemy", Life.need(1))
 	for id in Items.ALL:
 		if id != tonic.out and Hero.count(id) == 0 and Game.p.bag.size() < Hero.BAG_SLOTS: Hero.add_item(id)
 	menu.render()
@@ -457,13 +467,14 @@ func check_cauldron() -> void:
 	press_button("Brew")
 	await layout("batch complete")
 	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch should reuse emptied slot")
-	check(Game.p.life.foraging.exp == 27 and menu._batch == 1, "Batch XP and reset")
+	check(Game.p.life.alchemy.exp == 27 and menu._batch == 1, "Batch XP and reset")
 	before = Game.p.duplicate(true)
 	menu._brew(tonic)
 	check(Game.p == before, "Missing ingredient consumed remaining sage")
 	menu._root.find_child("Recipe_health_potion", true, false).pressed.emit()
 	press_button("Brew")
+	check(Game.p.life.foraging == {"lv":2,"exp":9} and Game.p.life.alchemy.exp == 33, "Separate XP tracks")
 	check(Hero.count("health_potion") == 4 and Hero.count("sageleaf") == 0, "Stack single potion")
-	press_button("Back to gathering")
+	menu._root.find_child("Trade_foraging", true, false).pressed.emit()
 	check(menu._root.find_child("GatherStudy", true, false) != null, "Return to gathering")
 	menu.close()

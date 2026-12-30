@@ -3,6 +3,7 @@ signal chosen(p: Dictionary)
 var _pick := "fighter"
 var _armed := ""
 var _root: Control
+var _preferences: CenterContainer
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -129,7 +130,10 @@ func render(focus_target := "") -> void:
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	var class_row := Kit.col([Kit.heading("Choose your class"), Kit.row(cards, 8)], 4)
-	pad.add_child(Kit.col([Kit.row([Kit.col([name_, Kit.heading("Create a new adventurer")], 2), Kit.gap(), list]), space, class_row, info], 8))
+	var settings := Kit.button("Settings", _open_settings)
+	settings.name = "OpenSettings"
+	settings.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	pad.add_child(Kit.col([Kit.row([Kit.col([name_, Kit.heading("Create a new adventurer"), settings], 6), Kit.gap(), list]), space, class_row, info], 8))
 	_root = pad
 	add_child(_root)
 	if focus_target:
@@ -151,3 +155,24 @@ func _stage(d: PaperDoll, tint: Color, selected: bool) -> void:
 			var y := (tick + i * 13) % 88
 			var x := (1 if i % 2 else -1) * (31 + (i * 7) % 21)
 			d.draw_rect(Rect2(mid + x, floor_y - y, 3, 3), Color(Kit.HOT, 1.0 - y / 88.0))
+
+func _open_settings() -> void:
+	_armed = ""
+	_root.hide()
+	_preferences = CenterContainer.new()
+	_preferences.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var options := preload("res://ui/preferences.gd").new("Back", _back)
+	var window := Kit.panel(Kit.col([Kit.title("Settings", 28, Kit.HOT), options], 16), Kit.frame(Kit.BG, Kit.BRASS, 24, 20))
+	window.custom_minimum_size.x = 1100
+	_preferences.add_child(window)
+	add_child(_preferences)
+
+func _back() -> void:
+	_preferences.queue_free()
+	_preferences = null
+	render("OpenSettings")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _preferences and is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_back()

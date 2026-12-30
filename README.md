@@ -25,6 +25,8 @@ The earlier browser version is on the `web-prototype` branch.
 
 Rebind them in Project Settings, Input Map.
 
+Open **Settings** on the character screen or through **Tab** while playing. The lake scene illustrates pixel size, view distance, foliage and shadows. Changes save automatically. Choose **Controls** to see the default keys.
+
 **Movement skills** cost one point each. They cover about the same ground over a few seconds.
 
 | Class | Skill | How |

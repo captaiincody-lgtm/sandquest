@@ -965,44 +965,10 @@ func _bestiary() -> Control:
 	return Kit.row([side, Kit.scroll(Kit.col(kids, 6), "entry" + beast)], 16)
 
 # ---------- Settings ----------
-func _slider(k: String, name_: String, a: float, b: float, step: float, unit: String) -> Control:
-	var out := Kit.label(Stats.num(Settings.at(k)) + unit)
-	out.custom_minimum_size.x = 56
-	var s := HSlider.new()
-	s.min_value = a
-	s.max_value = b
-	s.step = step
-	s.value = Settings.at(k)
-	s.size_flags_vertical = SIZE_SHRINK_CENTER
-	Kit.grow(s)
-	s.value_changed.connect(func(v):
-		Settings.put(k, v)
-		out.text = Stats.num(v) + unit)
-	return _setting(name_, Kit.grow(Kit.row([s, out])))
-func _choice(k: String, name_: String, opts: Array) -> Control:
-	var o := OptionButton.new()
-	for i in opts.size():
-		o.add_item(opts[i][1])
-		if Settings.at(k) == opts[i][0]: o.select(i)
-	o.item_selected.connect(func(i): Settings.put(k, opts[i][0]))
-	return _setting(name_, Kit.grow(o))
-func _setting(name_: String, c: Control) -> Control:
-	var l := Kit.label(name_)
-	l.custom_minimum_size.x = 175
-	var r := Kit.row([l, c])
-	r.custom_minimum_size.y = 40
-	return r
 func _settings() -> Control:
-	var yes := [[true, "On"], [false, "Off"]]
-	var a := Kit.col([Kit.title("Sound"), _slider("music", "Music volume", 0, 100, 5, "%"), _slider("sfx", "Sound effects", 0, 100, 5, "%"), Kit.title("Camera"), _slider("sens", "Mouse sensitivity", 0.3, 2.5, 0.1, "x"), _slider("fov", "Field of view", 40, 75, 1, "°"), _choice("shake", "Screen shake", yes)], 3)
-	var b := Kit.col([Kit.title("Graphics"), _choice("pixel", "Pixel size", [[1, "Sharp"], [2, "Pixelated"], [3, "Chunky"]]), _choice("shadows", "Shadows", yes), _choice("foliage", "Grass and flowers", [[0, "None"], [5000, "Some"], [14000, "Lots"]]), _choice("view", "View distance", [[60, "Near"], [110, "Medium"], [180, "Far"]]), _choice("fullscreen", "Fullscreen", yes)], 3)
-	var keys := []
-	for q in [["WASD", "Move"], ["Z", "Attack (or left click)"], ["X", "Heavy (or right click)"], ["C", "Dodge roll"], ["Space", "Jump, movement skill"], ["Shift", "Sprint"], ["1 to 6", "Skills"], ["F", "Interact and gather"], ["R", "Healing item"], ["T", "Tonic"], ["Mouse, Q, E", "Camera"], ["Wheel", "Zoom"], ["Tab", "Menu"]]: keys.append(Kit.grow(Kit.row([Kit.panel(Kit.label(q[0], 19), Kit.box(Kit.BG3, Kit.DARK, 0, 8, 1)), Kit.label(q[1], 19)], 8)))
-	var quit := Kit.primary("Save + Quit", func():
+	return preload("res://ui/preferences.gd").new("Save + Quit", func():
 		close()
 		quit_requested.emit())
-	quit.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	return Kit.scroll(Kit.col([Kit.row([Kit.grow(a), Kit.grow(b)], 26), Kit.title("Controls"), Kit.grid(keys, 4, 8), quit], 12), "set")
 
 # ---------- Blacksmith ----------
 func _counter(says: String, inner: Control) -> Control:

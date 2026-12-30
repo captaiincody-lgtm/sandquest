@@ -55,6 +55,17 @@ func _ready() -> void:
 	other.pressed.emit()
 	check(title._pick == "fighter" and title._variant_for("fighter") == "male", "Icon on inactive class")
 	check(title._variant_for("pirate") == "female", "Changed a different class")
+	var selection := title._pick
+	title._root.find_child("OpenSettings", true, false).pressed.emit()
+	for i in 5: await get_tree().process_frame
+	check(title._preferences.size.x <= title.size.x and title._preferences.size.y <= title.size.y, "Settings overflow")
+	check(not title._root.visible and title._preferences.visible, "Only settings visible")
+	title._preferences.find_child("ControlsGuide", true, false).pressed.emit()
+	for i in 4: await get_tree().process_frame
+	check(not title._preferences.find_child("Outlook", true, false).is_visible_in_tree(), "Controls page")
+	title._back()
+	await get_tree().process_frame
+	check(title._pick == selection and title._variant_for("pirate") == "female", "Settings changed appearance")
 	var legacy := Game.new_character("fighter")
 	legacy.erase("variant")
 	check(Game.upgrade(legacy).variant == "male", "Missing legacy appearance")

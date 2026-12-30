@@ -18,12 +18,12 @@ func _ready() -> void:
 	add_child(title)
 	await get_tree().process_frame
 	for cls in Classes.ALL:
-		var before := title._variant
+		var before := title._variant_for(cls)
 		var card := title._root.find_child("Class_" + cls, true, false) as Tile
 		card.pressed.emit()
-		check(title._variant == before, "Changed appearance when switching class")
+		check(title._variant_for(cls) == before, "Changed appearance when switching class")
 		for style in ["male", "female"]:
-			var option := title._root.find_child("Look_" + style, true, false) as Tile
+			var option := title._root.find_child("Look_" + cls + "_" + style, true, false) as Button
 			option.pressed.emit()
 			await get_tree().process_frame
 			await get_tree().process_frame
@@ -33,6 +33,11 @@ func _ready() -> void:
 				if button.text.begins_with("Begin as "): button.pressed.emit()
 			check(picked.get("cls") == cls and picked.get("variant") == style, "Wrong character selected")
 			if picked.is_empty(): continue
+			Game.p = picked.duplicate(true)
+			Hero.recalc()
+			for stat in ["hp", "res", "atk", "def", "crit", "critDmg"]:
+				var l := title._root.find_child("Start_" + stat, true, false) as Label
+				check(l.text == Stats.value(stat, Game.stats[stat]), "Incorrect " + stat + " for " + cls)
 			var loaded := Game.upgrade(bytes_to_var(var_to_bytes(picked)))
 			check(loaded.variant == style, "Save round trip changed appearance")
 			var folder: String = "body/" + cls + ("_female" if style == "female" else "")
@@ -46,6 +51,10 @@ func _ready() -> void:
 				for sheet in sheets:
 					var path: String = Doll.DIR + layer + "/" + sheet + ".png"
 					check(ResourceLoader.exists(path), path)
+	var other := title._root.find_child("Look_fighter_male", true, false) as Button
+	other.pressed.emit()
+	check(title._pick == "fighter" and title._variant_for("fighter") == "male", "Icon on inactive class")
+	check(title._variant_for("pirate") == "female", "Changed a different class")
 	var legacy := Game.new_character("fighter")
 	legacy.erase("variant")
 	check(Game.upgrade(legacy).variant == "male", "Missing legacy appearance")

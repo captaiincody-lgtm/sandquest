@@ -1,7 +1,6 @@
 class_name TitleScreen extends Control
 signal chosen(p: Dictionary)
 var _pick := "fighter"
-var _variant := "male"
 var _armed := ""
 var _root: Control
 
@@ -10,21 +9,60 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	render()
 
-# These portraits always face forward so the hairstyles and expressions stay visible.
-func _portrait(variant: String) -> Tile:
-	var selected := variant == _variant
-	var portrait := PaperDoll.hero(Game.new_character(_pick, variant), 128)
-	portrait.crop = Rect2(0.245, 0.155, 0.51, 0.51)
-	var label := Kit.title(variant.capitalize(), 21, Kit.HOT if selected else Kit.INK)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var tile := Tile.make(Kit.col([portrait, label], -4), func():
-		_variant = variant
+# Each card remembers the look chosen for that class.
+var _looks := {}
+static var _symbols := {}
+
+func _variant_for(cls: String) -> String:
+	return _looks.get(cls, "male")
+
+# Rasterize the symbols at integer scale so they work with either pixel font.
+static func _symbol(style: String) -> Texture2D:
+	if _symbols.has(style): return _symbols[style]
+	var im := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	var center := Vector2(9, 15) if style == "male" else Vector2(12, 9)
+	for y in 24:
+		for x in 24:
+			var r := center.distance_to(Vector2(x, y) + Vector2(0.5, 0.5))
+			if r <= 7 and r >= 4: im.set_pixel(x, y, Color.WHITE)
+	if style == "male":
+		for i in 8: im.fill_rect(Rect2i(12 + i, 9 - i, 3, 3), Color.WHITE)
+		im.fill_rect(Rect2i(13, 2, 9, 3), Color.WHITE)
+		im.fill_rect(Rect2i(19, 2, 3, 9), Color.WHITE)
+	else:
+		im.fill_rect(Rect2i(10, 14, 4, 9), Color.WHITE)
+		im.fill_rect(Rect2i(6, 17, 12, 3), Color.WHITE)
+	_symbols[style] = ImageTexture.create_from_image(im)
+	return _symbols[style]
+
+func _look_button(cls: String, style: String) -> Button:
+	var key := "Look_" + cls + "_" + style
+	var active := _variant_for(cls) == style
+	var b := Kit.button("", func():
+		_pick = cls
+		_looks[cls] = style
 		Sfx.play("click")
-		render("Look_" + variant), selected, Kit.BG3 if selected else Color(Kit.BG, 0.94), Kit.DARK, 6)
-	tile.name = "Look_" + variant
-	tile.custom_minimum_size.x = 156
-	tile.tooltip_text = variant.capitalize() + " " + Classes.ALL[_pick].name
-	return tile
+		render(key))
+	b.name = key
+	b.tooltip_text = style.capitalize() + " " + Classes.ALL[cls].name
+	b.icon = _symbol(style)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(68, 40)
+	b.add_theme_stylebox_override("normal", Kit.frame(Kit.BG3 if active else Kit.DARK, Kit.HOT if active else Kit.LINE, 6, 6))
+	b.add_theme_color_override("icon_normal_color", Kit.HOT if active else Kit.DIM)
+	return b
+
+func _starting_stats(c: Dictionary) -> Control:
+	var values := Hero.stats_for(Game.new_character(_pick, _variant_for(_pick)))
+	var cells := []
+	for k in ["hp", "res", "atk", "def", "crit", "critDmg"]:
+		var caption: String = c.resource if k == "res" else Stats.ALL[k].name
+		var value := Kit.label(Stats.value(k, values[k]), 22, Kit.JADE)
+		value.name = "Start_" + k
+		var cell := Kit.row([Kit.label(caption, 19, Kit.DIM), Kit.gap(), value], 4)
+		cell.custom_minimum_size.x = 146
+		cells.append(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 8, 3)))
+	return Kit.col([Kit.heading("Starting stats"), Kit.grid(cells, 3, 5)], 5)
 
 func render(focus_target := "") -> void:
 	if _root: _root.queue_free()
@@ -58,28 +96,31 @@ func render(focus_target := "") -> void:
 	for k in Classes.ALL:
 		var c: Dictionary = Classes.ALL[k]
 		var on: bool = k == _pick
-		var d := PaperDoll.hero(Game.new_character(k, _variant), 128)
+		var d := PaperDoll.hero(Game.new_character(k, _variant_for(k)), 144)
 		d.anim = "run" if on else "idle"
 		d.spin = on
 		d.crop = Rect2(0.08, 0.08, 0.84, 0.84)
 		d.draw.connect(_stage.bind(d, Color(c.color), on))
 		var n := Kit.title(c.name, 21, Kit.HOT if on else Kit.INK)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var t := Tile.make(Kit.col([d, n], -4), func():
+		var content := Kit.col([d, n], 0)
+		var t := Tile.make(content, func():
 			_pick = k
 			Sfx.play("click")
 			render("Class_" + k), on, Color(c.color).darkened(0.56) if on else Color(Kit.BG, 0.94), Color(c.color), 6)
-		t.custom_minimum_size.x = 156
+		# Add interactive children after Tile has made the portrait click-through.
+		var options := Kit.row([_look_button(k, "male"), _look_button(k, "female")], 8)
+		options.alignment = BoxContainer.ALIGNMENT_CENTER
+		options.mouse_filter = MOUSE_FILTER_IGNORE
+		content.add_child(options)
+		Kit.grow(t)
 		t.name = "Class_" + k
 		cards.append(t)
 	var c: Dictionary = Classes.ALL[_pick]
-	var skills := []
-	for id in c.skills:
-		if Classes.SKILLS[id].type == "active": skills.append(Kit.row([Kit.icon(id, 40), Kit.col([Kit.label(Classes.SKILLS[id].name), Kit.label(Classes.SKILLS[id].desc, 18, Kit.DIM)], -2)], 10))
 	var about := Kit.col([Kit.title(c.name, 30), Kit.label(c.blurb, 20, Kit.INK, true), Kit.row([Kit.label(c.weaponText + ", powered by", 20), Kit.label(c.resource, 21, Color(Classes.RESOURCES[c.resource].color))], 6)], 2)
 	about.custom_minimum_size.x = 340
 	var style := Kit.frame(Color(Kit.BG, 0.98), Kit.BRASS, 20, 14)
-	var info := Kit.panel(Kit.row([about, Kit.grow(Kit.col(skills, 8)), Kit.primary("Begin as " + c.name, func(): chosen.emit(Game.new_character(_pick, _variant)))], 24), style)
+	var info := Kit.panel(Kit.row([about, Kit.grow(_starting_stats(c)), Kit.primary("Begin as " + c.name, func(): chosen.emit(Game.new_character(_pick, _variant_for(_pick))))], 24), style)
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	texture_filter = TEXTURE_FILTER_NEAREST
@@ -88,8 +129,7 @@ func render(focus_target := "") -> void:
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	var class_row := Kit.col([Kit.heading("Choose your class"), Kit.row(cards, 8)], 4)
-	var looks := Kit.col([Kit.heading("Appearance"), Kit.row([_portrait("male"), _portrait("female")], 8)], 4)
-	pad.add_child(Kit.col([Kit.row([Kit.col([name_, Kit.heading("Create a new adventurer")], 2), Kit.gap(), list]), space, Kit.row([class_row, Kit.gap(), looks]), info], 8))
+	pad.add_child(Kit.col([Kit.row([Kit.col([name_, Kit.heading("Create a new adventurer")], 2), Kit.gap(), list]), space, class_row, info], 8))
 	_root = pad
 	add_child(_root)
 	if focus_target:

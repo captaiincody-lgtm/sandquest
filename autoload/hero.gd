@@ -4,8 +4,7 @@ const BAG_SLOTS := 50
 
 func exp_need(lv: int) -> int: return roundi(50.0 * pow(lv, 1.55))
 
-func recalc() -> void:
-	var p := Game.p
+func stats_for(p: Dictionary) -> Dictionary:
 	var c: Dictionary = Classes.ALL[p.cls]
 	var s := {}
 	for k in Stats.ALL: s[k] = 0.0
@@ -15,6 +14,11 @@ func recalc() -> void:
 	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
+	return s
+
+func recalc() -> void:
+	var p := Game.p
+	var s := stats_for(p)
 	Game.stats = s
 	p.hp = minf(p.hp, s.hp)
 	p.res = minf(p.res, s.res)

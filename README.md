@@ -26,6 +26,8 @@ The earlier browser version is on the `web-prototype` branch.
 
 Rebind them in Project Settings, Input Map.
 
+Open **Settings** on the title screen or through **Tab** while playing. The lake scene illustrates pixel size, view distance, foliage and shadows. Changes save automatically. Choose **Controls** to see the default keys.
+
 **Movement skills** cost one point each. They cover about the same ground over a few seconds.
 
 | Class | Skill | How |
@@ -130,4 +132,4 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

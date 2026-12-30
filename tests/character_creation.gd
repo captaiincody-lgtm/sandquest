@@ -16,7 +16,11 @@ func _ready() -> void:
 	title.theme = Kit.theme()
 	title.chosen.connect(func(character): picked = character)
 	add_child(title)
-	title.go("new")
+	for page in ["home", "load", "new"]:
+		title.go(page)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, page + " screen overflow")
 	await get_tree().process_frame
 	for cls in Classes.ALL:
 		var before := title._variant_for(cls)
@@ -56,6 +60,16 @@ func _ready() -> void:
 	other.pressed.emit()
 	check(title._pick == "fighter" and title._variant_for("fighter") == "male", "Icon on inactive class")
 	check(title._variant_for("pirate") == "female", "Changed a different class")
+	var selection := title._pick
+	title.go("settings")
+	for i in 5: await get_tree().process_frame
+	check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, "Settings overflow")
+	title._root.find_child("ControlsGuide", true, false).pressed.emit()
+	for i in 4: await get_tree().process_frame
+	check(not title._root.find_child("Outlook", true, false).is_visible_in_tree(), "Controls page")
+	title.go("new")
+	await get_tree().process_frame
+	check(title._pick == selection and title._variant_for("pirate") == "female", "Settings changed appearance")
 	var legacy := Game.new_character("fighter")
 	legacy.erase("variant")
 	check(Game.upgrade(legacy).variant == "male", "Missing legacy appearance")

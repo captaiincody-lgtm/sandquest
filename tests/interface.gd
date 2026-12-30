@@ -388,6 +388,16 @@ func _ready() -> void:
 		await layout(page)
 		if page == "bestiary": await check_studies()
 		if page == "life": await check_life()
+		if page == "settings":
+			var preview := menu._root.find_child("Outlook", true, false)
+			var initial := Settings.values.duplicate()
+			for k in initial:
+				check(menu._root.find_child("Setting_" + k + "*", true, false) != null, "Missing setting " + k)
+			press_button("Controls")
+			await layout("controls")
+			check(not preview.is_visible_in_tree(), "Guide hides preview")
+			press_button("Back to settings")
+			check(preview.is_visible_in_tree() and Settings.values == initial, "Settings remain unchanged")
 		if page == "inventory":
 			for tab in Items.TABS:
 				menu.bag_tab = tab

@@ -146,6 +146,7 @@ func place() -> void:
 	doll.size = 1.0 if def.has("frame") else float(def.size)
 	velocity = Vector3.ZERO
 	doll.scale = Vector3.ONE
+	doll.dissolve(0.0)
 	doll.flash(0)
 	visible = true
 
@@ -188,6 +189,7 @@ func _die() -> void:
 	_dead = 0.001
 	var at := global_position
 	doll.play("hurt", 0)
+	Game.fx.motes(at + Vector3.UP * air, Color(def.color), girth())
 	Game.fx.burst(at + Vector3.UP * 0.6, [def.color, "#ffffff"], 22, {"speed": 5.0, "up": 5.0})
 	Hero.record_kill(id)
 	Loot.drop_coins(maxi(1, roundi(randi_range(def.coins[0], def.coins[1]) * (1 + Hero.coin_bonus(id) / 100.0) * (1 + Game.stats.coin / 100.0))), at)
@@ -497,8 +499,8 @@ func _physics_process(delta: float) -> void:
 		_dead += delta
 		if _dead > 0.45: visible = false
 		else:
-			doll.flash(0.7)
-			doll.scale.y = 1 - _dead * 2
+			doll.flash(maxf(0.0, .82-_dead*5.5))
+			doll.dissolve(smoothstep(.06, .45, _dead))
 			doll.tick(delta, facing, global_position.y)
 		return
 	var p := Game.player
@@ -660,7 +662,7 @@ func _physics_process(delta: float) -> void:
 	go += _push
 	_push = _push.move_toward(Vector3.ZERO, delta * maxf(6, _push.length() * 7))
 	var next := at + go * delta * 3
-	if WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO
+	if at.y < WorldMap.WATER + 2.0 and WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO # stays out of the water, but crosses above it
 	velocity = Vector3(go.x, velocity.y - 24 * delta if not is_on_floor() else -1.0, go.z)
 	move_and_slide()
 	var safe := WorldMap.keep_out(at, global_position)

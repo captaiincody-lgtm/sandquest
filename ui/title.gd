@@ -2,7 +2,6 @@ class_name TitleScreen extends Control
 ## Continue, New Game, Load Game, Settings and Quit. Each is a screen drawn over the slowly turning town.
 signal chosen(p: Dictionary)
 var screen := "home"      ## home, new, load or settings
-var _options := Menu.new() ## only used to build the settings page
 var _pick := "fighter"
 var _armed := ""
 var _root: Control
@@ -66,8 +65,6 @@ func _starting_stats(c: Dictionary) -> Control:
 		cell.custom_minimum_size.x = 146
 		cells.append(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 8, 3)))
 	return Kit.col([Kit.heading("Starting stats"), Kit.grid(cells, 3, 5)], 5)
-
-func _exit_tree() -> void: _options.free()
 
 ## Opens the first screen again, after quitting a game.
 func home() -> void:
@@ -159,7 +156,7 @@ func _header(title: String) -> Control:
 	return Kit.row([Kit.button("< Back", go.bind("home")), _logo(54), Kit.gap(), Kit.heading(title)], 20)
 
 func _settings() -> Control:
-	return Kit.col([_header("Settings"), Kit.grow(Kit.panel(_options._settings(), Kit.frame(Color(Kit.BG, 0.97), Kit.BRASS, 26, 20)), true)], 12)
+	return Kit.col([_header("Settings"), Kit.grow(Kit.panel(preload("res://ui/preferences.gd").new("Back", go.bind("home")), Kit.frame(Color(Kit.BG, 0.97), Kit.BRASS, 20, 16)), true)], 12)
 
 ## One column per class, newest save first.
 func _load_game() -> Control:

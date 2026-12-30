@@ -12,6 +12,7 @@ var splash := 0.0
 var fat := 1.0
 var opt := {}
 var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through monsters.
+var _kind := ""
 var trail := "#ffffff"
 var _hit := []
 var _tt := 0.0
@@ -24,6 +25,7 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	for k in ["grav", "pierce", "splash", "opt", "foe"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
 	s.fat = o.get("scale", 1.0)
+	s._kind = kind
 	s.trail = LOOKS[kind][2]
 	s._model = model(kind)
 	s._model.scale = Vector3.ONE * s.fat
@@ -71,6 +73,8 @@ func _physics_process(delta: float) -> void:
 		Game.fx.burst(position, [trail], 1, {"speed": 0.3, "up": 0.3, "size": 0.12 * fat, "life": 0.25, "grav": 0.0, "spread": 0.05})
 
 func _end() -> void:
+	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))
+	elif _kind in ["bolt","spark"]: Game.fx.eruption(position, _kind, .85*fat)
 	if splash > 0: Combat.blast(Vector3(position.x, Game.world.floor_at(position), position.z), splash, opt, trail)
 	else: Game.fx.burst(position, [trail], 5, {"speed": 2.0, "up": 2.0})
 	queue_free()

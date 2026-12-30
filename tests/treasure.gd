@@ -39,6 +39,13 @@ func _ready() -> void:
 	fx.impact(Vector3.ZERO, true, false)
 	fx.impact(Vector3.ZERO, false, true)
 	fx.ring(Vector3.ZERO, 1.0, Color.CYAN)
+	for weapon in ["sword","gloves","daggers"]:
+		for heavy in [false,true]:
+			fx.swing(Vector3.ZERO, 0.0, 2.5, 130, weapon, heavy, heavy)
+			var strike: MeshInstance3D = fx.get_child(-1)
+			check(strike.mesh.get_surface_count() == 1 and strike.mesh.get_aabb().size.z > 0, weapon + " trail")
+	for element in ["fire","frost","bolt","spark"]:
+		fx.eruption(Vector3.ZERO,element,3.0)
 	await get_tree().create_timer(0.45).timeout
 	check(is_equal_approx(chest._lid.rotation.x, -1.9), "Chest hinge")
 	check(is_instance_valid(warning) and warning.scale == Vector3.ONE, "Slam warning size")
@@ -47,5 +54,11 @@ func _ready() -> void:
 	await get_tree().create_timer(0.45).timeout
 	check(is_zero_approx(chest._lid.rotation.x), "Reset interrupted opening")
 	check(fx.get_child_count() == 1, "Transient meshes should expire")
+	fx.motes(Vector3.ZERO,Color.WHITE,1.0)
+	check(fx._p.size() == 24, "Death motes")
+	fx.eruption(Vector3.ZERO,"fire",3.2)
+	fx.clear()
+	await get_tree().process_frame
+	check(fx.get_child_count() == 1 and fx._p.is_empty(), "Map change clears combat effects")
 	print("Treasure: %d icons, %d projectile types, %d failures" % [count, Shot.LOOKS.size(), failures])
 	get_tree().quit(1 if failures else 0)

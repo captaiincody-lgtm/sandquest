@@ -92,7 +92,8 @@ func dash(speed: float, sec: float) -> void:
 
 # ---------- Actions ----------
 func attack(heavy: bool) -> void:
-	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type(heavy)].duplicate()
+	var weapon := Hero.weapon_type(heavy)
+	var w: Dictionary = Classes.WEAPONS[weapon].duplicate()
 	if heavy: w.merge(w.heavy, true)
 	var s := Game.stats
 	var speed: float = 1 + s.atkSpeed / 100
@@ -104,7 +105,7 @@ func attack(heavy: bool) -> void:
 	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else (1.25 if _combo == 2 else 1.0)), "knock": float(w.knock)}
 	act = {"type": "heavy" if heavy else "attack", "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if melee:
-			Game.fx.arc(global_position + Vector3.UP * (0.75 + (_combo % 2) * 0.2), facing, reach, w.arc, Color("#ffe08a") if heavy else Color.WHITE, 0.24 if heavy else 0.16)
+			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, weapon, heavy, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
 			Sfx.play("heavy" if heavy else "swing")
 			if heavy: Game.add_shake(0.18)

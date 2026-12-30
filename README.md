@@ -23,6 +23,7 @@ The earlier browser version is on the `web-prototype` branch.
 | Tab | Menu |
 
 Rebind them in Project Settings, Input Map.
+In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward to see slot guide lines.
 
 ## Where things live
 

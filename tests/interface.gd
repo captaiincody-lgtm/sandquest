@@ -18,6 +18,32 @@ func layout(page: String) -> void:
 		check(sc.get_child(0).size.x <= sc.size.x + 1, page + " horizontal overflow " + str(sc.get_child(0).size.x) + "/" + str(sc.size.x))
 	pages += 1
 
+func check_preview() -> void:
+	var before := Game.p.duplicate(true)
+	var bar := menu._root.find_child("PoseBar", true, false)
+	bar.get_child(0).pressed.emit()
+	check(menu._doll.row == 7, "Turn left wraps around")
+	for row in 8:
+		bar.get_child(5).pressed.emit()
+		check(menu._doll.row == row, "Turn right to facing %d" % row)
+	bar.get_child(2).pressed.emit()
+	check(menu._doll.anim == "run", "Run pose")
+	var weapon: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
+	for i in [3, 4]:
+		bar.get_child(i).pressed.emit()
+		var swing: Dictionary = weapon if i == 3 else weapon.heavy
+		var speed: float = 1.0 + Game.stats.atkSpeed / 100.0
+		check(menu._doll.frame_override == 0, "Start at windup")
+		menu._preview_motion(swing.hit / speed)
+		check(menu._doll.frame_override == 4, "Contact at the weapon's hit time")
+		menu._preview_motion((swing.time - swing.hit) / speed + 0.1)
+		check(menu._doll.anim == "idle" and menu._doll.frame_override == -1, "Rest between strikes")
+	menu.render()
+	check(menu._doll.anim == "heavy" and menu._doll.row == 7, "Keep preview after rebuild")
+	check(get_tree().paused and Game.p == before, "Preview must leave the game paused and character untouched")
+	menu._pose_changed("idle")
+	menu._turn(1)
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -48,6 +74,7 @@ func _ready() -> void:
 					if cell is Tile: cell.focus_entered.emit()
 				await layout(tab)
 		if page == "equipment":
+			check_preview()
 			for slot in Items.SLOTS:
 				menu.slot = slot
 				menu.render()

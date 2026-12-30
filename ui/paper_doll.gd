@@ -5,6 +5,7 @@ var creature := ""
 var anim := "idle"
 var row := 0
 var still := false
+var frame_override := -1 # relative to the current animation
 var spin := false
 var crop := Rect2(0, 0, 1, 1) ## part of the frame to show
 static func hero(p: Dictionary, size_px := 144.0) -> PaperDoll:
@@ -31,6 +32,7 @@ func _draw() -> void:
 	var r := int(now * 1.3) % 8 if spin else row
 	var a: Array = (Doll.NPC_ANIMS if creature == "blacksmith" else Doll.MOB_ANIMS if creature else Doll.PLAYER_ANIMS)[anim]
 	var f: int = a[1] + (0 if still else int(now * a[3]) % a[2])
+	if frame_override >= 0: f = a[1] + frame_override
 	var tex: Array[Texture2D] = []
 	if creature: tex.append(Doll.creature_sheet(creature))
 	else: tex = Doll.textures(who, anim, r)

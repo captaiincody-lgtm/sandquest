@@ -40,4 +40,6 @@ func _ready() -> void:
 	scan(Doll.DIR)
 	check(sheets > 0, "No player sheets found")
 	print("Player motion: %d sheets, %d errors" % [sheets, errors])
+	Sfx._music.stop()
+	await get_tree().create_timer(0.4).timeout
 	get_tree().quit(1 if errors else 0)

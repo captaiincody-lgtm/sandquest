@@ -37,6 +37,8 @@ func _ready() -> void:
 
 func open(m := "menu") -> void:
 	mode = m
+	_pose = "idle"
+	_facing = 0
 	slot = ""
 	picked = {}
 	visible = true
@@ -65,6 +67,7 @@ func _input(e: InputEvent) -> void:
 
 func _process(_d: float) -> void:
 	if not visible: return
+	if mode == "menu" and page == "equipment": _preview_motion(_d)
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
@@ -226,11 +229,71 @@ func _slot_box(k: String) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return Kit.col([t, l], -2)
 
+# Inspect the current kit without running combat or advancing the paused world.
+var _facing := 0
+var _pose := "idle"
+var _elapsed := 0.0
+
+func _turn(step: int) -> void:
+	_facing = posmod(_facing + step, 8)
+	_doll.row = _facing
+	_lines.queue_redraw()
+	Sfx.play("click")
+
+func _pose_changed(key: String) -> void:
+	_pose = key
+	_elapsed = 0.0
+	_preview_motion(0.0)
+	_lines.queue_redraw()
+	Sfx.play("click")
+
+func _preview_motion(delta: float) -> void:
+	_doll.anim = _pose
+	_doll.frame_override = -1
+	if _pose != "attack" and _pose != "heavy": return
+	var weapon: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
+	var swing: Dictionary = weapon.heavy if _pose == "heavy" else weapon
+	var speed: float = 1.0 + Game.stats.atkSpeed / 100.0
+	var duration: float = swing.time / speed
+	_elapsed = fmod(_elapsed + delta, duration + 0.6)
+	if _elapsed >= duration:
+		_doll.anim = "idle"
+	else:
+		_doll.frame_override = Player.strike_frame(_elapsed, swing.hit / speed, duration)
+
+func _pose_bar() -> Control:
+	var left := Kit.button("<", _turn.bind(-1))
+	var right := Kit.button(">", _turn.bind(1))
+	left.tooltip_text = "Turn left"
+	right.tooltip_text = "Turn right"
+	var buttons := [left]
+	var group := ButtonGroup.new()
+	var poses := {"idle": "Idle", "run": "Run", "attack": "Attack", "heavy": "Heavy"}
+	for key in poses:
+		var b := Kit.button(poses[key], _pose_changed.bind(key))
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = key == _pose
+		for state in ["pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(state, Kit.frame(Kit.BG3, Kit.HOT, 10, 6))
+			b.add_theme_color_override("font_" + state + "_color", Kit.HOT)
+		buttons.append(b)
+	buttons.append(right)
+	for b in buttons:
+		b.custom_minimum_size = Vector2(46, 42)
+		b.add_theme_font_size_override("font_size", 20)
+	var bar := Kit.row(buttons, 6)
+	bar.name = "PoseBar"
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	return bar
+
 func _equipment() -> Control:
 	_slots.clear()
 	hover = ""
 	_doll = PaperDoll.hero(Game.p, 100)
-	_doll.still = true
+	_doll.row = _facing
+	_elapsed = 0.0
+	_preview_motion(0.0)
 	Kit.grow(_doll, true)
 	var cols := []
 	for names in [LEFT, RIGHT]:
@@ -238,7 +301,7 @@ func _equipment() -> Control:
 		for k in c.get_children(): k.size_flags_vertical = SIZE_EXPAND
 		c.custom_minimum_size.x = 84
 		cols.append(c)
-	var stage := Kit.row([cols[0], _doll, cols[1]], 0)
+	var portrait := MarginContainer.new()
 	_lines = Control.new()
 	_lines.mouse_filter = MOUSE_FILTER_IGNORE
 	_lines.draw.connect(_draw_lines)
@@ -247,8 +310,10 @@ func _equipment() -> Control:
 	var plinth := Control.new()
 	plinth.mouse_filter = MOUSE_FILTER_IGNORE
 	plinth.draw.connect(_draw_plinth.bind(plinth))
-	both.add_child(plinth)
-	both.add_child(stage)
+	portrait.add_child(plinth)
+	portrait.add_child(_doll)
+	var center := Kit.col([Kit.grow(portrait, true), _pose_bar()], 4)
+	both.add_child(Kit.row([cols[0], Kit.grow(center), cols[1]], 0))
 	both.add_child(_lines)
 	Kit.grow(both, true)
 	(func(): if is_instance_valid(_lines): _lines.queue_redraw()).call_deferred()
@@ -270,6 +335,7 @@ func _draw_plinth(bg: Control) -> void:
 		bg.draw_rect(Rect2(p.round() - Vector2.ONE * w, Vector2.ONE * w * 2), Kit.HOT if w == 6 else Kit.BRASS)
 
 func _draw_lines() -> void:
+	if _facing != 0 or _pose != "idle": return # anchors are front-facing
 	var a := _doll.area()
 	var o := _doll.global_position - _lines.global_position + a.position
 	for k in _slots:

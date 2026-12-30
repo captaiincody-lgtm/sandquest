@@ -141,7 +141,7 @@ func _home() -> Control:
 	var left := Kit.col([_logo(110), Kit.gap(), list], 26)
 	left.get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
 	left.get_child(1).custom_minimum_size.y = 40
-	var right := Kit.col([], 0)
+	var right: VBoxContainer
 	if saves: # who Continue will wake up
 		var s: Dictionary = Game.upgrade(saves[0].duplicate(true))
 		var d := PaperDoll.hero(s, 300)
@@ -150,6 +150,7 @@ func _home() -> Control:
 		var land: String = load(WorldMap.MAPS[s.map]).get_script_constant_map().NAME
 		right = Kit.col([d, Kit.panel(Kit.col([Kit.title(who(s), 24, Kit.HOT), Kit.label("%s  •  %s" % [land, ago(s.saved)], 20, Kit.DIM)], 2), Kit.frame(Color(Kit.BG, 0.95), Kit.BRASS, 20, 12))], 0)
 		right.size_flags_vertical = SIZE_SHRINK_END
+	else: right = Kit.col([], 0)
 	return Kit.row([left, Kit.gap(), right], 20)
 
 func _header(title: String) -> Control:

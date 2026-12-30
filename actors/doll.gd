@@ -34,6 +34,9 @@ var _cell := Vector2i(-1, -1)
 var size := 1.0
 var flip := 0.0 ## a somersault, in radians
 var _columns := 0
+var _shadow_at := Vector3.INF
+var _flash := 0.0
+var _tint := Color.WHITE
 
 func _init(creature := "", scale_by := 1.0, shadow := 1.0, meters := 3.0) -> void:
 	_creature = creature
@@ -144,13 +147,27 @@ func play(a: String, frame := -1, speed := 1.0) -> void:
 	rate = speed
 
 func flash(v: float, color := Color.WHITE) -> void:
-	_mat.set_shader_parameter("flash", v)
-	_mat.set_shader_parameter("tint", color)
+	if v != _flash:
+		_flash = v
+		_mat.set_shader_parameter("flash", v)
+	if color != _tint:
+		_tint = color
+		_mat.set_shader_parameter("tint", color)
+
+## Only use horizontal travel. Ranged enemies can backpedal while facing their target.
+static func stride(velocity: Vector3, reference: float, facing: float) -> float:
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	var pace := minf(2.5, flat.length() / maxf(reference, .01))
+	if pace < .03: return 0.0
+	return -pace if flat.dot(Combat.dir(facing)) < -flat.length() * .5 else pace
+
+static func cycle_frame(seconds: float, fps: float, count: int) -> int:
+	return posmod(floori(seconds * fps), count)
 
 func tick(delta: float, facing: float, floor_y: float) -> void:
 	t += delta * rate
 	var a: Array = anims[anim]
-	var f: int = fixed if fixed >= 0 else int(t * a[3]) % a[2]
+	var f: int = fixed if fixed >= 0 else cycle_frame(t, a[3], a[2])
 	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
 	if _creature == "":
 		var k := "%s%s%s" % [sheet_for(anim, Game.p), row in [3, 4, 5], bashing]
@@ -179,7 +196,11 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 		_quad.basis = Basis(Vector3.UP, Game.cam_yaw) * Basis(Vector3.BACK, flip) * Basis.from_scale(_quad.scale)
 		_quad.position = mid - Basis(Vector3.UP, Game.cam_yaw) * Basis(Vector3.BACK, flip) * mid
 	var p := global_position
-	_shadow.global_position = Vector3(p.x, floor_y + 0.06, p.z)
+	# The terrain is static. Reuse the slope while standing or hovering in place.
+	var foot := Vector3(p.x, floor_y, p.z)
+	if foot == _shadow_at: return
+	_shadow_at = foot
+	_shadow.global_position = foot + Vector3.UP * .06
 	if absf(floor_y - WorldMap.height(p.x, p.z)) < 0.15: _shadow.rotation = Vector3(atan((WorldMap.height(p.x, p.z - 0.4) - WorldMap.height(p.x, p.z + 0.4)) / 0.8), 0, atan((WorldMap.height(p.x + 0.4, p.z) - WorldMap.height(p.x - 0.4, p.z)) / 0.8))
 	else: _shadow.rotation = Vector3.ZERO
 

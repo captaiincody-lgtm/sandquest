@@ -705,5 +705,9 @@ func _physics_process(delta: float) -> void:
 	if _flip > 0:
 		anim = "move"
 		frame = 2
-	doll.play(anim, frame, 0.4 if slow > 0 else (1.7 if _burst > 0 else haste))
+	var pace := 0.4 if slow > 0 else (1.7 if _burst > 0 else haste)
+	if anim == "move" and frame < 0 and def.move == "run":
+		pace = Doll.stride(get_real_velocity(), def.speed, facing)
+		if pace == 0: anim = "idle"
+	doll.play(anim, frame, pace if pace != 0 else 1.0)
 	doll.tick(delta, facing, global_position.y)

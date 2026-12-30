@@ -44,6 +44,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	Game.playing = false
 	Sfx._music.stop()
+	for sound in Sfx._pool: sound.stop()
 	await get_tree().create_timer(.65).timeout
 	print("HUD: %d failures" % failures)
 	get_tree().quit(1 if failures else 0)

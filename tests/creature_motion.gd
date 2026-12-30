@@ -11,6 +11,13 @@ func check(ok: bool, message: String) -> void:
 func _ready() -> void:
 	# Let the audio server release startup playback during this headless test.
 	Sfx._music.stop()
+	var forward := Vector3.BACK * 5
+	check(is_equal_approx(Doll.stride(forward * .4, 5, 0), .4), "Walk speed")
+	check(Doll.stride(forward, 5, 0) == 1, "Chase speed")
+	check(Doll.stride(-forward, 5, 0) == -1, "Retreat speed")
+	check(Doll.stride(Vector3.UP * 8, 5, 0) == 0, "No stride against walls")
+	for i in 30:
+		check(Doll.cycle_frame(-i / 16.0, 16, 10) == posmod(-i, 10), "Reverse wrap")
 	for id in Monsters.ALL.keys() + Doll.NPCS:
 		var sheet := Doll.creature_sheet(id)
 		if not sheet:

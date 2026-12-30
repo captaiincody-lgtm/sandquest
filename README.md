@@ -79,6 +79,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Amberwell and the desert's landmarks | `world/desert.gd` |
 | Pyramid furniture | `world/tomb.gd` |
 | Sandstorms | `world/weather.gd` |
+| Showers, falling leaves, fireflies, water glints, bubbles and desert gusts | `world/atmosphere.gd` |
 | Fog and light in dungeons, water and storms | `world/mood.gd` |
 | Swimming, air, diving speed | `actors/player.gd` (`_swim`) |
 | Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
@@ -109,6 +110,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 ```
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
+godot --headless res://tests/atmosphere.tscn     checks weather timing, shelter and particle budgets
 godot -- --screenshots                            saves pictures of every screen to the user data folder
 ```
 

@@ -110,7 +110,7 @@ func harden(b: Shapes.Batch) -> void:
 		if box.end.y < h(box.get_center().x, box.get_center().z) + 0.15: continue # flush with the ground
 		var hull := ConvexPolygonShape3D.new()
 		hull.points = PackedVector3Array(seen.keys())
-		_shape(hull, Vector3.ZERO, solid if s[s.min_axis_index()] >= 1.2 else small)
+		_shape(hull, Vector3.ZERO, solid if s[s.min_axis_index()] >= 1.2 or (maxf(s.x, s.z) >= 3 and s.y >= 0.5) else small)
 
 ## True if a ball of radius `rad` here would touch a prop.
 func blocked(pos: Vector3, rad: float) -> bool:

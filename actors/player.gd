@@ -111,7 +111,7 @@ func cast(i: int) -> void:
 	cooldowns[id] = Game.time + s.cd
 	_aim(16)
 	var power := Classes.skill_power(id, Game.p.skills[id])
-	act = {"type": "skill", "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
+	act = {"type": "skill", "id": id, "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
 
 ## Starts working on a tree, ore vein, fishing spot, bush or dig spot.
 func gather(node: Node3D, skill: String) -> void:
@@ -296,6 +296,7 @@ static func gather_frame(anim: String, elapsed: float) -> int:
 
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
+	doll.bashing = act.get("id") == "shield_bash"
 	if act:
 		var k: float = act.t / act.dur
 		match act.type:
@@ -305,6 +306,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				var frame := gather_frame(a, act.t)
 				doll.play(a, frame)
 				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
+			"skill":
+				if doll.bashing: doll.play("run", mini(9, int(k*10)))
+				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):

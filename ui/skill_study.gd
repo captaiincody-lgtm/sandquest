@@ -20,6 +20,10 @@ func _init(id: String) -> void:
 	_yard()
 	add_child(_layer())
 	hero = PaperDoll.hero(Game.p, 192)
+	if id == "shield_bash":
+		hero.who = Game.p.duplicate(true)
+		hero.who.equip.main = null
+		hero.who.equip.off = null
 	hero.size = Vector2.ONE * 192
 	add_child(hero)
 	canvas.fill(Color.TRANSPARENT)
@@ -102,6 +106,103 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if int(elapsed*30) != int((elapsed-delta)*30): sample(fmod(elapsed, 2.4))
 
+func _bash(u: float) -> int:
+	var thrust := smoothstep(-.17,.08,u)
+	var retreat := smoothstep(.38,1.24,u)
+	var brace := smoothstep(-.38,-.18,u)*(1-thrust)
+	var x := 63 + roundi(98*thrust*(1-retreat)-8*brace)
+	hero.anim = "run" if (u > -.17 and u < .08) or (u > .38 and u < 1.24) else "idle"
+	hero.frame_override = int((u+.58)*17)%Doll.PLAYER_ANIMS[hero.anim][2]
+	var sx := x+14+roundi(8*thrust*(1-smoothstep(.14,.4,u)))
+	var sy := 57+roundi(4*brace-4*thrust*(1-retreat))
+	_box(x+5,sy+3,sx-x-5,5,Color("#824733"))
+	_box(x+6,sy+3,sx-x-6,2,Kit.HOT)
+	for j in range(-16,17):
+		var w := roundi(10*sqrt(1-j*j/256.0))
+		_box(sx-w-2,sy+j,2*w+5,1,Color("#211933"))
+		_box(sx-w,sy+j,2*w+1,1,Color("#e29144"))
+		if w > 3:
+			_box(sx-w+2,sy+j,2*w-3,1,Color("#794434"))
+			_box(sx+w-1,sy+j,2,1,Color("#ffe496"))
+			for k in range(-w+3,w-2,4): _box(sx+k,sy+j,2,1,Color("#af6240"))
+	_disc(sx+3,sy,6,Color("#452b34"))
+	_disc(sx+3,sy,5,Kit.HOT)
+	_disc(sx+4,sy-1,3,Color("#fff1c4"))
+	if u > -.15 and u < .09:
+		for j in 4: _box(x-37+j%2*7,41+j*9,22,1,Kit.HOT)
+	_burst(192,54,u-.08,Kit.HOT)
+	return x
+
+func _rain(u: float) -> void:
+	for wave in 6:
+		for i in 5:
+			var age := u-wave*.22-i%3*.026
+			if age < 0 or age > .44: continue
+			var x := 159+i*20+wave%2*8
+			var y := mini(80,roundi(age*310)-2)
+			_box(x-1,y-28,3,24,Color("#392333"))
+			_box(x,y-28,1,24,Color("#ffd58b"))
+			for j in 4:
+				_box(x-j,y-24-j,1,5,Kit.JADE)
+				_box(x+j,y-24-j,1,5,Kit.JADE)
+			for j in 8:
+				var w := (j+1)/2
+				_box(x-w,y-j,2*w+1,1,Color("#9ab4db"))
+				_box(x-w,y-j,w+1,1,Color.WHITE)
+			if age > .26:
+				var d := roundi((age-.26)*52)
+				for side in [-1,1]: _box(x+side*d,80-d,2,2,Kit.HOT)
+
+func _slam(t: float) -> int:
+	# Haul the anchor up, hang for a beat, then accelerate into the stones.
+	var up := smoothstep(.1,.62,t)
+	var down := pow(clampf((t-.69)/.31,0,1),2)
+	var age := t-1
+	var rebound := sin(PI*clampf(age/.24,0,1))
+	var x := 165+roundi(9*up-6*down)
+	var y := 80-roundi(35*(up-down)+6*rebound)
+	var lift := 15*sin(PI*clampf((t-.39)/.61,0,1))
+	hero.anim = "jump" if t >= .39 and t < 1.22 else "idle"
+	hero.frame_override = clampi(int((t-.39)*5),0,3) if hero.anim == "jump" else int(t*4)%8
+	var steel := Color("#6495b3")
+	var edge := Color("#cff6ff")
+	var ink := Color("#192036")
+	if age > 0 and age < .5:
+		for side in [-1,1]:
+			for i in 28:
+				_box(x+side*i,y+2+i/5+i%6/4,2,2,ink)
+	if t < 1.6:
+		# Chain slackens as the anchor rises.
+		for i in 8:
+			var k := i/7.0
+			var a := roundi(155+(x-155)*k)
+			var b := roundi(54-lift+(y-35-54+lift)*k+sin(PI*k)*9*up)
+			_disc(a,b,2,ink)
+			_box(a-1,b-1,2,2,Kit.HOT)
+		if t > .78 and age < 0:
+			for j in [-14,14]: _box(x+j,y-39,1,28,edge)
+		for pad in [2,0]:
+			var c := ink if pad else steel
+			_disc(x,y-35,6+pad,c)
+			_box(x-2-pad,y-31,5+pad*2,30,c)
+			_box(x-11-pad,y-26-pad,23+pad*2,4+pad*2,c)
+			for j in range(-15,16):
+				_box(x+j,y-4-j*j/20-pad,1,5+2*pad,c)
+			for side in [-1,1]:
+				for j in 9:
+					_box(x+side*15-j/2-pad,y-19+j-pad,j+1+2*pad,1+2*pad,c)
+		_disc(x,y-35,3,ink)
+		_box(x-2,y-29,2,23,edge)
+		_box(x-11,y-26,23,1,edge)
+		for j in range(-14,15): _box(x+j,y-4-j*j/20,1,1,edge)
+		for j in 3: _box(x-3,y-21+j*2,7,1,Kit.HOT)
+	if t >= 1.36 and t < 1.6:
+		for row in range(38,84):
+			if (row*7)%23 < (t-1.36)*96: _box(x-20,row,41,1,Color.TRANSPARENT)
+	_burst(x,57,t-1.38,steel)
+	_burst(x,78,age,edge)
+	return roundi(lift-4*sin(PI*clampf(age/.22,0,1)))
+
 func sample(t: float) -> void:
 	canvas.fill(Color.TRANSPARENT)
 	var radial := skill in ["frost_nova","whirlwind","anchor_slam","fan_of_knives"]
@@ -121,15 +222,8 @@ func sample(t: float) -> void:
 	elif radial:
 		for at in [78,210]: _target(at)
 		if skill == "anchor_slam":
-			lift = roundi(18*sin(PI*clampf((t-.18)/.4,0,1)))
-			if u > -.42 and u < .16:
-				var y := 70 + roundi(minf(0, u)*180)
-				_ring(171,y-34,5,ice,1)
-				_box(169,y-30,5,30,ice)
-				_box(161,y-26,21,3,Color.WHITE)
-				for j in range(-14,15):
-					_box(171+j,y-j*j/17,2,4,ice)
-				for at in [156,183]: _box(at,y-13,6,6,Color.WHITE)
+			lift = _slam(t)
+			u = t-1
 		if skill == "whirlwind" and u >= 0 and u < .72:
 			hero.row = (2+int(u*8/.18))%8
 			hero.anim = "attack"
@@ -144,8 +238,9 @@ func sample(t: float) -> void:
 						_box(x+roundi(cos(angle)*r),53+roundi(sin(angle)*r*.38),3,2,Color("#b489ff") if j<6 else Color.WHITE)
 			elif p < 1 and u < .72:
 				var y := 54 if skill == "whirlwind" else 76
-				_ring(x,y,35+p*65,ice)
-				_ring(x,y-3,30+p*65,Color.WHITE)
+				var center := 168 if skill == "anchor_slam" else x
+				_ring(center,y,35+p*65,ice)
+				_ring(center,y-3,30+p*65,Color.WHITE)
 				if skill == "frost_nova":
 					for i in 16:
 						var a := TAU*i/16
@@ -158,9 +253,7 @@ func sample(t: float) -> void:
 		var p := clampf(u/.44,0,1)
 		match skill:
 			"shield_bash":
-				x += roundi(108*smoothstep(-.15,.08,u)*(1-smoothstep(.38,1.2,u)))
-				if u >= 0 and u < .25: _ring(x+22,54,21,gold,1)
-				_burst(192,54,u-.08,gold)
+				x = _bash(u)
 			"shadowstep":
 				if u >= 0 and u < 1.45:
 					x = 235
@@ -169,15 +262,7 @@ func sample(t: float) -> void:
 					_burst(at,56,u,Color("#ba73ff"))
 					_burst(at,56,u-1.45,Color("#ba73ff"))
 			"arrow_rain":
-				for wave in 6:
-					var phase := u-wave*.22
-					if phase < 0 or phase > .48: continue
-					for i in 5:
-						var a := 163+i*19+wave%2*6
-						var b := roundi(phase*300)-23-i%2*9
-						_box(a,b,1,17,Color("#f5d8a1"))
-						_box(a-1,b+15,3,3,Color.WHITE)
-					_burst(202,67,phase-.27,Kit.JADE)
+				_rain(u)
 			"piercing_shot":
 				_target(139)
 				var a := roundi(83+u*270)

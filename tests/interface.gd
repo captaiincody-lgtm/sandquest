@@ -315,6 +315,40 @@ func check_sales() -> void:
 	check(menu._uses("slime_gel").contains("brewing") and menu._uses("slime_gel").contains("upgrades"), "Show both uses")
 	menu.close()
 
+func check_wardrobe() -> void:
+	Game.p = Game.new_character("magician", "female")
+	Game.p.equip.chest = {"id": "iron_cuirass", "plus": 0}
+	Hero.add_item("dye_frost")
+	Hero.recalc()
+	var before := Game.p.duplicate(true)
+	var stats := Game.stats.duplicate()
+	menu.open()
+	menu.bag_tab = "cosmetics"
+	menu.go("inventory")
+	for id in ["dye_ember", "dye_midnight", "dye_frost"]:
+		menu._root.find_child("Dye_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(menu._original.who.dye == "" and menu._doll.who.dye == id, "Preview " + id)
+		if id != "dye_frost":
+			menu._apply_dye()
+			check(Game.p == before, "Cannot apply missing dye")
+	press_button("Hide armor")
+	press_button("Heavy")
+	menu._turn(3)
+	menu._process(0.25)
+	check(menu._doll.row == 3 and menu._original.row == 3, "Synchronized facing")
+	check(menu._doll.anim == "heavy" and menu._original.frame_override == menu._doll.frame_override, "Synchronized attack")
+	check(not menu._doll.who.equip.has("chest") and not menu._original.who.equip.has("chest"), "Only hide armor in preview")
+	check(before == Game.p and stats == Game.stats, "No preview mutations")
+	press_button("Apply dye")
+	check(Game.p.dye == "dye_frost" and Hero.count("dye_frost") == 1, "Apply reusable dye")
+	press_button("Show armor")
+	check(menu._original.who.equip == Game.p.equip, "Restore worn layers")
+	menu._root.find_child("Dye_", true, false).pressed.emit()
+	press_button("Remove dye")
+	check(Game.p == before and stats == Game.stats, "Restore original outfit")
+	menu.close()
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -363,6 +397,7 @@ func _ready() -> void:
 	await check_shop_fitting()
 	check_change()
 	await check_sales()
+	await check_wardrobe()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])

@@ -37,6 +37,8 @@ func _ready() -> void:
 
 func open(m := "menu") -> void:
 	mode = m
+	_dye_choice = Game.p.get("dye", "")
+	_outfit_only = false
 	_reset_sale()
 	_stock_id = ""
 	_purchase_note = ""
@@ -76,6 +78,9 @@ func _process(_d: float) -> void:
 	if not visible: return
 	if (mode == "menu" and page == "equipment") or (mode == "shop" and shop == "armor" and not _candidate.is_empty()):
 		_preview_motion(_d)
+	elif _compare_dyes():
+		_preview_motion(_d)
+		_sync_dyes()
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
@@ -251,14 +256,16 @@ var _elapsed := 0.0
 func _turn(step: int) -> void:
 	_facing = posmod(_facing + step, 8)
 	_doll.row = _facing
-	if mode == "menu": _lines.queue_redraw()
+	if _compare_dyes(): _sync_dyes()
+	elif mode == "menu": _lines.queue_redraw()
 	Sfx.play("click")
 
 func _pose_changed(key: String) -> void:
 	_pose = key
 	_elapsed = 0.0
 	_preview_motion(0.0)
-	if mode == "menu": _lines.queue_redraw()
+	if _compare_dyes(): _sync_dyes()
+	elif mode == "menu": _lines.queue_redraw()
 	Sfx.play("click")
 
 func _preview_motion(delta: float) -> void:
@@ -456,6 +463,97 @@ func _slot_side() -> Control:
 	if not any: kids.append(Kit.label("Nothing for this slot yet. " + ("Brannoc in Hearthmere sells some." if slot in ["head", "chest", "legs", "feet", "gloves", "cape"] else "Try hidden chests, dig spots and rare monster drops."), 19, Kit.DIM, true))
 	return Kit.col(kids, 7)
 
+# ---------- Dye wardrobe ----------
+var _dye_choice := ""
+var _outfit_only := false
+var _original: PaperDoll
+const DYE_SWATCHES := {
+	"": ["#ffcb73", "#99623a"],
+	"dye_ember": ["#e2572c", "#6d241d"],
+	"dye_frost": ["#a9dcf5", "#4c7fa8"],
+	"dye_midnight": ["#8f7ce0", "#3a3358"]
+}
+
+func _compare_dyes() -> bool:
+	return mode == "menu" and page == "inventory" and bag_tab == "cosmetics"
+
+func _sync_dyes() -> void:
+	_original.row = _doll.row
+	_original.anim = _doll.anim
+	_original.frame_override = _doll.frame_override
+
+func _dye_name(id: String) -> String:
+	return Items.ALL[id].name.trim_suffix(" Dye") if id else "Original"
+
+func _dye_model(id: String) -> PaperDoll:
+	var model := Game.p.duplicate()
+	model.dye = id
+	if _outfit_only:
+		model.equip = Game.p.equip.duplicate()
+		for key in ["head", "eyes", "neck", "cape", "chest", "gloves", "legs", "feet"]:
+			model.equip.erase(key)
+	var doll := PaperDoll.hero(model, 160)
+	doll.row = _facing
+	return doll
+
+func _dye_stage(doll: PaperDoll, heading: String) -> Control:
+	var id: String = doll.who.dye
+	var colors: Array = DYE_SWATCHES.get(id, DYE_SWATCHES[""])
+	var title := Kit.row([Kit.label(heading, 19, Kit.DIM), Kit.gap(), Kit.title(_dye_name(id), 21)])
+	var stage := MarginContainer.new()
+	var ring := Control.new()
+	ring.mouse_filter = MOUSE_FILTER_IGNORE
+	ring.draw.connect(_draw_plinth.bind(ring))
+	stage.add_child(ring)
+	stage.add_child(doll)
+	var inner := Kit.col([title, Kit.grow(stage, true)], 0)
+	return Kit.grow(Kit.panel(inner, Kit.frame(Kit.DARK, Color(colors[0]), 14, 12)), true)
+
+func _apply_dye() -> void:
+	if _dye_choice == Game.p.dye: return
+	if _dye_choice and not Hero.count(_dye_choice): return
+	# Using a worn dye a second time restores the original colors.
+	Hero.use_item({"id": _dye_choice if _dye_choice else Game.p.dye})
+
+func _wardrobe() -> Control:
+	var list := [Kit.title("Outfit dyes", 22, Kit.HOT)]
+	for id in DYE_SWATCHES:
+		var selected: bool = id == _dye_choice
+		var held := Hero.count(id) if id else 0
+		var status := "Wearing" if Game.p.dye == id else ("Available" if not id else ("%d in bag" % held if held else "Preview only"))
+		var choose := func():
+			_dye_choice = id
+			Sfx.play("click")
+		var swatches := []
+		for shade in DYE_SWATCHES[id]:
+			var bar := ColorRect.new()
+			bar.color = Color(shade)
+			bar.custom_minimum_size = Vector2(11, 34)
+			swatches.append(bar)
+		var label := Kit.col([Kit.label(_dye_name(id), 22), Kit.label(status, 18, Kit.DIM)], 0)
+		var row := Kit.row([Kit.icon(id, 40) if id else Kit.icon("leather_vest", 40), Kit.grow(label), Kit.row(swatches, 0)])
+		var tile := Tile.make(row, act(choose), selected, Kit.BG3 if selected else Kit.BG2)
+		tile.name = "Dye_" + id
+		list.append(tile)
+	var locked := not _dye_choice.is_empty() and Hero.count(_dye_choice) == 0
+	var active: bool = _dye_choice == Game.p.dye
+	var caption := "Wearing" if active else ("Remove dye" if not _dye_choice else ("Preview only" if locked else "Apply dye"))
+	list.append(Kit.label("Look for dyes in buried treasure." if locked and not active else "Dyes are reusable. Armor keeps its own colors.", 19, Kit.DIM, true))
+	list.append(Kit.primary(caption, act(_apply_dye), active or locked))
+	var sidebar := Kit.panel(Kit.col(list, 11))
+	sidebar.custom_minimum_size.x = 262
+	_original = _dye_model(Game.p.dye)
+	_doll = _dye_model(_dye_choice)
+	_elapsed = 0.0
+	_preview_motion(0.0)
+	_sync_dyes()
+	var stages := Kit.row([_dye_stage(_original, "Wearing"), _dye_stage(_doll, "Preview")], 12)
+	var switch := func():
+		_outfit_only = not _outfit_only
+		Sfx.play("click")
+	var controls := Kit.row([_pose_bar(), Kit.gap(), Kit.button("Show armor" if _outfit_only else "Hide armor", act(switch))])
+	return Kit.row([sidebar, Kit.grow(Kit.col([Kit.grow(stages, true), controls], 14))], 16)
+
 # ---------- Inventory ----------
 func _inventory() -> Control:
 	var bag: Array = Game.p.bag
@@ -464,6 +562,7 @@ func _inventory() -> Control:
 		bag_tab = k
 		Sfx.play("click"))))
 	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [bag.size(), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
+	if bag_tab == "cosmetics": return Kit.col([Kit.row(top), Kit.grow(_wardrobe(), true)], 16)
 	var cells := []
 	var detail := Kit.col([], 8)
 	var inspect := func(item: Dictionary):
@@ -503,7 +602,7 @@ func _inventory() -> Control:
 		e.custom_minimum_size = Vector2(70, 66)
 		e.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BG2, 0, 0))
 		cells.append(e)
-	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to Brannoc, or spend them on upgrades and brewing.", "cosmetics": "Click a dye to wear it. Click again to take it off."}[bag_tab]
+	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to Brannoc, or spend them on upgrades and brewing."}[bag_tab]
 	var side := Kit.panel(Kit.scroll(detail, "inspect"), Kit.frame(Kit.BG2, Kit.LINE, 16, 16))
 	side.custom_minimum_size.x = 314
 	var grid := Kit.grid(cells, 10, 5)

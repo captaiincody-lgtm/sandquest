@@ -740,6 +740,7 @@ func _to_the_desert() -> void:
 
 func _desert_sights() -> void:
 	print("Desert roads")
+	world().weather.process_mode = Node.PROCESS_MODE_DISABLED # storms bring beetles, which would knock the walker about
 	quiet()
 	var town := [[-110, 13], [-88.5, 14.5], [-64, 8]]
 	for q in {"oasis": [[-36, -14], [10, -25]], "pyramid": [[-36, -14], [10, -25], [42, -16], [66, -9.5]], "needles": [[-36, -14], [-40, -34], [-44, -54]], "carrion": [[-60, 36], [-54, 70]], "sea": [[-36, -14], [10, -25], [22, -46], [30, -76]],
@@ -787,6 +788,7 @@ func _desert_sights() -> void:
 	Input.action_release("roll")
 	await warp(-128, 20)
 	print("Broken Lookout")
+	quiet()
 	await warp(-111, 99)
 	for q in [[4.4, 2.6], [4.4, -0.6], [3.6, -3.2], [0.9, -0.2]]: await walk(-118 + q[0], 92 + q[1], 3.0, 400)
 	var y := p.global_position.y - WorldMap.height(-118, 92)
@@ -897,6 +899,7 @@ func _desert_tricks() -> void:
 	print("Desert monsters")
 	await veteran("ranger", 14)
 	await cross("sunscar")
+	world().weather.process_mode = Node.PROCESS_MODE_INHERIT
 	var p := Game.player
 	var alone := func(id: String) -> Mob:
 		var m := boss_of(id)
@@ -947,11 +950,14 @@ func _desert_tricks() -> void:
 	check(saw.has("hex"), "mages call up the sand")
 	print("Skills and teamwork")
 	var used := {}
+	var floor_ := world().block(0, 0, 60, 60, 58, 60) # goblins fight here, clear of the pyramid's walls
 	for id in ["cactoid", "vulture", "sand_worm", "golden_beetle", "sandgoblin_rogue", "sandgoblin_ranger", "sandgoblin_tank", "sandgoblin_mage"]:
 		var a: Mob = alone.call(id)
 		var pal: Mob = null
 		_sturdy()
 		p.invuln = 0
+		var indoors: bool = id.begins_with("sandgoblin")
+		if indoors: a._home = Vector3(0, 60, 0)
 		await warp(a._home.x + 5, a._home.z)
 		a.global_position = a._home + Vector3.UP * 0.2
 		if id in ["sandgoblin_tank", "sandgoblin_mage"]: # these two help a friend
@@ -960,14 +966,18 @@ func _desert_tricks() -> void:
 			pal.hp = pal.def.hp * 0.5
 		used[id] = {}
 		for i in 1700:
-			if i % 240 == 0: await warp(a.global_position.x + 5 * cos(i), a.global_position.z + 5 * sin(i))
+			if i % 240 == 0:
+				if indoors: a.global_position = Vector3(0, 60.1, 0)
+				p.global_position = Vector3(a.global_position.x + 5 * cos(i), 60.1 if indoors else WorldMap.height(a.global_position.x + 5 * cos(i), a.global_position.z + 5 * sin(i)) + 0.1, a.global_position.z + 5 * sin(i))
 			a.hp = a.def.hp
 			if a.state in ["idle", "walk", "home"]: a.join()
 			if pal: pal.state = "chase"; pal.warded = minf(pal.warded, 0.1); pal.spurred = minf(pal.spurred, 0.1)
 			await frames(1)
 			if a._art: used[id][a._move] = true
+			for q in a._rest.size(): if used[id].has(a.def.arts[q].move) and not a._art: a._rest[q] = 5.0 # let the others have a turn
 			if used[id].size() >= a.def.arts.size(): break
 		check(used[id].size() == a.def.arts.size(), "%s uses %s" % [a.def.name, used[id].keys()])
+	floor_.queue_free()
 	for o in Game.mobs: o.process_mode = Node.PROCESS_MODE_DISABLED
 	var crew := Game.mobs.filter(func(q): return q.id in ["sandgoblin_rogue", "sandgoblin_tank"]).slice(0, 4)
 	var stage := world().block(0, 0, 30, 30, 58, 60)

@@ -216,7 +216,9 @@ func _process(delta: float) -> void:
 	if sunk: want = minf(want, maxf(1.6, (WorldMap.WATER - 0.35 - at.y) / maxf(0.05, back.y))) # stay below the surface
 	_zoom = lerpf(_zoom, want, minf(1, delta * (14.0 if want < _zoom else 3.0)))
 	var eye := at + back * _zoom
-	if sunk: eye.y = minf(eye.y, WorldMap.WATER - 0.3)
+	if sunk:
+		if _zoom < 3.2: eye.y += (3.2 - _zoom) * 0.8 # up against a wall, so look down past it instead
+		eye.y = minf(eye.y, WorldMap.WATER - 0.3)
 	elif not under: eye.y = maxf(eye.y, WorldMap.height(eye.x, eye.z) + 0.6)
 	camera.look_at_from_position(eye, at)
 	if Game.shake > 0:

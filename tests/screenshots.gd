@@ -121,7 +121,7 @@ func _desert(p: Dictionary) -> void:
 		Game.p.hp = Game.stats.hp
 		await snap(q[0])
 	if not only or "d_warlord" in only: await _warlord_shots()
-	await warp(10, 3, PI, 8)
+	await warp(10, 9, PI, 8)
 	Input.action_press("roll")
 	await wait(3.4)
 	await snap("d_dive")
@@ -142,8 +142,9 @@ func _desert(p: Dictionary) -> void:
 		main.menu.render()
 		await wait(0.5)
 		await snap("d_menu_" + b)
-	for k in ["life", "equipment"]:
-		main.menu.page = k
+	for k in ["life", "alchemy", "equipment"]:
+		main.menu._trade = "alchemy" if k == "alchemy" else "mining"
+		main.menu.page = "life" if k == "alchemy" else k
 		main.menu.render()
 		await wait(0.3)
 		await snap("d_menu_" + k)

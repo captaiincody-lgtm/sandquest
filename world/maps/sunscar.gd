@@ -118,8 +118,8 @@ static func raw_height(x: float, z: float) -> float:
 	if od < 34:
 		od += (WorldMap.noise(x * 0.16, z * 0.16) - 0.5) * 3.0
 		h = lerpf(0.3, h, smoothstep(24.0, 33.0, od))
-		h = lerpf(-2.3, h, smoothstep(15.0, 21.0, od))
-		h = lerpf(-11.0, h, smoothstep(6.0, 11.0, od))
+		h = lerpf(-2.3, h, smoothstep(17.0, 22.0, od))
+		h = lerpf(-11.0, h, smoothstep(10.5, 14.0, od))
 	var e := maxf(absf(x), absf(z)) - 141.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
 	if e > 0: h += pow(e / 10.0, 2) * 8.0 * (smoothstep(5.0, 12.0, absf(z - 10)) if x < -100 and x > -146 else 1.0)
 	var d := in_pyramid(x, z)

@@ -35,6 +35,8 @@ In **Tab → Skills**, select a technique to compare ranks. The practice yard il
 
 In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. The gather count assumes successful gathers with no extra XP from brewing. Previews grant no items or XP.
 
+Use **Open cauldron** to brew Health Potions and Vigor Tonics. Choose a batch size or press **Max** to use as many ingredients as possible. Check the cost and Foraging XP before pressing **Brew**. A full bag can still accept a batch if the output stacks or the recipe empties an ingredient slot.
+
 In **Tab → Bestiary**, use the arrows to rotate a creature and the speed button to slow it down. Gold shows the windup, red marks the strike or arrow release, and green shows recovery. The Chieftain previews use full-health timing. The pause between replays is for study and does not predict the next attack.
 
 ## Where things live

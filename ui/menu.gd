@@ -36,6 +36,8 @@ func _ready() -> void:
 	Game.shop_opened.connect(func(): open("shop"))
 
 func open(m := "menu") -> void:
+	_brewing = false
+	_choose_brew(0)
 	mode = m
 	_dye_choice = Game.p.get("dye", "")
 	_outfit_only = false
@@ -84,6 +86,8 @@ func _process(_d: float) -> void:
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
+	_brewing = false
+	_choose_brew(0)
 	_reset_sale()
 	_purchase_note = ""
 	_show_current = false
@@ -689,6 +693,7 @@ func _skill_card(id: String, res: String) -> Control:
 var _trade := "lumberjacking"
 
 func _life() -> Control:
+	if _brewing: return _cauldron()
 	var cards := []
 	for k in Life.ALL:
 		var data: Dictionary = Game.p.life[k]
@@ -726,19 +731,81 @@ func _life() -> Control:
 		var next := "%d%%" % roundi(pair[2]*100)
 		rows.append(Kit.row([Kit.label(pair[0], 19, Kit.DIM), Kit.gap(), Kit.label(value, 20), Kit.label(">", 18, Kit.DIM), Kit.label(next, 20, Kit.JADE)]))
 	var overview := Kit.row([list, Kit.panel(scene), Kit.grow(Kit.panel(Kit.col(rows, 12)))], 12)
-	var brew := []
-	for r in Life.RECIPES:
-		var ok: bool = Game.p.life[r.skill].lv >= r.level
-		brew.append(Kit.panel(Kit.row([Kit.icon(r.out), Kit.grow(Kit.col([_item_label({"id": r.out}), Kit.label(Items.ALL[r.out].desc, 18, Kit.DIM)], 0)), Kit.label("+%d Foraging XP" % r.exp, 19, Kit.JADE), _mats(r.mats), Kit.button("Brew" if ok else "Foraging %d" % r.level, act(_brew.bind(r)), not ok or not Hero.has_mats(r.mats))], 14)))
-	return Kit.scroll(Kit.col([overview, Kit.title("Brewing")] + brew, 8), "life")
+	var bench := Kit.row([Kit.icon("health_potion", 40), Kit.title("Brewing", 22, Kit.HOT), Kit.gap(), Kit.label("Foraging Lv. %d" % Game.p.life.foraging.lv, 20), Kit.button("Open cauldron", act(func(): _brewing = true))])
+	return Kit.scroll(Kit.col([overview, Kit.panel(bench)], 12), "life")
+
+var _brewing := false
+var _recipe := 0
+var _batch := 1
+var _made := 0
+
+func _choose_brew(index: int) -> void:
+	_recipe = index
+	_batch = 1
+	_made = 0
+
+func _set_batch(n: int) -> void:
+	_batch = n
+	_made = 0
+
+func _yield_limit(recipe: Dictionary) -> int:
+	var limit := 2147483647
+	for id in recipe.mats:
+		limit = mini(limit, Hero.count(id) / recipe.mats[id])
+	return limit
+
+func _brew_block(r: Dictionary, n: int) -> String:
+	if Game.p.life[r.skill].lv < r.level: return "Requires Foraging level %d" % r.level
+	if n < 1 or n > _yield_limit(r): return "Missing ingredients"
+	if Game.p.bag.size() < Hero.BAG_SLOTS or Hero.find({"id":r.out}) != null: return ""
+	for id in r.mats:
+		if Hero.count(id) == r.mats[id]*n: return ""
+	return "Bag full. Free a slot or use up a stack."
+
+func _cauldron() -> Control:
+	var cards := [Kit.title("Recipes"), Kit.label("Foraging Lv. %d" % Game.p.life.foraging.lv, 20, Kit.JADE)]
+	var level: Dictionary = Game.p.life.foraging
+	var need := Life.need(level.lv)
+	cards.append(Kit.meter(float(level.exp)/need, Color("#478658"), "%d / %d XP" % [level.exp, need]))
+	for i in Life.RECIPES.size():
+		var recipe: Dictionary = Life.RECIPES[i]
+		var note := "%d in bag" % Hero.count(recipe.out)
+		if Game.p.life[recipe.skill].lv < recipe.level: note = "Foraging Lv. %d" % recipe.level
+		var info := Kit.col([Kit.title(Items.ALL[recipe.out].name, 20), Kit.label(note, 19, Kit.DIM)])
+		var card := Tile.make(Kit.row([Kit.icon(recipe.out, 48), info]), act(_choose_brew.bind(i)), i == _recipe)
+		card.name = "Recipe_" + recipe.out
+		cards.append(card)
+	cards.append(Kit.button("Back to gathering", act(func(): _brewing = false)))
+	var list := Kit.col(cards, 12)
+	list.custom_minimum_size.x = 276
+	var r: Dictionary = Life.RECIPES[_recipe]
+	var limit := _yield_limit(r)
+	_batch = clampi(_batch, 1, maxi(1, limit))
+	var costs := {}
+	for id in r.mats: costs[id] = r.mats[id]*_batch
+	var art := preload("res://ui/cauldron.gd").new(r.out, _made > 0)
+	var header := Kit.row([Kit.title(Items.ALL[r.out].name, 24, Kit.HOT), Kit.gap(), Kit.label(Items.ALL[r.out].desc, 20)])
+	var amounts := Kit.row([Kit.label("Ingredients", 20, Kit.DIM), Kit.gap(), _mats(costs)])
+	var blocked := _brew_block(r, _batch)
+	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d Foraging XP" % (r.exp*_batch), 20, Kit.JADE), Kit.primary("Brew", act(_brew.bind(r)), blocked != "")])
+	var content := [header, art, amounts, controls]
+	if _made:
+		content.append(Kit.label("Brewed %d  •  +%d Foraging XP" % [_made, r.exp*_made], 20, Kit.HOT))
+	if blocked and not _made: content.append(Kit.label(blocked, 19, Kit.BAD))
+	return Kit.row([list, Kit.grow(Kit.panel(Kit.col(content, 13)))], 14)
 
 func _brew(r: Dictionary) -> void:
-	Hero.take_mats(r.mats)
-	if not Hero.add_item(r.out):
-		for id in r.mats: Hero.add_item(id, r.mats[id])
+	if _brew_block(r, _batch): return
+	var costs := {}
+	for id in r.mats: costs[id] = r.mats[id]*_batch
+	Hero.take_mats(costs)
+	if not Hero.add_item(r.out, _batch):
+		for id in costs: Hero.add_item(id, costs[id])
 		Sfx.play("deny")
 		return
-	Hero.gain_life(r.skill, r.exp)
+	_made = _batch
+	_batch = 1
+	Hero.gain_life(r.skill, r.exp*_made)
 	Sfx.play("drink")
 
 # ---------- Bestiary ----------

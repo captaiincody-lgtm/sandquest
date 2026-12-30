@@ -20,13 +20,16 @@ The player is a stack of transparent layers, bottom first, all sharing the same 
 | `weapon/<type>` | Weapon only |
 | `tool/tools.png` | Axe, pickaxe, fishing rod, sickle and shovel |
 
-A folder holds up to three kinds of sheet. **Rows** are facings, **columns** are frames.
+A folder can hold several kinds of sheet. **Rows** are facings, **columns** are frames.
 
 | Sheet | Columns |
 | --- | --- |
 | `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
+| `water.png` (40) | tread 0–7, crawl 8–15, dive 16–23, glide 24–31, rise 32–39 |
 | `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
 | `attack_<weapon>.png` (16) | attack 0-7, heavy 8-15 |
+
+Run `node tools/placeholder_art/generate.js --water` to redraw swimming poses. The water rig tilts every layer around the chest. Both hands are free while swimming. After import, run `godot --headless --fixed-fps 60 -- --playtest --water` to exercise the oasis and check party poses.
 
 Rows, top to bottom: toward camera, down-right, right, up-right, away, up-left, left, down-left.
 

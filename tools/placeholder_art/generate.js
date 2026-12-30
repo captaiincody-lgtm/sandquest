@@ -27,6 +27,7 @@ let wrote = 0, kept = 0;
 function save(name, w, h, data) { const f = join(out, name + '.png'), b = png(w, h, data); if (existsSync(f) && known[name] !== sum(readFileSync(f))) { kept++; return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, b); known[name] = sum(b); wrote++; }
 const canvas = (name, c) => save(name, c.width, c.height, c.data());
 function sheet(name, cols, frame, layered = false, seam = false) {
+  if (process.argv.includes("--water") && cols !== C.WATER) return;
   if (process.argv.includes("--icons") || process.argv.includes("--cave")) return;
   if (process.argv.includes('--creatures') && !name.startsWith('sprites/creatures/')) return;
   const detail = /^sprites\/player\/(body|clothes)\//.test(name);
@@ -40,7 +41,11 @@ function sheet(name, cols, frame, layered = false, seam = false) {
   for (const [anim, count] of cols) for (let f = 0; f < count; f++, k++) { const q = frame(anim, f); for (let d = 0; d < 8; d++) drawFrame(img, W, k * FRAME, d * FRAME, q, d * Math.PI / 4, layered, seam, player, FRAME, 27); }
   save(name, W, FRAME * 8, img);
 }
-const set = (dir, weapons, fn, tools, seam) => { sheet(`${dir}/base`, C.BASE, (a, f) => fn(weapons[0], a, f), !!seam || seam === 0, !!seam); if (tools) sheet(`${dir}/tools`, C.TOOLS, (a, f) => fn('sword', a, f), !!seam || seam === 0, !!seam); for (const w of weapons) sheet(`${dir}/attack_${w}`, C.ATTACK, (a, f) => fn(w, a, f), !!seam || seam === 0, !!seam); };
+const set = (dir, weapons, fn, tools, seam) => {
+  const worn = ITEMS[dir.split('/').pop()]?.worn?.[0];
+  if (!dir.includes('/weapon/') && !['dagger_off','shield','book','quiver'].includes(worn))
+    sheet(`${dir}/water`, C.WATER, (a, f) => fn(weapons[0], a, f), !!seam, !!seam);
+  sheet(`${dir}/base`, C.BASE, (a, f) => fn(weapons[0], a, f), !!seam || seam === 0, !!seam); if (tools) sheet(`${dir}/tools`, C.TOOLS, (a, f) => fn('sword', a, f), !!seam || seam === 0, !!seam); for (const w of weapons) sheet(`${dir}/attack_${w}`, C.ATTACK, (a, f) => fn(w, a, f), !!seam || seam === 0, !!seam); };
 
 const P = 'sprites/player';
 for (const [cls, ws] of Object.entries(C.CLASS_WEAPONS)) for (const [tag, dye] of [['', null], ...Object.entries(DYES).map(([k, d]) => ['@' + k, d])]) {
@@ -52,7 +57,7 @@ for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`
 for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => C.weaponFrame(it.held[0], a, f, id), false, 0);
 for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weaponFrame(w, a, f), false, 0);
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
-if (!process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
+if (!process.argv.includes("--water") && !process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
   if (!process.argv.includes("--icons")) drawFoes(save, process.argv.includes('--desert') ? [DESERT] : [FOES, DESERT]);
   if (!process.argv.includes('--creatures')) {

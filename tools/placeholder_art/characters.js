@@ -1,12 +1,13 @@
 import { desert, sunTrim, sunRelic } from './sunscar.js';
 import { armor, trim, relic } from "./warren.js";
 import { heroDetails } from './details.js';
-import { motion } from './motion.js';
+import { motion, waterPose } from './motion.js';
 import { ell, ball, dot, rod, turn, move, rotX, rotY, rotZ } from './raster.js';
 const D = Math.PI / 180;
 
 // Column layout of each sheet. Rows are the 8 facings:
 // 0 toward camera, 1 down-right, 2 right, 3 up-right, 4 away, 5 up-left, 6 left, 7 down-left.
+export const WATER = ['tread','swim','dive','glide','rise'].map(a => [a, 8]);
 export const BASE = [['idle', 8], ['run', 10], ['roll', 8], ['jump', 4], ['hurt', 2]];
 export const TOOLS = [['chop', 8], ['mine', 8], ['fish', 8], ['forage', 8], ['dig', 8]];
 export const ATTACK = [['attack', 8], ['heavy', 8]];
@@ -81,6 +82,11 @@ function rig(p) {
     R.hand = [-0.035, 1.1, 0.33 - p.draw * 0.4];
   }
   for (const a of [R,L]) a.elbow = a.sh.map((v,i) => (v + a.hand[i])/2 + [v * 0.17,-0.055,-0.08][i]);
+  if (p.water !== undefined) {
+    const tilt = q => move(turn(q, rotX(p.water * D), [0,.91,0]), [0,p.bob,0]);
+    return {p, R, L, legs: [leg(-1),leg(1)], low: tilt,
+      up: q => tilt(turn(q, rotY(p.twist * D)))};
+  }
   const all = q => p.tuck ? move(turn(q, rotX(p.roll * D), [0,0.61,0.46]), [0,p.rollY,-0.46]) : q;
   return {p, R, L, legs: [leg(-1),leg(1)], low: all,
     up: q => all(move(turn(turn(q, rotY((p.twist || 0)*D)), rotX((p.lean || 0)*D), [0,0.6,0]), [0,(p.y || 0)-cr,p.drive || 0]))};
@@ -207,6 +213,7 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
+  if (WATER.some(([a]) => a === anim)) return waterPose(base, anim, f);
   if (w !== 'hammer') return motion(base, w, anim, f, WORK[anim] || SWINGS[w]?.[anim]);
   if (anim === 'idle') return { ...base, y: Math.sin(f*Math.PI/4)*.028, blink:f===6, w:66+Math.sin(f*Math.PI/4)*4 };
   // The hammer hangs at the apex before accelerating into frame 6.

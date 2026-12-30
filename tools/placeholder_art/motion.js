@@ -57,3 +57,27 @@ export function motion(base, w, anim, f, keys) {
   }
   return p;
 }
+
+// Pivot the whole skeleton about the chest. Pitching just the upper body
+// would leave the boots hanging straight down during a dive.
+export function waterPose(base, anim, f) {
+  const t = f * Math.PI / 4, kick = Math.sin(t), roll = Math.cos(t);
+  const tread = anim === 'tread', crawl = anim === 'swim';
+  const pitch = {tread: 9, swim: 48, dive: 121, glide: 76, rise: -16}[anim];
+  const arm = side => {
+    if (tread) return {a: 64 + side * 26 * roll, s: 50 + 20 * kick};
+    // Alternate the reach, catch, pull and high recovery on the surface.
+    if (crawl) {
+      const i = (f + (side < 0 ? 4 : 0)) % 8;
+      return {a: [161,130,81,37,4,-31,-112,-176][i], s: [11,25,39,30,18,40,62,32][i]};
+    }
+    // Two-handed sweep, with a narrow glide after the recovery.
+    return {a: [167,163,139,99,49,18,58,133][f], s: [5,9,38,68,56,23,14,10][f]};
+  };
+  const spread = tread ? 38 : 25;
+  return {...base, water: pitch + (tread ? 2 : 5) * roll,
+    bob: (crawl ? .28 : tread ? .05 : .16) + .05 * Math.sin(2*t-.6),
+    armR: arm(-1), armL: arm(1), twist: (crawl ? 17 : 5) * kick,
+    flow: .56 + .2 * roll, legs: [spread*kick, -spread*kick],
+    lift: [.12 * Math.max(0, -roll), .12 * Math.max(0, roll)]};
+}

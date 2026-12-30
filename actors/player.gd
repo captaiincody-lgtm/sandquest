@@ -398,6 +398,8 @@ func _swim_check() -> void:
 		swimming = false
 	elif not swimming and deep and at.y < WorldMap.WATER - 0.8:
 		swimming = true
+		_stroke = 0.0
+		wheel = 0.0
 		if act.get("type") != "gather": act = {}
 		velocity.y *= 0.35
 		Sfx.play("splash")
@@ -416,7 +418,6 @@ func _swim(delta: float, flat: Vector3) -> Vector3:
 	if _tap("jump") and to_top < 0.3: # hop out at the edge
 		velocity.y = 6.2
 		Sfx.play("splash")
-	_stroke += delta * (1.0 if flat.length() > 1 or absf(want) > 1 else 0.45)
 	if diving():
 		air -= delta
 		if randf() < delta * 5: Game.fx.burst(global_position + Vector3.UP * 1.5, ["#c8f4ff"], 1, {"grav": -7.0, "speed": 0.3, "up": 0.5, "life": 0.9, "size": 0.1})
@@ -467,6 +468,30 @@ static func gather_frame(anim: String, elapsed: float) -> int:
 	if elapsed < 0.5: return mini(4, int(elapsed * 10))
 	return [5, 6, 7, 6][int((elapsed - 0.5) / 0.225) % 4]
 
+static func water_pose(speed: float, vertical: float, submerged: bool) -> String:
+	if vertical < -1.6: return "dive"
+	if vertical > 1.6: return "rise"
+	if submerged: return "glide"
+	return "swim" if speed > .55 else "tread"
+
+func _water_motion(delta: float) -> void:
+	var travel := get_real_velocity()
+	var speed := Vector2(travel.x, travel.z).length()
+	var pose := water_pose(speed, travel.y, diving())
+	var pace := 1.0
+	if pose == "swim" or pose == "glide":
+		pace = clampf(speed / (RUN * .68), .48, 1.5)
+	# Keep the same stroke phase across the waterline and send the exact frame to allies.
+	var last := floori(_stroke)
+	_stroke = fposmod(_stroke + delta * Doll.PLAYER_ANIMS[pose][3] * pace, 8.0)
+	var frame := floori(_stroke)
+	doll.play(pose, frame)
+	if pose == "swim" and frame != last and frame in [1, 5]:
+		var hand := Combat.dir(facing + (PI/2 if frame == 1 else -PI/2))
+		var splash := global_position + hand * .42 + Combat.dir(facing) * .5
+		splash.y = WorldMap.WATER + .04
+		Game.fx.burst(splash, ["#bfe6f0", "#edffff"], 3, {"speed": .65, "up": 1.6, "life": .28, "size": .065})
+
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
 	# Lock the spin at takeoff even if the camera crosses the character midair.
@@ -489,7 +514,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
-	elif swimming: doll.play("jump", [0, 1, 2, 1][int(_stroke * 3.2) % 4]) # no swimming frames yet, so arms up, arms down
+	elif swimming: _water_motion(delta)
 	elif coil > 0.1: doll.play("jump", 3) # crouched and ready
 	elif wheel > 0: doll.play("jump", 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):

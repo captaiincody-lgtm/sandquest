@@ -37,6 +37,19 @@ func _ready() -> void:
 				check(Player.strike_frame(hit - 0.0001, hit, duration) == 3, weapon + " early contact")
 				check(Player.strike_frame(hit, hit, duration) == 4, weapon + " late contact")
 				check(Player.strike_frame(duration - 0.0001, hit, duration) == 7, weapon + " recovery")
+	check(Player.water_pose(3, 0, false) == "swim", "Surface stroke")
+	check(Player.water_pose(2, .45, true) == "glide", "Submerged glide")
+	for cls in Classes.ALL:
+		for variant in ["male","female"]:
+			var hero := Game.new_character(cls, variant)
+			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
+				hero.dye = dye
+				var layers := Doll.layers(hero, false, "water")
+				check(layers[0].begins_with("body/"), "Missing swimmer")
+				for layer in layers:
+					check(not layer.begins_with("weapon/"), "Stowed weapon")
+					if layer.begins_with("body/"):
+						check(Doll.texture(layer, "water") != null, layer)
 	scan(Doll.DIR)
 	check(sheets > 0, "No player sheets found")
 	print("Player motion: %d sheets, %d errors" % [sheets, errors])

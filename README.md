@@ -24,6 +24,7 @@ The earlier browser version is on the `web-prototype` branch.
 
 Rebind them in Project Settings, Input Map.
 In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward to see slot guide lines.
+Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. Clicking the item itself still equips it immediately.
 
 ## Where things live
 

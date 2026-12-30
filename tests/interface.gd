@@ -44,6 +44,57 @@ func check_preview() -> void:
 	menu._pose_changed("idle")
 	menu._turn(1)
 
+func press_button(caption: String) -> void:
+	for b in menu._root.find_children("*", "Button", true, false):
+		if b.text == caption:
+			b.pressed.emit()
+			return
+	check(false, "Missing " + caption)
+
+func check_fitting() -> void:
+	Game.p = Game.new_character("magician", "female")
+	Game.p.level = 18
+	Game.p.bag.clear()
+	Hero.add_item("bonecharm_wand", 2, 3)
+	Hero.recalc()
+	menu.open()
+	menu.go("equipment")
+	menu.slot = "main"
+	menu.render()
+	var before := Game.p.duplicate(true)
+	var old := Game.stats.duplicate()
+	press_button("Try")
+	await layout("fitting")
+	check(menu._doll.who.equip.main.id == "bonecharm_wand", "Preview the bag weapon")
+	menu._pose_changed("attack")
+	menu._preview_motion(Classes.WEAPONS.wand.hit / 1.12)
+	check(menu._doll.frame_override == 4, "Use preview weapon and speed bonus")
+	press_button("Equipped")
+	check(menu._doll.who.equip.main.id == "gnarled_staff", "Show worn weapon")
+	press_button("Preview")
+	press_button("Back")
+	check(Game.p == before and Game.stats == old and menu._candidate.is_empty(), "Cancel without any changes")
+	press_button("Try")
+	var expected := menu._projected
+	press_button("Equip")
+	check(Game.stats == expected and Game.p.equip.main.plus == 3, "Upgraded weapon matches projected stats")
+	check(Hero.count("gnarled_staff") == 1 and Hero.count("bonecharm_wand") == 1, "Swap one item")
+	Hero.add_item("buried_signet")
+	menu.slot = "ring4"
+	menu._try_item(Hero.find({"id": "buried_signet"}))
+	check(menu._doll.who.equip.has("ring4") and not Game.p.equip.has("ring4"), "Preview fourth ring independently")
+	menu.go("inventory")
+	check(menu._candidate.is_empty(), "Changing pages clears fitting")
+	menu.close()
+	Game.p = before
+	Hero.recalc()
+	for id in Items.ALL:
+		if id != "gnarled_staff": Hero.add_item(id)
+	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Fill bag for stack test")
+	var packed := Game.p.duplicate(true)
+	Hero.equip(Game.p.bag[0], "main")
+	check(Game.p == packed, "Full bag preserves both stacked and worn items")
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -85,6 +136,7 @@ func _ready() -> void:
 		menu.go(page)
 		await layout(page)
 	menu.close()
+	await check_fitting()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])

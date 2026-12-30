@@ -49,6 +49,7 @@ func open(m := "menu") -> void:
 
 func close() -> void:
 	mode = ""
+	_candidate = {}
 	visible = false
 	get_tree().paused = false
 	if Game.playing: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -71,6 +72,7 @@ func _process(_d: float) -> void:
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
+	_candidate = {}
 	if mode == "menu": page = p
 	else: shop = p
 	slot = ""
@@ -160,6 +162,7 @@ func _card(i: Dictionary, worn: bool) -> Control:
 	if why: kids.append(Kit.label(why, 19, Kit.BAD))
 	if gear and not worn and why == "":
 		var opts := Hero.slots_for(i.id)
+		if mode == "menu" and page == "equipment" and slot in opts: opts = [slot]
 		if opts.all(func(s): return Game.p.equip.get(s)):
 			var cur: Dictionary = Game.p.equip[opts[0]]
 			var o := Items.stats_of(cur)
@@ -208,6 +211,7 @@ func _slot_box(k: String) -> Control:
 		inner.add_child(empty)
 	var edge: Color = {"common": Kit.LINE, "uncommon": Color("#6fae58"), "rare": Color("#4f96d6"), "epic": Color("#b96fe0"), "legendary": Color("#ffb14a")}[Items.ALL[it.id].rarity] if it else Color(Kit.LINE, 0.55)
 	var t := Tile.make(inner, act(func():
+		_candidate = {}
 		slot = "" if slot == k else k
 		Sfx.play("click")), slot == k, Kit.BG2 if it else Kit.DARK, edge, 6)
 	t.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -251,9 +255,12 @@ func _preview_motion(delta: float) -> void:
 	_doll.anim = _pose
 	_doll.frame_override = -1
 	if _pose != "attack" and _pose != "heavy": return
-	var weapon: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
+	var main: Variant = _doll.who.equip.get("main")
+	var kind: String = Items.ALL[main.id].weapon if main else Classes.ALL[_doll.who.cls].weapons[0]
+	var weapon: Dictionary = Classes.WEAPONS[kind]
 	var swing: Dictionary = weapon.heavy if _pose == "heavy" else weapon
-	var speed: float = 1.0 + Game.stats.atkSpeed / 100.0
+	var stats := Game.stats if _candidate.is_empty() or _show_current else _projected
+	var speed: float = 1.0 + stats.atkSpeed / 100.0
 	var duration: float = swing.time / speed
 	_elapsed = fmod(_elapsed + delta, duration + 0.6)
 	if _elapsed >= duration:
@@ -290,7 +297,14 @@ func _pose_bar() -> Control:
 func _equipment() -> Control:
 	_slots.clear()
 	hover = ""
-	_doll = PaperDoll.hero(Game.p, 100)
+	var model := Game.p
+	if not _candidate.is_empty():
+		model = Game.p.duplicate()
+		model.equip = Game.p.equip.duplicate()
+		model.equip[slot] = {"id": _candidate.id, "plus": _candidate.plus}
+		_projected = Hero.stats_for(model)
+		if _show_current: model = Game.p
+	_doll = PaperDoll.hero(model, 100)
 	_doll.row = _facing
 	_elapsed = 0.0
 	_preview_motion(0.0)
@@ -318,7 +332,9 @@ func _equipment() -> Control:
 	Kit.grow(both, true)
 	(func(): if is_instance_valid(_lines): _lines.queue_redraw()).call_deferred()
 	get_tree().process_frame.connect(func(): if is_instance_valid(_lines): _lines.queue_redraw(), CONNECT_ONE_SHOT)
-	var side := Kit.panel(Kit.scroll(_slot_side() if slot else _stat_side(), "side" + slot), Kit.frame(Kit.BG2, Kit.LINE, 16, 14))
+	var fitting := not _candidate.is_empty()
+	var details := _fitting_side() if fitting else (_slot_side() if slot else _stat_side())
+	var side := Kit.panel(Kit.scroll(details, "" if fitting else "side" + slot), Kit.frame(Kit.BG2, Kit.LINE, 16, 14))
 	side.custom_minimum_size.x = 330
 	return Kit.row([both, side], 16)
 
@@ -358,6 +374,49 @@ func _stat_side() -> Control:
 	kids.append(Kit.label("Select a slot to compare gear.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
 
+# A fitting uses a private equipment map. Only Equip writes to the character.
+var _candidate := {}
+var _show_current := false
+var _projected := {}
+
+func _try_item(item: Dictionary) -> void:
+	_candidate = item.duplicate()
+	_show_current = false
+	Sfx.play("click")
+	render()
+
+func _fitting_side() -> Control:
+	var current: Variant = Game.p.equip.get(slot)
+	var kids := [Kit.title(Items.SLOTS[slot]), Kit.label("Equipped", 19, Kit.DIM)]
+	if current:
+		kids.append(_item_row(current, Stats.summary(Items.stats_of(current))))
+	else:
+		kids.append(Kit.label("Empty slot", 20))
+	kids.append(Kit.label("Trying on", 19, Kit.JADE))
+	kids.append(Kit.panel(_item_row(_candidate, Stats.summary(Items.stats_of(_candidate))), Kit.frame(Kit.BG3, Kit.JADE, 9, 7)))
+	var switch_view := func(current_view: bool):
+		if current_view == _show_current: return
+		_show_current = current_view
+		Sfx.play("click")
+		render()
+	kids.append(Kit.row([Kit.toggle("Equipped", _show_current, switch_view.bind(true)), Kit.toggle("Preview", not _show_current, switch_view.bind(false))]))
+	kids.append(Kit.title("Stat changes", 19))
+	var changes := 0
+	for k in Stats.ALL:
+		var old: float = Game.stats[k]
+		var next: float = _projected[k]
+		if Stats.ALL[k].get("hidden", false) or is_equal_approx(old, next): continue
+		changes += 1
+		var label: String = "Max " + Classes.ALL[Game.p.cls].resource if k == "res" else str(Stats.ALL[k].name)
+		kids.append(Kit.row([Kit.grow(Kit.label(label, 19, Kit.INK, true)), Kit.label(Stats.value(k, old), 19, Kit.DIM), Kit.label(">", 19, Kit.DIM), Kit.label(Stats.value(k, next), 19, Kit.GOOD if next > old else Kit.BAD)], 7))
+	if not changes: kids.append(Kit.label("No stat changes", 19, Kit.DIM))
+	var apply := func():
+		Hero.equip(_candidate, slot)
+		_candidate = {}
+		render()
+	kids.append(Kit.row([Kit.button("Back", _try_item.bind({})), Kit.primary("Equip", apply)]))
+	return Kit.col(kids, 8)
+
 func _slot_side() -> Control:
 	var cur: Variant = Game.p.equip.get(slot)
 	var s := slot
@@ -370,8 +429,12 @@ func _slot_side() -> Control:
 		if Items.ALL[i.id].tab != "equipment" or not Hero.slots_for(i.id).has(slot): continue
 		any = true
 		var t := Tile.make(_item_row(i, Hero.why_not(i.id) if Hero.why_not(i.id) else Stats.summary(Items.stats_of(i))), act(func(): Hero.equip(i, s)), false, Kit.BG3)
-		if not Hero.can_wear(i.id): t.modulate.a = 0.5
-		kids.append(tipped(t, i))
+		tipped(t, i)
+		if Hero.can_wear(i.id):
+			kids.append(Kit.row([Kit.grow(t), Kit.button("Try", _try_item.bind(i))], 6))
+		else:
+			t.modulate.a = 0.5
+			kids.append(t)
 	if not any: kids.append(Kit.label("Nothing for this slot yet. " + ("Brannoc in Hearthmere sells some." if slot in ["head", "chest", "legs", "feet", "gloves", "cape"] else "Try hidden chests, dig spots and rare monster drops."), 19, Kit.DIM, true))
 	return Kit.col(kids, 7)
 

@@ -104,8 +104,13 @@ func equip(inst: Dictionary, slot := "") -> void:
 	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
 	var old: Variant = e.get(slot)
 	if not remove_item(it): return
+	if old and not add_item(old.id, 1, old.plus):
+		# Taking one from a stack can leave every bag slot occupied.
+		add_item(it.id, 1, it.plus)
+		Sfx.play("deny")
+		Game.toast.emit("Your bag is full")
+		return
 	e[slot] = it
-	if old: add_item(old.id, 1, old.plus)
 	Sfx.play("equip")
 	changed()
 

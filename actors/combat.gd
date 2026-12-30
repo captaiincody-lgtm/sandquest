@@ -19,7 +19,8 @@ static func aim(from: Vector3, facing: float, reach: float, cone := 0.55) -> Mob
 	return best
 
 ## opt: mult, knock, stun, slow, light (no hitstop)
-static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
+static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void: Net.speak("hero", m.global_position, _strike.bind(m, opt, from))
+static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	if not m.hittable(): return
 	var s := Game.stats
 	var crit: bool = randf() * 100 < s.crit
@@ -34,6 +35,7 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	if m.warded > 0: dmg *= 0.5
 	var n := maxi(1, roundi(dmg))
 	var at := m.global_position
+	m.blame(Game.player)
 	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))
 	Game.pop(at + Vector3.UP * (1.5 * m.girth() + m.air), str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
 	Game.fx.impact(at + Vector3.UP * (0.76 * m.girth() + m.air), crit, guarded)
@@ -53,10 +55,12 @@ static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt:
 		if degrees < 360 and d > 0.8 and absf(angle_difference(facing, angle_to(at, m.global_position))) > deg_to_rad(degrees) / 2 + 0.2: continue
 		strike(m, opt, at)
 
-static func blast(at: Vector3, radius: float, opt: Dictionary, color := "#ff9a3d") -> void:
+## `ghost` blasts belong to a friend, whose own computer works out what they hit.
+static func blast(at: Vector3, radius: float, opt: Dictionary, color := "#ff9a3d", ghost := false) -> void:
 	Game.fx.ring(at, radius, Color(color), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.6, [color, "#fff2b0", "#5a4a52"], 26, {"speed": 8.0, "up": 7.0, "size": 0.2, "life": 0.6})
 	Sfx.play("boom")
 	Game.add_shake(0.35)
+	if ghost: return
 	Game.world.brush.cut(at, radius)
 	for m: Mob in Game.mobs.duplicate(): if flat_dist(at, m.global_position) < radius + 0.4: strike(m, opt, at)

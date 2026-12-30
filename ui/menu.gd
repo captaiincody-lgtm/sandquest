@@ -34,6 +34,7 @@ func _ready() -> void:
 	add_child(_tip)
 	_tip.visible = false
 	Game.shop_opened.connect(func(): open("shop"))
+	Net.changed.connect(func(): _stale = true)
 
 func open(m := "menu") -> void:
 	_recovered = 0
@@ -52,7 +53,8 @@ func open(m := "menu") -> void:
 	picked = {}
 	_forged = false
 	visible = true
-	get_tree().paused = true
+	Game.menu_open = true
+	get_tree().paused = not Net.on()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Sfx.play("click")
 	render()
@@ -61,6 +63,7 @@ func close() -> void:
 	mode = ""
 	_candidate = {}
 	visible = false
+	Game.menu_open = false
 	get_tree().paused = false
 	if Game.playing: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sfx.play("click")
@@ -79,6 +82,7 @@ func _input(e: InputEvent) -> void:
 
 func _process(_d: float) -> void:
 	if not visible: return
+	if _stale and mode == "menu" and page == "party" and not get_viewport().gui_get_focus_owner() is LineEdit: render()
 	if (mode == "menu" and page == "equipment") or (mode == "shop" and shop == "armor" and not _candidate.is_empty()):
 		_preview_motion(_d)
 	elif _compare_dyes():
@@ -1051,18 +1055,20 @@ func _map() -> Control:
 	return Kit.col([Kit.row(bar, 8), Kit.grow(Kit.panel(Kit.grow(_view, true), Kit.frame(Kit.DARK, Kit.BRASS, 5, 5)), true), Kit.row(legend, 20)], 10)
 
 # ---------- Party ----------
-const PARTY_SIZE := 4
+var _stale := false      ## the party changed while this page was open
+var _typed := ""         ## a code half entered
+
 func _party() -> Control:
+	_stale = false
 	var p := Game.p
 	var c: Dictionary = Classes.ALL[p.cls]
+	var friends := Net.crew.keys()
 	var cards := []
-	for i in PARTY_SIZE:
+	for i in Net.PARTY:
 		var inside := Kit.col([], 8)
 		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		var here := i <= friends.size()
 		if i == 0:
-			var d := PaperDoll.hero(p, 210)
-			d.crop = Rect2(0.19, 0.24, 0.62, 0.62)
-			d.size_flags_horizontal = SIZE_SHRINK_CENTER
 			var name_box := LineEdit.new()
 			name_box.name = "HeroName"
 			name_box.text = p.get("name", "")
@@ -1071,22 +1077,64 @@ func _party() -> Control:
 			name_box.alignment = HORIZONTAL_ALIGNMENT_CENTER
 			name_box.text_changed.connect(func(t): Game.p.name = t.strip_edges())
 			name_box.text_submitted.connect(func(_t): name_box.release_focus())
-			var res: String = c.resource
-			for k in [d, name_box, _middle(Kit.label("%s, level %d" % [c.name, p.level], 21, Kit.HOT)), Kit.meter(p.hp / Game.stats.hp, Color("#da4054"), "HP %d / %d" % [ceili(p.hp), Game.stats.hp]), Kit.meter(p.res / Game.stats.res, Color(Classes.RESOURCES[res].color), "%s %d / %d" % [res, p.res, Game.stats.res]), _middle(Kit.label("Party leader", 19, Kit.JADE))]: inside.add_child(k)
+			name_box.focus_exited.connect(Net.share_card)
+			for k in [_member(p), name_box, _middle(Kit.label("%s, level %d" % [c.name, p.level], 21, Kit.HOT))]: inside.add_child(k)
+			if not Net.on(): # with friends the world keeps going, so these would be out of date. The main screen has live ones
+				var res: String = c.resource
+				inside.add_child(Kit.meter(p.hp / Game.stats.hp, Color("#da4054"), "HP %d / %d" % [ceili(p.hp), Game.stats.hp]))
+				inside.add_child(Kit.meter(p.res / Game.stats.res, Color(Classes.RESOURCES[res].color), "%s %d / %d" % [res, p.res, Game.stats.res]))
+			elif Net.hosting(): inside.add_child(_middle(Kit.label("Host", 19, Kit.JADE)))
+		elif here:
+			var id: int = friends[i - 1]
+			var f: Dictionary = Net.crew[id]
+			for k in [_member(f), _middle(Kit.title(f.name, 22, Hud.friend_color(id))), _middle(Kit.label("%s, level %d" % [Classes.ALL[f.cls].name, f.level], 21, Kit.HOT)), _middle(Kit.label("Host" if id == 1 else "", 19, Kit.JADE))]: inside.add_child(k)
 		else:
-			var ghost := PaperDoll.hero(Game.new_character(["ranger", "thief", "magician"][i - 1], ["female", "male", "female"][i - 1]), 210)
-			ghost.crop = Rect2(0.19, 0.24, 0.62, 0.62)
+			var ghost := _member(Game.new_character(["ranger", "thief", "magician"][i - 1], ["female", "male", "female"][i - 1]))
 			ghost.still = true
 			ghost.modulate = Color(0.2, 0.24, 0.42, 0.9)
-			ghost.size_flags_horizontal = SIZE_SHRINK_CENTER
 			inside.add_child(ghost)
 			inside.add_child(_middle(Kit.label("Open spot", 22, Kit.DIM)))
-		cards.append(Kit.grow(Kit.panel(inside, Kit.frame(Kit.BG2 if i == 0 else Kit.DARK, Kit.HOT if i == 0 else Kit.BG3, 14, 14)), true))
-	var row := Kit.row(cards, 12)
-	var invite := Kit.primary("Invite a friend", func(): pass, true)
-	invite.tooltip_text = "Online play isn't built yet"
-	var note := Kit.col([Kit.title("Playing together is on the way", 22, Kit.HOT), Kit.label("You can't invite anyone yet. When online play is ready, friends will fill these spots and fight beside you. Your name is saved now, and that's what they'll see.", 20, Kit.INK, true)], 2)
-	return Kit.col([Kit.grow(row, true), Kit.panel(Kit.row([Kit.grow(note), invite], 20))], 14)
+		cards.append(Kit.grow(Kit.panel(inside, Kit.frame(Kit.BG2 if here else Kit.DARK, Kit.HOT if i == 0 else (Kit.BRASS if here else Kit.BG3), 14, 14)), true))
+	return Kit.col([Kit.grow(Kit.row(cards, 12), true), Kit.panel(_lobby())], 14)
+
+func _member(who: Dictionary) -> PaperDoll:
+	var d := PaperDoll.hero(who, 190)
+	d.crop = Rect2(0.19, 0.24, 0.62, 0.62)
+	d.size_flags_horizontal = SIZE_SHRINK_CENTER
+	return d
+
+## Hosting, joining, and what to do next.
+func _lobby() -> Control:
+	match Net.state:
+		Net.HOSTING:
+			var code := Kit.label(Net.code, 38, Kit.HOT) # in the plain font, where 2 and Z look different
+			code.name = "PartyCode"
+			var copy := Kit.primary("Copy code", func():
+				DisplayServer.clipboard_set(Net.code)
+				Game.toast.emit("Copied"))
+			var help: String = {"": "", "open": "Anyone with this code can join, at home or over the internet. Your computer runs the monsters, so the party ends when you close it.",
+				"shut": "Your router wouldn't open a port by itself. For friends elsewhere, forward UDP port %d to %s in its settings, then press Add internet address. Or put everyone on a free private network app such as Tailscale and send them the address it gives you." % [Net._port, Net._lan],
+				"shared": "Your internet provider shares one address between homes, so friends elsewhere can't reach you directly. Put everyone on a free private network app such as Tailscale and send them the address it gives you, or let a friend host."}[Net.door]
+			var buttons := [copy]
+			if Net.door == "shut": buttons.append(Kit.button("Add internet address", Net.look_up_address))
+			buttons.append(Kit.button("Close party", Net.stop))
+			return Kit.row([Kit.grow(Kit.col([Kit.row([code, Kit.gap(), Kit.label(Net.note, 20, Kit.JADE)], 16), Kit.label(help, 19, Kit.DIM, true)], 4)), Kit.col(buttons, 8)], 20)
+		Net.JOINING: return Kit.row([Kit.grow(Kit.title(Net.note, 24, Kit.HOT)), Kit.button("Cancel", Net.stop)], 20)
+		Net.JOINED: return Kit.row([Kit.grow(Kit.col([Kit.title(Net.note, 24, Kit.HOT), Kit.label("Everyone gets their own loot, EXP and trees. A portal takes the whole party.", 20, Kit.DIM, true)], 2)), Kit.button("Leave party", Net.stop)], 20)
+	var box := LineEdit.new()
+	box.name = "PartyJoin"
+	box.placeholder_text = "Code or address"
+	box.text = _typed
+	box.max_length = 64
+	box.custom_minimum_size.x = 300
+	box.text_changed.connect(func(t): _typed = t)
+	var enter := func():
+		box.release_focus()
+		Net.join(_typed)
+	box.text_submitted.connect(func(_t): enter.call())
+	var host := Kit.col([Kit.title("Host", 22, Kit.HOT), Kit.label("Friends come to your world. You get a code to send them. If Windows asks, let Sandquest through the firewall.", 19, Kit.DIM, true), Kit.primary("Host a party", Net.host)], 6)
+	var join := Kit.col([Kit.title("Join", 22, Kit.HOT), Kit.label(Net.note if Net.note else "Enter the code your friend sent. You keep your hero, your loot and your save.", 19, Kit.BAD if Net.note else Kit.DIM, true), Kit.row([Kit.grow(box), Kit.primary("Join", enter)], 10)], 6)
+	return Kit.row([Kit.grow(host), VSeparator.new(), Kit.grow(join)], 24)
 
 func _middle(l: Label) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

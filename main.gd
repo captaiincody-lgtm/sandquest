@@ -51,15 +51,16 @@ func _ready() -> void:
 	root.add_child(hud)
 	root.add_child(menu)
 	menu.quit_requested.connect(stop)
+	Net.main = self
 	title = TitleScreen.new()
 	title.chosen.connect(play)
 	root.add_child(title)
 	root.move_child(_cover, -1)
 	_cover.visible = false
-	Game.travel.connect(travel)
+	Game.travel.connect(func(map, at, facing): if Net.on(): Net.ask_travel(map, at, facing) else: travel(map, at, facing))
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
-	for t in ["playtest", "screenshots", "balance"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance", "party"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -98,13 +99,31 @@ func _clear_out() -> void:
 
 func _fill_map() -> void:
 	for t in Game.things: if t.has_method("reset"): t.reset()
+	_add_monsters()
+
+func _add_monsters() -> void:
+	if Net.guest(): return # the host sends theirs
 	for s in WorldMap.SPAWNS:
 		for i in s.count:
 			Mob.spawn(s.mob, s)
 
+## Back to monsters of your own, after leaving someone else's party.
+func refill() -> void:
+	for m in Game.mobs: m.queue_free()
+	Game.mobs.clear()
+	if not crossing: _add_monsters()
+
+## Where friends stand.
+func stage() -> Node: return _port
+
+var _next_trip := []  ## the party moved again while this map was still loading
 ## Through a portal, or home to a waystone on another map.
 func travel(map: String, at: Vector2, facing: float) -> void:
-	if crossing or not Game.playing: return
+	if crossing:
+		if Net.on(): _next_trip = [map, at, facing]
+		return
+	if not Game.playing: return
+	if menu.visible: menu.close()
 	crossing = true
 	Game.playing = false
 	var pl := Game.player
@@ -124,11 +143,17 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 	_focus = pl.global_position.y
 	Game.cam_yaw = facing + PI
 	Game.playing = true
+	if pl.dead > 0: pl.revive() # the wait to wake up was left behind
+	if Net.guest() and Net.storm and world.weather: world.weather.obey(Net.storm[0], Net.storm[1])
 	_fill_map()
 	hud.arrive()
 	_cover.visible = false
 	crossing = false
 	Game.save()
+	if _next_trip:
+		var t := _next_trip
+		_next_trip = []
+		travel.callv(t)
 
 func play(p: Dictionary) -> void:
 	Game.p = p
@@ -160,6 +185,7 @@ func play(p: Dictionary) -> void:
 	Game.save()
 
 func stop() -> void:
+	Net.stop()
 	Game.save()
 	Game.playing = false
 	Game.player.queue_free()
@@ -212,13 +238,13 @@ func _process(delta: float) -> void:
 		Game.cam_pitch = 0.3
 		camera.look_at_from_position(Vector3(sin(a) * 27, 12, cos(a) * 27), Vector3(0, 1.5, 0))
 		return
-	if not get_tree().paused:
+	if not Game.menu_open:
 		Game.cam_yaw += Input.get_axis("camera_left", "camera_right") * delta * 2.4
 		Game.cam_pitch = clampf(Game.cam_pitch + Input.get_axis("camera_up", "camera_down") * delta * 1.2, LOOK_UP, _look_down())
-		_autosave += delta
-		if _autosave > 20:
-			_autosave = 0
-			Game.save()
+	_autosave += 0.0 if get_tree().paused else delta
+	if _autosave > 20:
+		_autosave = 0
+		Game.save()
 	var p := Game.player.get_global_transform_interpolated().origin
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
 	var at := Vector3(p.x, _focus + 1.35, p.z)

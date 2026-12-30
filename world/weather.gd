@@ -40,21 +40,31 @@ func reset() -> void:
 	_howl.stop()
 
 func start() -> void:
-	if blowing: return
-	blowing = true
-	_left = randf_range(BLOW[0], BLOW[1])
+	if blowing or Net.guest(): return
 	var a := randf() * TAU
-	wind = Vector3(cos(a), 0, sin(a))
+	_left = randf_range(BLOW[0], BLOW[1])
+	obey(true, Vector3(cos(a), 0, sin(a)))
+	Net.tell_storm()
+	Game.after(6.0, _swarm)
+
+## Starts or ends a storm. In a party, the host says when.
+func obey(blow: bool, from: Vector3) -> void:
+	if blow == blowing: return
+	blowing = blow
+	if not blow:
+		Game.toast.emit("The storm blows itself out")
+		return
+	wind = from
 	_mat.set_shader_parameter("wind", wind)
 	Game.banner.emit("Sandstorm", "Golden beetles are stirring. Find shelter, or go hunting", Color("#ffcf8a"))
 	Sfx.play("roar")
 	_howl.play()
-	Game.after(6.0, _swarm)
 
 func _swarm() -> void:
-	var p := Game.player.global_position
-	if not blowing or sheltered(p): return
-	for i in SWARM:
+	if not blowing: return
+	for h in Net.heroes(): for i in SWARM:
+		var p: Vector3 = h.global_position
+		if sheltered(p): break
 		var m := Mob.spawn("golden_beetle", {"x": p.x, "z": p.z, "r": 24, "once": true})
 		Game.fx.burst(m.global_position + Vector3.UP * 0.3, ["#e8c88a", "#c98f50"], 18, {"speed": 3.0, "up": 5.0})
 
@@ -70,13 +80,13 @@ func gust(at: Vector3) -> Vector3:
 
 func _process(delta: float) -> void:
 	var mood := Game.world.mood
-	if Game.playing:
+	if Game.playing and not Net.guest():
 		_left -= delta
 		if _left <= 0:
 			if blowing:
-				blowing = false
+				obey(false, wind)
 				_left = randf_range(CALM[0], CALM[1])
-				Game.toast.emit("The storm blows itself out")
+				Net.tell_storm()
 			else: start()
 	var p := Game.player.global_position if Game.player else Vector3.ZERO
 	var town: bool = Vector2(p.x - WorldMap.TOWN.x, p.z - WorldMap.TOWN.z).length() < WorldMap.TOWN.r - 6

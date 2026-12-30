@@ -116,3 +116,10 @@ Placeholder art waiting for a proper pass:
 - **Monster skills** reuse each monster's attack frames. Leaps, dives and rolls would benefit from frames of their own.
 - **Pyramid:** furniture and the open summit are in `world/tomb.gd`.
 - **Sounds:** `creak.wav` as a tree tips and `timber.wav` as it lands.
+
+## New in the party update
+Nothing here blocks play. These use plain shapes or borrowed art for now:
+- A "Party" tab icon (it borrows the traveler's cape).
+- The card backs for open spots, which are darkened heroes.
+- A friend marker for the minimap and map, now a colored dot.
+- A downed pose. Friends who fall show the first hurt frame, darkened.

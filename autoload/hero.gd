@@ -1,5 +1,6 @@
 extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
+signal improved ## your level or what you wear changed
 const BAG_SLOTS := 100 ## in each tab: equipment, consumables, valuables and cosmetics
 
 func exp_need(lv: int) -> int: return roundi(50.0 * pow(lv, 1.55))
@@ -35,6 +36,7 @@ func recalc() -> void:
 func changed() -> void:
 	recalc()
 	if Game.player: Game.player.doll.refresh()
+	improved.emit()
 
 ## What a light or heavy attack uses. A pirate punches with the main hand and fires the off hand's pistol for heavies.
 func weapon_type(heavy := false, who := {}) -> String:
@@ -57,6 +59,7 @@ func gain_exp(n: int) -> void:
 		recalc()
 		p.hp = Game.stats.hp
 		p.res = Game.stats.res
+		improved.emit()
 		Sfx.play("level")
 		Game.banner.emit("Level %d" % p.level, "+1 skill point. Health and energy restored", Color("#ffe08a"))
 

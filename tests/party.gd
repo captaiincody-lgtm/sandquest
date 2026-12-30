@@ -1,0 +1,175 @@
+extends "res://tests/playtest.gd"
+## Several copies of the game playing together. Run tests/party.sh, which starts one host and two guests.
+## They meet through small files in the folder given with --meet=.
+var folder := ""
+var me := ""
+
+func note(what: String, text := "x") -> void:
+	var f := FileAccess.open(folder + "/" + what, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+func seen(what: String) -> bool: return FileAccess.file_exists(folder + "/" + what)
+func until(fn: Callable, what: String, sec := 40.0) -> bool:
+	var end_at := Time.get_ticks_msec() + int(sec * 1000)
+	while not fn.call() and Time.get_ticks_msec() < end_at: await get_tree().process_frame
+	check(fn.call(), "%s: %s" % [me, what])
+	return fn.call()
+## Everyone waits here for everyone.
+func meet(what: String) -> void:
+	note(what + "." + me)
+	await until(func(): return ["host", "ann", "bob"].all(func(w): return seen(what + "." + w)), "all reached " + what, 60)
+
+func _ready() -> void:
+	main = get_parent()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--meet="): folder = a.trim_prefix("--meet=")
+		if a.begins_with("--as="): me = a.trim_prefix("--as=")
+	await frames(5)
+	_codes()
+	await start({"host": "fighter", "ann": "ranger", "bob": "magician"}[me])
+	Game.p.name = me.capitalize()
+	Game.p.level = {"host": 30, "ann": 1, "bob": 12}[me]
+	Hero.changed()
+	Game.p.hp = Game.stats.hp
+	if me == "host": await _host()
+	else: await _guest()
+	end()
+	print("PARTY %s: %s" % [me, "all good" if fails == 0 else "%d problems" % fails])
+	get_tree().quit(1 if fails else 0)
+
+func _codes() -> void:
+	var c: String = Net.make_code("192.168.1.20", "81.2.69.142", Net.PORT + 3)
+	check(c.length() == 19 and Net.read_code(c) == [["81.2.69.142", Net.PORT + 3], ["192.168.1.20", Net.PORT + 3]], "%s: a code holds both addresses (%s)" % [me, c])
+	check(Net.read_code(" " + c.to_lower().replace("-", " ") + " ") == Net.read_code(c), "%s: spaces and small letters are fine" % me)
+	check(Net.read_code(c, PackedStringArray(["192.168.1.7"]))[0][0] == "192.168.1.20", "%s: at home it tries the home address first" % me)
+	var slips := 0
+	for i in c.length(): if c[i] != "-" and Net.read_code(c.substr(0, i) + ("7" if c[i] != "7" else "8") + c.substr(i + 1)): slips += 1
+	check(slips <= 1, "%s: a mistyped letter is caught (%d of 16 slip through)" % [me, slips])
+	check(Net.read_code("100.64.0.9:25000") == [["100.64.0.9", 25000]] and Net.read_code("10.0.0.4") == [["10.0.0.4", Net.PORT]] and Net.read_code("hello").is_empty() and Net.read_code("").is_empty(), "%s: plain addresses work, nonsense doesn't" % me)
+
+func target_mob() -> Mob:
+	for m in Game.mobs: if m.id == "coyote" and m.alive() and Combat.flat_dist(m.global_position, Vector3(4, 0, 12)) < 14: return m
+	return null
+
+func _host() -> void:
+	Net.host()
+	check(Net.hosting() and Net.code.length() == 19, "host: a party opens")
+	var port := Net._port
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--through="): port = int(a.trim_prefix("--through="))
+	note("code", "127.0.0.1:%d" % port)
+	await until(func(): return Net.crew.size() == 2 and Net.allies.values().all(func(a): return a.here), "both friends arrive")
+	check(Net.crew.values().map(func(f): return f.name).has("Ann"), "host: names come across")
+	await meet("together")
+	# a tough coyote among everyone
+	for m in Game.mobs: m.queue_free()
+	Game.mobs.clear()
+	await warp(20, 12)
+	Game.player.invuln = 9999
+	await get_tree().create_timer(2.0).timeout
+	var pet := Mob.spawn("coyote", {"x": 4, "z": 12, "r": 1, "leash": 200.0})
+	pet.hp = 1e5
+	pet.def = pet.def.duplicate()
+	pet.def.hp = 1e5
+	note("pet")
+	await until(func(): return is_instance_valid(pet.foe) and pet.foe is Ally and Net.crew[pet.foe.peer].name == "Ann" and pet.fighting(), "it goes for Ann, who is nearest")
+	await until(func(): return pet.hp < 1e5 - 1, "her arrows hurt it here")
+	await until(func(): return seen("ann_bitten"), "it bites her", 60)
+	await until(func(): return is_instance_valid(pet.foe) and pet.foe is Ally and Net.crew[pet.foe.peer].name == "Bob", "then it turns on Bob, who hit it last")
+	await meet("fought")
+	pet.def.hp = 40
+	pet.hp = 1
+	var kills: int = Game.p.best.coyote.kills
+	pet.blame(Game.player)
+	pet.damage(50, 0, 0, 0, 0)
+	check(Game.p.best.coyote.kills == kills + 1, "host: the kill counts here")
+	await meet("killed")
+	# storms and portals
+	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "Ann's portal takes everyone to the desert", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "the others turn up too", 60)
+	await meet("desert")
+	Game.player.invuln = 9999
+	Game.world.weather.start()
+	await meet("storm")
+	Game.world.weather.obey(false, Vector3.RIGHT)
+	Net.tell_storm()
+	await meet("calm")
+	await until(func(): return Net.allies.values().any(func(a): return a.dead > 0), "Ann is seen to fall")
+	await until(func(): return Net.allies.values().all(func(a): return a.dead <= 0), "and to get up")
+	await meet("risen")
+	await until(func(): return Net.crew.size() == 1, "Bob leaves")
+	main.menu.open()
+	check(not get_tree().paused, "host: the menu doesn't pause the world for friends")
+	main.menu.close()
+	await get_tree().create_timer(2.0).timeout
+	Net.stop()
+	check(Net.state == Net.OFF and Net.allies.is_empty(), "host: the party closes")
+	main.menu.open()
+	check(get_tree().paused, "host: alone, the menu pauses again")
+	main.menu.close()
+
+func _guest() -> void:
+	await until(func(): return seen("code"), "the host is up", 60)
+	if me == "bob": await get_tree().create_timer(1.5).timeout
+	Net.join(FileAccess.get_file_as_string(folder + "/code"))
+	await until(func(): return Net.guest() and Net.crew.size() == 2 and not main.crossing, "joins, and meets both others")
+	await until(func(): return Game.mobs.size() > 3 and Game.mobs.all(func(m): return m.mirrored), "sees the host's monsters (%d)" % Game.mobs.size())
+	check(Net.crew[1].name == "Host" and Net.crew[1].level == 30, "%s: knows the host" % me)
+	await meet("together")
+	Game.player.invuln = 9999
+	await warp(4 if me == "ann" else 12, 20 if me == "ann" else 26)
+	await until(func(): return seen("pet"), "the coyote is let out")
+	if not await until(func(): return target_mob() != null, "sees it"): return
+	var p := Game.player
+	var kills: int = Game.p.best.coyote.kills
+	var aim_at := func(): if target_mob(): Game.cam_yaw = Combat.angle_to(p.global_position, target_mob().global_position) + PI
+	if me == "ann":
+		var end_at := Time.get_ticks_msec() + 6000
+		while Time.get_ticks_msec() < end_at:
+			aim_at.call()
+			await tap("attack")
+		p.invuln = 0
+		var hp: float = Game.p.hp
+		await until(func(): return Game.p.hp < hp - 1 or p.dead > 0, "gets bitten", 40)
+		print("        bitten for %d of %d" % [hp - Game.p.hp, Game.stats.hp])
+		p.invuln = 9999
+		note("ann_bitten")
+	else:
+		await until(func(): return seen("ann_bitten"), "waits for Ann", 80)
+		var end_at := Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < end_at:
+			aim_at.call()
+			await tap("attack")
+	await meet("fought")
+	await until(func(): return Game.p.best.coyote.kills > kills, "shares the kill")
+	await until(func(): return get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot) or Game.p.coins > 0, "and has loot of their own")
+	await meet("killed")
+	if me == "ann":
+		var out := Portal.exit("sunscar", load(WorldMap.MAPS.sunscar).get_script_constant_map().PORTALS[0].id)
+		Game.travel.emit("sunscar", out[0], out[1])
+	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "arrives in the desert", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here) and Game.mobs.size() > 0, "with friends and monsters", 30)
+	print("        friends here: %s, monsters: %d" % [Net.allies.values().map(func(a): return a.here), Game.mobs.size()])
+	await get_tree().create_timer(2.0).timeout
+	check(Net.allies.values().all(func(a): return a._since < 0.6) and Game.mobs.all(func(m): return m._heard < 0.6), "%s: updates still flow after loading a map" % me)
+	await meet("desert")
+	p.invuln = 9999
+	await until(func(): return Game.world.weather.blowing, "the storm reaches everyone")
+	await meet("storm")
+	await until(func(): return not Game.world.weather.blowing, "and blows out for everyone")
+	await meet("calm")
+	if me == "ann":
+		p.invuln = 0
+		p.hurt(1e6, Vector3.ZERO)
+		check(p.dead > 0, "ann: falls")
+		await until(func(): return p.dead <= 0, "gets up", 10)
+		check(WorldMap.id == "sunscar", "ann: on the same map as everyone, though her waystone is elsewhere")
+		p.invuln = 9999
+	else: await until(func(): return Net.allies.values().any(func(a): return a.dead > 0), "sees Ann fall")
+	await meet("risen")
+	if me == "bob":
+		await get_tree().create_timer(1.0).timeout
+		Net.stop()
+		check(Net.crew.is_empty(), "bob: leaves")
+	else: await until(func(): return Net.state == Net.OFF, "is let go when the host closes")
+	await frames(5)
+	check(Game.mobs.size() > 20 and Game.mobs.all(func(m): return not m.mirrored), "%s: has their own monsters back (%d)" % [me, Game.mobs.size()])

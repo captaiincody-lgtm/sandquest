@@ -19,6 +19,7 @@ const COLUMNS := {"base": 32, "tools": 40, "attack": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
+var who := {} ## whose looks to wear. Empty means yours
 var anims := PLAYER_ANIMS
 var anim := "idle"
 var bashing := false
@@ -153,14 +154,15 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	var f: int = fixed if fixed >= 0 else int(t * a[3]) % a[2]
 	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
 	if _creature == "":
-		var k := "%s%s%s" % [sheet_for(anim, Game.p), row in [3, 4, 5], bashing]
+		var me := who if who else Game.p
+		var k := "%s%s%s" % [sheet_for(anim, me), row in [3, 4, 5], bashing]
 		if k != _key:
 			_key = k
 			_cell = Vector2i(-1, -1)
-			var appearance := Game.p
+			var appearance := me
 			if bashing:
-				appearance = Game.p.duplicate()
-				appearance.equip = Game.p.equip.duplicate()
+				appearance = me.duplicate()
+				appearance.equip = me.equip.duplicate()
 				appearance.equip.main = null
 				appearance.equip.off = {"id": "wooden_shield"}
 			var tex := textures(appearance, anim, row)

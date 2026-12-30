@@ -55,7 +55,22 @@ The portrait panel tracks health, class resource and XP. Gold on the health bar 
 The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
 In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark.
 
-**Tab → Party** is where friends will join. Online play isn't built yet, but you can name your character there.
+## Playing with friends
+
+Up to four people can play together. It costs nothing and needs no account or server.
+
+1. Everyone needs the same version of the game.
+2. One person opens **Tab → Party**, presses **Host a party** and sends the code to the others. If Windows asks, let Sandquest through the firewall.
+3. Everyone else starts any character, opens **Tab → Party**, enters the code and presses **Join**.
+
+The host's computer runs the monsters, so the party ends when the host leaves. Everyone keeps their own character, save, loot, EXP, trees, ore and chests. Anyone within 80 m of a kill gets the full reward, and monsters gain 60% more health for each extra person on the map. A portal takes the whole party after three seconds. If you fall, you wake on the map your friends are on. The game doesn't pause for menus while you're in a party.
+
+If the page says your router wouldn't open a port, the code still works for friends in your home. For friends elsewhere, either:
+
+- forward **UDP port 24680** to your computer in the router's settings, then press **Add internet address**, or
+- put everyone on a free private network app, such as Tailscale, and give them the address it shows for your computer. The Join box takes plain addresses too.
+
+The code contains your home and internet addresses, lightly scrambled but not secret, so only send it to people you trust.
 
 In **Tab → Equipment**, drag across your hero or use the two arrows to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward and point at a slot to see its guide line.
 Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. **Stats**, or a click on empty space, lets go of the slot. Clicking the item itself still equips it immediately.
@@ -101,6 +116,8 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Trees, and how they fall | `world/grove.gd`, `things/gather_node.gd` |
 | How much a level gap matters | `GAP_HURT` and `GAP_TOUGH` in `data/monsters.gd` |
 | Monster skills and teamwork | `arts` and `team` in `data/monsters.gd`, `_pick_art` and `_post` in `actors/mob.gd` |
+| Playing together: codes, joining, what gets shared | `autoload/net.gd` (raise `VERSION` when older copies would no longer match) |
+| How friends are drawn | `actors/ally.gd` |
 | Title screen | `ui/title.gd` |
 | Map page | `ui/map_view.gd`, `ui/map_art.gd`, and `PLACES` in `world/world_map.gd` |
 | Tall grass | `world/brush.gd`, and `BRUSH` in the map |
@@ -133,5 +150,7 @@ godot -- --screenshots                            saves pictures of every screen
 ```
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
+
+Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling and leaving. Add `--lag` for a poor connection.
 
 The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

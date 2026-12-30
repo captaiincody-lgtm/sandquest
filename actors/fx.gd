@@ -35,6 +35,7 @@ static func flat(c: Color, vertex := false) -> StandardMaterial3D:
 	return m
 
 func burst(at: Vector3, colors: Array, n := 10, o := {}) -> void:
+	Net.tell("burst", [at, colors, n, o])
 	var spread: float = o.get("spread", 0.2)
 	for i in n:
 		if _p.size() >= MAX: return
@@ -84,6 +85,7 @@ static func _ribbon(st: SurfaceTool, angle: float, radius: float, inside: float,
 			st.add_vertex(Vector3(sin(a) * d, 0, cos(a) * d))
 
 func arc(at: Vector3, facing: float, radius: float, degrees: float, color: Color, life := 0.18, inner := 0.45) -> void:
+	Net.tell("arc", [at, facing, radius, degrees, color, life, inner], Net.voice == "mob")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sweep := deg_to_rad(degrees)
@@ -112,6 +114,7 @@ func arc(at: Vector3, facing: float, radius: float, degrees: float, color: Color
 
 # A single mesh per flash, using narrow alternating rays for critical hits.
 func impact(at: Vector3, crit: bool, guarded: bool) -> void:
+	Net.tell("impact", [at, crit, guarded])
 	if crit and not guarded: _critical(at + Combat.dir(Game.cam_yaw)*.28)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -158,6 +161,7 @@ func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ink: Color) 
 	st.add_vertex(c)
 
 func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: String, heavy: bool, reverse: bool) -> void:
+	Net.tell("swing", [at, facing, reach, degrees, weapon, heavy, reverse])
 	var life := .28 if heavy else .18
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -202,6 +206,7 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 # Faceted shards: blue ice heaves up in a circle, fire blooms outward,
 # bolts and sparks produce smaller star-shaped splinters.
 func eruption(at: Vector3, kind: String, radius: float) -> void:
+	Net.tell("eruption", [at, kind, radius])
 	var ice := kind == "frost"
 	var fire := kind == "fire"
 	var count := 20 if ice else (14 if fire else 7)
@@ -255,6 +260,7 @@ func _critical(at: Vector3) -> void:
 	m.create_tween().tween_property(m,"scale",Vector3.ONE*1.28,.29).from(Vector3.ONE*.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func motes(at: Vector3, tint: Color, size: float) -> void:
+	Net.tell("motes", [at, tint, size])
 	for i in 24:
 		if _p.size() >= MAX: return
 		var dir := Combat.dir(i*2.4)

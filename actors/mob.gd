@@ -49,9 +49,22 @@ var _rest := []          ## seconds until each of "arts" is ready again
 var _next_art := 0.0
 var _mark := Vector3.ZERO ## where a leap or spell will land
 
+var foe: Node3D          ## who it's after: you, or a friend
+var nid := 0             ## its number, which is the same on every computer in the party
+var _blamed: Node3D      ## whoever hit it last
+var _think := 0.0
+var mirrored := false    ## the host runs this one, and here it's only shown
+var _flags := 0
+var _heard := 0.0        ## seconds since the host last mentioned it
+var _to := Vector3.ZERO
+var _drift := Vector3.ZERO
+static var _count := 0
+
 ## Creates a monster and puts it in the world.
 static func spawn(kind: String, where: Dictionary) -> Mob:
 	var m := Mob.new(kind, where)
+	_count = _count % 65000 + 1
+	m.nid = _count
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	Game.world.add_child(m)
 	m.place()
@@ -80,17 +93,21 @@ func alive() -> bool: return _dead <= 0 and hp > 0
 ## In a fight, as opposed to wandering about.
 func fighting() -> bool: return alive() and not state in ["idle", "walk", "home"]
 ## Underground, where nothing can reach it.
-func buried() -> bool: return def.has("burrow") and stun <= 0 and not (_move == "ripple" and state == "windup") and state in ["walk", "chase", "home", "windup"]
+func buried() -> bool:
+	if mirrored: return _flags & 1 != 0
+	return def.has("burrow") and stun <= 0 and not (_move == "ripple" and state == "windup") and state in ["walk", "chase", "home", "windup"]
 func hittable() -> bool: return alive() and not buried()
 ## Pretending to be scenery.
-func dormant() -> bool: return def.has("still") and alive() and state == "idle" and hp >= def.hp
-## Damage before armor.
-func might() -> float: return def.atk * power * Monsters.hurts(def.level)
+func dormant() -> bool:
+	if mirrored: return _flags & 2 != 0
+	return def.has("still") and alive() and state == "idle" and hp >= def.hp
+## Damage before armor and the level gap, which depends on who gets hit.
+func might() -> float: return def.atk * power
 ## How big it is right now, for reach and hit checks.
 func girth() -> float: return def.size * grow
 ## Some foes flip clear of a hit. `a` is the direction the hit came along.
 func evades(a: float) -> bool:
-	if not def.has("evade") or _spry > 0 or stun > 0 or not state in ["idle", "walk", "chase"] or randf() > def.evade: return false
+	if mirrored or not def.has("evade") or _spry > 0 or stun > 0 or not state in ["idle", "walk", "chase"] or randf() > def.evade: return false
 	_spry = 2.4
 	_flip = 0.42
 	_push = Combat.dir(a + (0.9 if randf() < 0.5 else -0.9)) * 11
@@ -103,7 +120,7 @@ func evades(a: float) -> bool:
 ## A raised shield blocks light hits from the front.
 func guards(from_angle: float, knock: float) -> bool:
 	return def.has("guard") and stun <= 0 and knock < 5 and state in ["idle", "walk", "chase"] and cos(facing - from_angle) < -0.2
-func _sees(p: Player) -> bool:
+func _sees(p: Node3D) -> bool:
 	return Game.world.ray(global_position + Vector3.UP * 0.9, p.global_position + Vector3.UP * 0.9, World.LAND | World.PROPS).is_empty()
 
 func place() -> void:
@@ -112,9 +129,11 @@ func place() -> void:
 		var q: Variant = Game.world.free_spot(zone.x, zone.z, zone.r, 0.7)
 		if q == null: continue
 		spot = q
-		if not Game.player or Combat.flat_dist(q, Game.player.global_position) > 10: break
+		if not Net.anyone_near(q, 10): break
 	global_position = spot + Vector3.UP * 0.1
 	_home = spot
+	foe = null
+	_blamed = null
 	hp = def.hp
 	facing = randf() * TAU
 	state = "idle"
@@ -158,8 +177,26 @@ func join() -> void:
 func calm() -> void:
 	if alive(): state = "home"
 
+## Remembers who hit it, so it goes for them.
+func blame(who: Node3D) -> void: _blamed = who
+
+## Who to go for: whoever hit it last, for a while, and otherwise whoever is closest.
+func _choose() -> Node3D:
+	if Net.allies.is_empty(): return Game.player
+	if is_instance_valid(_blamed) and Game.time - _seen < 5.0 and _blamed in Net.heroes() and _blamed.dead <= 0: return _blamed
+	var near := Net.nearest(global_position)
+	if near == null: return Net.nearest(global_position, false)
+	# don't dither between two people standing side by side
+	if is_instance_valid(foe) and foe in Net.heroes() and foe.dead <= 0 and Combat.flat_dist(global_position, foe.global_position) < Combat.flat_dist(global_position, near.global_position) + 3.0: return foe
+	return near
+
 func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) -> void:
-	hp -= n
+	if mirrored:
+		hp = maxf(1.0, hp - n / Net.toughness()) # a guess, until the host says
+		_hurt = 0.16
+		Net.strike(self, n, a, knock, add_stun, add_slow)
+		return
+	hp -= n / Net.toughness()
 	_hurt = 0.16
 	_seen = Game.time
 	# mid-attack they brace, so light hits no longer shove them off target
@@ -191,6 +228,20 @@ func _die() -> void:
 	doll.play("hurt", 0)
 	Game.fx.motes(at + Vector3.UP * air, Color(def.color), girth())
 	Game.fx.burst(at + Vector3.UP * 0.6, [def.color, "#ffffff"], 22, {"speed": 5.0, "up": 5.0})
+	Net.slain(self)
+	if not Net.on() or Combat.flat_dist(at, Game.player.global_position) < Net.NEAR: spoils(id, at)
+	if def.has("boss"):
+		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
+		Game.boss_slain.emit(id)
+	if zone.has("called") or zone.has("once"): # reinforcements don't come back
+		Game.mobs.erase(self)
+		get_tree().create_timer(0.6, false).timeout.connect(queue_free)
+	else: Game.after(zone.respawn * randf_range(0.9, 1.1) if zone.has("respawn") else randf_range(9, 14), _return)
+
+## Your share of a kill: mastery, EXP and loot. Friends each get their own.
+static func spoils(kind: String, at: Vector3) -> void: Net.speak("", at, _spoils.bind(kind, at))
+static func _spoils(id: String, at: Vector3) -> void:
+	var def: Dictionary = Monsters.ALL[id]
 	Hero.record_kill(id)
 	Loot.drop_coins(maxi(1, roundi(randi_range(def.coins[0], def.coins[1]) * (1 + Hero.coin_bonus(id) / 100.0) * (1 + Game.stats.coin / 100.0))), at)
 	var got := func(item: String, n: int):
@@ -205,20 +256,15 @@ func _die() -> void:
 			Game.banner.emit(Items.ALL[r[0]].name, "A rare treasure hits the ground", Items.color(r[0]))
 	Game.pop(at + Vector3.UP * 2, "+%d EXP" % def.exp, Color("#bfa6ff"), 0.85)
 	Hero.gain_exp(def.exp)
-	if def.has("boss"):
-		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
-		Game.boss_slain.emit(id)
-	if zone.has("called") or zone.has("once"): # reinforcements don't come back
-		Game.mobs.erase(self)
-		get_tree().create_timer(0.6, false).timeout.connect(queue_free)
-	else: Game.after(zone.respawn * randf_range(0.9, 1.1) if zone.has("respawn") else randf_range(9, 14), _return)
 
 ## Cave dwellers wait until you've moved on.
 func _return() -> void:
-	if zone.has("respawn") and Combat.flat_dist(Game.player.global_position, Vector3(zone.x, 0, zone.z)) < zone.get("clear", 32): Game.after(8, _return)
+	if zone.has("respawn") and Net.anyone_near(Vector3(zone.x, 0, zone.z), zone.get("clear", 32)): Game.after(8, _return)
 	else:
 		place()
-		if def.has("boss"): Game.boss_returned.emit(id)
+		if def.has("boss"):
+			Game.boss_returned.emit(id)
+			Net.returned(id)
 
 # ---------- Boss tricks ----------
 # Shared with the bestiary. Boss rage shortens the windup only.
@@ -237,7 +283,7 @@ static func strike_seconds(spec: Dictionary, move: String) -> float:
 static func recovery_seconds(spec: Dictionary) -> float: return spec.burrow.up if spec.has("burrow") else RECOVERY
 
 func _pick_move(far: float) -> bool:
-	var p := Game.player
+	var p := foe
 	if far > 5.5 * maxf(1, grow * 0.75) and far < 13 and _sees(p):
 		_move = def.boss.far[_fars % def.boss.far.size()]
 		_fars += 1
@@ -259,19 +305,27 @@ func _slam(radius: float) -> void:
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
 	Sfx.play("boom")
 	Game.add_shake(0.6)
-	var p := Game.player
-	if Combat.flat_dist(at, p.global_position) < radius and p.global_position.y - at.y < 0.7: p.hurt(might() * 1.25, at) # jump it or get clear
+	Net.zone("slam", at, radius, might() * 1.25, def.level)
 ## Sand bursting out of the ground in a circle.
 func _erupt(at: Vector3, radius: float, dmg: float) -> void:
 	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
 	Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
 	Sfx.play("boom")
 	Game.add_shake(0.35)
+	Net.zone("erupt", at, radius, dmg, def.level)
+## Whether a blast caught you. Every computer checks only its own player.
+static func zone_hits(kind: String, at: Vector3, size: float, dmg: float, level: int, facing: float) -> void:
 	var p := Game.player
-	if Combat.flat_dist(at, p.global_position) < radius and absf(p.global_position.y - at.y) < 1.6: p.hurt(dmg, at)
+	if not p or Combat.flat_dist(at, p.global_position) >= size: return
+	match kind:
+		"slam": if p.global_position.y - at.y < 0.7 and p.global_position.y - at.y > -6.0: p.hurt(dmg, at, level) # jump it or get clear
+		"erupt": if absf(p.global_position.y - at.y) < 1.6: p.hurt(dmg, at, level)
+		"gust":
+			var a := Combat.angle_to(at, p.global_position)
+			if absf(angle_difference(facing, a)) < 0.8 and absf(p.global_position.y - at.y) < 6.0 and p.hurt(dmg, at, level): p.shove(a, 32)
 func _volley(at: Vector3, count: int, spread: float, kind: String, speed: float, reach: float, dmg: float) -> void:
 	for i in count:
-		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1)})
+		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1), "level": def.level})
 	Sfx.play("arrow" if kind in ["arrow", "needle"] else "bolt")
 ## What happens at half health.
 func _turn() -> void:
@@ -300,7 +354,9 @@ func _swell() -> void:
 	Game.add_shake(0.7)
 	Game.fx.ring(global_position, 6, Color("#b6ff6a"), 0.6)
 	Game.fx.burst(global_position + Vector3.UP * 1.5, ["#b6ff6a", "#e8ff9a", "#6fbf3a"], 50, {"speed": 6.0, "up": 7.0, "size": 0.2, "life": 0.9})
-	Game.banner.emit("He doubles in size", "He hits twice as hard and moves faster. Keep rolling", Color("#c8ff8a"))
+	var news := ["He doubles in size", "He hits twice as hard and moves faster. Keep rolling", Color("#c8ff8a")]
+	Game.banner.emit(news[0], news[1], news[2])
+	Net.tell("banner", news, true)
 func _call_help() -> void:
 	if _called >= def.boss.calls.size() or hp > def.hp * def.boss.calls[_called]: return
 	_called += 1
@@ -325,7 +381,7 @@ func _draw_bead() -> void:
 		_casts += 1
 		if _casts % 2 == 0:
 			_move = "hex"
-			_mark = Game.player.global_position
+			_mark = foe.global_position
 			Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.shoots.hex, 360, Color("#ffb14a"), _t, 0.05)
 
 ## Picks a special move that's rested and suits the distance. Returns true if one starts.
@@ -338,8 +394,8 @@ func _pick_art(far: float) -> bool:
 		if _rest[k] > 0: continue
 		var ok := false
 		match q.move:
-			"leap", "barrel": ok = far > 3.5 and far < 11 and _sees(Game.player)
-			"volley": ok = far > 3 and far < q.range - 1 and _sees(Game.player)
+			"leap", "barrel": ok = far > 3.5 and far < 11 and _sees(foe)
+			"volley": ok = far > 3 and far < q.range - 1 and _sees(foe)
 			"gust": ok = far < q.range * 0.75
 			"ripple": ok = far > 4 and far < 13
 			"vanish": ok = far > 2.5 and far < 12
@@ -356,7 +412,7 @@ func _pick_art(far: float) -> bool:
 		_struck()
 		state = "windup"
 		_t = windup_seconds(def, _move)
-		var p := Game.player
+		var p := foe
 		_mark = p.global_position
 		match _move:
 			"leap": Game.fx.arc(_mark + Vector3.UP * 0.2, 0, q.radius, 360, Color("#ff4a3c"), _t + strike_seconds(def, _move), 0.05)
@@ -383,14 +439,13 @@ func _later(sec: float, at: Vector3, radius: float, share: float) -> void:
 
 ## The moment a special move lands.
 func _art_lands(at: Vector3) -> void:
-	var p := Game.player
+	var p := foe
 	match _move:
 		"volley": _volley(at, _art.count, _art.spread, _art.kind, _art.speed, _art.range, might() * 0.7)
 		"gust":
 			Sfx.play("swing")
 			Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#e8c88a"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
-			var a := Combat.angle_to(at, p.global_position)
-			if Combat.flat_dist(at, p.global_position) < _art.range and absf(angle_difference(facing, a)) < 0.8 and p.hurt(might() * 0.45, at): p.shove(a, 32)
+			Net.zone("gust", at, _art.range, might() * 0.45, def.level, facing)
 		"vanish":
 			Game.fx.burst(at + Vector3.UP * 0.8, ["#d9a566", "#6b4a34"], 24, {"grav": -2.0, "speed": 2.5})
 			var back := p.global_position - Combat.dir(p.facing) * 1.7 + Vector3.UP * 0.2
@@ -416,7 +471,7 @@ const TURN := 0.38               ## seconds they leave between attacks
 const AT_ONCE := 3               ## most that will swing at you together
 
 func _friends(within: float) -> Array:
-	return Game.mobs.filter(func(m): return m != self and m.def.has("team") and m.fighting() and Combat.flat_dist(m.global_position, global_position) < within)
+	return Game.mobs.filter(func(m): return m != self and m.def.has("team") and m.fighting() and (m.foe == foe or m.foe == null) and Combat.flat_dist(m.global_position, global_position) < within)
 
 ## Teams take turns, so a roll past one attack lands you in reach of the next, but they never all swing at once.
 func _may_strike() -> bool:
@@ -428,7 +483,7 @@ func _struck() -> void: if def.has("team"): _last_strike = Game.time
 
 ## Which side of you this one takes. Fighters spread around you, archers and mages hang back behind them.
 func _post(far: float) -> Variant:
-	var p := Game.player
+	var p := foe
 	var crew := _friends(22).filter(func(m): return not m.def.has("shoots"))
 	if crew.is_empty() or def.has("burrow"): return null
 	crew.append(self)
@@ -456,7 +511,7 @@ func _strike_from(at: Vector3) -> void:
 	elif def.has("burrow"): _erupt(at, def.burrow.radius, hit)
 	elif def.has("burst"):
 		var turn := randf() * TAU
-		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0)})
+		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0), "level": def.level})
 		Sfx.play("arrow")
 	elif def.has("shoots"): _volley(at, def.shoots.get("count", 1), def.shoots.get("spread", 0), def.shoots.get("kind", "arrow"), def.shoots.speed, 20.0, hit)
 
@@ -475,8 +530,8 @@ func _pursue(far: float, delta: float) -> float:
 			Game.fx.burst(global_position, ["#d8c8a8", "#b8a080"], 2, {"speed": 1.6, "up": 1.8, "size": 0.13, "life": 0.35})
 		if _burst <= 0: _winded = def.pursuit.rest * randf_range(0.8, 1.2)
 	elif _winded <= 0 and slow <= 0 and far > def.reach + 1.4 and far < 24:
-		var v := Game.player.velocity
-		var away := Vector2(v.x, v.z).length() > 4.0 and cos(atan2(v.x, v.z) - Combat.angle_to(global_position, Game.player.global_position)) > 0.2
+		var v: Vector3 = foe.velocity
+		var away := Vector2(v.x, v.z).length() > 4.0 and cos(atan2(v.x, v.z) - Combat.angle_to(global_position, foe.global_position)) > 0.2
 		if away or far > 9:
 			_burst = def.pursuit.time
 			Sfx.play("growl")
@@ -495,6 +550,10 @@ func _walk(a: float, speed: float, delta: float) -> Vector3:
 	return Combat.dir(facing) * speed
 
 func _physics_process(delta: float) -> void:
+	if mirrored: _show(delta)
+	else: Net.speak("mob", global_position, _live.bind(delta))
+
+func _live(delta: float) -> void:
 	if _dead > 0:
 		_dead += delta
 		if _dead > 0.45: visible = false
@@ -503,12 +562,16 @@ func _physics_process(delta: float) -> void:
 			doll.dissolve(smoothstep(.06, .45, _dead))
 			doll.tick(delta, facing, global_position.y)
 		return
-	var p := Game.player
+	_think -= delta
+	if _think <= 0 or not is_instance_valid(foe) or foe.is_queued_for_deletion():
+		_think = 0.4
+		foe = _choose()
+	var p := foe
 	if not p: return
 	var at := global_position
 	var far := Combat.flat_dist(at, p.global_position)
-	visible = far < 70
-	if not visible: return
+	visible = Game.player != null and Combat.flat_dist(at, Game.player.global_position) < 70
+	if far >= 70 and not visible: return
 	_cd -= delta
 	_t -= delta
 	_hurt -= delta
@@ -606,7 +669,9 @@ func _physics_process(delta: float) -> void:
 						Sfx.play("heavy")
 				elif _art and _move != "barrel": pass
 				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
-				if not _landed and far < (1.75 if _move == "whirl" else 1.25) * girth() and absf(p.global_position.y - at.y) < 1.2 * grow: _landed = p.hurt(might() * randf_range(0.9, 1.1), at)
+				if not _landed:
+					for h in Net.heroes():
+						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level): _landed = true
 				if _t <= 0:
 					if _move == "pounce": _slam(def.boss.slam * 0.75)
 					if _move == "leap": _slam(_art.radius)
@@ -707,3 +772,71 @@ func _physics_process(delta: float) -> void:
 		frame = 2
 	doll.play(anim, frame, 0.4 if slow > 0 else (1.7 if _burst > 0 else haste))
 	doll.tick(delta, facing, global_position.y)
+
+# ---------- In someone else's party ----------
+## A picture of one of the host's monsters. `follow` keeps it up to date.
+static func mirror(kind: String, number: int, at: Vector3) -> Mob:
+	var m := Mob.new(kind, {})
+	m.mirrored = true
+	m.nid = number
+	m.collision_mask = 0
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	Game.world.add_child(m)
+	m.global_position = at
+	m._to = at
+	m.reset_physics_interpolation()
+	Game.mobs.append(m)
+	return m
+
+func follow(at: Vector3, q: Dictionary) -> void:
+	if _dead > 0: return
+	if global_position.distance_to(at) > 7: # vanished and came back, or went home
+		global_position = at
+		_drift = Vector3.ZERO
+		reset_physics_interpolation()
+	elif _heard > 0.001: _drift = _drift.lerp((at - _to) / maxf(_heard, 0.05), 0.6).limit_length(26)
+	_to = at
+	_heard = 0.0
+	hp = q.hp * def.hp
+	facing = q.facing
+	state = q.state
+	air = q.air
+	grow = q.grow
+	_flags = q.flags
+	stun = 1.0 if _flags & 4 else 0.0
+	warded = 1.0 if _flags & 8 else 0.0
+	spurred = 1.0 if _flags & 16 else 0.0
+	slow = 1.0 if _flags & 32 else 0.0
+	if _flags & 64: _hurt = 0.1
+	doll.flip = q.flip
+	doll.position.y = air
+	if grow > 1.02: doll.size = grow
+	doll.play(q.pose if doll.anims.has(q.pose) else "idle", clampi(q.frame, -1, doll.anims.get(q.pose, [0, 0, 1])[2] - 1), q.rate)
+
+func _show(delta: float) -> void:
+	if _dead > 0:
+		_dead += delta
+		doll.flash(maxf(0.0, 0.82 - _dead * 5.5))
+		doll.dissolve(smoothstep(0.06, 0.45, _dead))
+		if _dead > 0.45: queue_free()
+	else:
+		_heard += delta
+		if _heard > 1.5: # too far away for the host to mention, or gone
+			Game.mobs.erase(self)
+			queue_free()
+			return
+		_hurt -= delta
+		global_position = global_position.lerp(_to + _drift * minf(_heard, 0.15), 1.0 - exp(-16.0 * delta))
+		if _hurt > 0: doll.flash(0.75)
+		elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
+		elif warded > 0: doll.flash(0.3 + 0.1 * sin(Game.time * 8), Color("#8fe0ff"))
+		elif spurred > 0: doll.flash(0.18 + 0.1 * sin(Game.time * 12), Color("#ffb14a"))
+		elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))
+		else: doll.flash(0)
+	doll.tick(delta, facing, global_position.y)
+
+func drop_dead() -> void:
+	_dead = 0.001
+	hp = 0.0
+	Game.mobs.erase(self)
+	doll.play("hurt", 0)

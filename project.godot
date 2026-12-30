@@ -28,6 +28,7 @@ Settings="*res://autoload/settings.gd"
 Game="*res://autoload/game.gd"
 Hero="*res://autoload/hero.gd"
 Sfx="*res://autoload/sfx.gd"
+Net="*res://autoload/net.gd"
 
 [display]
 

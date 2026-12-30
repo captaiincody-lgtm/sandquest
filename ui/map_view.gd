@@ -101,6 +101,14 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 			_txt(r.name if known else "?", at + Vector2(0, -20), 21 if known else 26, Kit.INK if known else Color(Kit.DIM, 0.75))
 			if known and z > 2.6: _txt(r.sub, at + Vector2(0, -5), 16, Kit.DIM)
 	if here:
+		for who in Net.allies:
+			var f: Ally = Net.allies[who]
+			if not f.here: continue
+			var spot_: Vector2 = spot.call(f.global_position.x, f.global_position.z)
+			if not box.has_point(spot_): continue
+			draw_circle(spot_, 9 if full else 6, Kit.DARK)
+			draw_circle(spot_, 6 if full else 4, Hud.friend_color(who))
+			if full: _txt(Net.crew[who].name, spot_ + Vector2(0, -13), 19, Hud.friend_color(who))
 		var p := Game.player.global_position
 		var at: Vector2 = spot.call(p.x, p.z)
 		var a := Game.player.facing

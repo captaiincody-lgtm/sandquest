@@ -63,10 +63,15 @@ func _init() -> void:
 ## Head under the surface.
 func diving() -> bool: return swimming and global_position.y < WorldMap.WATER - 1.75
 
+# Your hands are off the controls while the menu is open. With friends, the world keeps going behind it.
+func _tap(what: String) -> bool: return not Game.menu_open and Input.is_action_just_pressed(what)
+func _hold(what: String) -> bool: return not Game.menu_open and Input.is_action_pressed(what)
+
 func busy() -> bool: return dead > 0 or (act and act.type != "gather")
 
 ## World angle of the held movement keys, or null.
 func wish() -> Variant:
+	if Game.menu_open: return null
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	return null if v.length() < 0.2 else Game.cam_yaw + atan2(v.x, v.y)
 
@@ -164,9 +169,15 @@ func quick_use(ids: Array, stat: String) -> void:
 	Sfx.play("deny")
 	Game.toast.emit("No healing items" if stat == "hp" else "No tonics")
 
-## Returns true if the hit landed.
-func hurt(dmg: float, from: Vector3) -> bool:
+## Everything friends need to draw you right now. Ally.hear reads it.
+func portrait() -> Array:
+	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5
+	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
+
+## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
+func hurt(dmg: float, from: Vector3, level := 0) -> bool:
 	if invuln > 0 or dead > 0: return false
+	if level: dmg *= Monsters.hurts(level)
 	var n := maxi(1, roundi(dmg * 60 / (60 + Game.stats.def * 2)))
 	Game.p.hp -= n
 	invuln = 0.5
@@ -193,8 +204,16 @@ func shove(a: float, force: float) -> void: _push = Combat.dir(a) * force
 
 func respawn() -> void:
 	var stone := WorldMap.find_stone(Game.p.way)
+	if Net.on() and stone.map != WorldMap.id: # friends stick together, so wake up on this map
+		stone = WorldMap.STONES[0].duplicate()
+		stone.map = WorldMap.id
 	if stone.map == WorldMap.id: global_position = Vector3(stone.x, WorldMap.height(stone.x, stone.z + 1.8) + 0.1, stone.z + 1.8)
 	else: Game.travel.emit(stone.map, Vector2(stone.x, stone.z + 1.8), 0.0)
+	revive()
+	for m in Game.mobs: if m.foe == self or not Net.on(): m.calm()
+	Game.player_respawned.emit()
+
+func revive() -> void:
 	swimming = false
 	air = LUNGS
 	dead = 0.0
@@ -202,8 +221,6 @@ func respawn() -> void:
 	velocity = Vector3.ZERO
 	Game.p.hp = Game.stats.hp
 	Game.p.res = Game.stats.res
-	for m in Game.mobs: m.calm()
-	Game.player_respawned.emit()
 
 # ---------- Every frame ----------
 func _nearest() -> Node3D:
@@ -224,19 +241,19 @@ const TONICS := ["vigor_tonic", "greater_tonic"]
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)
 	target = _nearest()
-	if Input.is_action_just_pressed("interact") and target and not busy() and act.get("node") != target: target.interact()
+	if _tap("interact") and target and not busy() and act.get("node") != target: target.interact()
 	if swimming: # hands are full
 		_queue = []
 		surge = Vector3.ZERO
 		tumble = false
-		if Input.is_action_just_pressed("heal"): quick_use(HEALS, "hp")
+		if _tap("heal"): quick_use(HEALS, "hp")
 		return
-	if Input.is_action_just_pressed("roll"): roll()
-	if Input.is_action_just_pressed("attack"): _queue = ["attack", Game.time]
-	elif Input.is_action_just_pressed("heavy_attack"): _queue = ["heavy", Game.time]
-	for i in 6: if Input.is_action_just_pressed("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
-	if Input.is_action_just_pressed("heal"): quick_use(HEALS, "hp")
-	if Input.is_action_just_pressed("tonic"): quick_use(TONICS, "res")
+	if _tap("roll"): roll()
+	if _tap("attack"): _queue = ["attack", Game.time]
+	elif _tap("heavy_attack"): _queue = ["heavy", Game.time]
+	for i in 6: if _tap("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
+	if _tap("heal"): quick_use(HEALS, "hp")
+	if _tap("tonic"): quick_use(TONICS, "res")
 	if busy(): return
 	if _queue and Game.time - _queue[1] < 0.35:
 		var q := _queue
@@ -244,9 +261,11 @@ func _read_input() -> void:
 		act = {}
 		if q[0] == "skill": cast(q[2])
 		else: attack(q[0] == "heavy")
-	elif Input.is_action_pressed("attack"): attack(false)
+	elif _hold("attack"): attack(false)
 
-func _physics_process(delta: float) -> void:
+func _physics_process(delta: float) -> void: Net.speak("hero", global_position, _live.bind(delta))
+
+func _live(delta: float) -> void:
 	var s := Game.stats
 	invuln -= delta
 	_hurt -= delta
@@ -269,14 +288,14 @@ func _physics_process(delta: float) -> void:
 	Game.p.res = minf(s.res, Game.p.res + s.resRegen * delta)
 	_read_input()
 	var w: Variant = wish()
-	if act and act.type == "gather" and (w != null or Input.is_action_just_pressed("jump")): act = {}
+	if act and act.type == "gather" and (w != null or _tap("jump")): act = {}
 	var speed: float = RUN * (1 + s.speed / 100)
 	zip -= delta
 	_squared -= delta
 	if Game.first_person() and not act: facing = look()
 	if zip > 0: speed *= Utility.ZIP
 	if coil > 0: speed *= 0.75
-	if Input.is_action_pressed("sprint") and not act and not swimming: speed *= SPRINT
+	if _hold("sprint") and not act and not swimming: speed *= SPRINT
 	var flat := Vector3.ZERO
 	if act:
 		act.t += delta
@@ -323,14 +342,14 @@ func _jumping(delta: float) -> void:
 	var rolling: bool = act.get("type") == "roll"
 	if coil > 0:
 		if swimming or rolling or _coyote <= 0: coil = 0.0
-		elif Input.is_action_pressed("jump"):
+		elif _hold("jump"):
 			coil += delta
 			if coil >= Utility.COIL and coil - delta < Utility.COIL: Utility.ready(self)
 		else:
 			if coil >= Utility.COIL: Utility.leap(self)
 			else: _jump()
 			coil = 0.0
-	elif Input.is_action_just_pressed("jump") and not swimming and not rolling:
+	elif _tap("jump") and not swimming and not rolling:
 		if _coyote > 0:
 			if skill == "leap": coil = 0.001
 			else: _jump()
@@ -388,12 +407,12 @@ func _swim(delta: float, flat: Vector3) -> Vector3:
 	var top := WorldMap.WATER - FLOAT
 	var to_top := top - global_position.y
 	var want := 0.0
-	if Input.is_action_pressed("roll"): want = -4.2
-	elif Input.is_action_pressed("jump"): want = 4.4 if to_top > 0.15 else 0.0
+	if _hold("roll"): want = -4.2
+	elif _hold("jump"): want = 4.4 if to_top > 0.15 else 0.0
 	elif to_top < 0.9: want = clampf(to_top * 3.0, -1.5, 1.5)
 	else: want = 0.45 # you drift up slowly
 	velocity.y = lerpf(velocity.y, want, minf(1, delta * 6))
-	if Input.is_action_just_pressed("jump") and to_top < 0.3: # hop out at the edge
+	if _tap("jump") and to_top < 0.3: # hop out at the edge
 		velocity.y = 6.2
 		Sfx.play("splash")
 	_stroke += delta * (1.0 if flat.length() > 1 or absf(want) > 1 else 0.45)

@@ -28,6 +28,7 @@ var cam_yaw := 0.0
 var cam_pitch := 0.42
 var cam_dist := 9.0
 var shake := 0.0
+var menu_open := false   ## the game only pauses for the menu when you play alone
 ## Zoomed all the way in.
 func first_person() -> bool: return cam_dist < 1.0
 var _stop_until := 0
@@ -38,21 +39,26 @@ func _process(delta: float) -> void:
 
 ## A few frames of slow motion so hits land with weight.
 func hitstop(sec: float) -> void:
+	if Net.on(): return # it would slow the monsters down for everyone
 	_stop_until = maxi(_stop_until, Time.get_ticks_msec() + int(sec * 1000))
 	Engine.time_scale = 0.08
 
 func add_shake(v: float) -> void:
+	Net.tell("shake", [v])
 	if Settings.at("shake"): shake = maxf(shake, v)
 
 func pop(pos: Vector3, text: String, color := Color.WHITE, size := 1.0) -> void:
+	Net.tell("pop", [pos, text, color, size])
 	text_popped.emit(pos, text, color, size)
 
 ## Runs `fn` after `sec` of game time. Cancelled if the game ends or you leave the map first.
 func after(sec: float, fn: Callable) -> void:
 	var who: Player = player
 	var where := world
+	var voice: String = Net.voice
+	var mouth: Vector3 = Net.mouth
 	await get_tree().create_timer(sec, false).timeout
-	if playing and who == player and where == world: fn.call()
+	if playing and who == player and where == world and fn.is_valid(): Net.speak(voice, mouth, fn)
 
 # ---------- Saves ----------
 func _read() -> Dictionary:

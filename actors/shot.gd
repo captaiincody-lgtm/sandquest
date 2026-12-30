@@ -12,6 +12,8 @@ var splash := 0.0
 var fat := 1.0
 var opt := {}
 var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through monsters.
+var level := 0  ## of whoever fired it, for enemy shots
+var ghost := false ## a friend's. It looks real, but only their computer decides what it hits
 var _kind := ""
 var trail := "#ffffff"
 var _hit := []
@@ -20,9 +22,13 @@ var _model: MeshInstance3D
 var _spin := false
 
 static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> void:
+	if Net.voice:
+		var seen := o.duplicate()
+		seen.erase("opt")
+		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
 	s.v = Combat.dir(angle) * o.get("speed", 20.0) + Vector3.UP * o.get("rise", 0.0)
-	for k in ["grav", "pierce", "splash", "opt", "foe"]: if o.has(k): s.set(k, o[k])
+	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "ghost"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
 	s.fat = o.get("scale", 1.0)
 	s._kind = kind
@@ -55,16 +61,17 @@ func _physics_process(delta: float) -> void:
 		if foe > 0:
 			var p := Game.player
 			if p and Combat.flat_dist(p.global_position, position) < 0.55 and absf(p.global_position.y + 0.8 - position.y) < 1.1 and p.dead <= 0 and p.act.get("type") != "roll":
-				p.hurt(foe, position - v)
+				p.hurt(foe, position - v, level)
 				return _end()
+			for a in Net.allies.values(): if a.here and a.dead <= 0 and not a.act and Combat.flat_dist(a.global_position, position) < 0.55 and absf(a.global_position.y + 0.8 - position.y) < 1.1: return _end()
 			continue
-		Game.world.brush.cut(position, 0.3)
+		if not ghost: Game.world.brush.cut(position, 0.3)
 		for m: Mob in Game.mobs:
 			var q := m.global_position
 			if not m.hittable() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.girth() + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9 * maxf(1.0, m.girth()): continue
 			_hit.append(m)
 			if splash > 0: return _end()
-			Combat.strike(m, opt, position - v)
+			if not ghost: Combat.strike(m, opt, position - v)
 			pierce -= 1
 			if pierce < 0: return _end()
 	_tt -= delta
@@ -75,7 +82,7 @@ func _physics_process(delta: float) -> void:
 func _end() -> void:
 	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))
 	elif _kind in ["bolt","spark"]: Game.fx.eruption(position, _kind, .85*fat)
-	if splash > 0: Combat.blast(Vector3(position.x, Game.world.floor_at(position), position.z), splash, opt, trail)
+	if splash > 0: Combat.blast(Vector3(position.x, Game.world.floor_at(position), position.z), splash, opt, trail, ghost)
 	else: Game.fx.burst(position, [trail], 5, {"speed": 2.0, "up": 2.0})
 	queue_free()
 	set_physics_process(false)

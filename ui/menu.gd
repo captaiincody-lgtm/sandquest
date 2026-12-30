@@ -542,20 +542,51 @@ func _skill_card(id: String, res: String) -> Control:
 	return Kit.panel(Kit.row([ic, Kit.grow(Kit.col(kids, 3)), end], 13), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 13, 12))
 
 # ---------- Life skills ----------
+var _trade := "lumberjacking"
+
 func _life() -> Control:
 	var cards := []
 	for k in Life.ALL:
-		var l: Dictionary = Life.ALL[k]
-		var s: Dictionary = Game.p.life[k]
-		var n := Life.need(s.lv)
-		var what: String = "%s: %s (%d held)" % [l.node, Items.ALL[l.item].name, Hero.count(l.item)] if l.has("item") else "%s: buried treasure" % l.node
-		var odds := "%d%% faster, %d%% chance of %s" % [roundi((Life.speed(s.lv) - 1) * 100), roundi(Life.double(s.lv) * 100), "double" if l.has("item") else "extra loot"]
-		cards.append(Kit.grow(Kit.panel(Kit.row([Kit.icon(k, 48), Kit.grow(Kit.col([Kit.row([Kit.title(l.name, 20), Kit.label(str(s.lv), 24, Kit.HOT)]), Kit.meter(float(s.exp) / n, Color("#5fae78"), "%d / %d" % [s.exp, n]), Kit.label(what, 19), Kit.label(l.where, 18, Kit.DIM, true), Kit.label(odds, 18, Kit.DIM)], 1))], 13))))
+		var data: Dictionary = Game.p.life[k]
+		var target := Life.need(data.lv)
+		var heading := Kit.row([Kit.label(Life.ALL[k].name, 22), Kit.gap(), Kit.label("Lv. %d" % data.lv, 19, Kit.HOT)])
+		var xp := Kit.meter(float(data.exp) / target, Color("#498557"), "%d / %d XP" % [data.exp, target])
+		var pick := func():
+			_trade = k
+			Sfx.play("click")
+			render()
+		var card := Tile.make(Kit.row([Kit.icon(k, 36), Kit.grow(Kit.col([heading, xp], 2))]), pick, k == _trade, Kit.BG3 if k == _trade else Kit.BG2)
+		card.name = "Trade_" + k
+		cards.append(card)
+	var list := Kit.col(cards, 6)
+	list.custom_minimum_size.x = 280
+	var l: Dictionary = Life.ALL[_trade]
+	var s: Dictionary = Game.p.life[_trade]
+	var left: int = Life.need(s.lv) - s.exp
+	var art := preload("res://ui/gather_study.gd").new(_trade)
+	var reward: String = l.get("item", "coin_2")
+	var yield_text: String = "%s   (%d held)" % [Items.ALL[reward].name, Hero.count(reward)] if l.has("item") else "Coins and buried loot"
+	var scene := Kit.col([
+		Kit.title(l.node, 22, Kit.HOT),
+		Kit.panel(art, Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)),
+		Kit.label(l.where, 19, Kit.DIM, true),
+		Kit.row([Kit.icon(reward, 32), Kit.label(yield_text, 20)])
+	], 9)
+	var bonus := "Double yield" if l.has("item") else "Extra loot"
+	var rows := [Kit.title("%s   Lv. %d" % [l.name, s.lv], 21), Kit.label("%d XP to level %d" % [left, s.lv+1], 21, Kit.JADE)]
+	for pair in [["Gather time", "%.2f s" % art.duration], ["XP per gather", "+%d" % l.exp], ["Gathers to level", str(ceili(float(left)/l.exp))]]:
+		rows.append(Kit.row([Kit.label(pair[0], 20, Kit.DIM), Kit.gap(), Kit.label(pair[1], 21)]))
+	rows.append(Kit.title("Next level", 19, Kit.HOT))
+	for pair in [["Speed bonus", Life.speed(s.lv)-1, Life.speed(s.lv+1)-1], [bonus, Life.double(s.lv), Life.double(s.lv+1)]]:
+		var value := "%d%%" % roundi(pair[1]*100)
+		var next := "%d%%" % roundi(pair[2]*100)
+		rows.append(Kit.row([Kit.label(pair[0], 19, Kit.DIM), Kit.gap(), Kit.label(value, 20), Kit.label(">", 18, Kit.DIM), Kit.label(next, 20, Kit.JADE)]))
+	var overview := Kit.row([list, Kit.panel(scene), Kit.grow(Kit.panel(Kit.col(rows, 12)))], 12)
 	var brew := []
 	for r in Life.RECIPES:
 		var ok: bool = Game.p.life[r.skill].lv >= r.level
-		brew.append(Kit.panel(Kit.row([Kit.icon(r.out), Kit.grow(Kit.col([_item_label({"id": r.out}), Kit.label(Items.ALL[r.out].desc, 18, Kit.DIM)], 0)), _mats(r.mats), Kit.button("Brew" if ok else "Foraging %d" % r.level, act(_brew.bind(r)), not ok or not Hero.has_mats(r.mats))], 14)))
-	return Kit.scroll(Kit.col([Kit.grid(cards, 2, 10), Kit.title("Brewing")] + brew, 8), "life")
+		brew.append(Kit.panel(Kit.row([Kit.icon(r.out), Kit.grow(Kit.col([_item_label({"id": r.out}), Kit.label(Items.ALL[r.out].desc, 18, Kit.DIM)], 0)), Kit.label("+%d Foraging XP" % r.exp, 19, Kit.JADE), _mats(r.mats), Kit.button("Brew" if ok else "Foraging %d" % r.level, act(_brew.bind(r)), not ok or not Hero.has_mats(r.mats))], 14)))
+	return Kit.scroll(Kit.col([overview, Kit.title("Brewing")] + brew, 8), "life")
 
 func _brew(r: Dictionary) -> void:
 	Hero.take_mats(r.mats)

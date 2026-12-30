@@ -26,6 +26,8 @@ Rebind them in Project Settings, Input Map.
 In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward to see slot guide lines.
 Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. Clicking the item itself still equips it immediately.
 
+In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. The gather count assumes successful gathers with no extra XP from brewing. Previews grant no items or XP.
+
 In **Tab → Bestiary**, use the arrows to rotate a creature and the speed button to slow it down. Gold shows the windup, red marks the strike or arrow release, and green shows recovery. The Chieftain previews use full-health timing. The pause between replays is for study and does not predict the next attack.
 
 ## Where things live

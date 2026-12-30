@@ -123,6 +123,24 @@ func check_studies() -> void:
 			check(view.pic.anim == "idle", id + " rest")
 	check(get_tree().paused and before == Game.p, "Study must not affect the character")
 
+func check_life() -> void:
+	var before := Game.p.duplicate(true)
+	for id in Life.ALL:
+		menu._root.find_child("Trade_" + id, true, false).pressed.emit()
+		await layout(id)
+		var view = menu._root.find_child("GatherStudy", true, false)
+		view.set_process(false)
+		check(view.skill == id and view.hero.anim == Life.ALL[id].anim, id + " tool")
+		check(is_equal_approx(view.duration, Life.ALL[id].time / Life.speed(Game.p.life[id].lv)), id + " duration")
+		view.sample(0.34 if id != "fishing" else 0.46)
+		check(view.hero.frame_override == 4, id + " contact")
+		check(view.canvas.get_used_rect().has_area(), id + " particles")
+		view.sample(view.duration + 0.2)
+		check(view.drop.visible, id + " reward")
+		view.sample(view.duration + 0.56)
+		check(not view.drop.visible and view.hero.frame_override == 0, id + " restart")
+	check(get_tree().paused and Game.p == before, "Viewing trades must not grant rewards or alter saves")
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -145,6 +163,7 @@ func _ready() -> void:
 		menu.go(page)
 		await layout(page)
 		if page == "bestiary": await check_studies()
+		if page == "life": await check_life()
 		if page == "inventory":
 			for tab in Items.TABS:
 				menu.bag_tab = tab

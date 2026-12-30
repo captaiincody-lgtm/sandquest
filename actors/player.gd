@@ -289,6 +289,11 @@ static func strike_frame(elapsed: float, hit: float, duration: float) -> int:
 	if recovery < 0.72: return 6
 	return 7
 
+static func gather_frame(anim: String, elapsed: float) -> int:
+	if anim != "fish": return strike_frame(fmod(elapsed, 0.6) / 0.6, 0.55, 1.0)
+	if elapsed < 0.5: return mini(4, int(elapsed * 10))
+	return [5, 6, 7, 6][int((elapsed - 0.5) / 0.225) % 4]
+
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
 	if act:
@@ -297,14 +302,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			"roll": doll.play("roll", mini(7, int(k * 8)))
 			"gather":
 				var a: String = Life.ALL[act.skill].anim
-				var q := fmod(act.t, 0.6) / 0.6
-				if a == "fish":
-					var cast_frame := mini(4, int(act.t * 10))
-					if act.t >= 0.5:
-						cast_frame = [5, 6, 7, 6][int((act.t - 0.5) / 0.225) % 4]
-					doll.play(a, cast_frame)
-					if act.t >= 0.4: _draw_line(act.node.global_position, cast_frame)
-				else: doll.play(a, strike_frame(q, 0.55, 1.0))
+				var frame := gather_frame(a, act.t)
+				doll.play(a, frame)
+				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):

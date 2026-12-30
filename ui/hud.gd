@@ -13,6 +13,7 @@ var _ouch := 0.0
 var _region := ""
 var _map: ImageTexture
 var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
+var _party := preload("res://ui/party_hud.gd").new()
 var _face := PaperDoll.new()
 var _f := Kit.body()
 var _icons := {}
@@ -48,6 +49,7 @@ func start() -> void:
 	_toast = {}
 	_region = "?"
 	_veil = 0.0
+	_party.rows.clear()
 	_face.who = Game.p
 	_trail = 0.0
 	_ouch = 0.0
@@ -69,6 +71,7 @@ func _load_map() -> void:
 func _process(delta: float) -> void:
 	visible = Game.playing
 	if not visible: return
+	if Net.crew or _party.rows: _party.update(delta, Net.crew, Net.allies)
 	if not get_tree().paused:
 		for t in _texts: t.t += delta
 		_texts = _texts.filter(func(t): return t.t < 0.9)
@@ -242,24 +245,17 @@ static func friend_color(id: int) -> Color:
 
 ## Names over friends' heads, and their health down the left.
 func _friends() -> void:
-	var y := 164.0
-	for id in Net.crew:
-		var f: Dictionary = Net.crew[id]
+	var used: Array[Rect2] = []
+	var y := 162.0
+	for id in _party.rows:
 		var a: Ally = Net.allies.get(id)
+		var row: Dictionary = _party.rows[id]
 		var c := friend_color(id)
-		var near: bool = a != null and a.here
-		draw_style_box(_tray, Rect2(12, y, 226, 50))
-		_txt(f.name, Vector2(24, y + 20), 19, c)
-		_txt("Lv. %d" % f.level, Vector2(228, y + 20), 17, Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-		var r := Rect2(24, y + 27, 202, 13)
-		draw_rect(r, Kit.DARK)
-		draw_rect(r.grow(-2), Kit.BG3)
-		if near and a.dead <= 0: draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(roundf(198 * a.health), 9)), Color("#da4054"))
-		if not near or a.dead > 0: _txt("Fallen" if near else "On the way", Vector2(125, y + 39), 16, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-		y += 56
-		if not near or WorldMap.inside(a.global_position) != WorldMap.inside(Game.player.global_position): continue
+		_party.panel(self, row, Vector2(12,y), c)
+		y += 65
+		if not a or not a.here or WorldMap.inside(a.global_position) != WorldMap.inside(Game.player.global_position): continue
 		var s: Variant = screen(a.get_global_transform_interpolated().origin + Vector3.UP * 2.05)
-		if s != null: _txt(f.name, s, 20, c, HORIZONTAL_ALIGNMENT_CENTER)
+		if s != null: _party.plate(self, row, s, c, used)
 
 func _boss_bar(m: Mob) -> void:
 	var r := Rect2((size.x - 520) / 2, 44, 520, 22)

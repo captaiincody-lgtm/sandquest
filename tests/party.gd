@@ -35,7 +35,7 @@ func _ready() -> void:
 	else: await _guest()
 	end()
 	print("PARTY %s: %s" % [me, "all good" if fails == 0 else "%d problems" % fails])
-	get_tree().quit(1 if fails else 0)
+	await _finish()
 
 func _codes() -> void:
 	var c: String = Net.make_code("192.168.1.20", "81.2.69.142", Net.PORT + 3)
@@ -59,6 +59,7 @@ func _host() -> void:
 	note("code", "127.0.0.1:%d" % port)
 	await until(func(): return Net.crew.size() == 2 and Net.allies.values().all(func(a): return a.here), "both friends arrive")
 	check(Net.crew.values().map(func(f): return f.name).has("Ann"), "host: names come across")
+	await until(func(): return main.hud._party.rows.size() == 2 and main.hud._party.rows.values().all(func(r): return r.here and not r.face.is_empty()), "both portraits appear")
 	await meet("together")
 	# a tough coyote among everyone
 	for m in Game.mobs: m.queue_free()
@@ -94,9 +95,11 @@ func _host() -> void:
 	Net.tell_storm()
 	await meet("calm")
 	await until(func(): return Net.allies.values().any(func(a): return a.dead > 0), "Ann is seen to fall")
+	await until(func(): return main.hud._party.rows.values().any(func(r): return r.fallen), "HUD marks the fallen teammate", 3)
 	await until(func(): return Net.allies.values().all(func(a): return a.dead <= 0), "and to get up")
 	await meet("risen")
 	await until(func(): return Net.crew.size() == 1, "Bob leaves")
+	await until(func(): return main.hud._party.rows.size() == 1, "HUD removes Bob")
 	main.menu.open()
 	check(not get_tree().paused, "host: the menu doesn't pause the world for friends")
 	main.menu.close()

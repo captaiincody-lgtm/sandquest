@@ -17,6 +17,7 @@ func _ready() -> void:
 	var hud := Hud.new()
 	add_child(hud)
 	hud.start()
+	await _check_party(hud)
 	Game.playing = true
 	check(hud._map.get_width() == WorldMap.SIZE and hud._cave_map != null, "Terrain layers")
 	for id in Hud.PINS:
@@ -48,3 +49,48 @@ func _ready() -> void:
 	await get_tree().create_timer(.65).timeout
 	print("HUD: %d failures" % failures)
 	get_tree().quit(1 if failures else 0)
+
+func _check_party(hud: Hud) -> void:
+	var party := hud._party
+	var card := Game.new_character("fighter")
+	card.name = "WWWWWWWWWWWWWWWW"
+	var ally := Ally.new(2, card)
+	var crew := {2: card}
+	var peers := {2: ally}
+	party.update(.1,crew,peers)
+	var row: Dictionary = party.rows[2]
+	check(not row.here and row.hp == 0, "No health until arrival")
+	check(Kit.body().get_string_size(row.label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x <= 130, "Long name fits")
+	ally.here = true
+	ally.health = .8
+	party.update(.1,crew,peers)
+	check(row.heal == 0 and row.face.size() > 0, "Equipped portrait without arrival heal")
+	# Draw three teammates standing on the same spot using the actual HUD canvas.
+	var boxes: Array[Rect2] = []
+	hud.draw.connect(func():
+		for i in 3: party.plate(hud, row, Vector2(400,300), Kit.JADE, boxes)
+	, CONNECT_ONE_SHOT)
+	hud.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(boxes.size() == 3 and not boxes[0].intersects(boxes[1]) and not boxes[1].intersects(boxes[2]), "Stacked party labels")
+	ally.health = .17
+	party.update(.1,crew,peers)
+	check(row.hit > 0 and row.trail > row.hp, "Hit trail")
+	party.update(1,crew,peers)
+	check(is_equal_approx(row.trail,.17), "Hit trail settles")
+	ally.health = .72
+	party.update(.1,crew,peers)
+	check(row.heal > 0, "Healing cue")
+	ally.dead = 1
+	party.update(.1,crew,peers)
+	check(row.fallen and row.hp == 0 and row.heal == 0, "Fallen clears healing")
+	ally.dead = 0
+	party.update(.1,crew,peers)
+	check(not row.fallen and row.heal > 0, "Revival")
+	ally.here = false
+	party.update(.1,crew,peers)
+	check(row.trail == 0 and row.heal == 0, "Clear cues between maps")
+	party.update(.1,{},{})
+	check(party.rows.is_empty(), "Drop departed portraits")
+	ally.free()

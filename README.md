@@ -63,6 +63,8 @@ Up to four people can play together. It costs nothing and needs no account or se
 2. One person opens **Tab → Party**, presses **Host a party** and sends the code to the others. If Windows asks, let Sandquest through the firewall.
 3. Everyone else starts any character, opens **Tab → Party**, enters the code and presses **Join**.
 
+Each teammate has a portrait on the left. The top bar shows health and the thin bar below it shows their class resource. The colored stripe matches their nameplate and map dot. A gold trail marks recent damage, an exclamation mark appears at 25% health or below, and a green cross signals healing or revival.
+
 The host's computer runs the monsters, so the party ends when the host leaves. Everyone keeps their own character, save, loot, EXP, trees, ore and chests. Anyone within 80 m of a kill gets the full reward, and monsters gain 60% more health for each extra person on the map. A portal takes the whole party after three seconds. If you fall, you wake on the map your friends are on. The game doesn't pause for menus while you're in a party.
 
 If the page says your router wouldn't open a port, the code still works for friends in your home. For friends elsewhere, either:

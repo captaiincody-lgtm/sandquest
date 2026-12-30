@@ -27,6 +27,7 @@ var _dash_t := 0.0
 var _coyote := 0.0
 var _landing := 0.0
 var _last_step := -1
+var _wheel_sign := 1.0
 var _aimed: Mob
 var _squared := 0.0        ## keeps you turned toward your aim between attacks
 var swimming := false
@@ -468,8 +469,11 @@ static func gather_frame(anim: String, elapsed: float) -> int:
 
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
+	# Lock the spin at takeoff even if the camera crosses the character midair.
+	if wheel == 1.0: _wheel_sign = 1.0 if sin(facing - Game.cam_yaw) >= 0 else -1.0
 	wheel = maxf(0, wheel - delta / 0.5)
-	doll.flip = wheel * TAU * (1.0 if sin(facing - Game.cam_yaw) >= 0 else -1.0)
+	doll.flip = wheel * TAU * _wheel_sign
+	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0
 	doll.bashing = act.get("id") == "shield_bash"
 	if act:
 		var k: float = act.t / act.dur
@@ -491,10 +495,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
 		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
 	elif _landing > 0: doll.play("jump", 3)
-	elif moving:
-		var pace := clampf(Vector2(velocity.x, velocity.z).length() / RUN, 0.35, 2.5)
+	elif pace != 0.0:
 		doll.play("run", -1, pace)
-		var half_cycle := int((doll.t + delta * pace) * Doll.PLAYER_ANIMS.run[3] / 5.0)
+		var half_cycle := Doll.cycle_frame(doll.t + delta * pace, Doll.PLAYER_ANIMS.run[3], 10) / 5
 		if _last_step != half_cycle:
 			_last_step = half_cycle
 			Game.fx.burst(global_position, ["#bfe6f0" if global_position.y < WorldMap.WATER else "#d8c8a8"], 2, {"speed": 1.0, "up": 1.4, "size": 0.1, "life": 0.3})

@@ -52,13 +52,13 @@ func _ready() -> void:
 		await _classes()
 		end()
 		print("COMBAT: %d problems" % fails)
-		get_tree().quit(1 if fails else 0)
+		await _finish()
 		return
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
 		for f in [_moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
-		get_tree().quit(1 if fails else 0)
+		await _finish()
 		return
 	for a in OS.get_cmdline_user_args(): if a == "--desert":
 		await _to_the_desert()
@@ -69,7 +69,7 @@ func _ready() -> void:
 		await _coming_and_going()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
-		get_tree().quit(1 if fails else 0)
+		await _finish()
 		return
 	await _roads()
 	await _climbs()
@@ -97,6 +97,14 @@ func _ready() -> void:
 	await _coming_and_going()
 	end()
 	print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
+	await _finish()
+
+func _finish() -> void:
+	# Let the pending title transition and audio mixer release their resources.
+	await frames(8)
+	Sfx._music.stop()
+	for sound in Sfx._pool: sound.stop()
+	await get_tree().create_timer(.5).timeout
 	get_tree().quit(1 if fails else 0)
 
 func quiet() -> void:
@@ -314,6 +322,17 @@ func _aiming() -> void:
 	check(not Game.first_person() and main.camera.global_transform.basis.z.y < -0.5 and main.camera.global_position.y > 60, "third person looks up too, without going underground")
 	Game.cam_dist = 9.0
 	Game.cam_pitch = 0.42
+	Game.cam_yaw = 0
+	p.facing = PI/2
+	Utility.cartwheel(p)
+	await frames(4)
+	var before := p.doll.flip
+	Game.cam_yaw = PI
+	await frames(4)
+	check(before * p.doll.flip > 0 and absf(p.doll.flip) < absf(before), "Camera turn preserves cartwheel direction")
+	await frames(25)
+	check(p.doll.flip == 0, "Cartwheel lands upright")
+	Game.cam_yaw = 0
 	for m in [ahead, behind]:
 		Game.mobs.erase(m)
 		m.queue_free()

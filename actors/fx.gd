@@ -6,6 +6,8 @@ var _mm := MultiMesh.new()
 
 func _ready() -> void:
 	Game.fx = self
+	# Smoothing blends each cube toward whichever particle takes its slot next, which throws them across the map.
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
 	var b := BoxMesh.new()
@@ -19,6 +21,7 @@ func _ready() -> void:
 	n.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 150, 400))
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	RenderingServer.multimesh_set_physics_interpolated(_mm.get_rid(), false)
 
 static func flat(c: Color, vertex := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

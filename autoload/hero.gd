@@ -1,6 +1,6 @@
 extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
-const BAG_SLOTS := 50
+const BAG_SLOTS := 100 ## in each tab: equipment, consumables, valuables and cosmetics
 
 func exp_need(lv: int) -> int: return roundi(50.0 * pow(lv, 1.55))
 
@@ -15,6 +15,15 @@ func stats_for(p: Dictionary) -> Dictionary:
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
 	return s
+
+## The price of falling: 5 to 10% of this level's EXP and a few coins. You never lose a level. Returns [exp, coins].
+func fall() -> Array:
+	var p := Game.p
+	var xp := mini(p.exp, roundi(exp_need(p.level) * randf_range(0.05, 0.1)))
+	var coins := ceili(p.coins * randf_range(0.02, 0.04))
+	p.exp -= xp
+	p.coins -= coins
+	return [xp, coins]
 
 func recalc() -> void:
 	var p := Game.p
@@ -50,6 +59,11 @@ func gain_exp(n: int) -> void:
 # ---------- Bag ----------
 func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("plus", 0) == b.get("plus", 0)
 
+## Slots used in one tab of the bag.
+func used(tab: String) -> int: return Game.p.bag.reduce(func(t, b): return t + int(Items.ALL[b.id].tab == tab), 0)
+## True if a new stack of this item has nowhere to go.
+func full(id: String) -> bool: return used(Items.ALL[id].tab) >= BAG_SLOTS
+
 func find(inst: Dictionary) -> Variant:
 	for b in Game.p.bag: if same(b, inst): return b
 	return null
@@ -59,7 +73,7 @@ func add_item(id: String, n := 1, plus := 0) -> bool:
 	if b:
 		b.n += n
 		return true
-	if Game.p.bag.size() >= BAG_SLOTS: return false
+	if full(id): return false
 	Game.p.bag.append({"id": id, "n": n, "plus": plus})
 	return true
 
@@ -108,7 +122,7 @@ func equip(inst: Dictionary, slot := "") -> void:
 		# Taking one from a stack can leave every bag slot occupied.
 		add_item(it.id, 1, it.plus)
 		Sfx.play("deny")
-		Game.toast.emit("Your bag is full")
+		Game.toast.emit("Your equipment tab is full")
 		return
 	e[slot] = it
 	Sfx.play("equip")
@@ -119,7 +133,7 @@ func unequip(slot: String) -> void:
 	if not it: return
 	if not add_item(it.id, 1, it.plus):
 		Sfx.play("deny")
-		Game.toast.emit("Your bag is full")
+		Game.toast.emit("Your equipment tab is full")
 		return
 	Game.p.equip.erase(slot)
 	Sfx.play("equip")
@@ -153,7 +167,7 @@ func learn(id: String) -> void:
 		return
 	p.sp -= 1
 	p.skills[id] = r + 1
-	if Classes.SKILLS[id].type == "active" and r == 0 and not p.binds.has(id) and p.binds.has(""): p.binds[p.binds.find("")] = id
+	if Classes.bindable(id) and r == 0 and not p.binds.has(id) and p.binds.has(""): p.binds[p.binds.find("")] = id
 	Sfx.play("rank")
 	changed()
 

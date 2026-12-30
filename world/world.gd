@@ -1,15 +1,20 @@
 class_name World extends Node3D
 ## Builds the land, buildings, props and light, then fills it with things to find.
 ## To add your own scenes, just add them as children in the editor or in a function here.
-## Collision layers: 1 land, 2 props, 3 player, 4 monsters.
+## Collision layers: 1 land, 2 props, 3 player, 4 monsters, 5 small props.
+## Everyone bumps into small props, but shots, sight and the camera pass them.
 const Landmarks = preload("res://world/landmarks.gd")
 const LAND := 1
 const PROPS := 2
+const DETAIL := 16
+const SOLID := LAND | PROPS | DETAIL
 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var forge := OmniLight3D.new()
 var solid := StaticBody3D.new()
+var small := StaticBody3D.new()
+var brush: Brush
 var _foliage: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
 var _water: MeshInstance3D
@@ -27,6 +32,8 @@ func build() -> void:
 	_rng.seed = 7
 	solid.collision_layer = PROPS
 	add_child(solid)
+	small.collision_layer = DETAIL
+	add_child(small)
 	_light()
 	_land()
 	if WorldMap.id == "sunscar":
@@ -54,6 +61,7 @@ func enter() -> void:
 	Game.things = things
 	mood.reset()
 	if weather: weather.reset()
+	if brush: brush.reset()
 	_on_setting("")
 
 func _on_setting(_k: String) -> void:
@@ -66,21 +74,43 @@ func r(a := 0.0, b := 1.0) -> float: return _rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return WorldMap.height(x, z)
 
 # ---------- Collision helpers ----------
-func block(x: float, z: float, hx: float, hz: float, bottom: float, top: float) -> CollisionShape3D:
+func block(x: float, z: float, hx: float, hz: float, bottom: float, top: float, turn := 0.0, body := solid) -> CollisionShape3D:
 	var s := BoxShape3D.new()
 	s.size = Vector3(hx * 2, top - bottom, hz * 2)
-	return _shape(s, Vector3(x, (top + bottom) / 2, z))
+	var c := _shape(s, Vector3(x, (top + bottom) / 2, z), body)
+	c.rotation.y = turn
+	return c
 func pillar(x: float, z: float, radius: float, bottom: float, top: float) -> CollisionShape3D:
 	var s := CylinderShape3D.new()
 	s.radius = radius
 	s.height = top - bottom
 	return _shape(s, Vector3(x, (top + bottom) / 2, z))
-func _shape(s: Shape3D, at: Vector3) -> CollisionShape3D:
+func _shape(s: Shape3D, at: Vector3, body := solid) -> CollisionShape3D:
 	var c := CollisionShape3D.new()
 	c.shape = s
 	c.position = at
-	solid.add_child(c)
+	body.add_child(c)
 	return c
+
+## Tiles you can walk through.
+const SOFT := ["ember", "lantern", "water", "leaf", "moss", "sand", "stonegem"]
+## Makes everything in a batch solid, apart from trim, soft things and pieces too small to matter.
+## Big pieces also stop shots and the camera.
+func harden(b: Shapes.Batch) -> void:
+	for q in b.parts:
+		if q[0] in SOFT: continue
+		var seen := {}
+		var box := AABB(q[1][0], Vector3.ZERO)
+		for p in q[1]:
+			seen[p.snappedf(0.001)] = true
+			box = box.expand(p)
+		var s := box.size
+		var thin := minf(s.x, s.z)
+		if not (s.y >= 0.4 and thin >= 0.1 and maxf(s.x, s.z) >= 0.15) and not (thin >= 0.5 and s.y >= 0.05): continue
+		if box.end.y < h(box.get_center().x, box.get_center().z) + 0.15: continue # flush with the ground
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = PackedVector3Array(seen.keys())
+		_shape(hull, Vector3.ZERO, solid if s[s.min_axis_index()] >= 1.2 else small)
 
 ## True if a ball of radius `rad` here would touch a prop.
 func blocked(pos: Vector3, rad: float) -> bool:
@@ -89,13 +119,13 @@ func blocked(pos: Vector3, rad: float) -> bool:
 	s.radius = rad
 	q.shape = s
 	q.transform.origin = pos
-	q.collision_mask = PROPS
+	q.collision_mask = PROPS | DETAIL
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).size() > 0
 func ray(from: Vector3, to: Vector3, mask := PROPS) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, mask))
 ## Height of whatever you would land on below this point.
 func floor_at(pos: Vector3) -> float:
-	var hit := ray(pos + Vector3.UP * 0.4, pos + Vector3.DOWN * 12, LAND | PROPS)
+	var hit := ray(pos + Vector3.UP * 0.4, pos + Vector3.DOWN * 12, SOLID)
 	return hit.position.y if hit else h(pos.x, pos.z)
 ## A random dry, walkable, unobstructed spot, or null.
 func free_spot(cx: float, cz: float, radius: float, max_slope := 0.6, room := 0.8, clear_road := 0.0) -> Variant:
@@ -199,6 +229,7 @@ func _land() -> void:
 	if WorldMap.id != "hearthlands": return
 	var shore := Shapes.Batch.new()
 	Landmarks.shore(shore)
+	harden(shore)
 	add_child(shore.node())
 
 ## Turns {tile: [vertices, normals, uvs, colors]} into one mesh.
@@ -237,10 +268,10 @@ func _road_edges() -> void:
 
 func _house(b: Shapes.Batch, x: float, z: float, w: float, d: float, ht: float, ry: float, roof: String) -> void:
 	var y := 0.45
-	var side := absf(sin(ry)) > 0.5
 	var f := Vector2(sin(ry), cos(ry))
 	var s := Vector2(cos(ry), -sin(ry))
 	b.add("brick", Shapes.box(w + 0.3, 0.6, d + 0.3), x, y - 0.2, z, ry).add("plaster", Shapes.box(w, ht, d), x, y + 0.4, z, ry).add(roof, Shapes.roof(w + 1.2, 2.6, d + 1), x, y + 0.4 + ht, z, ry)
+	b.trim = true
 	var face := func(o: float, up: float, g: PackedVector3Array, id: String, t := 0.06): b.add(id, g, x + f.x * (d / 2 + t) + s.x * o, y + up, z + f.y * (d / 2 + t) + s.y * o, ry)
 	face.call(0, 0.1, Shapes.box(1.3, 2.1, 0.12), "darkwood")
 	face.call(0, 0, Shapes.box(1.8, 0.35, 0.9), "brick", 0.3)
@@ -284,9 +315,9 @@ func _house(b: Shapes.Batch, x: float, z: float, w: float, d: float, ht: float, 
 			face.call(o + dx, 1.31, Shapes.box(0.36, 1.12, 0.14), "planks", 0.11)
 		face.call(o, 1.16, Shapes.box(1.45, 0.14, 0.44), "darkwood", 0.17)
 		face.call(o, 2.54, Shapes.box(1.52, 0.12, 0.46), roof, 0.17)
+	b.trim = false
 	b.add("brick", Shapes.box(1.04, 0.21, 1.04), x + s.x * w * 0.28, y + ht + 3.49, z + s.y * w * 0.28, ry)
 	b.add("brick", Shapes.box(0.8, 2.6, 0.8), x + s.x * w * 0.28, y + ht + 1, z + s.y * w * 0.28, ry)
-	block(x, z, (d if side else w) / 2, (w if side else d) / 2, 0, y + ht + 2)
 
 func _town() -> void:
 	var b := Shapes.Batch.new()
@@ -347,10 +378,10 @@ func _town() -> void:
 		if WorldMap.path_dist(fx, fz) < 3.6: continue
 		var fy := h(fx, fz)
 		b.add("planks", Shapes.box(0.28, 1.2, 0.28), fx, fy - 0.1, fz).add("planks", Shapes.box(3.5, 0.2, 0.12), fx, fy + 0.65, fz, -t + PI / 2)
-		pillar(fx, fz, 0.9, fy - 0.5, fy + 1)
+		block(fx, fz, 1.81, 0.15, fy - 0.5, fy + 0.95, -t + PI / 2, small)
 	for c in [[7, -5.4, 1], [7.4, -6.5, 1], [13.6, 10.4, 0.9], [-9, 13.8, 1], [-2.4, 15.6, 0.9]]:
 		b.add("planks", Shapes.box(c[2], c[2], c[2]), c[0], y - 0.05, c[1], r())
-		block(c[0], c[1], c[2] / 2.0, c[2] / 2.0, 0, y + c[2] - 0.05)
+	harden(b)
 	add_child(b.node())
 
 func _slab(b: Shapes.Batch, id: String, x: float, z: float, w: float, d: float, ht: float) -> void:
@@ -381,6 +412,7 @@ func _ruins() -> void:
 	_slab(b, "ruin", 75.7, -24, 0.6, 4, 5.4)
 	_slab(b, "ruin", 74, -25.7, 4, 0.6, 4.4)
 	Landmarks.tower(b)
+	harden(b)
 	add_child(b.node())
 
 func _flats() -> void:
@@ -425,6 +457,7 @@ func _flats() -> void:
 		b.add("leaf", Shapes.box(0.54, 0.29, 0.29), x - 0.27, y + 0.83, z)
 		b.add("roof", Shapes.blob(0.18, 0.83, 0), x - 0.5, y + 1.68, z)
 		pillar(x, z, 0.35, y - 1, y + 2.4)
+	harden(b)
 	add_child(b.node())
 
 func _standing_stones() -> void:
@@ -439,6 +472,7 @@ func _standing_stones() -> void:
 		b.add("ruin", Shapes.box(1.64, 0.85, 1.13), x, y, z, PI / 2 - a)
 		Landmarks.monolith(b, Vector3(x, y, z), ht, PI / 2 - a, r(-0.17, 0.17), r(-0.17, 0.17), i)
 		pillar(x, z, 0.75, y, y + ht)
+	harden(b)
 	add_child(b.node())
 
 ## The way east: a signpost, a wagon that didn't make it, and the desert leaking through the gate.
@@ -465,6 +499,7 @@ func _gate_road() -> void:
 		if i % 4 == 0:
 			b.add("sandstone", Shapes.box(0.8, 1.2 + fmod(i * 0.8, 2.0), 0.8), x, h(x, z) - 0.2, z, a)
 			pillar(x, z, 0.55, h(x, z), h(x, z) + 1.4)
+	harden(b)
 	add_child(b.node())
 
 static func tree_mesh(kind: String) -> ArrayMesh:
@@ -558,6 +593,7 @@ func _scatter() -> void:
 		b2.add("rock", Shapes.blob(s, 1.1, 0), x, y + s * 0.4, z, r() * 6)
 		pillar(x, z, s * 0.85, y - 1, y + s * 1.3)
 		if i == 0: Landmarks.hoist(b2, x, y + s * 0.27, z)
+	harden(b2)
 	add_child(b2.node())
 
 # Card widths in meters. Sage is a separate interactive node and stays on at all settings.
@@ -658,6 +694,8 @@ func populate() -> void:
 	for q in WorldMap.PORTALS: _place(Portal.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	for q in WorldMap.HOARDS: _place(Hoard.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	_place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	brush = Brush.new()
+	add_child(brush)
 	for i in WorldMap.DIG.count: _place(DigSpot.new(WorldMap.DIG.kind), Vector3.ZERO)
 
 func _place(n: Node3D, pos: Vector3) -> void:

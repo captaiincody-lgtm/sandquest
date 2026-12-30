@@ -24,6 +24,11 @@ const ALL := {
 	"resPct": {"name": "Max resource", "pct": true, "hidden": true},
 }
 
+## A stat's name, with your class's own resource in place of "resource".
+static func label(k: String) -> String:
+	var res: String = Classes.ALL[Game.p.cls].resource if Game.p.has("cls") else "resource"
+	return ALL[k].name.replace("resource", res).replace("Resource", res if res != "resource" else "Resource")
+
 static func num(v: float) -> String:
 	return "%.1f" % v if absf(v - roundf(v)) > 0.001 else str(roundi(v))
 
@@ -31,7 +36,7 @@ static func value(k: String, v: float) -> String:
 	return num(v) + ("%" if ALL[k].get("pct", false) else "")
 
 static func line(k: String, v: float) -> String:
-	return ("+" if v >= 0 else "") + value(k, v) + " " + ALL[k].name
+	return ("+" if v >= 0 else "") + value(k, v) + " " + label(k)
 
 static func summary(d: Dictionary) -> String:
 	return ", ".join(d.keys().map(func(k): return line(k, d[k])))

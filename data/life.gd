@@ -65,6 +65,7 @@ const RECIPES := [
 	{"skill": "alchemy", "level": 2, "out": "vigor_tonic", "exp": 9, "mats": {"sageleaf": 3, "slime_gel": 2}},
 	{"skill": "alchemy", "level": 10, "out": "greater_potion", "exp": 18, "mats": {"sunbloom": 3}},
 	{"skill": "alchemy", "level": 11, "out": "greater_tonic", "exp": 24, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
+	{"skill": "alchemy", "level": 1, "out": "herb_wrap", "exp": 4, "mats": {"fiber": 4, "sageleaf": 1}},
 ]
 
 static func need(lv: int) -> int: return roundi(40.0 * pow(lv, 1.5))

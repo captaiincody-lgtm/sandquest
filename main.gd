@@ -43,6 +43,7 @@ func _ready() -> void:
 	_port.add_child(Fx.new())
 	_port.add_child(camera)
 	camera.far = 420
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # moved every drawn frame already
 	root.add_child(_cover)
 	await _open_map("hearthlands")
 	hud.camera = camera

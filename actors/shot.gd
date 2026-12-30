@@ -56,6 +56,7 @@ func _physics_process(delta: float) -> void:
 				p.hurt(foe, position - v)
 				return _end()
 			continue
+		Game.world.brush.cut(position, 0.3)
 		for m: Mob in Game.mobs:
 			var q := m.global_position
 			if not m.hittable() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.girth() + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9 * maxf(1.0, m.girth()): continue

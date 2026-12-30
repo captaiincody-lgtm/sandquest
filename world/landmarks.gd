@@ -93,8 +93,10 @@ static func shore(b: Shapes.Batch) -> void:
 
 static func mesa(b: Shapes.Batch, x: float, y: float, z: float) -> void:
 	# Sediment layers wrap the core. Eroded fins occupy the south and west faces.
+	b.trim = true
 	for level in [1.37, 1.62, 3.85, 5.51]:
 		b.add("redsand", Shapes.box(7.13, 0.13, 7.13), x, y + level, z)
+	b.trim = false
 	for i in 5:
 		var height := 2.3 + sin(i * 2.4) * 1.18
 		var offset := -2.65 + i * 1.28

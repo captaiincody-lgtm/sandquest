@@ -28,6 +28,8 @@ var _stuck := 0.0
 var _detour := 0.0
 var _side := 1.0
 var _lost := 0.0
+var _burst := 0.0        ## seconds of pursuit sprint left
+var _winded := 0.0       ## seconds until it can sprint again
 var air := 0.0           ## how far off the ground it is drawn
 var grow := 1.0          ## size, after a boss drinks
 var power := 1.0
@@ -57,7 +59,7 @@ func _init(kind: String, where: Dictionary) -> void:
 	def = Monsters.ALL[id]
 	zone = where
 	collision_layer = 8
-	collision_mask = World.LAND | World.PROPS
+	collision_mask = World.SOLID
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.5
 	var c := CollisionShape3D.new()
@@ -116,6 +118,9 @@ func place() -> void:
 	_push = Vector3.ZERO
 	_called = 0
 	_lost = 0.0
+	_burst = 0.0
+	_winded = 0.0
+	_seen = -99.0
 	_turned = false
 	grow = 1.0
 	_grow_to = 1.0
@@ -131,6 +136,11 @@ func place() -> void:
 	doll.scale = Vector3.ONE
 	doll.flash(0)
 	visible = true
+
+## A friend got hit nearby.
+func join() -> void:
+	state = "chase"
+	_seen = Game.time
 
 func calm() -> void:
 	if alive(): state = "home"
@@ -151,7 +161,7 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) ->
 		state = "chase"
 		_cd = 0.6
 	if state in ["idle", "walk", "home"]: state = "chase"
-	for m in Game.mobs: if m != self and m.id == id and m.alive() and def.level > 1 and m.state in ["idle", "walk"] and Combat.flat_dist(m.global_position, global_position) < def.get("pack", 6): m.state = "chase" # packs help each other
+	for m in Game.mobs: if m != self and m.id == id and m.alive() and def.level > 1 and m.state in ["idle", "walk"] and Combat.flat_dist(m.global_position, global_position) < def.get("pack", 6): m.join() # packs help each other
 	if hp <= 0: _die()
 
 func _die() -> void:
@@ -309,6 +319,30 @@ func _strike_from(at: Vector3) -> void:
 		Sfx.play("arrow")
 	elif def.has("shoots"): _volley(at, def.shoots.get("count", 1), def.shoots.get("spread", 0), def.shoots.get("kind", "arrow"), def.shoots.speed, 20.0, hit)
 
+## How much farther than its old limits a monster will follow you.
+const CHASE := 2.5
+## Seconds after a hit during which it won't give up at all.
+const GRUDGE := 12.0
+
+## Beasts sprint after someone who runs.
+func _pursue(far: float, delta: float) -> float:
+	_winded -= delta
+	if _burst > 0:
+		_burst -= delta
+		if _pulse <= 0:
+			_pulse = 0.07
+			Game.fx.burst(global_position, ["#d8c8a8", "#b8a080"], 2, {"speed": 1.6, "up": 1.8, "size": 0.13, "life": 0.35})
+		if _burst <= 0: _winded = def.pursuit.rest * randf_range(0.8, 1.2)
+	elif _winded <= 0 and slow <= 0 and far > def.reach + 1.4 and far < 24:
+		var v := Game.player.velocity
+		var away := Vector2(v.x, v.z).length() > 4.0 and cos(atan2(v.x, v.z) - Combat.angle_to(global_position, Game.player.global_position)) > 0.2
+		if away or far > 9:
+			_burst = def.pursuit.time
+			Sfx.play("growl")
+			Game.pop(global_position + Vector3.UP * 1.9 * def.size, "!!", Color("#ff6a4a"), 1.5)
+	# always a little faster than you can sprint
+	return maxf(def.pursuit.speed, Player.RUN * Player.SPRINT * (1 + Game.stats.speed / 100) * 1.35) if _burst > 0 else float(def.speed)
+
 func _walk(a: float, speed: float, delta: float) -> Vector3:
 	facing = lerp_angle(facing, a, minf(1, delta * 10))
 	speed *= haste
@@ -363,7 +397,11 @@ func _physics_process(delta: float) -> void:
 					_cd = 0.4
 					Game.pop(at + Vector3.UP * 1.9, "!", Color("#ffd23d"), 1.4)
 			"chase":
-				if p.dead > 0 or from_home > zone.get("leash", zone.r + 16) or (far > def.aggro * 2 and Game.time - _seen > 5): state = "home"
+				# Hitting it keeps it coming, wherever you lead it. Otherwise it gives up in time.
+				var angry := Game.time - _seen < GRUDGE
+				if p.dead > 0 or far > 66 or (not angry and (from_home > CHASE * zone.get("leash", zone.r + 16) or far > minf(60, CHASE * def.aggro * 2))):
+					state = "home"
+					_burst = 0.0
 				elif def.has("boss") and _cd <= 0 and _pick_move(far):
 					state = "windup"
 					facing = to_player
@@ -374,9 +412,11 @@ func _physics_process(delta: float) -> void:
 				elif far < def.reach and _cd <= 0 and not def.has("boss") and (not def.has("shoots") or _sees(p)):
 					facing = to_player
 					_draw_bead()
-				elif far > def.reach * grow * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), def.speed, delta)
+				elif far > def.reach * grow * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), _pursue(far, delta) if def.has("pursuit") else float(def.speed), delta)
 				else: facing = lerp_angle(facing, to_player, minf(1, delta * 8))
-				if state == "windup": _windup_time = _t
+				if state == "windup":
+					if _burst > 0: _t *= 0.6
+					_windup_time = _t
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
@@ -386,11 +426,14 @@ func _physics_process(delta: float) -> void:
 				if _t > 0.16 and not def.has("burrow"): facing = lerp_angle(facing, to_player, minf(1, delta * 7)) # tracks you until the last moment
 				if _t <= 0:
 					state = "strike"
+					_winded = maxf(_winded, 1.5)
 					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 4
 					_landed = _move in ["slam", "gaze", "pounce"] or def.has("burrow") or def.has("shoots")
 					_strike_from(at)
+				elif _burst > 0: # snaps at your heels without breaking stride
+					go = Combat.dir(facing) * minf(Vector2(p.velocity.x, p.velocity.z).length() + 1.5, 14.0)
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
@@ -407,7 +450,7 @@ func _physics_process(delta: float) -> void:
 						_landed = false
 						Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
 						Sfx.play("heavy")
-				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move == "charge" else def.get("lunge", 5)) * (1.0 if grow == 1.0 else 1.3))
+				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move == "charge" else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
 				if not _landed and far < (1.75 if _move == "whirl" else 1.25) * girth() and absf(p.global_position.y - at.y) < 1.2 * grow: _landed = p.hurt(def.atk * power * randf_range(0.9, 1.1), at)
 				if _t <= 0:
 					if _move == "pounce": _slam(def.boss.slam * 0.75)
@@ -421,6 +464,9 @@ func _physics_process(delta: float) -> void:
 					else:
 						state = "recover"
 						_t = recovery_seconds(def)
+						if _burst > 0:
+							_burst = 0.0
+							_winded = def.pursuit.rest
 			"recover":
 				anim = "attack"
 				frame = 6 + clampi(int(3.0 * (1.0 - _t / RECOVERY)), 0, 2)
@@ -440,8 +486,10 @@ func _physics_process(delta: float) -> void:
 			"home":
 				go = _walk(Combat.angle_to(at, _home), def.speed * 1.2, delta)
 				hp = minf(def.hp, hp + def.hp * delta * 0.4)
-				_lost += delta
-				if _lost > 8: global_position = _home + Vector3.UP * 0.2 # wedged behind something
+				if get_real_velocity().length() < 1.0: _lost += delta # wedged behind something
+				if _lost > 4 or (far > 45 and from_home > 12):
+					global_position = _home + Vector3.UP * 0.2
+					reset_physics_interpolation()
 				if from_home < 1.5:
 					_lost = 0.0
 					state = "idle"
@@ -494,5 +542,5 @@ func _physics_process(delta: float) -> void:
 	if _flip > 0:
 		anim = "move"
 		frame = 2
-	doll.play(anim, frame, 0.4 if slow > 0 else haste)
+	doll.play(anim, frame, 0.4 if slow > 0 else (1.7 if _burst > 0 else haste))
 	doll.tick(delta, facing, global_position.y)

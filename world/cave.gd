@@ -182,6 +182,7 @@ func _furnish() -> void:
 	for q in [[-148.6, 29.6, 0.5], [-148.9, 36.6, 0.42]]: b.add("gold", Shapes.blob(q[2] + 0.35, q[2], 1), q[0], _y(q[0], q[1]), q[1])
 	# hall spikes
 	for q in [[-129.6, -5.4, 0.7], [-127, 0.6, 0.6], [-137.3, 9.5, 0.7]]: if WorldMap.pocket(q[0], q[1]) > -1.4: _spike(b, q[0], q[1], q[2])
+	Game.world.harden(b)
 	var node := b.node()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

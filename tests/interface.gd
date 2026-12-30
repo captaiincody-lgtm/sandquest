@@ -88,9 +88,10 @@ func check_fitting() -> void:
 	menu.close()
 	Game.p = before
 	Hero.recalc()
-	for id in Items.ALL:
-		if id != "gnarled_staff": Hero.add_item(id)
-	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Fill bag for stack test")
+	stuff()
+	check(Hero.used("equipment") == Hero.BAG_SLOTS, "Fill bag for stack test")
+	check(Hero.add_item("health_potion", 1) and Hero.add_item("fiber", 1), "Other tabs still have room")
+	Hero.add_item("bonecharm_wand")
 	var packed := Game.p.duplicate(true)
 	Hero.equip(Game.p.bag[0], "main")
 	check(Game.p == packed, "Full bag preserves both stacked and worn items")
@@ -174,17 +175,17 @@ func check_forge() -> void:
 	Hero.add_item("training_sword", 2)
 	Hero.add_item("oak_log")
 	Hero.add_item("copper_ore")
-	for id in Items.ALL: Hero.add_item(id)
-	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Fill the bag for forging")
+	stuff(["training_sword"])
+	check(Hero.used("equipment") == Hero.BAG_SLOTS, "Fill the bag for forging")
 	menu.picked = {"id": "training_sword", "plus": 0, "slot": ""}
 	menu.render()
 	await layout("full forge")
 	before = Game.p.duplicate(true)
 	menu._do_upgrade()
 	check(before == Game.p, "Full bag cannot swallow a split stack")
-	Hero.remove_item({"id":"oak_log"}, Hero.count("oak_log") - 1)
+	Hero.remove_item(Game.p.bag.filter(func(b): return Items.ALL[b.id].tab == "equipment" and b.id != "training_sword")[0])
 	menu._do_upgrade()
-	check(Hero.find({"id":"training_sword","plus":1}) != null and Hero.count("training_sword") == Hero.find({"id":"training_sword"}).n + 1, "Consumed ingredients make room")
+	check(Hero.find({"id":"training_sword","plus":1}) != null and Hero.count("training_sword") == Hero.find({"id":"training_sword"}).n + 1, "A freed slot makes room")
 	Game.p.equip.main.plus = Items.MAX_PLUS
 	menu.picked = {}
 	menu.render()
@@ -239,8 +240,7 @@ func check_shop_fitting() -> void:
 	menu._browse_armor("iron_greaves")
 	check(menu._root.find_child("BuyArmor", true, false).disabled, "Insufficient coins")
 	Game.p.coins = 9999
-	for id in Items.ALL:
-		if id != "iron_greaves": Hero.add_item(id)
+	stuff(["iron_greaves"])
 	menu.render()
 	check(menu._root.find_child("BuyArmor", true, false).disabled, "No bag space")
 	menu.go("sell")
@@ -352,6 +352,13 @@ func check_wardrobe() -> void:
 	check(Game.p == before and stats == Game.stats, "Restore original outfit")
 	menu.close()
 
+## Packs every free equipment slot, so nothing else fits in that tab.
+func stuff(skip := []) -> void:
+	for plus in range(4, 40):
+		for id in Items.ALL:
+			if Hero.full("training_sword"): return
+			if Items.ALL[id].tab == "equipment" and id not in skip: Hero.add_item(id, 1, plus)
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -366,7 +373,8 @@ func _ready() -> void:
 		Hero.add_item(id, 12)
 	for id in Items.ALL:
 		if Items.ALL[id].tab == "equipment": Hero.add_item(id)
-	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Test needs a full inventory")
+	stuff()
+	check(Hero.used("equipment") == Hero.BAG_SLOTS and Hero.used("valuables") == 3, "Test needs a full equipment tab")
 	menu.theme = Kit.theme()
 	add_child(menu)
 	menu.open()
@@ -418,13 +426,16 @@ func check_skillbook() -> void:
 		menu.go("skills")
 		var before := Game.p.duplicate(true)
 		for id in Classes.ALL[cls].skills:
+			menu._root.find_child("Kind_" + Classes.SKILLS[id].type, true, false).pressed.emit()
 			menu._root.find_child("Skill_" + id, true, false).pressed.emit()
 			await layout(id)
+			check(menu._root.find_children("Skill_*", "", true, false).size() == Classes.ALL[cls].skills.filter(func(q): return Classes.SKILLS[q].type == Classes.SKILLS[id].type).size(), "Only one kind of skill listed")
 			var study := menu._root.find_child("SkillStudy", true, false)
 			check(study.skill == id, "Wrong study for " + id)
 			for i in 48: study.sample(i*.05)
 		check(Game.p == before, "Preview mutated " + cls)
 		var second: String = Classes.ALL[cls].skills[1]
+		menu._root.find_child("Kind_active", true, false).pressed.emit()
 		menu._root.find_child("Skill_" + second, true, false).pressed.emit()
 		press_button("Learn")
 		press_button("6")
@@ -456,18 +467,20 @@ func check_cauldron() -> void:
 	await layout("locked recipe")
 	check(Game.p == before, "Locked recipe consumed materials")
 	Hero.gain_life("alchemy", Life.need(1))
-	for id in Items.ALL:
-		if id != tonic.out and Hero.count(id) == 0 and Game.p.bag.size() < Hero.BAG_SLOTS: Hero.add_item(id)
+	for i in Hero.BAG_SLOTS: Hero.add_item("lake_trout", 1, i + 1) # odd stacks, just to fill the tab
+	check(Hero.used("consumables") == Hero.BAG_SLOTS, "Fill the consumables tab")
 	menu.render()
 	await layout("full bag")
 	before = Game.p.duplicate(true)
 	menu._brew(tonic)
 	check(Game.p == before, "Full bag lost ingredients")
+	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "lake_trout")
+	menu.render()
 	press_button("Max")
 	check(menu._batch == 3, "Batch must use limiting ingredient")
 	press_button("Brew")
 	await layout("batch complete")
-	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch should reuse emptied slot")
+	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch uses up its ingredients")
 	check(Game.p.life.alchemy.exp == 27 and menu._batch == 1, "Batch XP and reset")
 	before = Game.p.duplicate(true)
 	menu._brew(tonic)

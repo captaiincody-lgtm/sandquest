@@ -70,6 +70,7 @@ func _adobe(b: Shapes.Batch, x: float, z: float, wide: float, deep: float, ht: f
 	put.call("sandstone", Shapes.box(wide + 0.35, 0.7, deep + 0.35), 0, -0.3, 0)
 	put.call("adobe", Shapes.box(wide, ht, deep), 0, 0.2, 0)
 	for q in [[0, deep / 2, wide + 0.2, 0.42], [0, -deep / 2, wide + 0.2, 0.42], [wide / 2, 0, 0.42, deep + 0.2], [-wide / 2, 0, 0.42, deep + 0.2]]: put.call("adobe", Shapes.box(q[2], 0.55, q[3]), q[0], ht + 0.05, q[1]) # parapet
+	b.trim = true
 	for a in [-1, 1]:
 		for c in [-1, 1]: put.call("adobe", Shapes.blob(0.42, 0.8, 1), a * wide / 2, ht + 0.6, c * deep / 2)
 	for i in int(wide / 1.1): put.call("darkwood", Shapes.cyl(0.11, 0.11, 0.75, 6), -wide / 2 + 0.75 + i * 1.1, ht - 0.35, deep / 2 - 0.1, PI / 2)
@@ -80,6 +81,7 @@ func _adobe(b: Shapes.Batch, x: float, z: float, wide: float, deep: float, ht: f
 		put.call("darkwood", Shapes.box(0.85, 0.95, 0.12), a * wide * 0.33, 1.25, deep / 2 + 0.02)
 		put.call("lantern", Shapes.box(0.62, 0.7, 0.1), a * wide * 0.33, 1.37, deep / 2 + 0.06)
 		put.call("darkwood", Shapes.box(0.08, 0.8, 0.12), a * wide * 0.33, 1.32, deep / 2 + 0.09)
+	b.trim = false
 	if o.has("dome"):
 		put.call("adobe", Shapes.cyl(1.75, 1.7, 0.7, 14), 0, ht + 0.1, 0)
 		put.call("turquoise", Shapes.blob(1.7, 0.9, 2), 0, ht + 0.8, 0)
@@ -92,8 +94,6 @@ func _adobe(b: Shapes.Batch, x: float, z: float, wide: float, deep: float, ht: f
 	if o.has("awning"):
 		put.call(o.awning, Shapes.box(3.2, 0.07, 1.9), 0, 2.62, deep / 2 + 0.95, 0.2)
 		for a in [-1, 1]: put.call("darkwood", Shapes.box(0.12, 2.35, 0.12), a * 1.5, 0, deep / 2 + 1.8)
-	var side := absf(sin(ry)) > 0.5
-	w.block(x, z, (deep if side else wide) / 2, (wide if side else deep) / 2, 0, y + ht + 2)
 
 func _stall(b: Shapes.Batch, x: float, z: float, ry: float, cloth: String, wares: String) -> void:
 	var y := h(x, z)
@@ -103,7 +103,6 @@ func _stall(b: Shapes.Batch, x: float, z: float, ry: float, cloth: String, wares
 		for c in [-1, 1]: b.add("darkwood", Shapes.box(0.13, 2.3 + c * -0.2, 0.13), x + s.x * a * 1.4 + f.x * c * 0.9, y, z + s.y * a * 1.4 + f.y * c * 0.9, ry)
 	b.add(cloth, Shapes.box(3.3, 0.08, 2.4), x, y + 2.3, z, ry, 0.2).add("planks", Shapes.box(2.9, 0.9, 0.8), x + f.x * 0.4, y - 0.05, z + f.y * 0.4, ry)
 	for i in 7: b.add(wares, Shapes.blob(0.17, 0.85, 0), x + s.x * (i * 0.4 - 1.2) + f.x * (0.3 + (i % 2) * 0.25), y + 0.97, z + s.y * (i * 0.4 - 1.2) + f.y * (0.3 + (i % 2) * 0.25), i)
-	w.pillar(x, z, 1.35, y, y + 1.8)
 
 func _amberwell() -> void:
 	var b := Shapes.Batch.new()
@@ -156,13 +155,14 @@ func _amberwell() -> void:
 		var Y := h(X2, Z2)
 		b.add("adobe", Shapes.box(2.7, 1.5 + 0.18 * sin(i * 2.3), 0.6), X2, Y - 0.3, Z2, PI / 2 - a)
 		if i % 5 == 0: b.add("sandstone", Shapes.box(0.95, 2.4, 0.95), X2, Y - 0.3, Z2, PI / 2 - a).add("lantern", Shapes.box(0.4, 0.45, 0.4), X2, Y + 2.1, Z2, PI / 2 - a)
-		w.pillar(X2, Z2, 1.15, Y - 1, Y + 1.6)
+		w.block(X2, Z2, 1.35, 0.3, Y - 1, Y + 1.2 + 0.18 * sin(i * 2.3), PI / 2 - a)
 	for g in [[-110, 13.2, 0.0], [-63, 8.4, 0.0]]: # gate arches over the main road
 		for s in [-1, 1]:
 			b.add("sandstone", Shapes.box(1.2, 4.6, 1.2), g[0], h(g[0], g[1]) - 0.3, g[1] + s * 3.0).add("turquoise", Shapes.box(1.26, 0.25, 1.26), g[0], h(g[0], g[1]) + 3.4, g[1] + s * 3.0)
 			w.block(g[0], g[1] + s * 3.0, 0.6, 0.6, 0, 6)
 		b.add("sandstone", Shapes.box(1.1, 0.9, 7.6), g[0], h(g[0], g[1]) + 4.2, g[1]).add("gold", Shapes.cyl(0.6, 0.6, 1.3, 12), g[0] - 0.65, h(g[0], g[1]) + 4.8, g[1], 0, 0, -PI / 2)
 		w.block(g[0], g[1], 0.5, 3.8, h(g[0], g[1]) + 4.2, h(g[0], g[1]) + 5.4)
+	w.harden(b)
 	w.add_child(b.node())
 	var palms := []
 	for q in [[-81, 15.5], [-91.5, 9.5], [-70, 12.5], [-90, 26], [-103, 6], [-68, 2]]:
@@ -185,6 +185,7 @@ func _court() -> void:
 	var y := h(98, 84)
 	b.add("paving", Shapes.box(8, 1.1, 8), 96, y - 0.3, 84, 0.86).add("sandstone", Shapes.box(6.6, 0.8, 6.6), 96, y + 0.8, 84, 0.86).add("gold", Shapes.box(6.7, 0.14, 6.7), 96, y + 1.1, 84, 0.86)
 	w.pillar(96, 84, 4.0, y - 1, y + 1.6)
+	w.harden(b)
 	w.add_child(b.node())
 
 ## Ribs of something the worms finished with.
@@ -210,6 +211,7 @@ func _bones() -> void:
 		b.add("deepwood", Shapes.blob(0.5, 1, 0), 80.9, y + 1.4, -110.6 + s * 0.85)
 		for i in 4: b.add("bone", Shapes.cyl(0.2, 0.02, 0.8, 5), 80.6 + i * 0.3, y - 0.1, -110.6 + s * (1.3 - i * 0.28))
 	w.pillar(79.5, -110.6, 1.9, y - 1, y + 2.4)
+	w.harden(b)
 	w.add_child(b.node())
 
 ## A fallen watchtower. Hop up the rubble to the chest.
@@ -236,6 +238,7 @@ func _lookout() -> void:
 		var z := cz + sin(a) * (6 + i % 4)
 		if absf(x - cx - 4) < 3 and absf(z - cz) < 5: continue
 		b.add("adobe", Shapes.box(1.1, 0.7, 0.9), x, h(x, z) - 0.15, z, a, 0.2)
+	w.harden(b)
 	w.add_child(b.node())
 
 ## The pyramid's front door: pylons, braziers and a row of obelisks along the way in.
@@ -253,6 +256,7 @@ func _porch() -> void:
 	b.add("sandstone", Shapes.box(3.2, 1.3, 7.0), 74.9, y + 4.9, -8).add("gold", Shapes.box(3.3, 0.2, 7.0), 74.9, y + 4.95, -8).add("gold", Shapes.cyl(0.95, 0.95, 0.2, 16), 73.3, y + 5.6, -8, 0, 0, -PI / 2).add("turquoise", Shapes.box(0.12, 0.4, 3.6), 73.22, y + 5.4, -8)
 	w.block(74.9, -8, 1.6, 3.5, y + 4.9, y + 7)
 	b.add("gold", Shapes.cyl(3.4, 0.05, 3.6, 4), 112, 8.0 + 8 * 2.9 - 0.1, -8, PI / 4) # the capstone
+	w.harden(b)
 	w.add_child(b.node())
 
 # ---------- Scatter ----------
@@ -295,4 +299,5 @@ func _scatter() -> void:
 		for i in 5: b.add("redrock" if i % 2 == 0 else "redsand", Shapes.cyl(q[2] * (1.0 - i * 0.14 + (0.16 if i % 2 else 0.0)), q[2] * (0.92 - i * 0.15), q[2] * 0.62, 8), q[0], y + i * q[2] * 0.6, q[1], i)
 		b.add("redrock", Shapes.blob(q[2] * 0.75, 0.55, 0), q[0], y + q[2] * 3.2, q[1])
 		w.pillar(q[0], q[1], q[2] * 0.95, y - 1, y + q[2] * 3)
+	w.harden(b)
 	w.add_child(b.node())

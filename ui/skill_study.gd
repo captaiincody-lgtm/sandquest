@@ -8,23 +8,27 @@ var canvas := Image.create(W, H, false, Image.FORMAT_RGBA8)
 var effects: ImageTexture
 var elapsed := 0.0
 var passive: bool
+var utility: bool
 
 func _init(id: String) -> void:
 	name = "SkillStudy"
 	skill = id
 	passive = Classes.SKILLS[id].type == "passive"
+	utility = Classes.SKILLS[id].type == "utility"
+	clip_contents = utility
 	custom_minimum_size = Vector2(W, H) * 2
 	size_flags_horizontal = SIZE_SHRINK_CENTER
 	size_flags_vertical = SIZE_SHRINK_CENTER
 	texture_filter = TEXTURE_FILTER_NEAREST
 	_yard()
 	add_child(_layer())
-	hero = PaperDoll.hero(Game.p, 192)
+	hero = PaperDoll.hero(Game.p, 112 if utility else 192) # drawn small when it needs room overhead
 	if id == "shield_bash":
 		hero.who = Game.p.duplicate(true)
 		hero.who.equip.main = null
 		hero.who.equip.off = null
-	hero.size = Vector2.ONE * 192
+	hero.size = hero.custom_minimum_size
+	hero.pivot_offset = hero.size * Vector2(0.5, 0.62)
 	add_child(hero)
 	canvas.fill(Color.TRANSPARENT)
 	var front := _layer()
@@ -203,8 +207,87 @@ func _slam(t: float) -> int:
 	_burst(x,78,age,edge)
 	return roundi(lift-4*sin(PI*clampf(age/.22,0,1)))
 
+## Movement skills: one pass from left to right. 
+func _travel(t: float) -> void:
+	var leap := skill == "leap"
+	var x := 34.0
+	var y := 0.0
+	hero.row = 2
+	hero.anim = "idle"
+	hero.frame_override = int(t*4)%8
+	hero.rotation = 0.0
+	hero.visible = true
+	var go := .42 if leap else .2
+	var second := go+.36            # when Space is pressed again
+	var land := go+1.13 if leap else second+.86
+	if leap and t > .1 and t < go:
+		hero.anim = "jump"
+		hero.frame_override = 3
+		if t > .3: _ring(34,81,8+(t-.3)*130,Kit.HOT)
+	elif t >= go and t < land:
+		var u := t-go
+		hero.anim = "jump"
+		if leap:
+			y = 58*(1-pow(u/.565-1,2))
+			x = 34+u*150
+			if u < .3: _burst(34,80,u,Kit.HOT)
+		elif t < second:
+			y = 23*(1-pow(u/.36-1,2))
+			x = 34+u*70
+		else:
+			var v := t-second
+			y = 23+23*(1-pow(v/.36-1,2)) if v < .36 else 46*(1-pow((v-.36)/.5,2))
+			x = 59+v*{"cartwheel": 95, "flash_step": 170, "blink": 0, "recoil": 105}[skill]
+			if skill == "blink":
+				y = maxf(0,23+44-pow(v,2)*90)
+				x = 59
+			elif skill == "cartwheel": hero.rotation = minf(1,v/.5)*TAU
+		hero.frame_override = 0 if t-go < .25 else (1 if t < land-.3 else 2)
+	elif t >= land:
+		var v := t-land
+		x = {"leap": 203, "cartwheel": 141, "flash_step": 205, "blink": 59, "recoil": 149}[skill]
+		if skill == "cartwheel":
+			x = minf(262,x+v*150)
+			hero.anim = "run" if x < 262 else "idle"
+			if x < 262:
+				hero.frame_override = int(v*20)%10
+				for j in 4: _box(int(x)-40+j%2*8,42+j*9,18,1,Color("#8fd06a"))
+		elif skill == "recoil" and v < .62:
+			x += v*170
+			hero.anim = "roll"
+			hero.frame_override = mini(7,int(v/.62*8))
+		elif skill == "recoil": x = 254
+		elif skill == "blink" and v > .35:
+			_burst(59,56,v-.35,Color("#7cc4ff"))
+			_burst(240,56,v-.35,Color("#7cc4ff"))
+			x = 240
+	if skill == "blink":
+		for j in 5: # a wall to pass through
+			_box(140,30+j*11,20,10,Color("#6d6684"))
+			_box(140,30+j*11,20,2,Color("#938bab"))
+		_burst(59,33,t-second,Color("#7cc4ff"))
+	elif not leap and t >= second:
+		var v := t-second
+		if skill == "flash_step":
+			_burst(57,61,v,Color("#fff2b0"))
+			if v < .16:
+				for i in 12: _box(57+roundi(cos(i*TAU/12)*v*180),61+roundi(sin(i*TAU/12)*v*110),3,2,Color.WHITE)
+		elif skill == "cartwheel": _burst(57,58,v,Color("#8fd06a"))
+		elif v < .5:
+			var drop := roundi(v*v*60)
+			_burst(59,74,v,Color("#ffb245"))
+			_box(54,60+drop,11,12,Color("#2a2c3a"))
+			_box(52,70+drop,15,4,Color("#4a4f5a"))
+			_box(55,61+drop,3,9,Color("#6d7382"))
+	if y > 4: _box(int(x)-7,82,14,2,Color("#171729"))
+	hero.position = Vector2(x*2-56,66-y*1.6)
+
 func sample(t: float) -> void:
 	canvas.fill(Color.TRANSPARENT)
+	if utility:
+		_travel(t)
+		effects.update(canvas)
+		return
 	var radial := skill in ["frost_nova","whirlwind","anchor_slam","fan_of_knives"]
 	var x := 144 if radial or passive else 63
 	var u := t-.58

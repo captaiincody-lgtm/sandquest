@@ -1,7 +1,9 @@
 class_name Player extends CharacterBody3D
 ## Movement, attacks, dodging, jumping, skills and gathering.
 const RUN := 6.2
+const SPRINT := 1.45
 const JUMP := 8.6
+const STEP := 0.45         ## ledges you walk straight up
 const GRAVITY := 24.0
 const LUNGS := 18.0        ## seconds of air
 const FLOAT := 1.05        ## how deep your feet hang when you tread water
@@ -30,11 +32,17 @@ var swimming := false
 var air := LUNGS
 var _gasp := 0.0
 var _stroke := 0.0
+var surge := Vector3.ZERO  ## extra speed from a movement skill, until you land
+var zip := 0.0             ## seconds of the cartwheel's speed boost left
+var coil := 0.0            ## how long Leap has been charging
+var tumble := false        ## roll when you next land
+var wheel := 0.0           ## how much of a cartwheel is left, 1 to 0
+var _air_used := false
 var _line := MeshInstance3D.new()
 
 func _init() -> void:
 	collision_layer = 4
-	collision_mask = World.LAND | World.PROPS
+	collision_mask = World.SOLID
 	floor_max_angle = deg_to_rad(48)
 	floor_snap_length = 0.35
 	var c := CollisionShape3D.new()
@@ -116,6 +124,9 @@ func cast(i: int) -> void:
 		Sfx.play("deny")
 		Game.toast.emit("Not enough " + Classes.ALL[Game.p.cls].resource)
 		return
+	if s.type == "utility":
+		Utility.use(id, self)
+		return
 	Game.p.res -= s.cost
 	cooldowns[id] = Game.time + s.cd
 	_aim(16)
@@ -160,7 +171,8 @@ func hurt(dmg: float, from: Vector3) -> bool:
 		dead = 0.001
 		act = {}
 		Sfx.play("die")
-		Game.player_died.emit()
+		var lost := Hero.fall()
+		Game.player_died.emit(lost[0], lost[1])
 		Game.after(2.8, respawn)
 	return true
 
@@ -191,7 +203,7 @@ func _nearest() -> Node3D:
 	return best
 
 # Used in bag order. The HUD shows whichever comes first.
-const HEALS := ["lake_trout", "health_potion", "gilded_carp", "greater_potion"]
+const HEALS := ["herb_wrap", "lake_trout", "health_potion", "gilded_carp", "greater_potion"]
 const TONICS := ["vigor_tonic", "greater_tonic"]
 
 func _read_input() -> void:
@@ -199,6 +211,8 @@ func _read_input() -> void:
 	if Input.is_action_just_pressed("interact") and target and not busy() and act.get("node") != target: target.interact()
 	if swimming: # hands are full
 		_queue = []
+		surge = Vector3.ZERO
+		tumble = false
 		if Input.is_action_just_pressed("heal"): quick_use(HEALS, "hp")
 		return
 	if Input.is_action_just_pressed("roll"): roll()
@@ -226,6 +240,7 @@ func _physics_process(delta: float) -> void:
 	_swim_check()
 	if not swimming: velocity.y -= GRAVITY * delta
 	if dead > 0:
+		_settle()
 		dead += delta
 		velocity = Vector3(0, velocity.y, 0)
 		move_and_slide()
@@ -240,11 +255,15 @@ func _physics_process(delta: float) -> void:
 	var w: Variant = wish()
 	if act and act.type == "gather" and (w != null or Input.is_action_just_pressed("jump")): act = {}
 	var speed: float = RUN * (1 + s.speed / 100)
+	zip -= delta
+	if zip > 0: speed *= Utility.ZIP
+	if coil > 0: speed *= 0.75
+	if Input.is_action_pressed("sprint") and not act and not swimming: speed *= SPRINT
 	var flat := Vector3.ZERO
 	if act:
 		act.t += delta
 		match act.type:
-			"roll": flat = Combat.dir(facing) * 12 * (1 - act.t / act.dur * 0.45)
+			"roll": flat = Combat.dir(facing) * act.get("speed", 12.0) * (1 - act.t / act.dur * act.get("fade", 0.45))
 			"gather": _work()
 			_:
 				speed *= 0.25 if act.type == "heavy" else 0.45
@@ -259,7 +278,7 @@ func _physics_process(delta: float) -> void:
 	if _dash_t > 0:
 		_dash_t -= delta
 		flat += _dash
-	flat += _push
+	flat += _push + surge
 	_push = _push.move_toward(Vector3.ZERO, delta * maxf(8, _push.length() * 9))
 	if Game.world.weather and not swimming: flat += Game.world.weather.gust(global_position)
 	if swimming: flat = _swim(delta, flat)
@@ -267,17 +286,64 @@ func _physics_process(delta: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	_coyote = 0.1 if is_on_floor() else _coyote - delta
-	if Input.is_action_just_pressed("jump") and _coyote > 0 and not swimming and act.get("type") != "roll":
-		velocity.y = JUMP
-		_coyote = 0
-		Sfx.play("jump")
+	_jumping(delta)
 	var falling := velocity.y
 	move_and_slide()
+	_climb(flat)
+	if is_on_floor() and falling <= 0: _touch_down()
 	if is_on_floor() and falling < -7:
 		_landing = 0.085
 		Sfx.play("land")
 		Game.fx.burst(global_position, ["#d8c8a8"], 6, {"speed": 2.4, "up": 1.4})
 	_animate(delta, w != null, s)
+
+## Space: jump, charge a Leap, or use your class's skill in the air.
+func _jumping(delta: float) -> void:
+	var skill := Utility.known()
+	var rolling: bool = act.get("type") == "roll"
+	if coil > 0:
+		if swimming or rolling or _coyote <= 0: coil = 0.0
+		elif Input.is_action_pressed("jump"):
+			coil += delta
+			if coil >= Utility.COIL and coil - delta < Utility.COIL: Utility.ready(self)
+		else:
+			if coil >= Utility.COIL: Utility.leap(self)
+			else: _jump()
+			coil = 0.0
+	elif Input.is_action_just_pressed("jump") and not swimming and not rolling:
+		if _coyote > 0:
+			if skill == "leap": coil = 0.001
+			else: _jump()
+		elif skill in Utility.AIR and not _air_used: _air_used = Utility.use(skill, self) and skill != "blink"
+
+func _jump() -> void:
+	velocity.y = JUMP
+	_coyote = 0
+	Sfx.play("jump")
+
+func _touch_down() -> void:
+	var rolls := tumble
+	_settle()
+	if rolls: Utility.tumble(self)
+
+func _settle() -> void:
+	surge = Vector3.ZERO
+	tumble = false
+	coil = 0.0 if dead > 0 else coil
+	_air_used = false
+
+## Steps up onto low ledges, like a doorstep, without a jump.
+func _climb(flat: Vector3) -> void:
+	if not is_on_floor() or not is_on_wall() or flat.length() < 1: return
+	var ahead := flat.normalized() * 0.2
+	var t := global_transform
+	if test_move(t, Vector3.UP * STEP): return
+	t.origin.y += STEP
+	if test_move(t, ahead): return
+	t.origin += ahead
+	var hit := KinematicCollision3D.new()
+	if not test_move(t, Vector3.DOWN * STEP, hit) or hit.get_normal().y < 0.7: return
+	global_position = t.origin + hit.get_travel()
 
 func _swim_check() -> void:
 	var at := global_position
@@ -357,6 +423,8 @@ static func gather_frame(anim: String, elapsed: float) -> int:
 
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
+	wheel = maxf(0, wheel - delta / 0.5)
+	doll.flip = wheel * TAU * (1.0 if sin(facing - Game.cam_yaw) >= 0 else -1.0)
 	doll.bashing = act.get("id") == "shield_bash"
 	if act:
 		var k: float = act.t / act.dur
@@ -373,6 +441,8 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: doll.play("jump", [0, 1, 2, 1][int(_stroke * 3.2) % 4]) # no swimming frames yet, so arms up, arms down
+	elif coil > 0.1: doll.play("jump", 3) # crouched and ready
+	elif wheel > 0: doll.play("jump", 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
 		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
 	elif _landing > 0: doll.play("jump", 3)
@@ -385,6 +455,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			Game.fx.burst(global_position, ["#bfe6f0" if global_position.y < WorldMap.WATER else "#d8c8a8"], 2, {"speed": 1.0, "up": 1.4, "size": 0.1, "life": 0.3})
 	else: doll.play("idle")
 	if doll.anim != "run": _last_step = -1
+	if (zip > 0 and moving) or surge: Utility.streak(self, delta)
 	if spin > 0:
 		facing += delta * 24
 		doll.play("attack", 4)

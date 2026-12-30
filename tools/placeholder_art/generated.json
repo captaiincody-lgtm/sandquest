@@ -980,5 +980,14 @@
  "icons/sunken_scepter": "6754965f39a07aa2a9169897fa03e381",
  "icons/ankh_wand": "99d1049133888cde4a575b6b02c63a83",
  "icons/pharaoh_fists": "15b3ff0cf6d6eb92d8909167627ff7e9",
- "icons/sandblaster": "eed3fa1c228cc80fae7f7d4ef4d80172"
+ "icons/sandblaster": "eed3fa1c228cc80fae7f7d4ef4d80172",
+ "tiles/tallgrass": "e77a380c82048c1a4853899b100221fc",
+ "tiles/drygrass": "6080b139335f7ec20dd716891fafc26f",
+ "icons/fiber": "a60dbf97417cba15673482f5e5e2c751",
+ "icons/herb_wrap": "9bb460b630b4b9926974a09b278bf6af",
+ "icons/leap": "2ffd0d11de24514e583db1dca3b52a53",
+ "icons/cartwheel": "6ff69bc926d9f755d177df7599a4978a",
+ "icons/flash_step": "82b52eca99773f2dfa17d3101486e5cd",
+ "icons/blink": "eaaa281c29565c2ab412ffeff6a29e3e",
+ "icons/recoil": "36a2aade1815c990d6fa0e277cd199d9"
 }

@@ -16,7 +16,8 @@ The earlier browser version is on the `web-prototype` branch.
 | Mouse, Q E, arrows | Camera |
 | Z / X (or left / right click) | Attack / heavy attack |
 | C | Dodge roll. Dive while swimming |
-| Space | Jump. Swim up |
+| Shift | Sprint |
+| Space | Jump. Swim up. Your class's movement skill, once learned |
 | 1 to 6 | Skills |
 | F | Interact, gather, dig |
 | R / T | Healing item / tonic |
@@ -24,24 +25,40 @@ The earlier browser version is on the `web-prototype` branch.
 
 Rebind them in Project Settings, Input Map.
 
+**Movement skills** cost one point each. They cover about the same ground over a few seconds.
+
+| Class | Skill | How |
+| --- | --- | --- |
+| Fighter | Leap | On the ground, hold Space briefly and let go |
+| Ranger | Cartwheel | Space again in the air. 20% faster for 3 seconds |
+| Thief | Flash Step | Space again in the air |
+| Magician | Blink | Its number key, or Space in the air. Goes up if you're in the air and holding no direction |
+| Pirate | Recoil | Space again in the air. Ends in a long roll |
+
+**Monsters** follow you a long way, and won't give up within 12 seconds of being hit unless you leave them far behind. Wolves, coyotes, direwolves and bears sprint after anyone who runs. Falling in battle costs 5 to 10% of the level's EXP and a few coins.
+
+**Tall grass** falls to any attack and gives Fiber, which Alchemy turns into Herbal Wraps.
+
 The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
 
 The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
-In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward to see slot guide lines.
-Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. Clicking the item itself still equips it immediately.
+In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward and point at a slot to see its guide line.
+Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. **Stats**, or a click on empty space, lets go of the slot. Clicking the item itself still equips it immediately.
 
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
 At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
+
+Each inventory tab has its own 100 slots.
 
 In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
 
 In **Tab → Inventory → Cosmetics**, compare your current colors with any dye. Rotate the heroes and change poses together. Hide armor to see the outfit underneath. Only owned dyes can be applied. Choose Original to remove a dye.
 
-In **Tab → Skills**, select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.
+In **Tab → Skills**, choose Active, Passive or Utility, then select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.
 
 In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. Select **Foraging** to find Sageleaf and track herb gathering. Previews grant no items or XP.
 
-Select **Alchemy** to brew Health Potions at level 1 and Vigor Tonics at level 2. Greater versions unlock at levels 10 and 11, using Sunbloom from the Sunscar. Brewing grants Alchemy XP only. Older saves keep their Foraging progress and any previously unlocked tonic recipe. Choose a batch size or press **Max** to use as many ingredients as possible. Check the cost and Alchemy XP before pressing **Brew**. A full bag can still accept a batch if the output stacks or the recipe empties an ingredient slot.
+Select **Alchemy** to brew Health Potions at level 1 and Vigor Tonics at level 2. Greater versions unlock at levels 10 and 11, using Sunbloom from the Sunscar. Brewing grants Alchemy XP only. Older saves keep their Foraging progress and any previously unlocked tonic recipe. Choose a batch size or press **Max** to use as many ingredients as possible. Check the cost and Alchemy XP before pressing **Brew**. A full consumables tab still accepts a batch that stacks with what you have.
 
 In **Tab → Bestiary**, use the arrows to rotate a creature and the speed button to slow it down. Gold shows the windup, red marks the strike or arrow release, and green shows recovery. The Chieftain previews use full-health timing. The pause between replays is for study and does not predict the next attack.
 
@@ -50,6 +67,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Want to change | Go to |
 | --- | --- |
 | Classes, weapons, skill numbers | `data/classes.gd` (what an active skill does: `actors/skills.gd`) |
+| Movement skills | `actors/utility.gd` |
 | Items, prices, upgrade costs | `data/items.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | Life skills, level 10 nodes, brewing, buried treasure | `data/life.gd` |
@@ -63,6 +81,9 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Swimming, air, diving speed | `actors/player.gd` (`_swim`) |
 | Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
 | Monster behavior, boss attacks | `actors/mob.gd` |
+| How far monsters chase | `CHASE` and `GRUDGE` in `actors/mob.gd`, `pursuit` in `data/monsters.gd` |
+| Tall grass | `world/brush.gd`, and `BRUSH` in the map |
+| What you bump into | `World.harden` in `world/world.gd` |
 | Boss chests | `things/hoard.gd`, and `HOARDS` in the map |
 | Buildings, props, light, fog | `world/world.gd` |
 | Stats, bag size, EXP curve | `autoload/hero.gd` |
@@ -91,4 +112,4 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--quick` to `--playtest` for movement, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

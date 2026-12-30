@@ -64,6 +64,8 @@ static func surface(id: String, vertex_color := false) -> StandardMaterial3D:
 	return m
 
 class Batch:
+	var parts := []    ## [tile, points] for everything added, so World.harden can make it solid
+	var trim := false  ## set while adding decoration nobody should bump into
 	var _v := {}
 	var _n := {}
 	var _uv := {}
@@ -88,7 +90,9 @@ class Batch:
 				us.append((Vector2(p.x, p.z) if a.y > a.x and a.y > a.z else (Vector2(p.z, -p.y) if a.x > a.z else Vector2(p.x, -p.y))) / 2.0)
 			var w := b * n
 			ns.append_array([w, w, w])
-		_v[id].append_array(Transform3D(b, Vector3(x, y, z)) * tris)
+		var placed := Transform3D(b, Vector3(x, y, z)) * tris
+		if not trim: parts.append([id, placed])
+		_v[id].append_array(placed)
 		_n[id].append_array(ns)
 		_uv[id].append_array(us)
 		return self

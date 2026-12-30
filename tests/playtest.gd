@@ -1,6 +1,7 @@
 extends Node
 ## Plays the game by itself and reports anything broken. From the project folder:
 ##   godot --headless --fixed-fps 60 -- --playtest
+## Add --quick for movement, collision, chases and grass, or --desert for the second map.
 ## It uses its own characters and removes them afterwards.
 var fails := 0
 var main: Node
@@ -47,6 +48,12 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	for a in OS.get_cmdline_user_args(): if a == "--quick":
+		for f in [_moves, _solid, _chases, _grass, _falling]: await f.call()
+		end()
+		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
+		get_tree().quit(1 if fails else 0)
+		return
 	for a in OS.get_cmdline_user_args(): if a == "--desert":
 		await _to_the_desert()
 		await _desert_sights()
@@ -61,6 +68,11 @@ func _ready() -> void:
 	await _roads()
 	await _climbs()
 	await _classes()
+	await _moves()
+	await _solid()
+	await _chases()
+	await _grass()
+	await _falling()
 	await _fights()
 	await _cave()
 	await _gathering()
@@ -195,6 +207,201 @@ func brawl(cls: String, id: String, kills: int, level := 1, gear := [], seconds 
 		low = minf(low, Game.p.hp / Game.stats.hp)
 	for a in ["move_up", "attack", "roll", "move_left", "skill_1", "skill_2"]: Input.action_release(a)
 	return [Game.p.best[id].kills, t / 60, roundi(low * 100)]
+
+## Runs west to east on a clear platform high over the map, using a movement skill as often as it can. Returns [meters in 9 seconds, highest point].
+func dash_for_it(cls: String, id := "") -> Array:
+	await start(cls)
+	quiet()
+	var stage := world().block(0, 0, 140, 6, 58, 60)
+	if id: Game.p.skills[id] = 1
+	if id: Game.p.binds[1] = id
+	Hero.recalc()
+	Game.stats.speed = 0.0
+	var p := Game.player
+	p.global_position = Vector3(-130, 60.1, 0)
+	await frames(20)
+	Game.cam_yaw = -PI / 2
+	for a in ["move_up", "sprint"]: Input.action_press(a)
+	await frames(30)
+	var from := p.global_position.x
+	var top := 0.0
+	for t in 540:
+		var want := false
+		match id:
+			"": pass
+			"leap": want = p.coil < Utility.COIL and (p.is_on_floor() or p.coil > 0)
+			"blink": Input.action_press("skill_2") if p.cooldowns.get("blink", 0) <= Game.time else Input.action_release("skill_2")
+			_: want = (p.is_on_floor() and not p.act) or (not p._air_used and p.velocity.y < 0 and not p.is_on_floor())
+		if want: Input.action_press("jump")
+		else: Input.action_release("jump")
+		await frames(1)
+		top = maxf(top, p.global_position.y - 60)
+	for a in ["move_up", "sprint", "jump", "skill_2"]: Input.action_release(a)
+	stage.queue_free()
+	return [p.global_position.x - from, top]
+
+func _moves() -> void:
+	print("Sprinting and movement skills")
+	var plain: float = (await dash_for_it("fighter"))[0]
+	check(absf(plain / 9 - Player.RUN * Player.SPRINT) < 0.3, "Shift sprints at %.1f m/s" % (plain / 9))
+	var went := []
+	for cls in Classes.ALL:
+		var id: String = Classes.ALL[cls].skills.filter(func(q): return Classes.SKILLS[q].type == "utility")[0]
+		var r := await dash_for_it(cls, id)
+		went.append(r[0])
+		check(r[0] > plain * 1.15, "%s covers %.0f m in 9 s against %.0f, up to %.1f m high" % [id, r[0], plain, r[1]])
+	check(went.max() / went.min() < 1.1, "all five cover about the same ground")
+	await start("magician")
+	quiet()
+	Game.p.skills.blink = 1
+	Game.p.binds[1] = "blink"
+	var p := Game.player
+	await warp(11, -4.5) # facing the back of a house 5.5 m deep
+	p.facing = PI
+	await tap("skill_2")
+	check(p.global_position.z < -11.7, "blinks through a house (z %.1f)" % p.global_position.z)
+	await frames(240)
+	await warp(26, -24)
+	var y := p.global_position.y
+	await tap("jump")
+	await frames(10)
+	await tap("jump")
+	check(p.global_position.y > y + 5, "blinks straight up (%.1f m)" % (p.global_position.y - y))
+	p.global_position = Vector3(-103, WorldMap.height(-103, 22) + 0.1, 22)
+	await frames(200)
+	check(Utility.above(p.global_position) == null or Utility.above(p.global_position).y + 1.6 < WorldMap.ceiling(-103, 22), "never blinks into a ceiling")
+
+## Pushes the player from one point toward another for a while. Returns where they stop.
+func shove(from: Vector3, to: Vector3, sec := 1.5) -> Vector3:
+	var p := Game.player
+	p.global_position = from
+	p.velocity = Vector3.ZERO
+	p.act = {}
+	await frames(4)
+	Game.cam_yaw = atan2(p.global_position.x - to.x, p.global_position.z - to.z)
+	Input.action_press("move_up")
+	await frames(int(sec * 60))
+	Input.action_release("move_up")
+	await frames(2)
+	return p.global_position
+
+func _solid() -> void:
+	print("Bumping into things")
+	await start("fighter")
+	quiet()
+	var leaks := 0
+	var tried := 0
+	for i in 176: # all the way round the town fence, at posts and between them
+		var a := i / 176.0 * TAU
+		var on := Vector3(cos(a) * 25, 0, sin(a) * 25)
+		var post := roundf(a / TAU * 44) / 44 * TAU
+		if WorldMap.path_dist(cos(post) * 25, sin(post) * 25) < 3.6 or WorldMap.path_dist(on.x, on.z) < 5.5: continue
+		var from := on * (26.5 / 25)
+		from.y = WorldMap.height(from.x, from.z) + 0.1
+		if world().blocked(from + Vector3.UP * 0.8, 0.4): continue
+		tried += 1
+		var at := await shove(from, Vector3.ZERO, 0.6)
+		if Vector2(at.x, at.z).length() < 24.6: leaks += 1
+	check(tried > 60 and leaks == 0, "the town fence holds at %d of %d places" % [tried - leaks, tried])
+	Game.player.global_position = Vector3(9.5, 9, -9)
+	Game.player.velocity = Vector3.ZERO
+	await frames(90)
+	var y := Game.player.global_position.y
+	check(absf(y - (0.45 + 0.4 + 3 + 2.6 * (1 - 1.5 / 4.1))) < 0.4, "you stand on the slope of a roof (y %.1f)" % y)
+	var at := await shove(Vector3(11, 0.6, 1), Vector3(11, 0, -9))
+	check(at.z > -6.3, "house walls are solid")
+	for q in [[7, -5.4], [7.4, -6.5], [13.6, 10.4], [-9, 13.8], [-2.4, 15.6]]: check(world().blocked(Vector3(q[0], 0.9, q[1]), 0.3), "a crate is solid")
+	at = await shove(Vector3(31.5, WorldMap.height(31.5, 8) + 0.1, 8), Vector3(31.5, 0, 0), 0.6)
+	check(at.z > 5.3, "the signpost is solid")
+
+func _chases() -> void:
+	print("Chases")
+	await start("fighter")
+	quiet()
+	var stage := world().block(0, 0, 140, 140, 58, 60)
+	var p := Game.player
+	for q in [["wolf", 9.0, false], ["wolf", 9.0, true], ["goblin_warrior", 6.0, false]]:
+		var m := Mob.spawn(q[0], {"x": 0, "z": 0, "r": 5, "leash": 999.0})
+		p.global_position = Vector3(0, 60.1, 20)
+		m.global_position = Vector3(q[1], 60.1, 20)
+		m._home = m.global_position
+		m.state = "chase"
+		Game.stats.hp = 1e6
+		Game.p.hp = 1e6
+		Input.action_press("move_up")
+		if q[2]: Input.action_press("sprint")
+		var burst := false
+		for t in 480:
+			Game.cam_yaw = t * 0.0025 + PI / 2
+			burst = burst or m._burst > 0
+			await frames(1)
+		for a in ["move_up", "sprint"]: Input.action_release(a)
+		var hit: bool = Game.p.hp < 1e6 - 5
+		check(burst == m.def.has("pursuit") and hit == burst, "%s after someone %s: %s" % [q[0], "sprinting" if q[2] else "running", "sprints and lands a bite" if hit else "falls behind"])
+		Game.mobs.erase(m)
+		m.queue_free()
+	var s := Mob.spawn("slime", {"x": 0, "z": 0, "r": 5, "leash": 20.0})
+	s.global_position = Vector3(-100, 60.1, 0)
+	s._home = s.global_position
+	s.state = "chase"
+	p.global_position = Vector3(-96, 60.1, 0)
+	for i in 80: # stay just ahead, landing a tap every five seconds
+		p.global_position = s.global_position + Vector3(4, 0.1, 0)
+		if i % 10 == 0:
+			s.hp = s.def.hp
+			s.damage(1, 0, 0, 0, 0)
+		await frames(30)
+	var led := Combat.flat_dist(s.global_position, s._home)
+	check(led > 50 and s.state == "chase", "hitting a slime now and then leads it anywhere (%.0f m so far, old limit 20)" % led)
+	p.global_position = s.global_position + Vector3(40, 0.1, 0)
+	await frames(60 * 14)
+	check(s.state in ["home", "idle", "walk"], "leave it alone and it goes home")
+	Game.mobs.erase(s)
+	s.queue_free()
+	stage.queue_free()
+
+func _grass() -> void:
+	print("Tall grass")
+	await start("fighter")
+	quiet()
+	var b := world().brush
+	check(b.at.size() > 300, "%d clumps" % b.at.size())
+	var cut := 0
+	for i in range(0, b.at.size(), 9):
+		if not b.up[i]: continue
+		await warp(b.at[i].x, b.at[i].z + 1.2)
+		Game.player.facing = PI
+		await tap("attack")
+		await frames(110)
+		cut += int(not b.up[i])
+	var tries := ceili(b.at.size() / 9.0)
+	await frames(120)
+	check(cut > tries * 0.8, "one swing cuts it (%d of %d)" % [cut, tries])
+	check(Hero.count("fiber") > cut * 0.7 and Game.p.coins > 0, "%d fiber and %d copper" % [Hero.count("fiber"), Game.p.coins])
+	await start("ranger")
+	quiet()
+	await warp(b.at[0].x, b.at[0].z + 4)
+	Game.player.facing = PI
+	await tap("attack")
+	await frames(60)
+	check(b.up.has(false), "arrows cut it too")
+
+func _falling() -> void:
+	print("Falling in battle")
+	await start("thief")
+	Game.p.level = 5
+	Game.p.exp = 200
+	Game.p.coins = 10000
+	Hero.recalc()
+	var lost := []
+	var hear := func(xp, coins): lost.append_array([xp, coins])
+	Game.player_died.connect(hear)
+	Game.player.hurt(99999, Vector3.ZERO)
+	Game.player_died.disconnect(hear)
+	var need := Hero.exp_need(5)
+	check(lost and lost[0] >= floori(need * 0.05) and lost[0] <= ceili(need * 0.1) and Game.p.exp == 200 - lost[0], "falling costs %d of %d EXP" % [lost[0], need])
+	check(lost[1] >= 200 and lost[1] <= 400 and Game.p.coins == 10000 - lost[1] and Game.p.level == 5, "and %d of 10,000 copper, but never a level" % lost[1])
+	await frames(200)
 
 func _fights() -> void:
 	print("Difficulty")
@@ -405,7 +612,7 @@ func _desert_sights() -> void:
 		var off := 0.0
 		for w in town + q: off = maxf(off, await walk(w[0], w[1]))
 		check(off < 1.2, "road to %s (off by %.1f)" % [q[-1], off])
-	for q in {"gardens": [[-85.4, -12], [-97, -34], [-110, -60]], "lookout": [[-102, 50], [-114.5, 79]]}.values():
+	for q in {"gardens": [[-85.4, -12], [-97, -34], [-110, -60]], "lookout": [[-88, 24], [-102, 50], [-114.5, 79]]}.values():
 		await warp(-89, 13)
 		var off := 0.0
 		for w in q: off = maxf(off, await walk(w[0], w[1]))

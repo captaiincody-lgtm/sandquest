@@ -62,6 +62,7 @@ func _furnish() -> void:
 		b.add("gold", Shapes.box(1.4, 0.2, 0.3), 141.2, y + 1.6, 8 + s * 0.95)
 		for i in 3: b.add("gold", Shapes.blob(0.55 - i * 0.1, 0.5, 1), 140.8 - i * 0.7, y - 0.05, 8 + s * (3.6 + i * 0.5))
 	Game.world.block(141.6, 8, 1.0, 1.8, 0, y + 4)
+	Game.world.harden(b)
 	var node := b.node()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)

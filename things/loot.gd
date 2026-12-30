@@ -123,5 +123,5 @@ func _collect() -> void:
 		_v = Vector3(randf_range(-2, 2), 4, randf_range(-2, 2))
 		if Game.time - _full_at > 4:
 			_full_at = Game.time
-			Game.toast.emit("Your bag is full")
+			Game.toast.emit("Your %s tab is full" % Items.TABS[Items.ALL[item].tab].to_lower())
 			Sfx.play("deny")

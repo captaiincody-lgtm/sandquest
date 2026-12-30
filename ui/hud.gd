@@ -34,7 +34,7 @@ func _ready() -> void:
 	Game.looted.connect(func(id, n): _say(id, n))
 	Game.coins_gained.connect(func(n): _say("", n))
 	Game.player_hurt.connect(func(): _ouch = 1.0)
-	Game.player_died.connect(func(): Game.banner.emit("You fell", "Returning to your last waystone", Kit.BAD))
+	Game.player_died.connect(func(xp, coins): Game.banner.emit("You fell", "Lost %d EXP%s" % [xp, " and " + Coins.text(coins) if coins else ""], Kit.BAD))
 	Game.text_popped.connect(func(at, s, c, k): if _texts.size() < 80: _texts.append({"at": at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), "s": s, "c": c, "k": k, "t": 0.0}))
 
 func _say(id: String, n: int) -> void:
@@ -446,6 +446,6 @@ func _messages() -> void:
 	if Game.player.swimming:
 		_txt("Space up, C dive", Vector2(size.x / 2, size.y - 184), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.p.played < 16:
-		var lines := ["WASD move, mouse or Q and E to look", "Z attack, X heavy, C roll, Space jump", "1 to 6 skills, F interact, Tab menu"]
+		var lines := ["WASD move, Shift sprint, mouse look", "Z attack, X heavy, C roll, Space jump", "1 to 6 skills, F interact, Tab menu"]
 		draw_style_box(_tray, Rect2(18, size.y - 118, 318, 84))
 		for i in 3: _txt(lines[i], Vector2(30, size.y - 93 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)

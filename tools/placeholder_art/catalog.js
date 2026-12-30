@@ -39,6 +39,8 @@ export const ITEMS = {
   prismatic_core: {icon: ['gem','#ff9ad5','#8fe0ff']},
   oak_log: {icon: ['log','#a9713f','#e0b680']},
   copper_ore: {icon: ['ore','#8b8580','#e08a4c']},
+  fiber: {icon: ['bundle','#a3c46a','#7a5a34']},
+  herb_wrap: {icon: ['wrap','#e6dcc0','#6fbf73']},
   sageleaf: {icon: ['herb','#6fbf73','#3f8a52']},
   lake_trout: {icon: ['fish','#7fb2c9','#e8d9b8']},
   health_potion: {icon: ['potion','#e2453f','#ffd0c9']},
@@ -159,6 +161,11 @@ export const SKILLS = {
   swashbuckler: ['glove','#c78a2c','#7a4a1e'],
   sea_legs: ['heart','#d2483f','#fff'],
   plunder: ['coin','#f2c84b','#b8862b'],
+  leap: ['leap','#ffd98a','#d2483f'],
+  cartwheel: ['wheel','#8fd06a','#3d6b30'],
+  flash_step: ['flash','#fff2b0','#b489ff'],
+  blink: ['blink','#7cc4ff','#4f6fd0'],
+  recoil: ['recoil','#4a4f5a','#ff9a3d'],
 };
 export const LIFE = {
   lumberjacking: ['axe','#aebbc6','#a9713f'],

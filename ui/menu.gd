@@ -175,7 +175,7 @@ func _card(i: Dictionary, worn: bool) -> Control:
 	var kids := [_item_label(i, 23), Kit.label((Classes.WEAPONS[d.weapon].label if d.has("weapon") else Items.SLOTS.get(d.slot, "Ring")) if gear else Items.TABS[d.tab].trim_suffix("s"), 18, Kit.DIM)]
 	for k in st: kids.append(Kit.label(Stats.line(k, st[k]), 20))
 	if d.has("desc"):
-		var l := Kit.label(d.desc, 19, Color("#ffe0a8"), true)
+		var l := Kit.label(Items.describe(i.id), 19, Color("#ffe0a8"), true)
 		l.custom_minimum_size.x = 250
 		kids.append(l)
 	if why: kids.append(Kit.label(why, 19, Kit.BAD))
@@ -353,6 +353,8 @@ func _equipment() -> Control:
 	var center := _portrait()
 	both.add_child(Kit.row([cols[0], Kit.grow(center), cols[1]], 0))
 	both.add_child(_lines)
+	both.gui_input.connect(func(e): # clicking off the slots lets go of the one you picked
+		if slot and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _let_go())
 	Kit.grow(both, true)
 	(func(): if is_instance_valid(_lines): _lines.queue_redraw()).call_deferred()
 	get_tree().process_frame.connect(func(): if is_instance_valid(_lines): _lines.queue_redraw(), CONNECT_ONE_SHOT)
@@ -383,7 +385,7 @@ func _draw_lines() -> void:
 		var left: bool = LEFT.has(k)
 		var p0 := t.global_position - _lines.global_position + Vector2(t.size.x if left else 0.0, t.size.y / 2)
 		var p1: Vector2 = o + ANCHOR[k] / 48.0 * a.size
-		if k != (hover if hover else slot): continue
+		if k != hover: continue # nothing is pointed at unless you point at it
 		var c := Kit.JADE
 		_lines.draw_polyline([p0, p0 + Vector2(24 if left else -24, 0), p1], c, 3)
 		_lines.draw_rect(Rect2(p1 - Vector2(4, 4), Vector2(8, 8)), Kit.INK)
@@ -393,7 +395,7 @@ func _stat_side() -> Control:
 	var kids := [Kit.heading("%s   Lv. %d" % [c.name, Game.p.level]), Kit.meter(float(Game.p.exp) / Hero.exp_need(Game.p.level), Kit.PURPLE, "%d / %d EXP" % [Game.p.exp, Hero.exp_need(Game.p.level)]), Kit.label("Attributes", 22, Kit.JADE)]
 	for k in Stats.ALL:
 		if Stats.ALL[k].get("hidden", false) or (not Game.stats[k] and not k in ["hp", "res", "atk", "def", "crit"]): continue
-		var line := Kit.row([Kit.label("Max " + c.resource if k == "res" else Stats.ALL[k].name, 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]), 21, Kit.INK)])
+		var line := Kit.row([Kit.label(Stats.label(k), 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]), 21, Kit.INK)])
 		kids.append(Kit.panel(line, Kit.box(Kit.BG if kids.size() % 2 else Kit.BG2, Color.TRANSPARENT, 0, 9, 4)))
 	kids.append(Kit.label("Select a slot to compare gear.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
@@ -432,7 +434,7 @@ func _comparison(compact := false) -> Array:
 		var next: float = _projected[k]
 		if Stats.ALL[k].get("hidden", false) or is_equal_approx(old, next): continue
 		changes += 1
-		var label: String = "Max " + Classes.ALL[Game.p.cls].resource if k == "res" else str(Stats.ALL[k].name)
+		var label := Stats.label(k)
 		kids.append(Kit.row([Kit.grow(Kit.label(label, 19, Kit.INK, true)), Kit.label(Stats.value(k, old), 19, Kit.DIM), Kit.label(">", 19, Kit.DIM), Kit.label(Stats.value(k, next), 19, Kit.GOOD if next > old else Kit.BAD)], 7))
 	if not changes: kids.append(Kit.label("No stat changes", 19, Kit.DIM))
 	return kids
@@ -446,10 +448,16 @@ func _fitting_side() -> Control:
 	kids.append(Kit.row([Kit.button("Back", _try_item.bind({})), Kit.primary("Equip", apply)]))
 	return Kit.col(kids, 8)
 
+func _let_go() -> void:
+	slot = ""
+	_candidate = {}
+	Sfx.play("click")
+	render()
+
 func _slot_side() -> Control:
 	var cur: Variant = Game.p.equip.get(slot)
 	var s := slot
-	var kids: Array = [Kit.title(Items.SLOTS[slot])]
+	var kids: Array = [Kit.row([Kit.title(Items.SLOTS[slot]), Kit.gap(), Kit.button("Stats", _let_go)])]
 	if cur: kids.append(Kit.panel(_item_row(cur, Stats.summary(Items.stats_of(cur)), [Kit.button("Unequip", act(func(): Hero.unequip(s)))]), Kit.box(Kit.BG3, Color.TRANSPARENT, 0, 9, 8)))
 	else: kids.append(Kit.label("Nothing equipped.", 20, Kit.DIM))
 	kids.append(Kit.title("In your bag", 19))
@@ -617,7 +625,7 @@ func _supply_details(id: String) -> Control:
 		rows.append(Kit.row([Kit.label(effect,23,Kit.JADE),Kit.gap(),Kit.primary(action,act(_consume.bind(id)),gain<=0)]))
 		if _recovered > 0: rows.append(Kit.label("Restored %s %s   •   %d left" % [Stats.num(_recovered),res,count],20,Kit.HOT))
 	else:
-		rows.append(Kit.label(item.desc,20,Kit.DIM,true))
+		rows.append(Kit.label(Items.describe(id),20,Kit.DIM,true))
 		rows.append_array(_materials(id))
 	rows.append(_money_line("Sell one",price))
 	if count > 1: rows.append(_money_line("Stack of %d" % count,price*count))
@@ -634,7 +642,7 @@ func _supplies(bag: Array) -> Control:
 	for item in items:
 		var id: String = item.id
 		var data: Dictionary = Items.ALL[id]
-		var sub: String = _uses(id) if bag_tab == "valuables" else data.desc
+		var sub: String = _uses(id) if bag_tab == "valuables" else Items.describe(id)
 		if sub == "": sub = "Trade treasure"
 		var card := Tile.make(_item_row(item, sub, [Kit.label("×%d" % item.n,21,Kit.HOT)]), act(_inspect_supply.bind(id)), id == _inspected)
 		card.name = "Supply_" + id
@@ -652,7 +660,7 @@ func _inventory() -> Control:
 		bag_tab = k
 		_recovered = 0
 		Sfx.play("click"))))
-	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [bag.size(), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
+	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [Hero.used(bag_tab), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
 	if bag_tab == "cosmetics": return Kit.col([Kit.row(top), Kit.grow(_wardrobe(), true)], 16)
 	if bag_tab in ["consumables","valuables"]: return Kit.col([Kit.row(top), Kit.grow(_supplies(bag),true)],16)
 	var cells := []
@@ -689,7 +697,7 @@ func _inventory() -> Control:
 		cells.append(t)
 	if cells.is_empty():
 		detail.add_child(Kit.label("No items in this category.", 21, Kit.DIM, true))
-	for n in Hero.BAG_SLOTS - bag.size():
+	for n in Hero.BAG_SLOTS - Hero.used(bag_tab):
 		var e := Panel.new()
 		e.custom_minimum_size = Vector2(70, 66)
 		e.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BG2, 0, 0))
@@ -704,30 +712,47 @@ func _inventory() -> Control:
 
 # ---------- Skills ----------
 var _skill_id := ""
+var _skill_type := "active"
+const TYPE_ICONS := {"active": "spell_power", "passive": "iron_skin", "utility": "fleet_foot"}
 
+func _skill_pick(kind: String, id: String) -> void:
+	_skill_type = kind
+	_skill_id = id
+	Sfx.play("click")
+	render()
+
+## Three columns: kinds of skill, the skills of that kind, and the one you picked.
 func _skills() -> Control:
 	var c: Dictionary = Classes.ALL[Game.p.cls]
-	if _skill_id not in c.skills: _skill_id = c.skills[0]
+	var of := func(kind: String) -> Array: return c.skills.filter(func(id): return Classes.SKILLS[id].type == kind)
+	if _skill_id not in c.skills or Classes.SKILLS[_skill_id].type != _skill_type: _skill_id = of.call(_skill_type)[0]
 	var n: int = Game.p.sp
-	var cards := [Kit.title("%d skill point%s available" % [n, "" if n == 1 else "s"], 21, Kit.HOT)]
-	for id in c.skills:
+	var kinds := []
+	for kind in Classes.TYPES:
+		var mine: Array = of.call(kind)
+		var on: bool = kind == _skill_type
+		var learned: int = mine.filter(func(id): return Game.p.skills.get(id, 0) > 0).size()
+		var info := Kit.col([Kit.title(Classes.TYPES[kind], 20, Kit.HOT if on else Kit.INK), Kit.label("%d of %d" % [learned, mine.size()], 18, Kit.DIM)], 0)
+		var card := Tile.make(Kit.row([Kit.icon(TYPE_ICONS[kind], 32), Kit.grow(info)], 8), _skill_pick.bind(kind, mine[0]), on, Kit.BG3 if on else Kit.BG2)
+		card.name = "Kind_" + kind
+		kinds.append(card)
+	kinds.append(Kit.panel(Kit.col([Kit.title(str(n), 30, Kit.HOT if n else Kit.DIM), Kit.label("skill point" if n == 1 else "skill points", 18, Kit.DIM)], 0), Kit.box(Kit.DARK)))
+	var first := Kit.col(kinds, 9)
+	first.custom_minimum_size.x = 142
+	var cards := []
+	for id in of.call(_skill_type):
 		var data: Dictionary = Classes.SKILLS[id]
 		var rank: int = Game.p.skills.get(id, 0)
 		var key: int = Game.p.binds.find(id)
-		var tag: String = data.type.capitalize()
-		if key >= 0: tag += "    Key %d" % (key + 1)
-		var info := Kit.col([Kit.title(data.name, 20), Kit.label(tag, 18, Kit.DIM)], 1)
-		var pick := func():
-			_skill_id = id
-			Sfx.play("click")
-			render()
-		var card := Tile.make(Kit.row([Kit.icon(id, 44), Kit.grow(info), Kit.label("%d / %d" % [rank, data.max], 20, Kit.HOT if rank else Kit.DIM)]), pick, id == _skill_id)
+		var tag := "Rank %d / %d" % [rank, data.max] if rank else "Not learned"
+		if key >= 0: tag += "   Key %d" % (key + 1)
+		var info := Kit.col([Kit.title(data.name, 20), Kit.label(tag, 18, Kit.HOT if rank else Kit.DIM)], 1)
+		var card := Tile.make(Kit.row([Kit.icon(id, 44), Kit.grow(info)]), _skill_pick.bind(_skill_type, id), id == _skill_id)
 		card.name = "Skill_" + id
-		card.size_flags_vertical = SIZE_EXPAND_FILL
 		cards.append(card)
-	var list := Kit.col(cards, 9)
-	list.custom_minimum_size.x = 350
-	return Kit.row([list, Kit.grow(_skill_card(_skill_id, c.resource))], 14)
+	var second := Kit.col(cards, 9)
+	second.custom_minimum_size.x = 252
+	return Kit.row([first, second, Kit.grow(_skill_card(_skill_id, c.resource))], 12)
 
 func _skill_card(id: String, res: String) -> Control:
 	var s: Dictionary = Classes.SKILLS[id]
@@ -738,6 +763,7 @@ func _skill_card(id: String, res: String) -> Control:
 			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, 1)
 			var power := "%d%% attack" % roundi(Classes.skill_power(id, k) * 100)
 			return power if hits == 1 else "%d × %s" % [hits, power]
+		if s.type == "utility": return s.effect
 		var d := {}
 		for m in s.mods: d[m] = s.mods[m] * k
 		return Stats.summary(d)
@@ -745,6 +771,7 @@ func _skill_card(id: String, res: String) -> Control:
 	if s.type == "active":
 		top.append(Kit.label("%d %s" % [s.cost, res], 21, Color(Classes.RESOURCES[res].color)))
 		top.append(Kit.label("•  %ss cooldown" % Stats.num(s.cd), 20, Kit.DIM))
+	elif s.type == "utility": top.append(Kit.label("Free" + ("  •  %ss cooldown" % Stats.num(s.cd) if s.cd else ""), 20, Kit.JADE))
 	else: top.append(Kit.label("Passive", 20, Kit.JADE))
 	var ranks := []
 	for k in [r, r + 1]:
@@ -753,7 +780,8 @@ func _skill_card(id: String, res: String) -> Control:
 		var value := Kit.label(text, 21, Kit.INK if k == r else Kit.HOT, true)
 		ranks.append(Kit.grow(Kit.panel(Kit.col([Kit.label(heading, 18, Kit.DIM), value], 1), Kit.box(Kit.BG3))))
 	var actions := []
-	if s.type == "active" and r:
+	if s.type == "utility": actions.append(Kit.grow(Kit.label(s.key, 20, Kit.HOT, true)))
+	if Classes.bindable(id) and r:
 		actions.append(Kit.label("Key", 19, Kit.DIM))
 		for i in 6:
 			var b := Kit.toggle(str(i + 1), Game.p.binds[i] == id, act(func(): Hero.bind(id, i)))
@@ -841,10 +869,10 @@ func _yield_limit(recipe: Dictionary) -> int:
 func _brew_block(r: Dictionary, n: int) -> String:
 	if Game.p.life[r.skill].lv < r.level: return "Requires Alchemy level %d" % r.level
 	if n < 1 or n > _yield_limit(r): return "Missing ingredients"
-	if Game.p.bag.size() < Hero.BAG_SLOTS or Hero.find({"id":r.out}) != null: return ""
+	if not Hero.full(r.out) or Hero.find({"id":r.out}) != null: return ""
 	for id in r.mats:
-		if Hero.count(id) == r.mats[id]*n: return ""
-	return "Bag full. Free a slot or use up a stack."
+		if Items.ALL[id].tab == Items.ALL[r.out].tab and Hero.count(id) == r.mats[id]*n: return ""
+	return "Your %s tab is full" % Items.TABS[Items.ALL[r.out].tab].to_lower()
 
 func _cauldron() -> Control:
 	var cards := []
@@ -853,7 +881,7 @@ func _cauldron() -> Control:
 		var note := "%d in bag" % Hero.count(recipe.out)
 		if Game.p.life[recipe.skill].lv < recipe.level: note = "Alchemy Lv. %d" % recipe.level
 		var info := Kit.col([Kit.title(Items.ALL[recipe.out].name, 20), Kit.label(note, 19, Kit.DIM)])
-		var card := Tile.make(Kit.row([Kit.icon(recipe.out, 48), info]), act(_choose_brew.bind(i)), i == _recipe)
+		var card := Tile.make(Kit.row([Kit.icon(recipe.out, 36), info], 7), act(_choose_brew.bind(i)), i == _recipe)
 		card.name = "Recipe_" + recipe.out
 		cards.append(Kit.grow(card))
 	var r: Dictionary = Life.RECIPES[_recipe]
@@ -862,11 +890,11 @@ func _cauldron() -> Control:
 	var costs := {}
 	for id in r.mats: costs[id] = r.mats[id]*_batch
 	var art := preload("res://ui/cauldron.gd").new(r.out, _made > 0)
-	var header := Kit.row([Kit.title(Items.ALL[r.out].name, 24, Kit.HOT), Kit.gap(), Kit.label(Items.ALL[r.out].desc, 20)])
+	var header := Kit.row([Kit.title(Items.ALL[r.out].name, 24, Kit.HOT), Kit.gap(), Kit.label(Items.describe(r.out), 20)])
 	var amounts := Kit.row([Kit.label("Ingredients", 20, Kit.DIM), Kit.gap(), _mats(costs)])
 	var blocked := _brew_block(r, _batch)
 	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d Alchemy XP" % (r.exp*_batch), 20, Kit.JADE), Kit.primary("Brew", act(_brew.bind(r)), blocked != "")])
-	var content := [Kit.grid(cards, 2, 6), header, art, amounts, controls]
+	var content := [Kit.grid(cards, 3, 6), header, art, amounts, controls]
 	if _made:
 		content.append(Kit.label("Brewed %d  •  +%d Alchemy XP" % [_made, r.exp*_made], 20, Kit.HOT))
 	if blocked and not _made: content.append(Kit.label(blocked, 19, Kit.BAD))
@@ -969,7 +997,7 @@ func _settings() -> Control:
 	var a := Kit.col([Kit.title("Sound"), _slider("music", "Music volume", 0, 100, 5, "%"), _slider("sfx", "Sound effects", 0, 100, 5, "%"), Kit.title("Camera"), _slider("sens", "Mouse sensitivity", 0.3, 2.5, 0.1, "x"), _slider("fov", "Field of view", 40, 75, 1, "°"), _choice("shake", "Screen shake", yes)], 3)
 	var b := Kit.col([Kit.title("Graphics"), _choice("pixel", "Pixel size", [[1, "Sharp"], [2, "Pixelated"], [3, "Chunky"]]), _choice("shadows", "Shadows", yes), _choice("foliage", "Grass and flowers", [[0, "None"], [5000, "Some"], [14000, "Lots"]]), _choice("view", "View distance", [[60, "Near"], [110, "Medium"], [180, "Far"]]), _choice("fullscreen", "Fullscreen", yes)], 3)
 	var keys := []
-	for q in [["WASD", "Move"], ["Z", "Attack (or left click)"], ["X", "Heavy (or right click)"], ["C", "Dodge roll"], ["Space", "Jump"], ["1 to 6", "Skills"], ["F", "Interact and gather"], ["R", "Healing item"], ["T", "Tonic"], ["Mouse, Q, E", "Camera"], ["Wheel", "Zoom"], ["Tab", "Menu"]]: keys.append(Kit.grow(Kit.row([Kit.panel(Kit.label(q[0], 19), Kit.box(Kit.BG3, Kit.DARK, 0, 8, 1)), Kit.label(q[1], 19)], 8)))
+	for q in [["WASD", "Move"], ["Z", "Attack (or left click)"], ["X", "Heavy (or right click)"], ["C", "Dodge roll"], ["Space", "Jump, movement skill"], ["Shift", "Sprint"], ["1 to 6", "Skills"], ["F", "Interact and gather"], ["R", "Healing item"], ["T", "Tonic"], ["Mouse, Q, E", "Camera"], ["Wheel", "Zoom"], ["Tab", "Menu"]]: keys.append(Kit.grow(Kit.row([Kit.panel(Kit.label(q[0], 19), Kit.box(Kit.BG3, Kit.DARK, 0, 8, 1)), Kit.label(q[1], 19)], 8)))
 	var quit := Kit.primary("Save + Quit", func():
 		close()
 		quit_requested.emit())
@@ -1052,11 +1080,9 @@ func _upgrade_block(cost: Dictionary) -> String:
 	var stack: Variant = Hero.find(picked)
 	if not stack: return "Weapon unavailable"
 	# A split stack needs a slot unless this purchase frees or merges one.
-	if stack.n == 1 or Game.p.bag.size() < Hero.BAG_SLOTS: return ""
+	if stack.n == 1 or not Hero.full(picked.id): return ""
 	if Hero.find({"id": picked.id, "plus": picked.plus+1}): return ""
-	for id in cost.mats:
-		if Hero.count(id) == cost.mats[id]: return ""
-	return "Free a bag slot first"
+	return "Free an equipment slot first"
 
 func _do_upgrade() -> void:
 	if picked.is_empty() or picked.plus >= Items.MAX_PLUS: return
@@ -1112,12 +1138,12 @@ func _armor() -> Control:
 	var details := _comparison(true)
 	var cost: int = entry.value
 	var left: int = Game.p.coins - cost
-	var full: bool = Game.p.bag.size() >= Hero.BAG_SLOTS and not Hero.find(_candidate)
+	var full: bool = Hero.full(_stock_id) and not Hero.find(_candidate)
 	var auto_wear: bool = Hero.can_wear(_stock_id) and not Game.p.equip.get(slot)
 	var reason := Hero.why_not(_stock_id)
 	var status := "Equips immediately" if auto_wear else "Goes to your bag"
 	if reason: status = reason + " to wear"
-	if full: status = "Free a bag slot first"
+	if full: status = "Free an equipment slot first"
 	elif left < 0: status = "Not enough coins"
 	var buy := Kit.primary("Buy and equip" if auto_wear else "Buy for bag", act(_buy.bind(_stock_id)), full or left < 0)
 	buy.name = "BuyArmor"

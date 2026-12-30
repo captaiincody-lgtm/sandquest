@@ -5,7 +5,7 @@ signal banner(title: String, sub: String, color: Color)
 signal looted(id: String, n: int)
 signal coins_gained(n: int)
 signal player_hurt
-signal player_died
+signal player_died(exp: int, coins: int)
 signal player_respawned
 signal shop_opened
 signal boss_slain(id: String)

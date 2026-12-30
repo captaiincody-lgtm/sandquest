@@ -76,6 +76,8 @@ const ALL := {
 	"copper_ore": {"name": "Copper Ore", "tab": "valuables", "value": 4, "desc": "Used to upgrade weapons.", "rarity": "common"},
 	"sageleaf": {"name": "Sageleaf", "tab": "valuables", "value": 3, "desc": "Brew it into potions from Life Skills.", "rarity": "common"},
 	"lake_trout": {"name": "Lake Trout", "tab": "consumables", "value": 4, "desc": "Restores 25 HP.", "rarity": "common", "use": {"hp": 25}},
+	"fiber": {"name": "Fiber", "tab": "valuables", "value": 1, "desc": "Tough strands of tall grass. Twist it into wraps with Alchemy.", "rarity": "common"},
+	"herb_wrap": {"name": "Herbal Wrap", "tab": "consumables", "value": 8, "desc": "Restores 40 HP.", "rarity": "common", "use": {"hp": 40}},
 	"health_potion": {"name": "Health Potion", "tab": "consumables", "value": 15, "desc": "Restores 60 HP.", "rarity": "common", "use": {"hp": 60}},
 	"vigor_tonic": {"name": "Vigor Tonic", "tab": "consumables", "value": 15, "desc": "Restores 50 MP, SP or FP.", "rarity": "common", "use": {"res": 50}},
 	"dye_ember": {"name": "Ember Dye", "tab": "cosmetics", "value": 500, "desc": "Recolors your outfit. Use again to remove.", "rarity": "rare", "dye": true},
@@ -191,6 +193,9 @@ static func stats_of(inst: Dictionary) -> Dictionary:
 	var p: int = inst.get("plus", 0)
 	if p and s.has("atk"): s.atk = roundi(s.atk * (1 + 0.15 * p) + p)
 	return s
+
+## An item's description, naming your class's own resource.
+static func describe(id: String) -> String: return ALL[id].get("desc", "").replace("MP, SP or FP", Classes.ALL[Game.p.cls].resource if Game.p.has("cls") else "MP, SP or FP")
 
 static func title(inst: Dictionary) -> String:
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")

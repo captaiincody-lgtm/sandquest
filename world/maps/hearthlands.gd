@@ -95,6 +95,8 @@ const PORTALS := [{"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": 
 const HOARDS := [{"boss": "goblin_chieftain", "x": -147.5, "z": 33, "turn": PI / 2, "title": "the Chieftain's hoard", "sub": "His hoard rises from the floor"}]
 const TOWN := {"x": 0, "z": 0, "r": 27}
 const LAKE := Vector2(0, 68) # middle of the 64 x 60 sheet of water
+## Tall grass that falls to any attack. It grows in patches on these tiles.
+const BRUSH := {"look": "tallgrass", "patches": 130, "on": ["grass", "meadow", "forest", "deepwood", "moss"], "chips": ["#86c261", "#5f9a47", "#b6e07a"]}
 const DIG := {"kind": "digging", "count": 24}
 const SKY := {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}
 const STORMS := false

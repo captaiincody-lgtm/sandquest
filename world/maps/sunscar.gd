@@ -84,6 +84,7 @@ const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to":
 const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 138.5, "z": 8, "turn": -PI / 2, "title": "the Warlord's hoard", "sub": "The Sunken King's treasure rises from the floor"}]
 const TOWN := {"x": -86, "z": 12, "r": 30}
 const LAKE := Vector2(10, 10)
+const BRUSH := {"look": "drygrass", "patches": 80, "on": ["dune", "redsand", "sand", "grass"], "chips": ["#e2c078", "#c9a25a", "#f4dfa0"]}
 const DIG := {"kind": "buried_cache", "count": 20}
 const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
 const STORMS := true

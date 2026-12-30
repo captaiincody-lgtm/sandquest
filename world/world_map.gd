@@ -26,6 +26,7 @@ static var CAVE := {}
 static var TOWN := {}
 static var LAKE := Vector2.ZERO
 static var DIG := {}
+static var BRUSH := {}
 static var SKY := {}
 static var STORMS := false
 
@@ -63,6 +64,7 @@ static func use(which: String) -> void:
 	TOWN = all.TOWN
 	LAKE = all.LAKE
 	DIG = all.DIG
+	BRUSH = all.BRUSH
 	SKY = all.SKY
 	STORMS = all.STORMS
 	_named = {}

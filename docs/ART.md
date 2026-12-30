@@ -91,3 +91,16 @@ All of this is placeholder art waiting for a proper pass. Run `node tools/placeh
 - **Tiles**: dune, paving, sandstone, tombfloor, tombwall, adobe, awning, awning2, palmleaf, cactus, turquoise, sunsteel, and the sunbloom plant.
 - **Sounds**: `wind.wav` loops during storms, `portal.wav` plays on crossing.
 - **Missing: swimming.** Player sheets have no swim frames, so swimming borrows the jump frames. See the `swimming` line in `Player._animate`.
+
+## New in the movement update
+
+Placeholder art waiting for a proper pass:
+
+- **Icons:** `leap`, `cartwheel`, `flash_step`, `blink`, `recoil`, `fiber`, `herb_wrap`.
+- **Tall grass:** `tiles/tallgrass.png` and `tiles/drygrass.png` (the Sunscar), 24 x 24 cut-outs drawn 1.3 m tall. Keep them taller and brighter than `tuft`, so players can tell which grass they can cut.
+- **Recoil's cannon** is built in `actors/utility.gd`.
+- **Skill previews** for movement skills are in `_travel` in `ui/skill_study.gd`.
+- **Missing: movement frames.** The cartwheel spins a jump frame, and Leap's crouch is the landing frame. See `Player._animate`.
+- **Sounds:** `growl.wav` plays when a beast starts to sprint.
+
+When you add a building or prop to a `Shapes.Batch`, pass the batch to `World.harden` and it becomes solid. Set `trim = true` on the batch while adding shutters, beams and other decoration nobody should catch on.

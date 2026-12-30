@@ -44,6 +44,7 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 		Game.add_shake(0.22 if crit else 0.1)
 
 static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt: Dictionary) -> void:
+	Game.world.brush.cut(at, reach, facing, degrees)
 	for m: Mob in Game.mobs.duplicate():
 		var d := flat_dist(at, m.global_position)
 		if not m.hittable() or d > reach + 0.45 * m.girth() or absf(m.global_position.y - at.y) > 2.2: continue
@@ -55,4 +56,5 @@ static func blast(at: Vector3, radius: float, opt: Dictionary, color := "#ff9a3d
 	Game.fx.burst(at + Vector3.UP * 0.6, [color, "#fff2b0", "#5a4a52"], 26, {"speed": 8.0, "up": 7.0, "size": 0.2, "life": 0.6})
 	Sfx.play("boom")
 	Game.add_shake(0.35)
+	Game.world.brush.cut(at, radius)
 	for m: Mob in Game.mobs.duplicate(): if flat_dist(at, m.global_position) < radius + 0.4: strike(m, opt, at)

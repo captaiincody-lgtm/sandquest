@@ -32,7 +32,7 @@ Rows, top to bottom: toward camera, down-right, right, up-right, away, up-left, 
 
 Creatures use a single sheet each in `assets/sprites/creatures/`. Monster columns cover idle (0–7), move (8–17), attack (18–26) and hurt (27–28). The first four attack frames follow the actual windup, including boss moves. The next two show the strike and the last three show recovery. Brannoc uses idle (0–7) and hammering (8–19), with sparks on column 14.
 
-Run `node tools/placeholder_art/generate.js --creatures` to rebuild these sheets. Edit `wildlife.js` for animals and slime, `characters.js` for Brannoc and `foes.js` for goblin poses. After Godot imports them, run `godot --headless res://tests/creature_motion.tscn` to check every frame.
+Run `node tools/placeholder_art/generate.js --creatures` to rebuild these sheets. Edit `wildlife.js` for animals and slime, `characters.js` for Brannoc and `foes.js` for goblin poses. After Godot imports them, run `godot --headless res://tests/creature_motion.tscn` to check every frame. Run `node tools/placeholder_art/gait.test.js` to check paw direction and contact across the movement loop.
 
 ## Rules that keep it lined up
 

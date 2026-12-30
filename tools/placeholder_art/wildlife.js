@@ -1,5 +1,5 @@
 // Creature poses are authored in world units. Contact is local attack frame 4.
-import { ell, ball, rod, turn, move, rotX } from './raster.js';
+import { ell, ball, rod, turn, move, rotX, app } from './raster.js';
 export const MOB = [['idle',8], ['move',10], ['attack',9], ['hurt',2]];
 const ink='#261933', ivory='#fff1c6', tau=2*Math.PI;
 
@@ -42,6 +42,7 @@ export function beast(o,a,f) {
   const leap=attack?[0,0,0,0,.17,.13,-.04,-.025,0][f]:0;
   const crouch=attack?[.03,.09,.145,.16,0,0,.06,.03,0][f]:0;
   const lean=attack?[3,7,11,12,-12,-6,6,3,0][f]:run?-4*Math.sin(t):a==='hurt'?-12+f*7:0;
+  const unpitch = rotX(-lean * Math.PI / 180);
   const thrust=attack?[-.03,-.08,-.13,-.15,.22,.23,.1,.04,0][f]:0;
   const bite=attack?[0,.1,.32,.76,1,.22,.05,0,0][f]:0;
   const [bw,bh,bl]=o.body, [hx,hy,hz]=o.head, y=o.leg+bh*.71+breathe+(run?.055*Math.cos(2*t):0)-crouch;
@@ -54,14 +55,26 @@ export function beast(o,a,f) {
   for (const s of [-1,1]) {
     // Staggered fore and hind feet, articulated hocks, planted contact half-cycle.
     for(const q of [-1,1]){
-      const u=t+(s<0?Math.PI:0)+(q<0?Math.PI+.57:0);
-      const x=s*bw*.69, z=q*bl*.62, stride=run?Math.cos(u)*o.leg*.65:0;
-      const lift=run?Math.max(0,Math.sin(u))*o.leg*.49:0;
-      const foot=[x,.06*k+lift,z+stride+q*leap], knee=[x,(y+lift)*.44,z+stride*.45-q*.087*k];
+      // +Z is the nose. Swing forward in the air, then push straight
+      // back at constant speed while planted, including across frame 9 -> 0.
+      const phase = (t + (s < 0 ? Math.PI : 0) + (q < 0 ? Math.PI + .57 : 0)) % tau / Math.PI;
+      const x = s*bw*.69, z = q*bl*.62;
+      const stride = run ? (phase < 1 ? -Math.cos(Math.PI*phase) : 3 - 2*phase) * o.leg*.65 : 0;
+      const lift = run ? Math.max(0, Math.sin(Math.PI*phase)) * o.leg*.49 : 0;
+      const foot = [x, .06*k+lift, z+stride+q*leap];
+      const knee = [x, (y+lift)*.44, z+stride*.45-q*.087*k];
+      // Cancel the torso pitch at the ankle so contact stays level.
+      if (run) {
+        const local = app(unpitch, [x, foot[1]-y, foot[2]]);
+        foot[1] = local[1]+y;
+        foot[2] = local[2];
+      }
       const r=o.legR;
-      P.push(...rod([x,y,z],knee,r*1.6,r,o.col),...rod(knee,foot,r,r*.74,o.legCol||dark),
-        ell([x,foot[1],foot[2]+.044*k],[r*1.22,.075*k,r*1.68],rat?o.legCol:dark));
-      if(bear)for(let j=-1;j<=1;j++)P.push(ball([x+j*.086,foot[1]-.03,foot[2]+.295],.038,ivory));
+      P.push(...rod([x,y,z],knee,r*1.6,r,o.col),...rod(knee,foot,r,r*.74,o.legCol||dark));
+      const paw = [ell([x,foot[1],foot[2]+.044*k],[r*1.22,.075*k,r*1.68],rat?o.legCol:dark)];
+      paw[0].paw = true; // Track the final contact points in the gait test.
+      if(bear)for(let j=-1;j<=1;j++)paw.push(ball([x+j*.086,foot[1]-.03,foot[2]+.295],.038,ivory));
+      P.push(...(run ? turn(paw, unpitch, foot) : paw));
     }
     const ear=idle?.045*Math.sin(t*s+.5):run?.042*Math.sin(t-.5):-.045*bite;
     if(o.round) {

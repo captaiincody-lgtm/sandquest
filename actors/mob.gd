@@ -145,13 +145,25 @@ func _return() -> void:
 		if def.has("boss"): Game.boss_returned.emit(id)
 
 # ---------- Boss tricks ----------
+# Shared with the bestiary. Boss rage shortens the windup only.
+const RECOVERY := 0.35
+
+static func windup_seconds(spec: Dictionary, move: String) -> float:
+	if move == "charge": return 0.75
+	if move == "slam": return 1.05
+	return spec.windup
+
+static func strike_seconds(spec: Dictionary, move: String) -> float:
+	if move == "charge": return 0.5
+	return 0.26 if spec.has("lunge") else 0.16
+
 func _pick_move(far: float) -> bool:
 	if far > 5.5 and far < 12 and _sees(Game.player): _move = "charge"
 	elif far < def.reach + 1.2:
 		_moves += 1
 		_move = "slam" if _moves % 3 == 0 else "swing"
 	else: return false
-	_t = {"charge": 0.75, "slam": 1.05, "swing": def.windup}[_move] * (0.75 if hp < def.hp * 0.33 else 1.0)
+	_t = windup_seconds(def, _move) * (0.75 if hp < def.hp * 0.33 else 1.0)
 	if _move == "slam": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
 	if _move != "swing": Sfx.play("roar")
 	return true
@@ -246,7 +258,7 @@ func _physics_process(delta: float) -> void:
 				if _t > 0.16: facing = lerp_angle(facing, to_player, minf(1, delta * 7)) # tracks you until the last moment
 				if _t <= 0:
 					state = "strike"
-					_t = 0.5 if _move == "charge" else (0.26 if def.has("lunge") else 0.16)
+					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 4
 					_landed = _move == "slam"
@@ -262,10 +274,10 @@ func _physics_process(delta: float) -> void:
 				if not _landed and far < 1.25 * def.size and absf(p.global_position.y - at.y) < 1.2: _landed = p.hurt(def.atk * randf_range(0.9, 1.1), at)
 				if _t <= 0:
 					state = "recover"
-					_t = 0.35
+					_t = RECOVERY
 			"recover":
 				anim = "attack"
-				frame = 6 + clampi(int(3.0 * (1.0 - _t / 0.35)), 0, 2)
+				frame = 6 + clampi(int(3.0 * (1.0 - _t / RECOVERY)), 0, 2)
 				if _t <= 0:
 					state = "chase"
 					_cd = def.cooldown * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)

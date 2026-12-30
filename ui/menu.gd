@@ -583,15 +583,22 @@ func _bestiary() -> Control:
 	var r := Hero.rank_of(beast)
 	var nx: Dictionary = Monsters.RANKS[r + 1] if r + 1 < Monsters.RANKS.size() else {}
 	var stats := []
-	for q in [["Level", m.level], ["HP", m.hp], ["Attack", m.atk], ["Defense", m.def], ["EXP", m.exp], ["Speed", m.speed]]: stats.append(Kit.col([Kit.label(q[0], 18, Kit.DIM), Kit.label(Stats.num(q[1]), 25)], -3))
-	var pic := PaperDoll.beast(beast, 1, 192)
-	pic.spin = true
-	var top := Kit.row([Kit.panel(pic, Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)), Kit.grow(Kit.col([Kit.title(m.name, 26), Kit.label(m.desc, 20, Kit.INK, true), Kit.row(stats, 24), Kit.row([Kit.label("Coins", 20, Kit.DIM), Kit.coins(m.coins[0], 20), Kit.label("to", 20, Kit.DIM), Kit.coins(m.coins[1], 20)], 8)], 6))], 16)
+	for q in [["Level", m.level], ["HP", m.hp], ["Attack", m.atk], ["Defense", m.def], ["EXP", m.exp], ["Speed", m.speed]]:
+		var cell := Kit.col([Kit.label(q[0], 18, Kit.DIM), Kit.label(Stats.num(q[1]), 25)], -3)
+		stats.append(Kit.grow(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3))))
+	var study := preload("res://ui/beast_study.gd").new(beast)
+	var details := Kit.col([
+		Kit.title(m.name, 26), Kit.label(m.desc, 20, Kit.INK, true), Kit.grid(stats, 3, 5),
+		Kit.row([Kit.label("Coins", 20, Kit.DIM), Kit.coins(m.coins[0], 20), Kit.label("to", 20, Kit.DIM), Kit.coins(m.coins[1], 20)], 8),
+		Kit.row([Kit.label("Windup", 19, Kit.HOT), Kit.label("Release" if m.has("shoots") else "Strike", 19, Kit.BAD), Kit.label("Recovery", 19, Kit.JADE)], 20),
+		Kit.label(study.field_note(), 19, Kit.DIM, true)
+	], 7)
+	var top := Kit.row([study, Kit.grow(details)], 16)
 	var ranks := []
 	for i in Monsters.RANKS.size(): ranks.append(Kit.panel(Kit.label(Monsters.RANKS[i].name, 19, Kit.DARK if i == r else (Kit.INK if i < r else Color("#8f7b94"))), Kit.box(Kit.PURPLE if i == r else (Kit.BG3 if i < r else Kit.BG2), Color.TRANSPARENT, 0, 10, 2)))
 	var at: int = Monsters.RANKS[r].at
 	var kids := [top, Kit.title("Mastery", 19), Kit.row(ranks, 4), Kit.meter(float(b.exp - at) / (nx.at - at) if nx else 1.0, Color("#7d5fd0"), "%d / %d rank EXP" % [b.exp, nx.at] if nx else "Mastered"),
-		Kit.row([Kit.label("+%d%% coins" % Hero.coin_bonus(beast), 20, Kit.GOOD), Kit.label("from %ss, %d defeated.%s" % [m.name, b.kills, " Next rank: +%d%%." % ((r + 1) * Monsters.COIN_PER_RANK) if nx else ""], 20)], 6), Kit.title("Drops", 19)]
+		Kit.row([Kit.label("+%d%% coins" % Hero.coin_bonus(beast), 20, Kit.GOOD), Kit.label("%d defeated.%s" % [b.kills, " Next rank: +%d%%." % ((r + 1) * Monsters.COIN_PER_RANK) if nx else ""], 20)], 6), Kit.title("Drops", 19)]
 	var drops := []
 	for d in m.drops: drops.append([d.id, "%d%%" % roundi(d.rate * 100), ""])
 	drops.append([m.rare, "1 in %d" % roundi(1 / Monsters.RARE_RATE), "Rare"])

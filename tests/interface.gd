@@ -95,6 +95,34 @@ func check_fitting() -> void:
 	Hero.equip(Game.p.bag[0], "main")
 	check(Game.p == packed, "Full bag preserves both stacked and worn items")
 
+func check_studies() -> void:
+	var before := Game.p.duplicate(true)
+	for id in Monsters.ALL:
+		menu.beast = id
+		menu.render()
+		await layout(id)
+		var view = menu._root.find_child("BeastStudy", true, false)
+		view.set_process(false)
+		view.turn(-2)
+		check(view.pic.row == 7, id + " rotation")
+		for action in ["idle", "move"]:
+			view.select(action)
+			view.advance(0.2)
+			check(view.pic.anim == action and view.pic.frame_override > 0, id + " " + action)
+		view.toggle_rate()
+		for action in (["swing", "slam", "charge"] if Monsters.ALL[id].has("boss") else ["attack"]):
+			view.select(action)
+			var windup: float = {"charge": 0.75, "slam": 1.05}.get(action, Monsters.ALL[id].windup)
+			view.advance(windup)
+			check(view.pic.frame_override == 2, id + " half speed")
+			view.advance(windup)
+			check(view.pic.frame_override == 4, id + " " + action + " contact")
+			view.advance(2 * view.strike + 0.01)
+			check(view.pic.frame_override == 6, id + " recovery")
+			view.advance(0.7)
+			check(view.pic.anim == "idle", id + " rest")
+	check(get_tree().paused and before == Game.p, "Study must not affect the character")
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -116,6 +144,7 @@ func _ready() -> void:
 	for page in Menu.PAGES:
 		menu.go(page)
 		await layout(page)
+		if page == "bestiary": await check_studies()
 		if page == "inventory":
 			for tab in Items.TABS:
 				menu.bag_tab = tab

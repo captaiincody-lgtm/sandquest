@@ -36,6 +36,7 @@ func _ready() -> void:
 	Game.shop_opened.connect(func(): open("shop"))
 
 func open(m := "menu") -> void:
+	_recovered = 0
 	_choose_brew(0)
 	mode = m
 	_dye_choice = Game.p.get("dye", "")
@@ -85,6 +86,7 @@ func _process(_d: float) -> void:
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
+	_recovered = 0
 	_choose_brew(0)
 	_reset_sale()
 	_purchase_note = ""
@@ -557,14 +559,103 @@ func _wardrobe() -> Control:
 	return Kit.row([sidebar, Kit.grow(Kit.col([Kit.grow(stages, true), controls], 14))], 16)
 
 # ---------- Inventory ----------
+var _inspected := ""
+var _recovered := 0.0
+
+func _inspect_supply(id: String) -> void:
+	_inspected = id
+	_recovered = 0
+	Sfx.play("click")
+
+func _consume(id: String) -> void:
+	var item: Variant = Hero.find({"id":id})
+	if item == null: return
+	var key: String = Items.ALL[id].use.keys()[0]
+	var before: float = Game.p[key]
+	if Hero.use_item(item): _recovered = Game.p[key]-before
+
+func _materials(id: String) -> Array:
+	var rows := []
+	for recipe in Life.RECIPES:
+		if recipe.mats.has(id):
+			rows.append(Kit.row([Kit.icon(recipe.out, 28), Kit.label(Items.ALL[recipe.out].name, 20), Kit.gap(), Kit.label("%d per brew" % recipe.mats[id], 20, Kit.JADE)]))
+	var ranks := []
+	for rank in Items.MAX_PLUS:
+		if Items.upgrade_cost(rank).mats.has(id): ranks.append(rank+1)
+	if ranks:
+		var low: int = ranks.front()
+		var high: int = ranks.back()
+		var need: int = Items.upgrade_cost(low-1).mats[id]
+		var end: int = Items.upgrade_cost(high-1).mats[id]
+		rows.append(Kit.row([Kit.icon("training_sword", 28), Kit.label("Weapon +%d to +%d" % [low,high], 20), Kit.gap(), Kit.label("%d–%d per upgrade" % [need,end], 20, Kit.HOT)]))
+	if rows.is_empty(): rows.append(Kit.label("Trade treasure  •  Sell to Brannoc", 20, Kit.HOT))
+	return rows
+
+func _supply_details(id: String) -> Control:
+	var item: Dictionary = Items.ALL[id]
+	var count := Hero.count(id)
+	var price := Items.sell_price({"id":id})
+	var art := preload("res://ui/item_study.gd").new(id, _recovered > 0)
+	var heading := Kit.row([Kit.title(item.name, 24, Items.color(id)), Kit.gap(), Kit.label(item.rarity.capitalize(), 20, Kit.DIM)])
+	var rows := [heading, art]
+	if item.has("use"):
+		var key: String = item.use.keys()[0]
+		var res: String = "HP" if key == "hp" else Classes.ALL[Game.p.cls].resource
+		var limit: float = Game.stats[key]
+		var current: float = Game.p[key]
+		var gain := minf(item.use[key],limit-current) if count else 0.0
+		var color := Color("#cc475f") if key == "hp" else Color(Classes.RESOURCES[res].color)
+		rows.append(Kit.row([Kit.label("%s  %s / %s" % [res,Stats.num(current),Stats.num(limit)],22), Kit.gap(), Kit.label("Restores up to %d %s" % [item.use[key],res],20,Kit.DIM)]))
+		var bar := Kit.meter((current+gain)/limit,color.lightened(.4),"")
+		var filled := Kit.meter(current/limit,color,"")
+		filled.add_theme_stylebox_override("background",Kit.box(Color.TRANSPARENT))
+		filled.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		bar.add_child(filled)
+		rows.append(bar)
+		var effect := "+%s %s   •   %s %s after use" % [Stats.num(gain),res,Stats.num(current+gain),res]
+		if gain <= 0: effect = "Already full" if count else "None left"
+		var action := "Eat" if id == "lake_trout" else "Drink"
+		rows.append(Kit.row([Kit.label(effect,23,Kit.JADE),Kit.gap(),Kit.primary(action,act(_consume.bind(id)),gain<=0)]))
+		if _recovered > 0: rows.append(Kit.label("Restored %s %s   •   %d left" % [Stats.num(_recovered),res,count],20,Kit.HOT))
+	else:
+		rows.append(Kit.label(item.desc,20,Kit.DIM,true))
+		rows.append_array(_materials(id))
+	rows.append(_money_line("Sell one",price))
+	if count > 1: rows.append(_money_line("Stack of %d" % count,price*count))
+	return Kit.panel(Kit.col(rows,10),Kit.frame(Kit.BG2,Kit.BRASS,16,14))
+
+func _supplies(bag: Array) -> Control:
+	var items := bag.filter(func(b): return Items.ALL[b.id].tab == bag_tab)
+	if _recovered == 0 and not items.any(func(b): return b.id == _inspected):
+		_inspected = "" if items.is_empty() else items[0].id
+	if _inspected == "":
+		var hint := "Brew potions in Life Skills or fish at Mirror Lake." if bag_tab == "consumables" else "Gather materials or search for buried treasure."
+		return Kit.panel(Kit.col([Kit.title("No " + Items.TABS[bag_tab].to_lower()), Kit.label(hint)]))
+	var cards := []
+	for item in items:
+		var id: String = item.id
+		var data: Dictionary = Items.ALL[id]
+		var sub: String = _uses(id) if bag_tab == "valuables" else data.desc
+		if sub == "": sub = "Trade treasure"
+		var card := Tile.make(_item_row(item, sub, [Kit.label("×%d" % item.n,21,Kit.HOT)]), act(_inspect_supply.bind(id)), id == _inspected)
+		card.name = "Supply_" + id
+		cards.append(card)
+	if not cards: cards.append(Kit.label("No consumables left.",20,Kit.DIM))
+	var list := Kit.scroll(Kit.col(cards,6),bag_tab)
+	list.custom_minimum_size.x = 400
+	list.size_flags_horizontal = SIZE_FILL
+	return Kit.row([list,Kit.grow(_supply_details(_inspected))],14)
+
 func _inventory() -> Control:
 	var bag: Array = Game.p.bag
 	var top := []
 	for k in Items.TABS: top.append(Kit.toggle("%s  %d" % [Items.TABS[k], bag.filter(func(b): return Items.ALL[b.id].tab == k).size()], bag_tab == k, act(func():
 		bag_tab = k
+		_recovered = 0
 		Sfx.play("click"))))
 	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [bag.size(), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
 	if bag_tab == "cosmetics": return Kit.col([Kit.row(top), Kit.grow(_wardrobe(), true)], 16)
+	if bag_tab in ["consumables","valuables"]: return Kit.col([Kit.row(top), Kit.grow(_supplies(bag),true)],16)
 	var cells := []
 	var detail := Kit.col([], 8)
 	var inspect := func(item: Dictionary):
@@ -591,8 +682,8 @@ func _inventory() -> Control:
 			n.grow_vertical = GROW_DIRECTION_BEGIN
 			n.offset_bottom = 7
 			inner.add_child(n)
-		var t := Tile.make(inner, act(_use.bind(i)), Game.p.dye == i.id, Kit.BG2, Items.color(i.id).darkened(0.25), 6)
-		if bag_tab == "equipment" and not Hero.can_wear(i.id): t.modulate.a = 0.5
+		var t := Tile.make(inner, act(Hero.equip.bind(i)), false, Kit.BG2, Items.color(i.id).darkened(0.25), 6)
+		if not Hero.can_wear(i.id): t.modulate.a = 0.5
 		t.mouse_entered.connect(inspect.bind(i))
 		t.focus_entered.connect(inspect.bind(i))
 		if cells.is_empty(): inspect.call(i)
@@ -604,17 +695,13 @@ func _inventory() -> Control:
 		e.custom_minimum_size = Vector2(70, 66)
 		e.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BG2, 0, 0))
 		cells.append(e)
-	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to Brannoc, or spend them on upgrades and brewing."}[bag_tab]
+	var hint := "Click to equip."
 	var side := Kit.panel(Kit.scroll(detail, "inspect"), Kit.frame(Kit.BG2, Kit.LINE, 16, 16))
 	side.custom_minimum_size.x = 314
 	var grid := Kit.grid(cells, 10, 5)
 	grid.size_flags_vertical = SIZE_SHRINK_BEGIN
 	var content := Kit.row([Kit.scroll(grid, "bag"), side], 12)
 	return Kit.col([Kit.row(top), Kit.grow(content, true), Kit.label(hint, 19, Kit.DIM)], 12)
-
-func _use(i: Dictionary) -> void:
-	if Items.ALL[i.id].tab == "equipment": Hero.equip(i)
-	elif not Hero.use_item(i): Sfx.play("deny")
 
 # ---------- Skills ----------
 var _skill_id := ""

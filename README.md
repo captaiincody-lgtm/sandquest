@@ -29,6 +29,8 @@ Select a slot and choose **Try** beside an item to compare your current gear wit
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
 At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
 
+In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
+
 In **Tab → Inventory → Cosmetics**, compare your current colors with any dye. Rotate the heroes and change poses together. Hide armor to see the outfit underneath. Only owned dyes can be applied. Choose Original to remove a dye.
 
 In **Tab → Skills**, select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.

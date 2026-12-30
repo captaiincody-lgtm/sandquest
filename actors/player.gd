@@ -121,9 +121,10 @@ func gather(node: Node3D, skill: String) -> void:
 func quick_use(ids: Array, stat: String) -> void:
 	for b in Game.p.bag:
 		if not ids.has(b.id): continue
+		var before: float = Game.p[stat]
 		if Hero.use_item(b):
 			var c := "#7ee08a" if stat == "hp" else "#8fc7ff"
-			Game.pop(global_position + Vector3.UP * 2, "+%d" % Items.ALL[b.id].use[stat], Color(c))
+			Game.pop(global_position + Vector3.UP * 2, "+" + Stats.num(Game.p[stat]-before), Color(c))
 			Game.fx.burst(global_position + Vector3.UP * 0.8, [c], 12, {"grav": -3.0, "speed": 1.4, "up": 2.0})
 		return
 	Sfx.play("deny")

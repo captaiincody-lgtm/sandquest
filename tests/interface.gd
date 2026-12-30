@@ -403,6 +403,7 @@ func _ready() -> void:
 	await check_wardrobe()
 	await check_skillbook()
 	await check_cauldron()
+	await check_supplies()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])
@@ -477,4 +478,52 @@ func check_cauldron() -> void:
 	check(Hero.count("health_potion") == 4 and Hero.count("sageleaf") == 0, "Stack single potion")
 	menu._root.find_child("Trade_foraging", true, false).pressed.emit()
 	check(menu._root.find_child("GatherStudy", true, false) != null, "Return to gathering")
+	menu.close()
+
+func check_supplies() -> void:
+	Game.p = Game.new_character("magician")
+	Hero.recalc()
+	Hero.add_item("vigor_tonic", 2)
+	Hero.add_item("lake_trout")
+	Game.p.hp = Game.stats.hp - 11.5
+	Game.p.res = Game.stats.res - 77
+	menu.open()
+	menu.bag_tab = "consumables"
+	menu.go("inventory")
+	var before := Game.p.duplicate(true)
+	for id in ["lake_trout","vigor_tonic","health_potion"]:
+		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(Game.p == before, "Inspecting " + id + " consumed it")
+	press_button("Drink")
+	await layout("partial heal")
+	check(Game.p.hp == Game.stats.hp and menu._recovered == 11.5 and Hero.count("health_potion") == 2, "Partial healing")
+	menu._consume("health_potion")
+	check(Hero.count("health_potion") == 2, "Full HP consumed potion")
+	menu._root.find_child("Supply_vigor_tonic", true, false).pressed.emit()
+	press_button("Drink")
+	check(Game.p.res == Game.stats.res-27 and menu._recovered == 50, "Tonic gain")
+	Game.p.hp -= 30
+	menu._root.find_child("Supply_lake_trout", true, false).pressed.emit()
+	press_button("Eat")
+	await layout("last trout")
+	menu._consume("lake_trout")
+	check(Game.p.hp == Game.stats.hp-5 and Hero.count("lake_trout") == 0, "Last fish used once")
+	menu.close()
+	for id in Items.ALL:
+		if Items.ALL[id].tab == "valuables": Hero.add_item(id, 23)
+	menu.open()
+	menu.bag_tab = "valuables"
+	menu.go("inventory")
+	before = Game.p.duplicate(true)
+	for id in Items.ALL:
+		if Items.ALL[id].tab != "valuables": continue
+		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(menu._inspected == id, "Inspect " + id)
+		if id == "slime_gel" or id == "sageleaf":
+			var labels := menu._root.find_children("*", "Label", true, false)
+			check(labels.any(func(l): return l.text == "Vigor Tonic"), id + " brewing")
+			if id == "slime_gel": check(labels.any(func(l): return l.text == "Weapon +4 to +6"), "Gel upgrade range")
+	check(Game.p == before, "Inspecting materials changes inventory")
 	menu.close()

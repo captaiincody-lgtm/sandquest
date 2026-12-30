@@ -25,6 +25,68 @@ const rock = (base) => (P, r, x, w, h) => { P(0, 0, base, w, h); for (let i = 0;
 const planks = (base) => (P, r, x, w, h) => { for (let i = 0; i < 4; i++) { const f = 0.9 + r() * 0.2; P(i * 8, 0, sh(base, f), 8, h); P(i * 8, 0, sh(base, 0.6), 1, h); P(i * 8 + 1, 0, sh(base, f * 1.12), 1, h); for (let k = 0; k < 4; k++) P(i * 8 + 3 + r() * 4, r() * h, sh(base, f * 0.84), 1, 5); P(i * 8, (r() * 4 | 0) * 8, sh(base, 0.62), 8, 1); } };
 const leafy = (base) => (P, r, x, w, h) => { P(0, 0, sh(base, 0.8), w, h); for (let i = 0; i < 90; i++) { const X = r() * w | 0, Y = r() * h | 0, f = 0.88 + r() * 0.34; P(X, Y, sh(base, f), 3, 2); P(X + 1, Y - 1, sh(base, f * 1.12), 1, 1); P(X, Y + 2, sh(base, 0.62), 2, 1); } };
 
+// Wrapped Voronoi slabs. Keep the floor quieter than the fractured cliff faces.
+function strata(wall) {
+  return make(wall?65:63,(P,r,x,w,h)=>{
+    const cols=wall?4:5, rows=wall?7:5, seeds=[];
+    const palette=wall?['#423952','#554963','#635675','#4e455f','#65566b']:['#544d63','#5e5468','#63596f','#574f62','#5e5163'];
+    for(let j=0;j<rows;j++) for(let i=0;i<cols;i++)
+      seeds.push([(i+.12+r()*.76)*w/cols,(j+.12+r()*.76)*h/rows,palette[Math.floor(r()*palette.length)]]);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      let best=1e3,next=1e3,color,dy;
+      for(const [cx,cy,tint] of seeds){
+        const a=(i-cx+1.5*w)%w-w/2,b=(j-cy+1.5*h)%h-h/2;
+        const d=Math.hypot(a,b*(wall?1.52:1))+.19*(Math.abs(a)+Math.abs(b));
+        if(d<best){next=best;best=d;color=tint;dy=b;}
+        else if(d<next)next=d;
+      }
+      const rim=next-best;
+      const value=rim<.82?(wall?.49:.76):rim<2.9?(dy<0?(wall?1.3:1.09):(wall?.73:.91)):1;
+      P(i,j,sh(color,value));
+    }
+    for(let n=0;n<58;n++){
+      const i=r()*w|0,j=r()*h|0;
+      P(i,j,wall?'#403747':'#4b4358',1+(n%3));
+      if(n%3===0)P(i,j+1,wall?'#847390':'#786c7b',2);
+    }
+  },64,64);
+}
+const undergrowth=()=>make(61,(P,r,x,w,h)=>{
+  speckle('#345e49',[['#305541',5,3],['#41694a',3,2],['#294d42',6,2]],155)(P,r,x,w,h);
+  for(let n=0;n<68;n++){
+    const i=r()*w|0,j=r()*h|0;
+    P(i-1,j+1,'#24463a',5);
+    P(i,j,'#487749',3);
+    P(i-1,j-1,n%7?'#67914c':'#ae7c45',2);
+    P(i+3,j-1,'#4f804b');
+  }
+},64,64);
+const leather=()=>make(69,(P,r,x,w,h)=>{
+  speckle('#9e533b',[['#984933',5,3],['#b3603e',6,2],['#8f412f',4,1]],76)(P,r,x,w,h);
+  for(let y=0;y<h;y++){
+    const i=Math.round(Math.sin(y*Math.PI/16)*2)+2;
+    P(i,y,'#482837',3);P(i+3,y,'#df955b');
+    if(y%5===1){P(i-1,y,'#e8b576',5);P(i,y+1,'#77362d',4);}
+    const d=Math.abs(16-y);
+    if(d<=9)for(const s of [-1,1])P(17+s*(9-d),y,'#e2b06e',2);
+    if(d<=5)P(18,y,'#5e302b',1);
+  }
+});
+const ivory=()=>make(67,(P,r,x,w,h)=>{
+  speckle('#e3cda8',[['#efdcba',2,5],['#d8ba94',1,3],['#f6ebd2',1,2]],50)(P,r,x,w,h);
+  for(let i=0;i<5;i++){
+    const u=r()*w|0,v=r()*h|0;
+    for(let j=0;j<8;j++)P(u+(j>>2),v+j,'#bd9a77');
+  }
+});
+const bullion=()=>make(71,(P,r,x,w,h)=>{
+  for(let y=0;y<h;y++)for(let i=0;i<w;i++){
+    const d=(i+2*y)%32;
+    P(i,y,d<2?'#fff1ad':d<6?'#ffda69':d<18?'#ebaf42':d<23?'#cd822e':'#e59f32');
+  }
+  for(let n=0;n<21;n++)P(r()*w|0,r()*h|0,n%2?'#f9c251':'#b97330',2+n%3);
+});
+
 export const TILES = {
   grass: () => make(3, (P, r, x, w, h) => { speckle('#76b255', [['#6da84f', 3, 2], ['#7fba5b', 4, 2], ['#72ad52', 2, 3]], 46)(P, r, x, w, h); for (let i = 0; i < 15; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#91c868', 1, 2); P(X + 1, Y + 1, '#619a48', 1, 1); } }),
   meadow: () => make(9, (P, r, x, w, h) => { speckle('#8cc45a', [['#82ba53', 3, 2], ['#98cf64', 4, 2]], 46)(P, r, x, w, h); for (let i = 0; i < 10; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, ['#fff6d8', '#ffd76a', '#f7b7d2'][i % 3], 1, 1); P(X, Y + 1, '#6fa848', 1, 1); } }),
@@ -53,12 +115,8 @@ export const TILES = {
   ember: () => make(51, speckle('#ff8a2e', [['#ffc84a', 4, 2], ['#e2452c', 4, 2], ['#fff0a0', 2, 1]], 50)),
   copper: () => make(53, (P, r, x, w, h) => { rock('#8f8884')(P, r, x, w, h); for (let i = 0; i < 9; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#e08a4c', 4, 3); P(X, Y, '#ffc08a', 2, 1); P(X, Y + 3, '#8d4a26', 4, 1); } }),
   water: () => make(55, (P, r, x, w, h) => { speckle('#4fa3c4', [['#489aba', 7, 1], ['#5aaecd', 6, 1]], 34)(P, r, x, w, h); for (let i = 0; i < 6; i++) P(r() * w, r() * h, '#a5dcea', 4, 1); }),
-  deepwood: () => make(61, speckle('#3f6b45', [['#375f3e', 4, 2], ['#4a7a4c', 3, 1], ['#5d5236', 3, 1], ['#54854f', 1, 2], ['#2f5236', 2, 1]], 66)),
-  cave: () => make(63, (P, r, x, w, h) => { speckle('#6b6274', [['#615869', 5, 2], ['#766c80', 4, 1], ['#554c5d', 2, 1]], 50)(P, r, x, w, h); for (let i = 0; i < 6; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#857a90', 3, 2); P(X, Y + 2, '#4a4252', 3, 1); } }),
-  caverock: () => make(65, rock('#5f5769')),
-  bone: () => make(67, speckle('#e6dcc4', [['#d3c6a8', 3, 1], ['#f3ecd9', 2, 1]], 30)),
-  hide: () => make(69, (P, r, x, w, h) => { speckle('#9a5a3c', [['#8a4f34', 5, 2], ['#a9684a', 4, 1]], 34)(P, r, x, w, h); for (let i = 0; i < 4; i++) P(0, i * 8, '#6b3b26', w, 1); }),
-  gold: () => make(71, speckle('#e0ad3c', [['#f2cc62', 4, 1], ['#b8862b', 4, 1], ['#fff0a8', 1, 1]], 34)),
+  deepwood: undergrowth, cave: () => strata(false), caverock: () => strata(true),
+  bone: ivory, hide: leather, gold: bullion,
   soil: () => make(59, (P, r, x, w, h) => { speckle('#7d5638', [['#6b482e', 5, 2], ['#93694a', 3, 1], ['#573a26', 2, 2]], 60)(P, r, x, w, h); }),
   stonegem: () => make(57, (P, r, x, w, h) => { bricks('#8f95a3', '#626878', 16, 8)(P, r, x, w, h); P(-4, 9, '#5fe0d0', 8, 14); P(-2, 6, '#5fe0d0', 4, 20); P(-1, 10, '#d8fff8', 2, 11); }),
 };

@@ -36,7 +36,7 @@ Run `node tools/placeholder_art/generate.js --creatures` to rebuild these sheets
 
 ## Rules that keep it lined up
 
-- Body and default clothing cells are 96 × 96 with the foot anchor at (48, 82). Gear and tool cells are 72 × 72 with the foot anchor at (36, 61.5). Creature cells are 88 × 88 for 3 meters or 120 × 120 for 4.5 meters (bear, direwolf and chieftain). Anchor feet at half width and 41/48 height. Use the same proportions for larger square cells.
+- Body, default clothing and northern drop cells are 96 × 96 with the foot anchor at (48, 82). Other gear and tool cells are 72 × 72 with the foot anchor at (36, 61.5). Creature cells are 88 × 88 for 3 meters or 120 × 120 for 4.5 meters (bear, direwolf and chieftain). Anchor feet at half width and 41/48 height. Use the same proportions for larger square cells.
 - A layer contains only its own pixels. Leave out whatever the body or an arm hides, because layers are simply painted on top of each other.
 - Edges are hard. A pixel is either solid or clear.
 - If you change the body's poses, the armor, weapon and tool layers have to follow the same poses. Repainting colors, shading and detail is safe on any single file. **Start with `body/`, then `worn/`.**
@@ -74,4 +74,6 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 
 ## New in the goblin cave update
 
-The remaining placeholder art includes the tiles `deepwood`, `cave`, `caverock`, `bone`, `hide` and `gold`, and the worn sheets for their drops. The seven named weapons from the Chieftain's chest have their own folders in `sprites/player/weapon/`, named by item id. Any weapon can have one; without it the plain weapon type is drawn.
+The Warren pass covers the 64 × 64 deepwood, cave floor and basalt wall tiles and the 32 × 32 bone, hide and gold materials. Run `node tools/placeholder_art/generate.js --cave` for those six alone.
+
+Run `node tools/placeholder_art/generate.js --warren` to include the 14 northern armor and accessory sets, seven named weapons from the Chieftain’s chest and the matching offhand shiv. Edit the joint-relative details in `tools/placeholder_art/warren.js`. Named weapons live under `sprites/player/weapon/<item_id>/`. Missing weapon overrides fall back to the plain weapon type.

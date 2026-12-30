@@ -147,8 +147,3 @@ export function drawFoes(save) {
     save('sprites/creatures/' + id, W, S * 8, img);
   }
 }
-// Named weapons reuse the shape of their type with new colors and a heavier build.
-export function reforge(shapes, [main, accent]) {
-  const lum = (h) => { const v = parseInt(h.length === 4 ? h.slice(1).replace(/./g, '$&$&') : h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; };
-  return shapes.map((p) => (!p.own || p.dot ? p : { ...p, col: p.col === WOOD ? accent : lum(p.col) > 0.42 ? main : accent, A: p.A.map((v) => v * 1.3) }));
-}

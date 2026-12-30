@@ -1,3 +1,4 @@
+import { armor, trim, relic } from "./warren.js";
 import { heroDetails } from './details.js';
 import { motion } from './motion.js';
 import { ell, ball, dot, rod, turn, move, rotX, rotY, rotZ } from './raster.js';
@@ -250,8 +251,13 @@ function tucked(g, k, parts) {
 const mark = (cover, q) => [...cover, ...q.map((v) => ({ ...v, own: true }))];
 export const bodyFrame = (cls, w, a, f, dye, female = false) => body(dyed(LOOKS[cls], dye), rig(pose(w, a, f)), cls, female);
 export const dressFrame = (cls, slot, w, a, f, dye) => { const [k, ...c] = DRESS[cls][slot], L = dyed(LOOKS[cls], dye), g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c.map((n) => (n === 'bandana' && dye ? dye[1] : L[n]))))); };
-export const gearFrame = ([k, ...c], w, a, f) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c))); };
-export const weaponFrame = (w, a, f) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(held(w, g))); };
+export function gearFrame([k,...c],w,a,f,id) {
+  const g=rig(pose(w,a,f));
+  const parts=id==="grubtooth_shiv" ? fitReach(relic("daggers",g,true)) : GEAR[k](g,...c);
+  if(armor.has(id)) parts.push(...trim(id,g));
+  return mark(body(DUMMY,g),tucked(g,k,parts));
+}
+export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(named ? relic(w,g) : held(w, g))); };
 export const toolFrame = (a, f) => { const g = rig(pose('sword', a, f)); return mark(body(DUMMY, g), fitReach(g.up(tool(a, g.R.hand, g.p.w * D)), a === "dig")); };
 
 // Foreshorten only the extended end of a held item. Preserve the hand anchor

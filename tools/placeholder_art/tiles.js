@@ -119,6 +119,24 @@ export const TILES = {
   bone: ivory, hide: leather, gold: bullion,
   soil: () => make(59, (P, r, x, w, h) => { speckle('#7d5638', [['#6b482e', 5, 2], ['#93694a', 3, 1], ['#573a26', 2, 2]], 60)(P, r, x, w, h); }),
   stonegem: () => make(57, (P, r, x, w, h) => { bricks('#8f95a3', '#626878', 16, 8)(P, r, x, w, h); P(-4, 9, '#5fe0d0', 8, 14); P(-2, 6, '#5fe0d0', 4, 20); P(-1, 10, '#d8fff8', 2, 11); }),
+  // The Sunscar
+  dune: () => make(81, (P, r, x, w, h) => { speckle('#e2c193', [['#dbb886', 6, 1], ['#ebcfa6', 5, 1], ['#d3ad7a', 2, 1]], 34)(P, r, x, w, h); for (let k = 0; k < 4; k++) for (let i = 0; i < w; i++) { const y = k * 16 + 6 + Math.round(Math.sin(i / w * Math.PI * 4 + k * 1.7) * 2.4); P(i, y, '#cfa672'); P(i, y - 1, '#f0d9b2'); if ((i + k * 9) % 23 < 15) P(i, y + 1, '#d9b382'); } }, 64, 64),
+  paving: () => make(83, (P, r, x, w, h) => { bricks('#dcc194', '#a98a5e', 16, 16)(P, r, x, w, h); for (let i = 0; i < 14; i++) P(r() * w, r() * h, i % 3 ? '#ecc98a' : '#b99a6c', 2 + r() * 3 | 0, 1); }),
+  sandstone: () => make(85, (P, r, x, w, h) => { bricks('#d3a76a', '#8f6a3e', 32, 16)(P, r, x, w, h); for (let i = 0; i < 26; i++) P(r() * w, r() * h, i % 2 ? '#c4975a' : '#e2ba80', 3 + r() * 5 | 0, 1); }, 64, 64),
+  tombfloor: () => make(87, (P, r, x, w, h) => { bricks('#a88a60', '#6b5238', 16, 16)(P, r, x, w, h); for (let i = 0; i < 22; i++) P(r() * w, r() * h, i % 3 ? '#c9a872' : '#8a6c48', 1 + r() * 4 | 0, 1); }),
+  // Carved bands: eyes, birds, water, suns. One row every meter.
+  tombwall: () => make(89, (P, r, x, w, h) => {
+    bricks('#a37e50', '#5f4528', 32, 32)(P, r, x, w, h);
+    const G = [['..###..', '.#...#.', '#..#..#', '.#...#.', '..###..', '...#...', '..##...'], ['.#.....', '###....', '.####..', '..####.', '..#.#..', '..#.#..', '.##.##.'], ['.......', '#..#..#', '.##.##.', '.......', '#..#..#', '.##.##.', '.......'], ['..###..', '.#####.', '.#####.', '..###..', '.......', '#.#.#.#', '.#.#.#.'], ['...#...', '..#.#..', '..#.#..', '...#...', '.#####.', '...#...', '...#...']];
+    for (const [Y, dye] of [[4, '#3f8f92'], [36, '#b8503a']]) { P(0, Y - 3, '#d9b06a', w, 1); P(0, Y + 9, '#d9b06a', w, 1); P(0, Y + 10, '#5f4528', w, 1); for (let k = 0; k < 7; k++) { const g = G[(k * 3 + (Y > 9 ? 2 : 0)) % 5]; g.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') { P(k * 9 + 1 + i, Y + j, k % 3 ? '#5f4326' : dye); P(k * 9 + 1 + i, Y + j + 1, '#c49a62'); } })); g.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') P(k * 9 + 1 + i, Y + j, k % 3 ? '#54391f' : dye); })); } }
+  }, 64, 64),
+  adobe: () => make(91, (P, r, x, w, h) => { speckle('#e6b987', [['#deae7a', 6, 2], ['#efc897', 5, 1], ['#d6a26c', 3, 1]], 44)(P, r, x, w, h); for (let i = 0; i < 5; i++) { const X = r() * w | 0, Y = r() * h | 0; for (let k = 0; k < 5; k++) P(X + k, Y + (k * 7 % 3), '#bd8a58'); } }),
+  awning: () => make(93, (P, r, x, w, h) => { for (let i = 0; i < w; i++) { const on = (i >> 3) % 2; P(i, 0, on ? '#c9503f' : '#f3e2be', 1, h); if (i % 8 === 0) P(i, 0, on ? '#a83c32' : '#dcc598', 1, h); } for (let i = 0; i < 24; i++) P(r() * w, r() * h, i % 2 ? '#d9685a' : '#e6d0a0', 1, 3); }),
+  awning2: () => make(95, (P, r, x, w, h) => { for (let i = 0; i < w; i++) { const on = (i >> 3) % 2; P(i, 0, on ? '#2f8f8a' : '#f3e2be', 1, h); if (i % 8 === 0) P(i, 0, on ? '#24736f' : '#dcc598', 1, h); } for (let i = 0; i < 24; i++) P(r() * w, r() * h, i % 2 ? '#46aaa2' : '#e6d0a0', 1, 3); }),
+  palmleaf: () => make(97, (P, r, x, w, h) => { P(0, 0, '#4f9448', w, h); for (let j = 0; j < h; j += 4) for (let i = 0; i < w; i++) { P(i, j + (i % 4 >> 1), '#3a7a3e'); P(i, j + 2 + (i % 4 >> 1), i % 5 ? '#6db357' : '#95cf6a'); } }),
+  cactus: () => make(99, (P, r, x, w, h) => { for (let i = 0; i < w; i++) P(i, 0, ['#3f7d3c', '#549a49', '#68ad55', '#7dc264', '#68ad55', '#549a49', '#4a8b43', '#3f7d3c'][i % 8], 1, h); for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { P(i * 8 + 3, j * 8 + (i % 2) * 4, '#fff1c6', 1, 2); P(i * 8 + 2, j * 8 + (i % 2) * 4 + 1, '#e8d9a0', 3, 1); } }),
+  turquoise: () => make(101, (P, r, x, w, h) => { bricks('#2f9c96', '#1f6f6e', 8, 8)(P, r, x, w, h); for (let i = 0; i < 16; i++) P(r() * w, r() * h, i % 3 ? '#5cc4b8' : '#e0b04a', 2, 1); }),
+  sunsteel: () => make(103, (P, r, x, w, h) => { rock('#a8794f')(P, r, x, w, h); for (let i = 0; i < 11; i++) { const X = r() * w | 0, Y = r() * h | 0; P(X, Y, '#ffd65a', 5, 3); P(X, Y, '#fff6c8', 3, 1); P(X, Y + 3, '#b8752f', 5, 1); } }),
 };
 // Cut-out plants placed as crossed cards.
 const plant = (fn, w = 16, h = 16) => make(77, fn, w, h);
@@ -127,4 +145,5 @@ export const PLANTS = {
   flower: () => plant((P) => { P(5, 8, '#5f9a47', 1, 8); P(10, 6, '#5f9a47', 1, 10); P(4, 6, '#ff8fb4', 3, 3); P(5, 7, '#ffe08a'); P(9, 4, '#fff', 3, 3); P(10, 5, '#ffcf4a'); P(7, 11, '#78b456', 2, 2); }),
   dry: () => plant((P) => { for (const [x, t] of [[3, 9], [6, 5], [8, 8], [10, 4], [12, 8]]) { P(x, t, '#c9a25a', 1, 16 - t); P(x + 1, t + 1, '#e2c078', 1, 2); } }),
   sage: () => plant((P, r) => { for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = r() * 9; const X = 12 + Math.cos(a) * d, Y = 13 + Math.sin(a) * d * 0.8; P(X, Y, ['#7fd08a', '#5cb37a', '#a4e6a0'][i % 3], 4, 2); P(X, Y + 2, '#3a7a58', 3, 1); } P(11, 14, '#4a7a48', 2, 10); for (const [x, y] of [[6, 6], [12, 3], [17, 8]]) { P(x, y, '#d9b3ff', 2, 3); P(x, y, '#fff', 1, 1); } }, 24, 24),
+  sunbloom: () => plant((P, r) => { for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * 8; const X = 12 + Math.cos(a) * d, Y = 17 + Math.sin(a) * d * 0.55; P(X, Y, ['#7f9a4a', '#5f7f3c', '#a3b85c'][i % 3], 4, 2); P(X, Y + 2, '#46602f', 3, 1); } for (const [x, y] of [[4, 8], [10, 3], [16, 7], [12, 11]]) { P(x + 2, y + 4, '#5f7f3c', 1, 10); P(x, y + 1, '#ff8a2e', 5, 3); P(x + 1, y, '#ffb03a', 3, 5); P(x + 2, y + 1, '#fff0a8', 1, 3); P(x + 1, y + 2, '#fff0a8', 3, 1); } }, 24, 24),
 };

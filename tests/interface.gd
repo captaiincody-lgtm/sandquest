@@ -110,16 +110,16 @@ func check_studies() -> void:
 			view.advance(0.2)
 			check(view.pic.anim == action and view.pic.frame_override > 0, id + " " + action)
 		view.toggle_rate()
-		for action in (["swing", "slam", "charge"] if Monsters.ALL[id].has("boss") else ["attack"]):
+		for action in (Monsters.ALL[id].boss.near + Monsters.ALL[id].boss.far if Monsters.ALL[id].has("boss") else ["attack"]):
 			view.select(action)
-			var windup: float = {"charge": 0.75, "slam": 1.05}.get(action, Monsters.ALL[id].windup)
+			var windup := Mob.windup_seconds(Monsters.ALL[id], action)
 			view.advance(windup)
 			check(view.pic.frame_override == 2, id + " half speed")
 			view.advance(windup)
 			check(view.pic.frame_override == 4, id + " " + action + " contact")
 			view.advance(2 * view.strike + 0.01)
 			check(view.pic.frame_override == 6, id + " recovery")
-			view.advance(0.7)
+			view.advance(2 * view.rest + 0.01)
 			check(view.pic.anim == "idle", id + " rest")
 	check(get_tree().paused and before == Game.p, "Study must not affect the character")
 

@@ -1,6 +1,8 @@
 class_name GatherNode extends Thing
-## A tree, ore vein, fishing spot or bush. Used up when gathered, then grows back.
+## A tree, ore vein, fishing spot or bush from Life.NODES. Used up when gathered, then grows back.
 const DOTS := {"lumberjacking": "#ffb84a", "mining": "#e08a4c", "fishing": "#d9f6ff", "foraging": "#d9b3ff"}
+var kind: String
+var spec: Dictionary
 var skill: String
 var _live: Node3D
 var _spent: Node3D
@@ -9,12 +11,14 @@ var _rings: Array[MeshInstance3D] = []
 var _fish: MeshInstance3D
 var _seed := randf() * 6
 
-func _init(s: String) -> void:
-	skill = s
-	reach = 4.2 if s == "fishing" else 2.1
-	dot = Color(DOTS[s])
+func _init(k: String) -> void:
+	kind = k
+	spec = Life.NODES[k]
+	skill = spec.skill
+	reach = 4.2 if skill == "fishing" else 2.1
+	dot = Color(spec.get("dot", DOTS[skill]))
 
-func label() -> String: return "%s: %s" % [Life.ALL[skill].verb, Life.ALL[skill].node]
+func label() -> String: return Life.prompt(kind)
 func label_height() -> float: return 1.2 if skill in ["fishing", "foraging"] else 2.6
 
 func _ready() -> void:
@@ -23,7 +27,7 @@ func _ready() -> void:
 	match skill:
 		"lumberjacking":
 			_live = MeshInstance3D.new()
-			_live.mesh = World.tree_mesh("oak")
+			_live.mesh = Desert.palm_mesh() if kind == "ironpalm" else World.tree_mesh("oak")
 			_live.rotation.y = _seed
 			spent.add("bark", Shapes.cyl(0.36, 0.33, 0.5, 9), 0, -0.1, 0)
 			spent.add("planks", Shapes.cyl(0.29, 0.29, 0.025, 9), 0, 0.4, 0)
@@ -32,20 +36,21 @@ func _ready() -> void:
 				spent.add("bark", Shapes.cyl(0.13, 0.16, 0.44, 5), cos(a) * 0.55, -0.06, -sin(a) * 0.55, a, 0, 0.87)
 			_shape = Game.world.pillar(position.x, position.z, 0.42, y - 1, y + 3)
 		"mining":
+			var ore := "sunsteel" if kind == "sunsteel" else "copper"
 			var vein := Shapes.Batch.new()
 			vein.add("rock", Shapes.blob(0.94, 0.84, 0), 0, 0.4, 0, _seed)
 			vein.add("rock", Shapes.blob(0.51, 0.9, 0), 0.7, 0.21, 0.3, _seed * 2)
 			for i in 6:
 				var a := TAU * i / 6 + _seed
 				var radius := 0.18 + 0.05 * (i % 2)
-				vein.add("copper", Shapes.cyl(radius, radius * 0.72, 0.56, 5), cos(a) * 0.5, 0.63, -sin(a) * 0.5, a, 0, -0.52)
-			vein.add("copper", Shapes.cyl(0.29, 0.2, 0.48, 5), 0, 0.92, 0, _seed)
+				vein.add(ore, Shapes.cyl(radius, radius * 0.72, 0.56, 5), cos(a) * 0.5, 0.63, -sin(a) * 0.5, a, 0, -0.52)
+			vein.add(ore, Shapes.cyl(0.29, 0.2, 0.48, 5), 0, 0.92, 0, _seed)
 			_live = vein.node()
 			spent.add("rock", Shapes.blob(0.7, 0.4, 0), 0, 0.05, 0, _seed).add("rock", Shapes.blob(0.35, 0.5, 0), 0.7, 0.05, 0.3)
 			_shape = Game.world.pillar(position.x, position.z, 0.8, y - 1, y + 1.3)
 		"foraging":
 			_live = MeshInstance3D.new()
-			_live.mesh = World.plant_mesh("sage", 1.38)
+			_live.mesh = World.plant_mesh("sunbloom" if kind == "sunbloom" else "sage", 1.38)
 			_live.rotation.y = _seed
 			for i in 5:
 				var a := TAU * i / 5
@@ -71,14 +76,14 @@ func _ready() -> void:
 			fish.add("water", Shapes.blob(0.13, 0.77, 0), 0, 0, -0.07)
 			fish.add("water", Shapes.cyl(0.12, 0.036, 0.18, 4), 0, 0, -0.33, 0, PI / 2)
 			_fish.mesh = fish.mesh()
-			_fish.material_override = Fx.flat(Color("#7fb2c9"))
+			_fish.material_override = Fx.flat(Color("#f0b640" if kind == "gilded_carp" else "#7fb2c9"))
 			_live.add_child(_fish)
 	_spent = spent.node()
 	_spent.visible = false
 	add_child(_live)
 	add_child(_spent)
 
-func interact() -> void: Game.player.gather(self, skill)
+func interact() -> void: if Life.allowed(kind): Game.player.gather(self, kind)
 
 func nudge() -> void:
 	if skill == "fishing": return
@@ -86,13 +91,13 @@ func nudge() -> void:
 	for a in [0.05, -0.04, 0.02, 0.0]: t.tween_property(_live, "rotation:z", a, 0.05)
 
 func finish() -> void:
-	var l: Dictionary = Life.ALL[skill]
+	var l := spec
 	var p := Game.player
 	var n := 2 if randf() < Life.double(Game.p.life[skill].lv) else 1
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
 	Loot.drop(l.item, n, at, true)
 	Hero.gain_life(skill, l.exp)
-	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, l.name], Color("#a9ecc0"), 0.8)
+	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)
 	Sfx.play("gather")
 	Game.fx.burst(global_position + Vector3.UP * 0.8, l.chips, 18)
 	ready_to_use = false

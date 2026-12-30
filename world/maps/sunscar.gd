@@ -1,0 +1,144 @@
+extends RefCounted
+## The second map: the Sunscar, a desert for level 10 and up. You arrive in the west and the pyramid stands in the east.
+const NAME := "The Sunscar"
+const SUB := "Level 10 and up"
+const START := Vector2(-131, 10)
+const SMITH := Vector2(-93, 1)
+const SMITH_ID := "zahra"
+
+const REGIONS := [
+	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Last shade before the deep sand"},
+	{"id": "homeward", "name": "Homeward Gate", "x": -132, "z": 10, "r": 13, "tile": "dune", "sub": "The road back to the Hearthlands"},
+	{"id": "needles", "name": "The Needles", "x": -44, "z": -62, "r": 28, "tile": "redsand", "sub": "Cactus monsters, level 10"},
+	{"id": "carrion", "name": "Carrion Shelf", "x": -52, "z": 80, "r": 26, "tile": "redsand", "sub": "Vultures, level 11"},
+	{"id": "oasis", "name": "Mirage Oasis", "x": 10, "z": 10, "r": 26, "tile": "grass", "sub": "Fishing, Ironpalms and very deep water"},
+	{"id": "sea", "name": "The Swallowing Sea", "x": 32, "z": -94, "r": 34, "tile": "dune", "sub": "Sand worms, level 12. Walk softly"},
+	{"id": "gilded", "name": "Gilded Hollow", "x": 24, "z": 104, "r": 25, "tile": "dune", "sub": "Golden beetles, level 13"},
+	{"id": "court", "name": "The Riddler's Court", "x": 84, "z": 72, "r": 22, "tile": "paving", "sub": "The Sphinx, level 14. It is not in the mood"},
+	{"id": "cut", "name": "Sunsteel Cut", "x": 112, "z": -100, "r": 18, "tile": "gravel", "sub": "Mining"},
+	{"id": "gardens", "name": "Thirsting Gardens", "x": -112, "z": -72, "r": 17, "tile": "redsand", "sub": "Foraging"},
+	{"id": "lookout", "name": "Broken Lookout", "x": -118, "z": 92, "r": 13, "tile": "dune", "sub": "Somebody watched for something here"},
+]
+
+const SPAWNS := [
+	{"mob": "cactoid", "x": -44, "z": -62, "r": 24, "count": 11},
+	{"mob": "vulture", "x": -52, "z": 80, "r": 22, "count": 8},
+	{"mob": "sand_worm", "x": 32, "z": -94, "r": 29, "count": 7},
+	{"mob": "golden_beetle", "x": 24, "z": 104, "r": 20, "count": 8},
+	{"mob": "sphinx", "x": 84, "z": 74, "r": 2, "count": 1, "respawn": 60, "clear": 30, "leash": 90},
+	# The pyramid. Same rules as the Warren: SandGoblins return after `respawn` seconds, once you're `clear` meters away.
+	{"mob": "sandgoblin_tank", "x": 88, "z": -8, "r": 4, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_rogue", "x": 88, "z": -8, "r": 5, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_rogue", "x": 108, "z": -8, "r": 7, "count": 2, "respawn": 150},
+	{"mob": "sandgoblin_ranger", "x": 110, "z": -8, "r": 6, "count": 2, "respawn": 150},
+	{"mob": "sandgoblin_mage", "x": 108, "z": -31, "r": 4.5, "count": 2, "respawn": 150},
+	{"mob": "sandgoblin_tank", "x": 108, "z": -31, "r": 4.5, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_rogue", "x": 108, "z": 15, "r": 4.5, "count": 2, "respawn": 150},
+	{"mob": "sandgoblin_mage", "x": 108, "z": 15, "r": 4.5, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_tank", "x": 131, "z": -31, "r": 5, "count": 2, "respawn": 150},
+	{"mob": "sandgoblin_ranger", "x": 132, "z": -31, "r": 5, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_mage", "x": 132, "z": -31, "r": 5, "count": 1, "respawn": 150},
+	{"mob": "sandgoblin_chieftain", "x": 131, "z": 11, "r": 1.5, "count": 1, "respawn": 60, "clear": 18},
+]
+
+const GATHER := [
+	{"kind": "ironpalm", "x": 10, "z": 10, "r": 27, "count": 10},
+	{"kind": "gilded_carp", "x": 10, "z": 10, "r": 19, "count": 6},
+	{"kind": "sunsteel", "x": 112, "z": -100, "r": 15, "count": 10},
+	{"kind": "sunbloom", "x": -112, "z": -72, "r": 14, "count": 10},
+]
+
+const STONES := [
+	{"id": "homeward", "name": "Homeward Gate", "x": -128, "z": 16},
+	{"id": "amberwell", "name": "Amberwell", "x": -78, "z": 20},
+	{"id": "oasis", "name": "Mirage Oasis", "x": -10, "z": -14},
+	{"id": "court", "name": "The Riddler's Court", "x": 60, "z": 48},
+	{"id": "pyramid", "name": "Pyramid Steps", "x": 66, "z": 2},
+]
+
+## "y" is height above the ground, for chests that sit on top of something.
+const CHESTS := [
+	{"id": "c_oasis", "x": 10, "z": 10, "loot": ["drowned_pearl", "greater_potion", "greater_potion"], "coins": 9000},
+	{"id": "c_bones", "x": 62, "z": -112, "loot": ["wormglass_studs"], "coins": 5000},
+	{"id": "c_lookout", "x": -118, "z": 92, "y": 4.4, "loot": ["lookout_lenses", "greater_tonic"], "coins": 4000},
+	{"id": "c_tomb_south", "x": 108, "z": 19.8, "loot": ["kings_scarab", "greater_potion", "greater_tonic"], "coins": 8000},
+	{"id": "c_tomb_guard", "x": 135.6, "z": -35.6, "loot": ["sunken_signet", "greater_potion", "greater_potion"], "coins": 12000},
+]
+
+const PATHS := [
+	[[-134, 10], [-110, 13], [-86, 12]],
+	[[-86, 12], [-64, 8], [-36, -14], [10, -25], [42, -16], [78, -8]],
+	[[-36, -14], [-40, -34], [-44, -56]],
+	[[-64, 8], [-60, 36], [-54, 72]],
+	[[10, -25], [22, -46], [30, -78]],
+	[[42, -16], [58, 20], [64, 46], [78, 66]],
+	[[-54, 72], [-18, 88], [18, 100]],
+	[[42, -16], [66, -56], [96, -76], [108, -94]],
+	[[-86, 12], [-85, -14], [-97, -34], [-110, -62]],
+	[[-86, 12], [-102, 50], [-115, 80]],
+]
+
+## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
+const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to": ["hearthlands", "sunward"], "text": "To the Hearthlands"}]
+## Boss chests. They rise when the boss falls.
+const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 138.5, "z": 8, "turn": -PI / 2, "title": "the Warlord's hoard", "sub": "The Sunken King's treasure rises from the floor"}]
+const TOWN := {"x": -86, "z": 12, "r": 30}
+const LAKE := Vector2(10, 10)
+const DIG := {"kind": "buried_cache", "count": 20}
+const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
+const STORMS := true
+
+## The pyramid. It is stepped land on the outside, with square halls cut through it. The door faces west.
+const APEX := Vector2(112, -8)
+const BASE := 36.0
+const CAVE := {
+	"id": "pyramid", "name": "Pyramid of the Sunken King", "sub": "You have entered a dungeon. SandGoblins, levels 12 to 15", "floor": 1.0, "mouth": 77, "side": -1, "hall": 2.7, "square": true,
+	"box": Rect2(76, -45, 74, 75), "keep": Rect2(66, -54, 92, 92), "tiles": ["tombfloor", "tombwall"], "hill": ["paving", "sandstone"], "fog": "#241509", "glow": "#e0c8a8", "ambient": "#a88a68",
+	"rooms": [[88, -8, 7, 5.6], [108, -8, 9, 8], [108, -31, 7, 6.5], [108, 15, 7, 6.5], [131, -31, 7.5, 7], [131, 8, 11.5, 12.5]],
+	"halls": [[[70, -8], [88, -8]], [[88, -8], [108, -8]], [[108, -8], [108, -31]], [[108, -8], [108, 15]], [[108, -31], [131, -31]], [[131, -31], [131, 8]]],
+}
+
+static func in_pyramid(x: float, z: float) -> float: return BASE - maxf(absf(x - APEX.x), absf(z - APEX.y))
+
+## The shape of the land. Edit this function and the REGIONS table to reshape the world.
+static func raw_height(x: float, z: float) -> float:
+	var crest := 1.0 - absf(2.0 * WorldMap.noise(x * 0.019 + 31, z * 0.034 + 7) - 1.0) # long dune ridges, running east to west
+	var h := 0.5 + crest * crest * 3.6 + WorldMap.noise(x * 0.07 + 3, z * 0.07) * 0.8
+	h = WorldMap._flat(h, x, z, "amberwell", 0.6, 0.95, 1.5)
+	h = WorldMap._flat(h, x, z, "homeward", 1.2, 0.8, 1.6)
+	if WorldMap._reaches(x, z, "needles", 1.3): h = WorldMap._flat(h, x, z, "needles", 1.4 + WorldMap.noise(x * 0.07, z * 0.07) * 1.8, 0.7, 1.3)
+	if WorldMap._reaches(x, z, "carrion", 1.3): h = WorldMap._flat(h, x, z, "carrion", 2.4 + WorldMap.noise(x * 0.06, z * 0.06) * 2.2, 0.7, 1.3)
+	if WorldMap._reaches(x, z, "sea", 1.2): h = WorldMap._flat(h, x, z, "sea", 0.9 + sin(x * 0.22 + sin(z * 0.09) * 2.0) * 0.5 + 0.5, 0.8, 1.2)
+	h = WorldMap._flat(h, x, z, "gilded", 0.6, 0.6, 1.5)
+	h = WorldMap._flat(h, x, z, "court", 1.6, 0.9, 1.35)
+	h = WorldMap._flat(h, x, z, "cut", 0.8, 0.8, 1.3)
+	if WorldMap._reaches(x, z, "gardens", 1.3): h = WorldMap._flat(h, x, z, "gardens", 1.0 + WorldMap.noise(x * 0.1, z * 0.1) * 0.6, 0.7, 1.3)
+	h = WorldMap._flat(h, x, z, "lookout", 2.6, 0.7, 1.7)
+	var od := Vector2(x - LAKE.x, z - LAKE.y).length() # the oasis: a shelf to fish from, then a shaft straight down
+	if od < 34:
+		od += (WorldMap.noise(x * 0.16, z * 0.16) - 0.5) * 3.0
+		h = lerpf(0.3, h, smoothstep(24.0, 33.0, od))
+		h = lerpf(-2.3, h, smoothstep(15.0, 21.0, od))
+		h = lerpf(-11.0, h, smoothstep(6.0, 11.0, od))
+	var e := maxf(absf(x), absf(z)) - 141.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
+	if e > 0: h += pow(e / 10.0, 2) * 8.0 * (smoothstep(5.0, 12.0, absf(z - 10)) if x < -100 and x > -146 else 1.0)
+	var d := in_pyramid(x, z)
+	if d > -12: h = lerpf(1.0, h, smoothstep(6.0, 12.0, -d))
+	if d > 0: h = 8.0 + floorf((d - 0.01) / 4.0) * 2.9
+	return h
+
+static func pick_tile(x: float, z: float) -> String:
+	var s := WorldMap.slope(x, z)
+	if in_pyramid(x, z) > -0.6: return "sandstone" if s > 0.95 else "paving"
+	if s > 0.95: return "redrock"
+	var wob := (WorldMap.noise(x * 0.2 + 50, z * 0.2) - 0.5) * 7.0
+	var od := Vector2(x - LAKE.x, z - LAKE.y).length() + wob * 0.6
+	if WorldMap.height(x, z) < WorldMap.WATER + 0.9 and od < 30: return "sand"
+	if od < 25: return "grass"
+	if Vector2(x - TOWN.x, z - TOWN.z).length() + wob * 0.3 < 9: return "paving"
+	if x > 58 and x < 77 and absf(z + 8) < 4.5: return "paving" # the processional way
+	if WorldMap.path_dist(x, z) < 1.7: return "redsand" if WorldMap.noise(x * 0.4, z * 0.4) > 0.35 else "dirt"
+	for r in REGIONS:
+		if r.tile not in ["dune", "grass"] and Vector2(x - r.x, z - r.z).length() + wob < r.r:
+			return r.tile if r.tile != "paving" or WorldMap.noise(x * 0.3, z * 0.3) > 0.3 else "dune"
+	return "redsand" if WorldMap.noise(x * 0.045 + 20, z * 0.045) > 0.66 else "dune"

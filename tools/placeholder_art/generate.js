@@ -8,7 +8,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { drawFrame, PLAYER_FRAME } from './raster.js';
 import * as C from './characters.js';
-import { drawFoes } from './foes.js';
+import { drawFoes, FOES } from './foes.js';
+import { DESERT } from './desert.js';
+import { desert } from './sunscar.js';
 import { ITEMS, SKILLS, LIFE, DYES, COINS } from './catalog.js';
 
 // Just enough of a canvas for the tile and icon painters.
@@ -29,8 +31,9 @@ function sheet(name, cols, frame, layered = false, seam = false) {
   if (process.argv.includes('--creatures') && !name.startsWith('sprites/creatures/')) return;
   const detail = /^sprites\/player\/(body|clothes)\//.test(name);
   const id = name.split("/")[3];
-  const northern = armor.has(id) || !!ITEMS[id]?.held;
-  if (process.argv.includes("--warren") && !northern) return;
+  const northern = armor.has(id) || !!ITEMS[id]?.held || desert.has(id);
+  if (process.argv.includes("--warren") && (!northern || desert.has(id))) return;
+  if (process.argv.includes('--desert') && !desert.has(id) && !name.endsWith('sandsmith')) return;
   if (process.argv.includes('--heroes') && !detail) return;
   const player = name.startsWith("sprites/player/"), FRAME = detail || northern ? 96 : player ? PLAYER_FRAME : 88;
   const n = cols.reduce((a, c) => a + c[1], 0), W = n * FRAME, img = new Uint8ClampedArray(W * FRAME * 8 * 4); let k = 0;
@@ -46,12 +49,12 @@ for (const [cls, ws] of Object.entries(C.CLASS_WEAPONS)) for (const [tag, dye] o
   for (const slot in C.DRESS[cls] || {}) set(`${P}/clothes/${cls}_${slot}${tag}`, ws, (w, a, f) => C.dressFrame(cls, slot, w, a, f, dye), true, 1);
 }
 for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`, it.only ? C.CLASS_WEAPONS[it.only] : C.ALL_WEAPONS, (w, a, f) => C.gearFrame(it.worn, w, a, f, id), !it.only || it.back, 1);
-for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => C.weaponFrame(it.held[0], a, f, true), false, 0);
+for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => C.weaponFrame(it.held[0], a, f, id), false, 0);
 for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weaponFrame(w, a, f), false, 0);
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
 if (!process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
-  if (!process.argv.includes("--icons")) drawFoes(save);
+  if (!process.argv.includes("--icons")) drawFoes(save, process.argv.includes('--desert') ? [DESERT] : [FOES, DESERT]);
   if (!process.argv.includes('--creatures')) {
     if (!process.argv.includes("--icons")) for (const [k, f] of Object.entries({ ...TILES, ...PLANTS })) canvas('tiles/' + k, f());
     for (const [id, i] of [...Object.entries(ITEMS), ...Object.entries(SKILLS), ...Object.entries(LIFE)]) canvas('icons/' + id, drawIcon(i.icon || i, id));

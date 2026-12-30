@@ -8,6 +8,7 @@ var slow := false
 var elapsed := 0.0
 var lead := 0.0
 var strike := 0.0
+var rest := Mob.RECOVERY
 var phase: Label
 var track := Control.new()
 var cursor := ColorRect.new()
@@ -28,7 +29,10 @@ func _init(id: String) -> void:
 	rate.custom_minimum_size.x = 58
 	phase = Kit.label("", 20)
 	phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var actions := ["idle", "move", "swing", "charge", "slam"] if spec.has("boss") else ["idle", "move", "attack"]
+	var actions := ["idle", "move", "attack"]
+	if spec.has("boss"):
+		actions = ["idle", "move"]
+		for m in spec.boss.near + spec.boss.far: if not actions.has(m): actions.append(m)
 	var group := ButtonGroup.new()
 	var buttons := []
 	for action in actions:
@@ -71,7 +75,8 @@ func select(action: String) -> void:
 	elapsed = 0.0
 	lead = Mob.windup_seconds(spec, move)
 	strike = Mob.strike_seconds(spec, move)
-	var total := lead + strike + Mob.RECOVERY
+	rest = Mob.recovery_seconds(spec)
+	var total := lead + strike + rest
 	var stops := [0.0, lead / total, (lead + strike) / total, 1.0]
 	for i in 3:
 		segments[i].anchor_right = stops[i + 1]
@@ -91,7 +96,7 @@ func advance(delta: float) -> void:
 		phase.text = "Idle" if move == "idle" else spec.move.capitalize()
 		phase.modulate = Kit.INK
 		return
-	var total := lead + strike + Mob.RECOVERY
+	var total := lead + strike + rest
 	elapsed = fmod(elapsed, total + 0.65)
 	cursor.position = Vector2(roundf(minf(elapsed / total, 1.0) * (track.size.x - 4)), -3)
 	pic.anim = "attack"
@@ -106,7 +111,7 @@ func advance(delta: float) -> void:
 	elif elapsed < total:
 		phase.text = "Recovery"
 		phase.modulate = COLORS[2]
-		pic.frame_override = 6 + clampi(int(3 * (elapsed - lead - strike) / Mob.RECOVERY), 0, 2)
+		pic.frame_override = 6 + clampi(int(3 * (elapsed - lead - strike) / rest), 0, 2)
 	else:
 		phase.text = "Ready"
 		phase.modulate = Kit.INK
@@ -114,8 +119,22 @@ func advance(delta: float) -> void:
 		pic.frame_override = int((elapsed - total) * 6)
 
 func field_note() -> String:
+	if spec.has("boss") and spec.boss.has("drink"):
+		return "At half health he stops to drink. Hit him while he does. After that he is twice the size, twice the damage and half again as fast."
+	if spec.has("boss") and spec.boss.has("storm"):
+		return "The red circle is where it will land. At half health it calls a sandstorm, so stay close enough to see it."
+	if spec.has("burrow"):
+		return "Leave the ring before the gold bar ends. It stays above ground through the long green section, and that is your chance."
+	if spec.has("burst"):
+		return "Needles fly in every direction on the red. Roll through them, or stay more than %d meters back." % int(spec.burst.range)
+	if spec.has("fly"):
+		return "Roll sideways as it folds its wings. It is slow to climb again after a dive."
 	if spec.has("boss"):
 		return "Jump the slam or leave the circle. Below 33% HP, the Chieftain cuts every windup by a quarter."
+	if spec.has("shoots") and spec.shoots.has("hex"):
+		return "It alternates fire with a blast under your feet. Keep moving and it misses both."
+	if spec.has("evade"):
+		return "It flips clear of %d%% of hits, then needs a moment. Strike again straight after a dodge." % roundi(spec.evade * 100)
 	if spec.has("shoots"):
 		return "Red marks the arrow leaving the bow. Keep moving during recovery until the shot passes."
 	if spec.has("guard"):

@@ -2,7 +2,7 @@ class_name Shot extends Node3D
 ## Anything that flies: arrows, bolts, bullets, fireballs, knives, cannonballs.
 const LOOKS := {
 	"arrow": [Vector3(0.07, 0.07, 0.9), "#ffe7b8", "#fff2cf"], "bolt": [Vector3(0.34, 0.34, 0.34), "#7cc4ff", "#7cc4ff"], "spark": [Vector3(0.22, 0.22, 0.22), "#e2a6ff", "#e2a6ff"],
-	"bullet": [Vector3(0.13, 0.13, 0.34), "#ffd98a", "#c9c2bb"], "fire": [Vector3(0.5, 0.5, 0.5), "#ff8a2e", "#ffc84a"], "knife": [Vector3(0.08, 0.05, 0.55), "#eaf2f5", "#b79ad6"], "ball": [Vector3(0.5, 0.5, 0.5), "#3b3f4a", "#8a8078"],
+	"bullet": [Vector3(0.13, 0.13, 0.34), "#ffd98a", "#c9c2bb"], "fire": [Vector3(0.5, 0.5, 0.5), "#ff8a2e", "#ffc84a"], "knife": [Vector3(0.08, 0.05, 0.55), "#eaf2f5", "#b79ad6"], "needle": [Vector3(0.05, 0.05, 0.6), "#f4ffd0", "#cfe89a"], "ball": [Vector3(0.5, 0.5, 0.5), "#3b3f4a", "#8a8078"],
 }
 var v := Vector3.ZERO
 var grav := 0.0
@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		for m: Mob in Game.mobs:
 			var q := m.global_position
-			if not m.alive() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.def.size + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9: continue
+			if not m.hittable() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.girth() + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9 * maxf(1.0, m.girth()): continue
 			_hit.append(m)
 			if splash > 0: return _end()
 			Combat.strike(m, opt, position - v)
@@ -83,7 +83,9 @@ static func model(kind: String) -> MeshInstance3D:
 		m.mesh = _models[kind]
 		return m
 	var b := Shapes.Batch.new()
-	if kind in ["arrow", "knife"]:
+	if kind == "needle":
+		b.add("bone", Shapes.cyl(0.045, 0, 0.6, 4), 0, 0, -0.3, 0, PI / 2)
+	elif kind in ["arrow", "knife"]:
 		var arrow := kind == "arrow"
 		var length := 0.86 if arrow else 0.52
 		b.add("darkwood", Shapes.box(0.054, 0.054, length), 0, -0.027)

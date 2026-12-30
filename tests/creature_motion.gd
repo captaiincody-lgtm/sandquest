@@ -11,7 +11,7 @@ func check(ok: bool, message: String) -> void:
 func _ready() -> void:
 	# Let the audio server release startup playback during this headless test.
 	Sfx._music.stop()
-	for id in Monsters.ALL.keys() + ["blacksmith"]:
+	for id in Monsters.ALL.keys() + Doll.NPCS:
 		var sheet := Doll.creature_sheet(id)
 		if not sheet:
 			check(false, "Missing sheet for " + id)

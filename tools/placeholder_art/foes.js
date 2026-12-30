@@ -4,7 +4,7 @@ import { ell, ball, dot, rod, turn, move, rotX, rotY, drawFrame } from './raster
 const D = Math.PI / 180;
 const STEEL = '#dfe7ec', WOOD = '#8a5a34';
 
-function weapon(type, h, w, side, [T, U] = []) { // h: hand position, w: pitch angle, side: sideways lean
+export function weapon(type, h, w, side, [T, U] = []) { // h: hand position, w: pitch angle, side: sideways lean
   const v = [Math.sin(side), -Math.cos(w) * Math.cos(side), Math.sin(w) * Math.cos(side)];
   const at = (t) => [h[0] + v[0] * t, h[1] + v[1] * t, h[2] + v[2] * t];
   switch (type) {
@@ -20,7 +20,7 @@ function weapon(type, h, w, side, [T, U] = []) { // h: hand position, w: pitch a
 }
 
 // Works out where every joint is for a pose. `up` places upper-body shapes, `low` places legs.
-function rig(p) {
+export function rig(p) {
   const arm = (s, a) => { // s: -1 right, 1 left
     const sh = [s * 0.31, 1.06, 0], sp = (a.s || 0) * D, an = a.a * D, l = 0.44;
     return { sh, hand: [sh[0] + s * Math.sin(sp) * l, sh[1] - Math.cos(an) * Math.cos(sp) * l, sh[2] + Math.sin(an) * Math.cos(sp) * l] };
@@ -31,7 +31,7 @@ function rig(p) {
 }
 const HY = 1.46;
 function hair(L) { return [ell([0, HY + 0.11, -0.06], [0.36, 0.28, 0.34], L.hair), ell([0, HY - 0.02, -0.14], [0.35, 0.32, 0.25], L.hair)]; }
-function body(L, g) {
+export function body(L, g) {
   const up = [];
   up.push(ell([0, 0.86, 0], [0.29, 0.33, 0.21], L.main), ell([0, 0.62, 0], [0.27, 0.09, 0.2], L.trim));
   for (const a of [g.R, g.L]) up.push(...rod(a.sh, a.hand, 0.11, 0.09, L.main), ball(a.hand, 0.105, L.skin));
@@ -48,7 +48,7 @@ function body(L, g) {
   return [...g.low(low), ...g.up(up)];
 }
 // Everything worn or held. Each returns shapes for one layer.
-const GEAR = {
+export const GEAR = {
   hood: (g, a) => g.up([ell([0, HY + 0.08, -0.08], [0.4, 0.37, 0.37], a), ...rod([0, HY + 0.32, -0.22], [0, HY + 0.12, -0.5], 0.15, 0.05, a)]),
   cap: (g, a, b) => g.up([ell([0, HY + 0.14, -0.02], [0.41, 0.33, 0.4], a), ell([0, HY + 0.06, -0.12], [0.4, 0.3, 0.3], a), ell([0, HY + 0.09, 0], [0.425, 0.05, 0.415], b), ball([0, HY + 0.47, -0.02], 0.07, b)]),
   helm: (g, a, b) => g.up([ell([0, HY + 0.13, -0.02], [0.42, 0.37, 0.41], a), ell([0, HY - 0.05, -0.12], [0.41, 0.36, 0.33], a), ell([0, HY + 0.1, 0], [0.435, 0.05, 0.425], b), ...rod([0, HY + 0.47, 0.18], [0, HY + 0.46, -0.3], 0.07, 0.07, b), ...rod([0, HY + 0.1, 0.4], [0, HY - 0.08, 0.36], 0.045, 0.04, b)]),
@@ -72,9 +72,10 @@ function held(type, g, tint = []) {
   if (bend) up.push(...rod(mid, [c[0], c[1], c[2] + 0.3], 0.03, 0.03, '#ffe0a0'));
   return g.up(up);
 }
-const HOLD = { sword: 112, daggers: 78, bow: 90, staff: 180, wand: 120, gloves: 90, pistol: 80, hammer: 60 };
+const HOLD = { sword: 112, daggers: 78, bow: 90, staff: 180, wand: 120, gloves: 90, pistol: 80, hammer: 60, dual: 118 };
 const A = (ar, w, twist, lean, al, x = {}) => ({ armR: { a: ar[0], s: ar[1] }, armL: { a: al[0], s: al[1] }, w, twist, lean, legs: [-24, 24], ...x });
 const SWINGS = {
+  dual: { attack: [A([140, 45], 175, -20, -6, [140, 45], { side: 12 }), A([165, 30], 215, -25, -14, [150, 40], { side: 10 }), A([62, -22], 78, 28, 26, [62, -22], { side: -30 }), A([40, 10], 96, 12, 12, [44, 10])] },
   sword: { attack: [A([120, 45], 190, -45, -4, [50, 10], { side: 40 }), A([95, 20], 95, 5, 8, [30, 20], { side: 20 }), A([80, -25], 85, 50, 12, [10, 30], { side: -45 }), A([45, 5], 100, 20, 5, [30, 15])],
     heavy: [A([165, 10], 235, -20, -12, [60, 10]), A([175, 5], 205, -10, -6, [50, 10]), A([75, 0], 72, 15, 30, [20, 30]), A([50, 0], 55, 10, 22, [25, 20])] },
   daggers: { attack: [A([60, 40], 90, -40, 5, [80, 10]), A([100, -10], 90, 35, 14, [20, 40]), A([30, 40], 80, -35, 14, [100, -10]), A([40, 20], 80, 0, 6, [40, 20])],
@@ -91,7 +92,7 @@ const SWINGS = {
     heavy: [A([85, 0], 90, 0, 4, [80, -10]), A([90, 0], 90, 0, 8, [85, -10]), A([130, 5], 145, -15, -16, [40, 30]), A([75, 5], 95, 0, 0, [20, 15])] },
 };
 // attack 0-1 wind up, 2 strikes, 3 recovers
-function pose(w, anim, f) {
+export function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
   if(anim==='idle') return {...base,y:.035*Math.sin(f*Math.PI/4),twist:4*Math.cos(f*Math.PI/4)};
   if(anim==='run') {
@@ -112,7 +113,7 @@ function pose(w, anim, f) {
 const WOLF = { col: '#8d95a3', belly: '#d9dce2', leg: 0.5, legR: 0.08, body: [0.25, 0.28, 0.53], neck: 0.12, headUp: 0.28, head: [0.23, 0.22, 0.24], snout: 0.36, eye: '#ffd23d', mane: '#5d6472', tail: [0.1, 0.17], tailUp: 0.7, tailCol: '#7d8593', tip: '#4a505c' };
 const DIRE = { col: '#4b4a5e', belly: '#7f7d92', leg: 0.74, legR: 0.12, body: [0.38, 0.42, 0.78], neck: 0.16, headUp: 0.36, head: [0.34, 0.32, 0.34], snout: 0.5, eye: '#ff5136', mane: '#26252f', tail: [0.13, 0.24], tailUp: 0.7, tailCol: '#3f3e50', tip: '#1e1d26' };
 const BEAR = { col: '#7a5233', belly: '#94694a', leg: 0.5, legR: 0.17, legCol: '#5f3e26', body: [0.58, 0.6, 0.86], neck: 0.06, headUp: 0.06, head: [0.42, 0.38, 0.38], snout: 0.5, eye: '#1c1322', round: true, inner: '#b58a64', tail: [0.13, 0.1], tailLen: 0.02, tailUp: 0, tailCol: '#7a5233' };
-const goblin = (o) => (a, f) => {
+export const goblin = (o) => (a, f) => {
   const g = rig(pose(o.arms, a === 'move' ? 'run' : a, f)), L = o.look, ears = [];
   if(g.p.draw) g.R.hand = [g.L.hand[0]-.04, g.L.hand[1], g.L.hand[2]-.14-g.p.draw*.4];
   for (const s of [-1, 1]) ears.push(...rod([s * 0.28, HY, -0.02], [s * 0.66, HY + 0.14, -0.1], 0.11, 0.03, L.skin));
@@ -123,6 +124,8 @@ const goblin = (o) => (a, f) => {
       ...rod([s*.115,HY-.178,.265],[s*.124,HY-.067,.352],.043,.009,'#fff2b8'),
       ball([s*.466,HY-.052,.005],.045,'#ffbf49'),ball([s*.148,.69,.19],.039,'#ffba40'));
   }
+  if (o.horns) for (const s of [-1, 1]) ears.push(...rod([s * 0.17, HY + 0.24, 0.12], [s * 0.27, HY + 0.44, 0.1], 0.075, 0.05, '#8a6a4a'), ...rod([s * 0.27, HY + 0.44, 0.1], [s * 0.24, HY + 0.6, 0.02], 0.05, 0.012, '#f2e2bd'));
+  if (o.extra) ears.push(...o.extra(g));
   ears.push(ell([0,.67,0],[.301,.065,.237],'#412337'),ball([0,.67,.238],.061,'#e08139'));
   if(o.k>1.2)for(const s of [-1,1])ears.push(...rod([s*.29,1.12,0],[s*.495,1.37,-.065],.096,.014,'#ffdb9e'));
   if(o.arms==='daggers')ears.push(ell([0,1.28,.18],[.325,.105,.197],'#af304e'));
@@ -130,7 +133,7 @@ const goblin = (o) => (a, f) => {
   return q.map((v) => ({ ...v, c: v.c.map((n) => n * k), A: v.A && v.A.map((n) => n * k) }));
 };
 function mace(h, w, [len, r, col]) { const at = (t) => [h[0], h[1] - Math.cos(w) * t, h[2] + Math.sin(w) * t], q = [...rod(at(-0.14), at(len), 0.055, 0.055, WOOD), ball(at(len + r * 0.6), r, col)]; for (const s of [-1, 1]) q.push(ball([h[0] + s * r * 0.95, ...at(len + r * 0.6).slice(1)], 0.07, '#efe6cf')); return q; }
-const GOB = { skin: '#79b04a', hair: '#79b04a', trim: '#5a3b24', legs: '#5d4a3a', boots: '#4b3624', flat: true };
+export const GOB = { skin: '#79b04a', hair: '#79b04a', trim: '#5a3b24', legs: '#5d4a3a', boots: '#4b3624', flat: true };
 export const FOES = {
   wolf: { frame: (a, f) => beast(WOLF, a, f) }, direwolf: { large: true, frame: (a, f) => beast(DIRE, a, f) }, bear: { large: true, frame: (a, f) => beast(BEAR, a, f) },
   goblin_rogue: { frame: goblin({ k: 0.86, arms: 'daggers', look: { ...GOB, main: '#4a3f5e', scarf: '#9a3d3d' }, wear: (g) => GEAR.hood(g, '#4a3f5e') }) },
@@ -140,10 +143,10 @@ export const FOES = {
   goblin_chieftain: { large: true, frame: goblin({ k: 1.5, arms: 'hammer', mace: [0.62, 0.2, '#4d545c'], look: { ...GOB, skin: '#5f8f3c', hair: '#5f8f3c', main: '#7a3a2c', trim: '#e8c15a', pauldron: '#efe6cf' }, wear: (g) => [...GEAR.cape(g, '#8c2f2f', '#efe6cf'), ...GEAR.crown(g, '#efe6cf', '#b8862b'), ...GEAR.gloves(g, '#5a3b24', '#b8862b'), ...GEAR.necklace(g, '#5a3b24', '#efe6cf')] }) },
 };
 
-export function drawFoes(save) {
-  for (const [id, c] of Object.entries(FOES)) {
-    const S = c.large ? 120 : 88, W = MOB.reduce((n,p)=>n+p[1],0) * S, img = new Uint8ClampedArray(W * S * 8 * 4); let k = 0;
-    for (const [anim, n] of MOB) for (let f = 0; f < n; f++, k++) { const q = c.frame(anim, f); for (let d = 0; d < 8; d++) drawFrame(img, W, k * S, d * S, q, d * Math.PI / 4, false, false, false, S, c.large ? 24 : 27); }
+export function drawFoes(save, sets = [FOES]) {
+  for (const [id, c] of Object.entries(Object.assign({}, ...sets))) {
+    const S = c.cell || (c.large ? 120 : 88), cols = [...MOB, ...(c.more || [])], W = cols.reduce((n,p)=>n+p[1],0) * S, img = new Uint8ClampedArray(W * S * 8 * 4); let k = 0;
+    for (const [anim, n] of cols) for (let f = 0; f < n; f++, k++) { const q = c.frame(anim, f); for (let d = 0; d < 8; d++) drawFrame(img, W, k * S, d * S, q, d * Math.PI / 4, false, false, false, S, c.large || c.cell ? 24 : 27); }
     save('sprites/creatures/' + id, W, S * 8, img);
   }
 }

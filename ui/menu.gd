@@ -435,7 +435,7 @@ func _slot_side() -> Control:
 		else:
 			t.modulate.a = 0.5
 			kids.append(t)
-	if not any: kids.append(Kit.label("Nothing for this slot yet. " + ("Brannoc in Hearthmere sells some." if slot in ["head", "chest", "legs", "feet", "gloves", "cape"] else "Try hidden chests, dig spots and rare monster drops."), 19, Kit.DIM, true))
+	if not any: kids.append(Kit.label("Nothing for this slot yet. " + ("Blacksmiths sell some." if slot in ["head", "chest", "legs", "feet", "gloves", "cape"] else "Try hidden chests, dig spots and rare monster drops."), 19, Kit.DIM, true))
 	return Kit.col(kids, 7)
 
 # ---------- Inventory ----------
@@ -485,7 +485,7 @@ func _inventory() -> Control:
 		e.custom_minimum_size = Vector2(70, 66)
 		e.add_theme_stylebox_override("panel", Kit.frame(Kit.DARK, Kit.BG2, 0, 0))
 		cells.append(e)
-	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to Brannoc, or spend them on upgrades and brewing.", "cosmetics": "Click a dye to wear it. Click again to take it off."}[bag_tab]
+	var hint: String = {"equipment": "Click to equip.", "consumables": "Click to use.", "valuables": "Sell these to a blacksmith, or spend them on upgrades and brewing.", "cosmetics": "Click a dye to wear it. Click again to take it off."}[bag_tab]
 	var side := Kit.panel(Kit.scroll(detail, "inspect"), Kit.frame(Kit.BG2, Kit.LINE, 16, 16))
 	side.custom_minimum_size.x = 314
 	var grid := Kit.grid(cells, 10, 5)
@@ -570,7 +570,8 @@ func _life() -> Control:
 		Kit.title(l.node, 22, Kit.HOT),
 		Kit.panel(art, Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)),
 		Kit.label(l.where, 19, Kit.DIM, true),
-		Kit.row([Kit.icon(reward, 32), Kit.label(yield_text, 20)])
+		Kit.row([Kit.icon(reward, 32), Kit.label(yield_text, 20)]),
+		_next_tier(_trade, s.lv)
 	], 9)
 	var bonus := "Double yield" if l.has("item") else "Extra loot"
 	var rows := [Kit.title("%s   Lv. %d" % [l.name, s.lv], 21), Kit.label("%d XP to level %d" % [left, s.lv+1], 21, Kit.JADE)]
@@ -587,6 +588,11 @@ func _life() -> Control:
 		var ok: bool = Game.p.life[r.skill].lv >= r.level
 		brew.append(Kit.panel(Kit.row([Kit.icon(r.out), Kit.grow(Kit.col([_item_label({"id": r.out}), Kit.label(Items.ALL[r.out].desc, 18, Kit.DIM)], 0)), Kit.label("+%d Foraging XP" % r.exp, 19, Kit.JADE), _mats(r.mats), Kit.button("Brew" if ok else "Foraging %d" % r.level, act(_brew.bind(r)), not ok or not Hero.has_mats(r.mats))], 14)))
 	return Kit.scroll(Kit.col([overview, Kit.title("Brewing")] + brew, 8), "life")
+
+func _next_tier(trade: String, lv: int) -> Control:
+	var t := Life.next_tier(trade)
+	var c := Kit.JADE if lv >= t.need else Kit.DIM
+	return Kit.row([Kit.icon(t.get("item", "lapis_scarab"), 32), Kit.col([Kit.label("Level %d: %s   +%d XP" % [t.need, t.node, t.exp], 19, c), Kit.label(t.where, 17, Kit.DIM, true)], 0)])
 
 func _brew(r: Dictionary) -> void:
 	Hero.take_mats(r.mats)
@@ -684,9 +690,9 @@ func _settings() -> Control:
 
 # ---------- Blacksmith ----------
 func _counter(says: String, inner: Control) -> Control:
-	var smith := PaperDoll.beast("blacksmith", 0, 64)
+	var smith := PaperDoll.beast(Smith.here().sprite, 0, 64)
 	smith.crop = Rect2(0.25, 0.24, 0.5, 0.5)
-	var greeting := Kit.col([Kit.heading(Smith.NAME), Kit.label(says, 20, Kit.DIM)], 0)
+	var greeting := Kit.col([Kit.heading(Smith.here().name), Kit.label(says, 20, Kit.DIM)], 0)
 	var counter := Kit.row([smith, greeting, Kit.gap(), Kit.coins(Game.p.coins)], 14)
 	return Kit.col([Kit.panel(counter, Kit.frame(Kit.BG2, Kit.BRASS, 16, 6)), Kit.grow(inner, true)], 12)
 
@@ -707,16 +713,16 @@ func _upgrade() -> Control:
 		kids = [Kit.icon(picked.id, 96), Kit.title(Items.title(picked), 24, Items.color(picked.id))]
 		if picked.plus >= Items.MAX_PLUS: kids.append(Kit.label("This is as good as it gets. For now."))
 		else:
-			var c := Items.upgrade_cost(picked.plus)
+			var c := Items.upgrade_cost(picked.plus, picked.id)
 			var next := {"id": picked.id, "plus": picked.plus + 1}
 			kids.append_array([Kit.row([Kit.label("Attack   %d  to" % Items.stats_of(picked).atk, 23), Kit.label(str(Items.stats_of(next).atk), 25, Kit.GOOD)]), _mats(c.mats), Kit.coins(c.coins), Kit.primary("Upgrade to +%d" % next.plus, act(_do_upgrade), Game.p.coins < c.coins or not Hero.has_mats(c.mats)), Kit.label("Upgrades never fail.", 19, Kit.DIM)])
 	var mid := Kit.col(kids, 10)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	for k in kids: k.size_flags_horizontal = SIZE_SHRINK_CENTER
-	return _counter("I don't sell blades. I make yours worth keeping.", Kit.row([side, Kit.grow(Kit.panel(mid), true)], 16))
+	return _counter(Smith.here().upgrade, Kit.row([side, Kit.grow(Kit.panel(mid), true)], 16))
 
 func _do_upgrade() -> void:
-	var c := Items.upgrade_cost(picked.plus)
+	var c := Items.upgrade_cost(picked.plus, picked.id)
 	if not picked.slot and not Hero.remove_item(picked): return
 	Game.p.coins -= c.coins
 	Hero.take_mats(c.mats)
@@ -730,14 +736,14 @@ func _armor() -> Control:
 	var rows := []
 	for id in Items.ALL:
 		var d: Dictionary = Items.ALL[id]
-		if not d.get("shop", false): continue
+		if not Items.sold_here(id): continue
 		var sub: String = Hero.why_not(id) if Hero.why_not(id) else Items.SLOTS[d.slot]
 		if Hero.count(id) or Game.p.equip.values().any(func(w): return w and w.id == id): sub += ", owned"
 		var price := Tile.make(Kit.coins(d.value), act(_buy.bind(id)), false, Kit.BG3, Kit.LINE, 3)
 		price.size_flags_vertical = SIZE_SHRINK_CENTER
 		if Game.p.coins < d.value: price.modulate.a = 0.45
 		rows.append(Kit.grow(tipped(Kit.panel(_item_row({"id": id}, sub, [price])), {"id": id})))
-	return _counter("Leather for the careful, iron for the stubborn.", Kit.scroll(Kit.grid(rows, 2, 8), "armor"))
+	return _counter(Smith.here().armor, Kit.scroll(Kit.grid(rows, 2, 8), "armor"))
 
 func _buy(id: String) -> void:
 	var d: Dictionary = Items.ALL[id]
@@ -754,7 +760,7 @@ func _sell() -> Control:
 		var one := Tile.make(Kit.coins(Items.sell_price(i)), act(_sell_some.bind(i, 1)), false, Kit.BG3, Kit.LINE, 3)
 		one.size_flags_vertical = SIZE_SHRINK_CENTER
 		rows.append(Kit.grow(tipped(Kit.panel(_item_row(i, "%d held" % i.n, [one, Kit.button("All", act(_sell_some.bind(i, i.n))) if i.n > 1 else null])), i)))
-	return _counter("Let me see what you dragged in.", Kit.scroll(Kit.grid(rows, 2, 8), "sell") if rows else Kit.label("Your bag is empty.", 21, Kit.DIM))
+	return _counter(Smith.here().sell, Kit.scroll(Kit.grid(rows, 2, 8), "sell") if rows else Kit.label("Your bag is empty.", 21, Kit.DIM))
 
 func _sell_some(i: Dictionary, n: int) -> void:
 	if not Hero.remove_item(i, n): return

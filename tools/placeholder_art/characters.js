@@ -1,3 +1,4 @@
+import { desert, sunTrim, sunRelic } from './sunscar.js';
 import { armor, trim, relic } from "./warren.js";
 import { heroDetails } from './details.js';
 import { motion } from './motion.js';
@@ -227,12 +228,24 @@ function smith(a,f){
   for(const arm of [g.L,g.R])extra.push(ball(arm.hand,.124,leather),ball(arm.elbow,.123,'#cf7543'));
   return [...body(L,g),...g.up(extra),...held('hammer',g)];
 }
+// Zahra of Amberwell. Same hammering poses, her own clothes.
+function sandsmith(a, f) {
+  const g = rig(pose('hammer', a, f)), gold = '#ffc84a', teal = '#2f9c96', white = '#f3e6cc';
+  const L = { skin: '#a5683f', hair: '#2b1b2e', main: white, trim: teal, legs: '#8a4a3a', boots: '#5a3425', apron: '#7a3f34', flat: true };
+  const extra = [ell([0, HY + 0.13, -0.05], [0.375, 0.27, 0.36], teal), ell([0, HY + 0.14, 0.02], [0.385, 0.05, 0.37], gold),
+    ...rod([0.12, HY + 0.05, -0.32], [0.2, 0.92, -0.4], 0.13, 0.06, teal), ell([0, 1.15, 0.02], [0.25, 0.08, 0.22], teal), ball([0, 1.09, 0.235], 0.05, gold)];
+  for (const s of [-1, 1]) extra.push(ball([s * 0.335, HY - 0.13, 0.03], 0.05, gold), ...rod([s * 0.3, HY - 0.02, 0.12], [s * 0.3, HY - 0.3, 0.06], 0.06, 0.035, L.hair),
+    ell([s * 0.13, HY - 0.05, 0.31], [0.05, 0.03, 0.02], '#d98a62'));
+  for (const arm of [g.L, g.R]) extra.push(ball(arm.hand, 0.118, '#7a3f34'), ball(arm.elbow, 0.12, gold));
+  return [...body(L, g), ...g.up(extra), ...held('hammer', g)];
+}
 const RAT = { col: '#927581', belly: '#cbb7ab', leg: 0.2, legR: 0.07, legCol: '#d99a94', body: [0.32, 0.32, 0.46], neck: 0.02, headUp: 0.06, head: [0.23, 0.22, 0.26], snout: 0.34, eye: '#d2263a', round: true, inner: '#e8aaa2', tail: [0.07, 0.03], tailUp: 0.6, tailCol: '#d99a94' };
 const COY = { col: '#e48740', belly: '#ead3ab', leg: 0.46, legR: 0.075, body: [0.23, 0.26, 0.5], neck: 0.12, headUp: 0.3, head: [0.21, 0.2, 0.22], snout: 0.36, eye: '#ffd23d', mane: '#7d5532', tail: [0.09, 0.15], tailUp: 1, tailCol: '#a87543', tip: '#5a3b24' };
 
 export const CREATURES = {
   slime: { cols: MOB, frame: slime }, giant_rat: { cols: MOB, frame: (a, f) => beast(RAT, a, f) }, coyote: { cols: MOB, frame: (a, f) => beast(COY, a, f) },
   blacksmith: { cols: NPC, frame: smith },
+  sandsmith: { cols: NPC, frame: sandsmith },
 };
 export const CLASS_WEAPONS = { fighter: ['sword'], ranger: ['bow'], thief: ['daggers'], magician: ['staff', 'wand'], pirate: ['gloves', 'pistol'] };
 export const ALL_WEAPONS = Object.values(CLASS_WEAPONS).flat();
@@ -253,11 +266,12 @@ export const bodyFrame = (cls, w, a, f, dye, female = false) => body(dyed(LOOKS[
 export const dressFrame = (cls, slot, w, a, f, dye) => { const [k, ...c] = DRESS[cls][slot], L = dyed(LOOKS[cls], dye), g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c.map((n) => (n === 'bandana' && dye ? dye[1] : L[n]))))); };
 export function gearFrame([k,...c],w,a,f,id) {
   const g=rig(pose(w,a,f));
-  const parts=id==="grubtooth_shiv" ? fitReach(relic("daggers",g,true)) : GEAR[k](g,...c);
+  const parts=id==="grubtooth_shiv" ? fitReach(relic("daggers",g,true)) : id==="scorpion_fang" ? fitReach(sunRelic("daggers",g,true)) : GEAR[k](g,...c);
   if(armor.has(id)) parts.push(...trim(id,g));
+  if(desert.has(id)) parts.push(...sunTrim(id,g));
   return mark(body(DUMMY,g),tucked(g,k,parts));
 }
-export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(named ? relic(w,g) : held(w, g))); };
+export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g))); };
 export const toolFrame = (a, f) => { const g = rig(pose('sword', a, f)); return mark(body(DUMMY, g), fitReach(g.up(tool(a, g.R.hand, g.p.w * D)), a === "dig")); };
 
 // Foreshorten only the extended end of a held item. Preserve the hand anchor

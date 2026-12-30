@@ -9,7 +9,7 @@ static func aim(from: Vector3, facing: float, reach: float, cone := 1.1) -> Mob:
 	var best: Mob = null
 	var score := 1e9
 	for m in Game.mobs:
-		if not m.alive(): continue
+		if not m.hittable() or m.dormant(): continue
 		var d := flat_dist(from, m.global_position)
 		var a := absf(angle_difference(facing, angle_to(from, m.global_position)))
 		if d > reach or (a > cone and d > 3): continue
@@ -20,10 +20,11 @@ static func aim(from: Vector3, facing: float, reach: float, cone := 1.1) -> Mob:
 
 ## opt: mult, knock, stun, slow, light (no hitstop)
 static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
-	if not m.alive(): return
+	if not m.hittable(): return
 	var s := Game.stats
 	var crit: bool = randf() * 100 < s.crit
 	var a := angle_to(from, m.global_position)
+	if m.evades(a): return
 	var dmg: float = s.atk * opt.get("mult", 1.0) * randf_range(0.92, 1.08) - m.def.def * 0.6
 	if crit: dmg *= 1.0 + s.critDmg / 100.0
 	if cos(m.facing - a) > 0.35: dmg *= 1.0 + s.backstab / 100.0
@@ -32,8 +33,8 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var n := maxi(1, roundi(dmg))
 	var at := m.global_position
 	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))
-	Game.pop(at + Vector3.UP * 1.5 * m.def.size, str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
-	Game.fx.impact(at + Vector3.UP * 0.76 * m.def.size, crit, guarded)
+	Game.pop(at + Vector3.UP * (1.5 * m.girth() + m.air), str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
+	Game.fx.impact(at + Vector3.UP * (0.76 * m.girth() + m.air), crit, guarded)
 	Game.fx.burst(at + Vector3.UP * 0.7, [m.def.color, "#ffffff"], 14 if crit else 7)
 	Sfx.play("guard" if guarded else ("crit" if crit else "hit"))
 	if guarded: Game.pop(at + Vector3.UP * 2.1, "Guarded", Color("#b9c4cc"), 0.8)
@@ -45,7 +46,7 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt: Dictionary) -> void:
 	for m: Mob in Game.mobs.duplicate():
 		var d := flat_dist(at, m.global_position)
-		if not m.alive() or d > reach + 0.45 * m.def.size or absf(m.global_position.y - at.y) > 2.2: continue
+		if not m.hittable() or d > reach + 0.45 * m.girth() or absf(m.global_position.y - at.y) > 2.2: continue
 		if degrees < 360 and d > 0.8 and absf(angle_difference(facing, angle_to(at, m.global_position))) > deg_to_rad(degrees) / 2 + 0.2: continue
 		strike(m, opt, at)
 

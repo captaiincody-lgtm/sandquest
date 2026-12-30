@@ -30,7 +30,7 @@ func _draw() -> void:
 	if creature == "" and who.is_empty(): return
 	var now := Time.get_ticks_msec() / 1000.0
 	var r := int(now * 1.3) % 8 if spin else row
-	var a: Array = (Doll.NPC_ANIMS if creature == "blacksmith" else Doll.MOB_ANIMS if creature else Doll.PLAYER_ANIMS)[anim]
+	var a: Array = (Doll.anims_for(creature) if creature else Doll.PLAYER_ANIMS)[anim]
 	var f: int = a[1] + (0 if still else int(now * a[3]) % a[2])
 	if frame_override >= 0: f = a[1] + frame_override
 	var tex: Array[Texture2D] = []

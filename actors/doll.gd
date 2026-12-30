@@ -12,6 +12,9 @@ const PLAYER_ANIMS := {
 }
 const MOB_ANIMS := {"idle": ["", 0, 8, 6.0], "move": ["", 8, 10, 16.0], "attack": ["", 18, 9, 0.0], "hurt": ["", 27, 2, 0.0]}
 const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
+const NPCS := ["blacksmith", "sandsmith"]
+## Monsters with a move of their own after the usual columns.
+const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
 const COLUMNS := {"base": 32, "tools": 40, "attack": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
@@ -28,6 +31,8 @@ var _creature := ""
 var _key := ""
 var _cell := Vector2i(-1, -1)
 var size := 1.0
+var flip := 0.0 ## a somersault, in radians
+var _columns := 0
 
 func _init(creature := "", scale_by := 1.0, shadow := 1.0, meters := 3.0) -> void:
 	_creature = creature
@@ -48,10 +53,19 @@ func _init(creature := "", scale_by := 1.0, shadow := 1.0, meters := 3.0) -> voi
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow)
 	if creature:
-		anims = NPC_ANIMS if creature == "blacksmith" else MOB_ANIMS
+		anims = anims_for(creature)
+		_columns = 0
+		for a in anims.values(): _columns += a[2]
 		_mat.set_shader_parameter("l0", creature_sheet(creature))
 
-static func creature_sheet(id: String) -> Texture2D: return load("res://assets/sprites/creatures/%s.png" % id)
+static func anims_for(id: String) -> Dictionary:
+	if id in NPCS: return NPC_ANIMS
+	return MOB_ANIMS.merged(EXTRA_ANIMS.get(id, {}))
+
+static var _sheets := {} ## kept, because the menu draws creatures that aren't on this map
+static func creature_sheet(id: String) -> Texture2D:
+	if not _sheets.has(id): _sheets[id] = load("res://assets/sprites/creatures/%s.png" % id)
+	return _sheets[id]
 
 static var _sm: StandardMaterial3D
 static func shadow_material() -> StandardMaterial3D:
@@ -143,10 +157,15 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	var c := Vector2i(a[1] + f, row)
 	if c != _cell:
 		_cell = c
-		var cols: float = COLUMNS.get(a[0], 20 if anims == NPC_ANIMS else 29)
+		var cols: float = COLUMNS.get(a[0], _columns)
 		_mat.set_shader_parameter("cell", Vector4(c.x / cols, c.y / 8.0, 1.0 / cols, 1.0 / 8.0))
-	_quad.rotation.y = Game.cam_yaw
+	_quad.rotation = Vector3(0, Game.cam_yaw, 0)
 	_quad.scale = Vector3(size, size * minf(1.25, 1.0 / cos(Game.cam_pitch * 0.9)), size) # undo squash from looking down
+	_quad.position = Vector3.ZERO
+	if flip: # turn about the middle of the body, not the feet
+		var mid := Vector3.UP * size
+		_quad.basis = Basis(Vector3.UP, Game.cam_yaw) * Basis(Vector3.BACK, flip) * Basis.from_scale(_quad.scale)
+		_quad.position = mid - Basis(Vector3.UP, Game.cam_yaw) * Basis(Vector3.BACK, flip) * mid
 	var p := global_position
 	_shadow.global_position = Vector3(p.x, floor_y + 0.06, p.z)
 	if absf(floor_y - WorldMap.height(p.x, p.z)) < 0.15: _shadow.rotation = Vector3(atan((WorldMap.height(p.x, p.z - 0.4) - WorldMap.height(p.x, p.z + 0.4)) / 0.8), 0, atan((WorldMap.height(p.x + 0.4, p.z) - WorldMap.height(p.x - 0.4, p.z)) / 0.8))

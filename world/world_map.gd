@@ -1,97 +1,35 @@
 class_name WorldMap
-## The hand-placed part of the world: regions, spawns, gathering areas, chests, waystones and paths.
-## x runs west to east, z runs north to south. The map spans -HALF..HALF on both.
+## The map you are standing on. Each map is a file in world/maps/ holding its regions, spawns, chests, roads and land shape;
+## `use` loads one, and everything else asks here. x runs west to east, z runs north to south, both -HALF..HALF.
 const SIZE := 320
 const HALF := 160
 const WATER := -1.2
-const SMITH := Vector2(-9, -7)
 
-const REGIONS := [
-	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a loud blacksmith"},
-	{"id": "meadow", "name": "Jellygrass Meadow", "x": 2, "z": -54, "r": 27, "tile": "meadow", "sub": "Slimes, level 1"},
-	{"id": "ruins", "name": "Gnawed Ruins", "x": 66, "z": -12, "r": 25, "tile": "moss", "sub": "Giant Rats, level 2"},
-	{"id": "flats", "name": "Redfang Flats", "x": -66, "z": -46, "r": 32, "tile": "redsand", "sub": "Coyotes, level 3"},
-	{"id": "grove", "name": "Oakwhisper Grove", "x": -58, "z": 34, "r": 24, "tile": "forest", "sub": "Lumberjacking"},
-	{"id": "quarry", "name": "Old Quarry", "x": 62, "z": 50, "r": 21, "tile": "gravel", "sub": "Mining"},
-	{"id": "lake", "name": "Mirror Lake", "x": 0, "z": 68, "r": 27, "tile": "grass", "sub": "Fishing"},
-	{"id": "glade", "name": "Sageleaf Glade", "x": 60, "z": -76, "r": 19, "tile": "forest", "sub": "Foraging"},
-	{"id": "duskwood", "name": "Duskwood", "x": -4, "z": -112, "r": 30, "tile": "deepwood", "sub": "Wolves, level 4"},
-	{"id": "hollow", "name": "Howling Hollow", "x": -72, "z": -112, "r": 24, "tile": "deepwood", "sub": "Direwolves, level 6"},
-	{"id": "rise", "name": "Bearclaw Rise", "x": 66, "z": -118, "r": 20, "tile": "deepwood", "sub": "Bears, level 8"},
-	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": "Nobody remembers who leaned them"},
-]
+const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd"}
 
-const SPAWNS := [
-	{"mob": "slime", "x": 2, "z": -54, "r": 22, "count": 11},
-	{"mob": "giant_rat", "x": 66, "z": -12, "r": 20, "count": 9},
-	{"mob": "coyote", "x": -68, "z": -48, "r": 26, "count": 9},
-	{"mob": "wolf", "x": -4, "z": -114, "r": 24, "count": 10},
-	{"mob": "direwolf", "x": -73, "z": -113, "r": 19, "count": 6},
-	{"mob": "bear", "x": 66, "z": -119, "r": 15, "count": 5},
-	# Grubtooth Warren. Goblins only come back after `respawn` seconds, and never while you're close.
-	{"mob": "goblin_warrior", "x": -103, "z": 22, "r": 4.5, "count": 2, "respawn": 150},
-	{"mob": "goblin_rogue", "x": -121, "z": 18, "r": 6.5, "count": 2, "respawn": 150},
-	{"mob": "goblin_warrior", "x": -121, "z": 18, "r": 6, "count": 1, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -123, "z": 18, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "goblin_rogue", "x": -112, "z": 42, "r": 5.5, "count": 3, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -116, "z": -7, "r": 5, "count": 3, "respawn": 150},
-	{"mob": "goblin_warrior", "x": -116, "z": -5, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "goblin_tank", "x": -139, "z": 0, "r": 5, "count": 2, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -141, "z": -2, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "goblin_chieftain", "x": -143, "z": 33, "r": 1.5, "count": 1, "respawn": 300},
-]
+static var id := ""
+static var land: GDScript
+static var NAME := ""
+static var SUB := ""
+static var START := Vector2.ZERO
+static var SMITH := Vector2.ZERO
+static var SMITH_ID := ""
+static var REGIONS := []
+static var SPAWNS := []
+static var GATHER := []
+static var STONES := []
+static var CHESTS := []
+static var PATHS := []
+static var PORTALS := []
+static var HOARDS := []
+static var CAVE := {}
+static var TOWN := {}
+static var LAKE := Vector2.ZERO
+static var DIG := {}
+static var SKY := {}
+static var STORMS := false
 
-const GATHER := [
-	{"skill": "lumberjacking", "x": -58, "z": 34, "r": 19, "count": 11},
-	{"skill": "mining", "x": 62, "z": 50, "r": 16, "count": 10},
-	{"skill": "fishing", "x": 0, "z": 68, "r": 20, "count": 7},
-	{"skill": "foraging", "x": 60, "z": -76, "r": 15, "count": 11},
-]
-
-const STONES := [
-	{"id": "hearthmere", "name": "Hearthmere", "x": 6, "z": 9},
-	{"id": "meadow", "name": "Jellygrass Meadow", "x": -6, "z": -31},
-	{"id": "ruins", "name": "Gnawed Ruins", "x": 43, "z": -7},
-	{"id": "flats", "name": "Redfang Flats", "x": -45, "z": -27.5},
-	{"id": "lake", "name": "Mirror Lake", "x": 24, "z": 47},
-	{"id": "duskwood", "name": "Duskwood", "x": 5, "z": -84},
-	{"id": "warren", "name": "Warren Gate", "x": -77, "z": 27.5},
-]
-
-## "y" is height above the ground, for chests that sit on top of something.
-const CHESTS := [
-	{"id": "c_ruins", "x": 74, "z": -24, "y": 2.6, "loot": ["mossy_band", "dye_midnight"], "coins": 60},
-	{"id": "c_mesa", "x": -84, "z": -62, "y": 6, "loot": ["scout_goggles", "dye_ember"], "coins": 150},
-	{"id": "c_stones", "x": -74, "z": 86, "loot": ["wayfarer_charm"], "coins": 100},
-	{"id": "c_lake", "x": 0, "z": 69, "loot": ["dye_frost"], "coins": 120},
-	{"id": "c_glade", "x": 69, "z": -88, "loot": ["copper_studs"], "coins": 80},
-	{"id": "c_warren_den", "x": -113, "z": 47, "loot": ["echo_studs", "health_potion", "vigor_tonic"], "coins": 400},
-	{"id": "c_warren_range", "x": -116.5, "z": -11, "loot": ["grubtooth_loop", "health_potion", "health_potion"], "coins": 600},
-]
-
-const PATHS := [
-	[[0, 0], [2, -30], [2, -54]],
-	[[0, 0], [30, 2], [58, -10]],
-	[[0, 0], [-26, -14], [-48, -36]],
-	[[0, 0], [-28, 14], [-48, 30]],
-	[[0, 0], [14, 26], [22, 46]],
-	[[22, 46], [42, 44], [56, 48]],
-	[[58, -10], [54, -36], [58, -64]],
-	[[2, -54], [0, -82], [-4, -112]],
-	[[-4, -112], [-38, -108], [-70, -112]],
-	[[-4, -112], [30, -112], [60, -117]],
-	[[-48, 30], [-66, 24], [-80, 22], [-92, 22]],
-]
-
-const TILES := ["grass", "meadow", "forest", "dirt", "path", "sand", "redsand", "gravel", "rock", "redrock", "moss", "deepwood", "cave", "caverock"]
-
-## The goblin cave is part of the land: rooms and halls carved into a mountain, which gets its own surface on top.
-## Rooms are [x, z, radius, ceiling height]. Halls join two points. The roof starts west of `mouth`.
-const CAVE := {
-	"id": "warren", "name": "Grubtooth Warren", "sub": "You have entered a dungeon. Goblins, levels 5 to 8", "floor": 1.0, "mouth": -93, "hall": 2.7,
-	"rooms": [[-103, 22, 7, 6.5], [-121, 18, 9, 7.5], [-112, 42, 8, 6.5], [-116, -6, 8, 7], [-139, 0, 8, 7], [-141, 33, 11.5, 10]],
-	"halls": [[[-80, 22], [-103, 22]], [[-103, 22], [-121, 18]], [[-121, 18], [-112, 42]], [[-121, 18], [-116, -6]], [[-116, -6], [-139, 0]], [[-139, 0], [-141, 33]]],
-}
+const TILES := ["grass", "meadow", "forest", "dirt", "path", "sand", "redsand", "gravel", "rock", "redrock", "moss", "deepwood", "cave", "caverock", "dune", "paving", "sandstone", "tombfloor", "tombwall"]
 
 static var _h := PackedFloat32Array()
 static var _t := PackedByteArray()
@@ -99,7 +37,56 @@ static var _top := PackedFloat32Array() # the land as seen from outside, with th
 static var _roof := PackedByteArray()    # 1 where a point is under the mountain
 static var _cells: PackedVector4Array # path segments as ax, az, dx, dz
 
+static var _baked := {}
 static var _named := {}
+
+## Switches to a map and works out its land, or takes it from memory if you've been there.
+static func use(which: String) -> void:
+	if id == which: return
+	id = which
+	land = load(MAPS[which])
+	var all := land.get_script_constant_map()
+	NAME = all.NAME
+	SUB = all.SUB
+	START = all.START
+	SMITH = all.SMITH
+	SMITH_ID = all.SMITH_ID
+	REGIONS = all.REGIONS
+	SPAWNS = all.SPAWNS
+	GATHER = all.GATHER
+	STONES = all.STONES
+	CHESTS = all.CHESTS
+	PATHS = all.PATHS
+	PORTALS = all.PORTALS
+	HOARDS = all.HOARDS
+	CAVE = all.CAVE
+	TOWN = all.TOWN
+	LAKE = all.LAKE
+	DIG = all.DIG
+	SKY = all.SKY
+	STORMS = all.STORMS
+	_named = {}
+	if _baked.has(which):
+		var b: Array = _baked[which]
+		_h = b[0]
+		_t = b[1]
+		_top = b[2]
+		_roof = b[3]
+		_cells = b[4]
+		return
+	_h = PackedFloat32Array()
+	_t = PackedByteArray()
+	_top = PackedFloat32Array()
+	_roof = PackedByteArray()
+	_cells = PackedVector4Array()
+	_bake()
+	_baked[which] = [_h, _t, _top, _roof, _cells]
+
+## Which map a waystone is on, and where. Empty if there's no such stone.
+static func find_stone(stone: String) -> Dictionary:
+	for m in MAPS: for s in load(MAPS[m]).get_script_constant_map().STONES: if s.id == stone: return {"map": m, "x": s.x, "z": s.z}
+	return {}
+
 static func region(id: String) -> Dictionary:
 	if _named.is_empty():
 		var d := {}
@@ -115,9 +102,16 @@ static func region_at(x: float, z: float) -> Dictionary:
 static func _to_line(x: float, z: float, a: Array, b: Array) -> float:
 	var p := Vector2(x, z)
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(a[0], a[1]), Vector2(b[0], b[1])))
-static func _by_cave(x: float, z: float) -> bool: return x < -62 and z > -32 and z < 66
+static func _by_cave(x: float, z: float) -> bool: return CAVE.box.has_point(Vector2(x, z))
+## How far past the dungeon's door this is, going in. Negative outside.
+static func depth(x: float) -> float: return (CAVE.mouth - x) * CAVE.side
 ## Distance to the nearest carved room or hall. Negative inside one.
 static func pocket(x: float, z: float) -> float:
+	if CAVE.get("square", false): # cut stone: straight walls, square rooms
+		var q := 1e9
+		for r in CAVE.rooms: q = minf(q, maxf(absf(x - r[0]), absf(z - r[1])) - r[2])
+		for h in CAVE.halls: q = minf(q, _to_line(x, z, h[0], h[1]) - CAVE.hall)
+		return q
 	var wob := (noise(x * 0.35 + 7, z * 0.35) - 0.5) * 1.7
 	var d := 1e9
 	for r in CAVE.rooms: d = minf(d, Vector2(x - r[0], z - r[1]).length() - r[2] + wob)
@@ -128,9 +122,14 @@ static func roofed(x: float, z: float) -> bool:
 	if not _by_cave(x, z) or _roof.is_empty(): return false
 	return _roof[clampi(roundi(z) + HALF, 0, SIZE) * (SIZE + 1) + clampi(roundi(x) + HALF, 0, SIZE)] == 1
 ## True on or right beside the cave's mountain, where nothing should be placed on the surface.
-static func near_cave(x: float, z: float) -> bool: return _by_cave(x, z) and x < CAVE.mouth + 6 and pocket(x, z) < 13
+static func near_cave(x: float, z: float) -> bool:
+	if CAVE.has("keep"): return CAVE.keep.has_point(Vector2(x, z))
+	return _by_cave(x, z) and depth(x) > -6 and pocket(x, z) < 13
 static func ceiling(x: float, z: float) -> float:
 	var c := 4.6
+	if CAVE.get("square", false):
+		for r in CAVE.rooms: if maxf(absf(x - r[0]), absf(z - r[1])) < r[2] + 0.6: c = maxf(c, r[3])
+		return CAVE.floor + c
 	for r in CAVE.rooms: c = maxf(c, lerpf(r[3], 4.6, smoothstep(r[2] - 4.0, r[2] + 1.0, Vector2(x - r[0], z - r[1]).length())))
 	return CAVE.floor + c + (noise(x * 0.5, z * 0.5) - 0.5) * 1.3
 static func top(i: int, j: int) -> float: return _top[clampi(j, 0, SIZE) * (SIZE + 1) + clampi(i, 0, SIZE)]
@@ -167,72 +166,31 @@ static func _reaches(x: float, z: float, id: String, outer: float) -> bool:
 	var r := region(id)
 	return Vector2(x - r.x, z - r.z).length_squared() < pow(r.r * outer, 2)
 
-## The shape of the land. Edit this and the REGIONS table to reshape the world.
-static func _raw_height(x: float, z: float) -> float:
-	var h := maxf(noise(x * 0.022 + 9, z * 0.022 + 4) * 8.0 - 2.6 + noise(x * 0.07, z * 0.07) * 1.5, -0.5)
-	h = _flat(h, x, z, "hearthmere", 0.5, 0.95, 1.6)
-	if _reaches(x, z, "ruins", 1.3): h = _flat(h, x, z, "ruins", 1.2 + noise(x * 0.1, z * 0.1) * 0.6, 0.75, 1.3)
-	h = _flat(h, x, z, "quarry", 0.2, 0.8, 1.25)
-	if _reaches(x, z, "glade", 1.3): h = _flat(h, x, z, "glade", 2.0 + noise(x * 0.08, z * 0.08), 0.7, 1.3)
-	if _reaches(x, z, "flats", 1.3): h = _flat(h, x, z, "flats", 1.6 + noise(x * 0.06, z * 0.06) * 2.0, 0.7, 1.3)
-	h = _flat(h, x, z, "stones", 3.4, 0.6, 1.6)
-	if _reaches(x, z, "duskwood", 1.3): h = _flat(h, x, z, "duskwood", 1.8 + noise(x * 0.06, z * 0.06) * 2.6, 0.8, 1.3)
-	if _reaches(x, z, "hollow", 1.3): h = _flat(h, x, z, "hollow", 0.4 + noise(x * 0.08, z * 0.08) * 1.4, 0.7, 1.3)
-	if _reaches(x, z, "rise", 1.6): h = _flat(h, x, z, "rise", 4.6 + noise(x * 0.09, z * 0.09) * 1.2, 0.7, 1.6)
-	if absf(x) < 48 and z > 24 and z < 112:
-		var ld := Vector2(x * 0.9, z - 68.0).length() + (noise(x * 0.12, z * 0.12) - 0.5) * 5.0
-		h = lerpf(-3.6, lerpf(0.0, h, smoothstep(23.0, 36.0, ld)), smoothstep(13.0, 24.0, ld))
-		h = lerpf(0.1, h, smoothstep(3.5, 6.0, Vector2(x, z - 69.0).length())) # the island
-		if absf(x - 1.5) < 5 and z > 40 and z < 68: # shallow causeway to it
-			h = maxf(h, lerpf(-1.65, h, smoothstep(1.4, 3.0, absf(x - 1.5 - sin(z * 0.4) * 0.8))))
-	var e := maxf(absf(x), absf(z)) - 140.0 + (noise(x * 0.08, z * 0.08) - 0.5) * 7.0
-	if e > 0: h += pow(e / 10.0, 2) * 7.0
-	if _by_cave(x, z):
-		var lane := _to_line(x, z, CAVE.halls[0][0], CAVE.halls[0][1])
-		h = lerpf(CAVE.floor, h, smoothstep(4.0, 13.0, Vector2(maxf(0, absf(x + 82) - 4), z - 22).length()))
-		var under := maxf(pocket(x, z), x - CAVE.mouth)
-		h = maxf(h, lerpf(CAVE.floor + 11.0 + noise(x * 0.12, z * 0.12) * 5.0, h, smoothstep(3.0, 11.0, under)))
-		if x > CAVE.mouth: h = lerpf(CAVE.floor, h, smoothstep(2.6, 5.4, lane)) # the cutting that leads in
-	return h
-
-static func _pick_tile(x: float, z: float) -> String:
-	var h := height(x, z)
-	var s := slope(x, z)
-	var wob := (noise(x * 0.2 + 50, z * 0.2) - 0.5) * 7.0
-	var fl := region("flats")
-	var red: bool = Vector2(x - fl.x, z - fl.z).length() + wob < fl.r * 1.12
-	var mid := Vector2(x, z).length()
-	if _by_cave(x, z) and [Vector2(-0.4, -0.4), Vector2(0.4, -0.4), Vector2(-0.4, 0.4), Vector2(0.4, 0.4)].any(func(o): return roofed(x + o.x, z + o.y)): return "caverock" if s > 0.95 else "cave"
-	if s > 0.95: return "redrock" if red else "rock"
-	if h < WATER + 0.75 and Vector2(x, z - 68).length() < 44: return "sand"
-	if mid + wob * 0.3 < 6.5: return "path"
-	if path_dist(x, z) < 1.7: return "path" if mid < 24 else ("redsand" if red else "dirt")
-	for r in REGIONS:
-		if r.tile != "grass" and Vector2(x - r.x, z - r.z).length() + wob < r.r:
-			if r.tile == "moss": return "moss" if noise(x * 0.3, z * 0.3) > 0.42 else "grass"
-			return r.tile
-	return "forest" if noise(x * 0.05 + 20, z * 0.05) > 0.62 else "grass"
-
 ## Works out heights and ground types once, spread over all CPU cores.
-static func bake() -> void:
-	if _t.size(): return
+static func _bake() -> void:
 	region("") # fill the lookup before the worker threads need it
 	for p in PATHS: for i in p.size() - 1: _cells.append(Vector4(p[i][0], p[i][1], p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]))
 	_top = _by_rows(SIZE + 1, func(j):
 		var a := PackedFloat32Array()
-		for i in SIZE + 1: a.append(_raw_height(i - HALF, j - HALF))
+		for i in SIZE + 1: a.append(land.raw_height(i - HALF, j - HALF))
 		return a, PackedFloat32Array())
 	_roof.resize(_top.size())
 	_h = _top.duplicate()
-	for j in range(HALF - 31, HALF + 66):
-		for i in range(3, HALF + CAVE.mouth + 1):
-			if pocket(i - HALF, j - HALF) >= 0: continue
+	var b: Rect2 = CAVE.box
+	for j in range(int(b.position.y) + HALF, int(b.end.y) + HALF):
+		for i in range(int(b.position.x) + HALF, int(b.end.x) + HALF):
+			if depth(i - HALF) < 0 or pocket(i - HALF, j - HALF) >= 0: continue
 			_roof[j * (SIZE + 1) + i] = 1
 			_h[j * (SIZE + 1) + i] = CAVE.floor + noise(i * 0.4, j * 0.4) * 0.16
 	_t = _by_rows(SIZE, func(j):
 		var a := PackedByteArray()
-		for i in SIZE: a.append(TILES.find(_pick_tile(i - HALF + 0.5, j - HALF + 0.5)))
+		for i in SIZE: a.append(TILES.find(_tile(i - HALF + 0.5, j - HALF + 0.5)))
 		return a, PackedByteArray())
+
+static func _tile(x: float, z: float) -> String:
+	if _by_cave(x, z):
+		for o in [Vector2(-0.4, -0.4), Vector2(0.4, -0.4), Vector2(-0.4, 0.4), Vector2(0.4, 0.4)]: if roofed(x + o.x, z + o.y): return CAVE.tiles[1 if slope(x, z) > 0.95 else 0]
+	return land.pick_tile(x, z)
 
 static func _by_rows(n: int, fn: Callable, out: Variant) -> Variant:
 	var rows := []

@@ -15,31 +15,52 @@ var _rng := RandomNumberGenerator.new()
 var _water: MeshInstance3D
 var _smoke_at := Vector3.ZERO
 var cave: Cave
+var mood := Mood.new()
+var weather: Weather
+var things: Array = []
+var sky := ShaderMaterial.new()
+var _grown := -1 ## foliage setting the plants were grown for
 
+## Builds whichever map WorldMap is holding.
 func build() -> void:
 	Game.world = self
 	_rng.seed = 7
-	WorldMap.bake()
 	solid.collision_layer = PROPS
 	add_child(solid)
 	_light()
 	_land()
-	_road_edges()
-	_town()
-	_ruins()
-	_flats()
-	_standing_stones()
-	_scatter()
-	_plant()
-	cave = Cave.new()
+	if WorldMap.id == "sunscar":
+		cave = Tomb.new()
+		Desert.new(self).build()
+	else:
+		cave = Cave.new()
+		_road_edges()
+		_town()
+		_ruins()
+		_flats()
+		_standing_stones()
+		_scatter()
+		_gate_road()
+	add_child(mood)
 	add_child(cave)
+	if WorldMap.STORMS:
+		weather = Weather.new()
+		add_child(weather)
 	Settings.changed.connect(_on_setting)
+
+## Called each time this map becomes the current one, new or revisited.
+func enter() -> void:
+	Game.world = self
+	Game.things = things
+	mood.reset()
+	if weather: weather.reset()
 	_on_setting("")
 
-func _on_setting(k: String) -> void:
-	if cave: cave.refresh()
+func _on_setting(_k: String) -> void:
+	if not is_inside_tree(): return
+	mood.refresh()
 	sun.shadow_enabled = Settings.at("shadows")
-	if k == "foliage": _plant()
+	if _grown != int(Settings.at("foliage")): _plant()
 
 func r(a := 0.0, b := 1.0) -> float: return _rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return WorldMap.height(x, z)
@@ -91,7 +112,7 @@ func free_spot(cx: float, cz: float, radius: float, max_slope := 0.6, room := 0.
 # ---------- Building ----------
 func _light() -> void:
 	sun.rotation = Vector3(-0.88, 0.69, 0)
-	sun.light_color = Color("#fff0d0")
+	sun.light_color = Color(WorldMap.SKY.sun)
 	sun.light_energy = 0.62
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 48
@@ -99,18 +120,15 @@ func _light() -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.shadow_blur = 0.0
 	add_child(sun)
-	var sky := ShaderMaterial.new()
 	sky.shader = load("res://world/sky.gdshader")
+	for k in ["haze", "zenith", "far", "near", "clouds", "ramp", "depth"]: sky.set_shader_parameter(k, Mood.raw(Color(WorldMap.SKY[k])) if WorldMap.SKY[k] is String else WorldMap.SKY[k])
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#cfdcf0")
-	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color("#c2dce6")
 	env.fog_depth_curve = 1.35
 	env.fog_sky_affect = 0.0
 	var w := WorldEnvironment.new()
@@ -131,11 +149,11 @@ func _land() -> void:
 	for j in S:
 		for i in S:
 			var id := WorldMap.tile_at(i - H + 0.5, j - H + 0.5)
-			var at := Vector3i(floori(i / 12.0), floori(j / 12.0), 1) if id in ["cave", "caverock"] else Vector3i(floori(i / 40.0), floori(j / 40.0), 0)
+			var at := Vector3i(floori(i / 12.0), floori(j / 12.0), 1) if id in WorldMap.CAVE.tiles else Vector3i(floori(i / 40.0), floori(j / 40.0), 0)
 			if not chunks.has(at): chunks[at] = {}
 			if not chunks[at].has(id): chunks[at][id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
 			var q: Array = chunks[at][id]
-			var cliff := id in ["rock", "redrock", "caverock"]
+			var cliff := id in ["rock", "redrock", "caverock", "sandstone", "tombwall"]
 			var steep_x := absf(WorldMap.vert(i + 1, j) - WorldMap.vert(i, j)) > absf(WorldMap.vert(i, j + 1) - WorldMap.vert(i, j))
 			for c in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 				var x: int = i + c[0]
@@ -172,12 +190,13 @@ func _land() -> void:
 	var bed := Image.create(257, 241, false, Image.FORMAT_R8)
 	for j in bed.get_height():
 		for i in bed.get_width():
-			var depth := WorldMap.WATER - h(i * 0.25 - 32, j * 0.25 + 38)
+			var depth := WorldMap.WATER - h(i * 0.25 - 32 + WorldMap.LAKE.x, j * 0.25 - 30 + WorldMap.LAKE.y)
 			bed.set_pixel(i, j, Color(clampf(depth / 2.4, 0, 1), 0, 0))
 	wm.set_shader_parameter("bed", ImageTexture.create_from_image(bed))
 	_water.material_override = wm
-	_water.position = Vector3(0, WorldMap.WATER, 68)
+	_water.position = Vector3(WorldMap.LAKE.x, WorldMap.WATER, WorldMap.LAKE.y)
 	add_child(_water)
+	if WorldMap.id != "hearthlands": return
 	var shore := Shapes.Batch.new()
 	Landmarks.shore(shore)
 	add_child(shore.node())
@@ -422,6 +441,32 @@ func _standing_stones() -> void:
 		pillar(x, z, 0.75, y, y + ht)
 	add_child(b.node())
 
+## The way east: a signpost, a wagon that didn't make it, and the desert leaking through the gate.
+func _gate_road() -> void:
+	var b := Shapes.Batch.new()
+	var y := h(31.5, 5.2)
+	b.add("darkwood", Shapes.box(0.2, 2.5, 0.2), 31.5, y - 0.1, 5.2).add("planks", Shapes.box(1.5, 0.42, 0.12), 31.9, y + 1.85, 5.34, 0.5).add("planks", Shapes.box(1.2, 0.36, 0.12), 31.2, y + 1.3, 5.34, -0.3)
+	pillar(31.5, 5.2, 0.25, y, y + 2.4)
+	var q := Vector2(84, 25.5)
+	y = h(q.x, q.y)
+	b.add("planks", Shapes.box(3.4, 0.18, 1.9), q.x, y + 0.75, q.y, 0.4, 0, 0.16).add("planks", Shapes.box(3.4, 0.6, 0.12), q.x + 0.35, y + 0.9, q.y + 0.85, 0.4, 0, 0.16).add("planks", Shapes.box(3.4, 0.6, 0.12), q.x - 0.35, y + 0.9, q.y - 0.85, 0.4, 0, 0.16)
+	for w in [[-1.1, 1.0, 0.0], [1.1, 1.0, 0.0], [-1.1, -1.0, 0.0], [2.6, -1.9, PI / 2]]:
+		b.add("darkwood", Shapes.cyl(0.62, 0.62, 0.14, 12), q.x + w[0], y + (0.05 if w[2] else 0.62), q.y + w[1], 0.4, 0.0 if w[2] else PI / 2)
+		b.add("metal", Shapes.cyl(0.2, 0.2, 0.2, 8), q.x + w[0], y + (0.05 if w[2] else 0.62), q.y + w[1], 0.4, 0.0 if w[2] else PI / 2)
+	for c in [[-2.6, 0.6, 0.8], [-2.9, -0.5, 0.65], [3.3, 0.8, 0.7]]: b.add("planks", Shapes.box(c[2], c[2], c[2]), q.x + c[0], h(q.x + c[0], q.y + c[1]) - 0.05, q.y + c[1], c[2] * 4)
+	block(q.x, q.y, 1.7, 1.2, y, y + 1.6)
+	for i in 16: # wind-blown sand and worn pillars around the gate
+		var a := i * 2.4
+		var d := 6.0 + fmod(i * 1.7, 6.0)
+		var x := 132 + cos(a) * d
+		var z := 12 + sin(a) * d
+		if WorldMap.path_dist(x, z) < 2.6: continue
+		b.add("sand", Shapes.blob(0.9 + fmod(i * 0.37, 0.8), 0.22, 1), x, h(x, z), z, a)
+		if i % 4 == 0:
+			b.add("sandstone", Shapes.box(0.8, 1.2 + fmod(i * 0.8, 2.0), 0.8), x, h(x, z) - 0.2, z, a)
+			pillar(x, z, 0.55, h(x, z), h(x, z) + 1.4)
+	add_child(b.node())
+
 static func tree_mesh(kind: String) -> ArrayMesh:
 	var b := Shapes.Batch.new()
 	# Shared by the scenery and fellable oaks. Keep the base at the chopping pivot.
@@ -520,6 +565,7 @@ const PLANTS := {"tuft": 0.55, "flower": 0.68, "poppy": 0.74, "dry": 0.76,
 	"agave": 0.87, "fern": 0.94, "caps": 0.48, "reed": 1.26}
 
 func _plant() -> void:
+	_grown = int(Settings.at("foliage"))
 	for n in _foliage: n.queue_free()
 	_foliage.clear()
 	var rng := RandomNumberGenerator.new()
@@ -531,7 +577,7 @@ func _plant() -> void:
 		var z := rng.randf_range(-146, 146)
 		var y := h(x, z)
 		var id := WorldMap.tile_at(x, z)
-		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood"]: continue
+		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood", "dune"]: continue
 		if y < WorldMap.WATER - 0.12 or WorldMap.slope(x, z) > 0.68: continue
 		if Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6: continue
 		# Shared noise groups flowers into drifts and leaves clearings in the woods.
@@ -540,7 +586,7 @@ func _plant() -> void:
 		var kind := "tuft"
 		match id:
 			"sand":
-				if patch < 0.49 or absf(x - 1.5) < 3.0 or roll > 0.52: continue
+				if y > WorldMap.WATER + 1.4 or patch < 0.49 or absf(x - 1.5) < 3.0 or roll > 0.52: continue
 				kind = "reed"
 			"meadow":
 				if patch > 0.60 and roll < 0.72: kind = "poppy"
@@ -552,6 +598,9 @@ func _plant() -> void:
 				if patch < 0.29: continue
 				if patch > 0.58 and roll < 0.22: kind = "caps"
 				elif roll < 0.56: kind = "fern"
+			"dune":
+				if roll > 0.09 or WorldMap.path_dist(x, z) < 2.0: continue
+				kind = "agave" if patch > 0.7 else "dry"
 			"redsand":
 				if roll > 0.38 or WorldMap.path_dist(x, z) < 2.0: continue
 				kind = "agave" if patch > 0.62 else "dry"
@@ -590,29 +639,31 @@ static func card_mesh(size: float) -> ArrayMesh:
 ## Call once physics has seen the props, so nothing spawns inside a wall.
 func populate() -> void:
 	for g in WorldMap.GATHER:
+		var skill: String = Life.NODES[g.kind].skill
 		var put: Array[Vector3] = []
-		for n in 600:
+		for n in 900:
 			if put.size() >= g.count: break
 			var a := randf() * TAU
 			var d: float = sqrt(randf()) * g.r
 			var pos := Vector3(g.x + cos(a) * d, 0, g.z + sin(a) * d)
 			pos.y = h(pos.x, pos.z)
-			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if g.skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
-			var gap := 5.0 if g.skill == "lumberjacking" else 4.0
+			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
+			var gap := 5.0 if skill == "lumberjacking" else 4.0
 			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)
 			if not ok or crowded or WorldMap.near_cave(pos.x, pos.z) or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
 			put.append(pos)
-			_place(GatherNode.new(g.skill), pos)
+			_place(GatherNode.new(g.kind), pos)
 	for c in WorldMap.CHESTS: _place(Chest.new(c), Vector3(c.x, h(c.x, c.z) + c.get("y", 0.0), c.z))
 	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
-	_place(Smith.new(), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
-	_place(Hoard.new(), Vector3(-147.5, h(-147.5, 33), 33))
-	for i in Life.DIG_SPOTS: _place(DigSpot.new(), Vector3.ZERO)
+	for q in WorldMap.PORTALS: _place(Portal.new(q), Vector3(q.x, h(q.x, q.z), q.z))
+	for q in WorldMap.HOARDS: _place(Hoard.new(q), Vector3(q.x, h(q.x, q.z), q.z))
+	_place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	for i in WorldMap.DIG.count: _place(DigSpot.new(WorldMap.DIG.kind), Vector3.ZERO)
 
 func _place(n: Node3D, pos: Vector3) -> void:
 	n.position = pos
 	add_child(n)
-	Game.things.append(n)
+	things.append(n)
 
 func _process(delta: float) -> void:
 	forge.light_energy = 2.4 + sin(Game.time * 13) * 0.25 + sin(Game.time * 7.3) * 0.3

@@ -1,17 +1,25 @@
 class_name Smith extends Thing
-## Brannoc. Upgrades weapons, sells armor, buys loot.
-const NAME := "Brannoc"
-var doll := Doll.new("blacksmith")
+## A blacksmith. Upgrades weapons, sells armor, buys loot. Which one you meet is set by the map's SMITH_ID.
+const WHO := {
+	"brannoc": {"name": "Brannoc", "sprite": "blacksmith", "upgrade": "I don't sell blades. I make yours worth keeping.", "armor": "Leather for the careful, iron for the stubborn.", "sell": "Let me see what you dragged in."},
+	"zahra": {"name": "Zahra", "sprite": "sandsmith", "upgrade": "Sunsteel wants a patient hand. Lucky you, I have two.", "armor": "It will not keep you cool. It will keep you.", "sell": "Shake the sand out first."},
+}
+## The smith on this map.
+static func here() -> Dictionary: return WHO.get(WorldMap.SMITH_ID, WHO.brannoc)
+var who: Dictionary
+var doll: Doll
 var _facing := 2.2
 var _last := 0
-func _init() -> void:
+func _init(id := "brannoc") -> void:
+	who = WHO[id]
+	doll = Doll.new(who.sprite)
 	reach = 2.6
 	dot = Color("#ffe08a")
 	dot_size = 2
 func _ready() -> void:
 	add_child(doll)
 	Game.world.pillar(position.x, position.z, 0.45, position.y, position.y + 1.8)
-func label() -> String: return "Talk to " + NAME
+func label() -> String: return "Talk to " + who.name
 func label_height() -> float: return 0.2
 func interact() -> void: Game.shop_opened.emit()
 func _process(delta: float) -> void:

@@ -10,6 +10,8 @@ signal player_respawned
 signal shop_opened
 signal boss_slain(id: String)
 signal boss_returned(id: String)
+## Asks main to move you to another map: its id, where on it, and which way to face.
+signal travel(map: String, at: Vector2, facing: float)
 signal text_popped(pos: Vector3, text: String, color: Color, size: float)
 
 const PATH := "user://saves.dat"
@@ -43,11 +45,12 @@ func add_shake(v: float) -> void:
 func pop(pos: Vector3, text: String, color := Color.WHITE, size := 1.0) -> void:
 	text_popped.emit(pos, text, color, size)
 
-## Runs `fn` after `sec` of game time. Cancelled if the game ends first.
+## Runs `fn` after `sec` of game time. Cancelled if the game ends or you leave the map first.
 func after(sec: float, fn: Callable) -> void:
 	var who: Player = player
+	var where := world
 	await get_tree().create_timer(sec, false).timeout
-	if playing and who == player: fn.call()
+	if playing and who == player and where == world: fn.call()
 
 # ---------- Saves ----------
 func _read() -> Dictionary:
@@ -72,7 +75,9 @@ func saves() -> Array:
 
 func save() -> void:
 	if p.is_empty(): return
-	if player and player.dead <= 0.0: p.pos = player.global_position
+	if player and player.dead <= 0.0:
+		p.pos = player.global_position
+		p.map = WorldMap.id
 	p.saved = Time.get_unix_time_from_system()
 	var all := _read()
 	all[p.id] = p.duplicate(true)
@@ -93,12 +98,13 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 	return upgrade({
 		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
 		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""],
-		"pos": null, "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
+		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
 	})
 
 ## Fills in anything a newer version added, so old saves keep loading.
 func upgrade(d: Dictionary) -> Dictionary:
 	if d.get("variant", "") not in ["male", "female"]: d.variant = "male"
+	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
 	if not d.has("life"): d.life = {}
 	for k in Life.ALL: if not d.life.has(k): d.life[k] = {"lv": 1, "exp": 0}
 	if not d.has("best"): d.best = {}

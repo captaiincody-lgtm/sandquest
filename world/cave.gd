@@ -1,16 +1,15 @@
 class_name Cave extends Node3D
+## A dungeon built into the land. The shell, light and announcements work for any map's CAVE; `_furnish` fills in this one.
 ## Grubtooth Warren: the mountain over the cave, its ceiling, furniture and torchlight, and the change of mood inside.
 ## The floor and walls are part of the land itself (see WorldMap.CAVE), so you just walk in.
-const NIGHT_FOG := Color("#17131f")
-var inside := 0.0            ## 0 outside, 1 deep inside
+var inside: float:            ## 0 outside, 1 deep inside
+	get: return Game.world.mood.inside
 var _torches: Array[OmniLight3D] = []
 var _embers: Array[Vector3] = []
 var _entered := false
-var _day_fog: Color
 var _spark := 0.0
 
 func _ready() -> void:
-	_day_fog = Game.world.env.fog_light_color
 	_shell()
 	_furnish()
 
@@ -28,8 +27,10 @@ func _shell() -> void:
 			out[id][2].append((Vector2(p.x, p.z) if flat else Vector2(p.x + p.z, -p.y)) / 2.0)
 			out[id][3].append(Color(tint, tint, tint))
 			tris.append(p)
-	for j in range(H - 32, H + 67):
-		for i in range(2, H + WorldMap.CAVE.mouth):
+	var C := WorldMap.CAVE
+	for j in range(int(C.box.position.y) + H, int(C.box.end.y) + H):
+		for i in range(maxi(2, int(C.box.position.x) + H - 1), int(C.box.end.x) + H):
+			if minf(WorldMap.depth(i - H), WorldMap.depth(i + 1 - H)) < 0: continue
 			var any := false
 			for c in [[0, 0], [1, 0], [0, 1], [1, 1]]: any = any or WorldMap._roof[(j + c[1]) * (WorldMap.SIZE + 1) + i + c[0]] == 1
 			if not any: continue
@@ -41,11 +42,12 @@ func _shell() -> void:
 				hill.append(Vector3(x - H, WorldMap.top(x, z), z - H))
 				roof.append(Vector3(x - H, minf(WorldMap.ceiling(x - H, z - H), WorldMap.top(x, z) - 0.6), z - H))
 			var n := Vector3(hill[0].y - hill[1].y, 1, hill[0].y - hill[2].y).normalized()
-			put.call("rock" if n.y < 0.72 else "forest", hill, n, n.y >= 0.72, 0.95)
+			put.call(C.hill[1] if n.y < 0.72 else C.hill[0], hill, n, n.y >= 0.72, 0.95)
 			var m := Vector3(roof[1].y - roof[0].y, -1, roof[2].y - roof[0].y).normalized()
-			put.call("caverock", [roof[1], roof[0], roof[3], roof[2]], m, true, 0.85)
-			if i == H + WorldMap.CAVE.mouth - 1: # the face over the door
-				put.call("rock", [hill[1], roof[1], hill[3], roof[3]], Vector3.RIGHT, false, 0.8)
+			put.call(C.tiles[1], [roof[1], roof[0], roof[3], roof[2]], m, true, 0.85)
+			if WorldMap.depth(i + (1 if C.side > 0 else 0) - H) == 0: # the face over the door
+				if C.side > 0: put.call(C.hill[1], [hill[1], roof[1], hill[3], roof[3]], Vector3.RIGHT, false, 0.8)
+				else: put.call(C.hill[1], [hill[2], roof[2], hill[0], roof[0]], Vector3.LEFT, false, 0.9)
 	# split into pieces so each only meets a few torches
 	var pieces := {}
 	for id in out:
@@ -184,31 +186,23 @@ func _furnish() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
-## Applies the current mix of daylight and cave gloom.
-func refresh() -> void:
-	var env := Game.world.env
-	var view: float = Settings.at("view")
-	Game.world.sun.light_energy = lerpf(0.62, 0.0, inside)
-	env.ambient_light_energy = lerpf(0.42, 0.3, inside)
-	env.ambient_light_color = Color("#cfdcf0").lerp(Color("#8d84b8"), inside)
-	env.fog_light_color = _day_fog.lerp(NIGHT_FOG, inside)
-	env.fog_depth_begin = lerpf(view * 0.28, 12, inside)
-	env.fog_depth_end = lerpf(view, 46, inside)
-	RenderingServer.global_shader_parameter_set("daylight", Color.WHITE.lerp(Color("#c9bedb"), inside))
-
 func _process(delta: float) -> void:
+	if not Game.playing:
+		_entered = false
+		return
 	var p := Game.player
 	var near := p != null and WorldMap._by_cave(p.global_position.x, p.global_position.z)
 	var deep := p != null and WorldMap.roofed(p.global_position.x, p.global_position.z)
-	var want := clampf((WorldMap.CAVE.mouth + 1 - p.global_position.x) / 8.0, 0, 1) if deep else 0.0
+	var in_by := WorldMap.depth(p.global_position.x) if p else -9.0
+	var want := clampf((in_by + 1) / 8.0, 0, 1) if deep else 0.0
 	if not is_equal_approx(inside, want):
-		inside = move_toward(inside, want, delta * 1.6)
-		refresh()
-	if deep and not _entered and p.global_position.x < WorldMap.CAVE.mouth - 2:
+		Game.world.mood.inside = move_toward(inside, want, delta * 1.6)
+		Game.world.mood.refresh()
+	if deep and not _entered and in_by > 2:
 		_entered = true
 		Sfx.play("dungeon")
 		Game.banner.emit(WorldMap.CAVE.name, WorldMap.CAVE.sub, Color("#ffb38a"))
-	elif _entered and not deep and (p == null or p.global_position.x > WorldMap.CAVE.mouth + 3 or not near):
+	elif _entered and not deep and (p == null or in_by < -3 or not near):
 		_entered = false
 		if p: Game.toast.emit("You have left the dungeon")
 	for i in _torches.size():

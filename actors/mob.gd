@@ -28,6 +28,19 @@ var _stuck := 0.0
 var _detour := 0.0
 var _side := 1.0
 var _lost := 0.0
+var air := 0.0           ## how far off the ground it is drawn
+var grow := 1.0          ## size, after a boss drinks
+var power := 1.0
+var haste := 1.0
+var _grow_to := 1.0
+var _turned := false     ## the half-health trick has been used
+var _fars := 0
+var _casts := 0
+var _again := 0          ## strikes left in a combo
+var _spry := 0.0         ## seconds until it can dodge again
+var _flip := 0.0
+var _pulse := 0.0
+var _mark := Vector3.ZERO ## where a leap or spell will land
 
 ## Creates a monster and puts it in the world.
 static func spawn(kind: String, where: Dictionary) -> Mob:
@@ -59,6 +72,25 @@ func _init(kind: String, where: Dictionary) -> void:
 func alive() -> bool: return _dead <= 0 and hp > 0
 ## In a fight, as opposed to wandering about.
 func fighting() -> bool: return alive() and not state in ["idle", "walk", "home"]
+## Underground, where nothing can reach it.
+func buried() -> bool: return def.has("burrow") and stun <= 0 and state in ["walk", "chase", "home", "windup"]
+func hittable() -> bool: return alive() and not buried()
+## Pretending to be scenery.
+func dormant() -> bool: return def.has("still") and alive() and state == "idle" and hp >= def.hp
+## How big it is right now, for reach and hit checks.
+func girth() -> float: return def.size * grow
+## Some foes flip clear of a hit. `a` is the direction the hit came along.
+func evades(a: float) -> bool:
+	if not def.has("evade") or _spry > 0 or stun > 0 or not state in ["idle", "walk", "chase"] or randf() > def.evade: return false
+	_spry = 2.4
+	_flip = 0.42
+	_push = Combat.dir(a + (0.9 if randf() < 0.5 else -0.9)) * 11
+	if state != "chase": state = "chase"
+	_seen = Game.time
+	Sfx.play("roll")
+	Game.pop(global_position + Vector3.UP * 2.1, "Dodged", Color("#ffe0a8"), 0.85)
+	Game.fx.burst(global_position, ["#e8c88a"], 8, {"speed": 2.5, "up": 2.0})
+	return true
 ## A raised shield blocks light hits from the front.
 func guards(from_angle: float, knock: float) -> bool:
 	return def.has("guard") and stun <= 0 and knock < 5 and state in ["idle", "walk", "chase"] and cos(facing - from_angle) < -0.2
@@ -84,6 +116,17 @@ func place() -> void:
 	_push = Vector3.ZERO
 	_called = 0
 	_lost = 0.0
+	_turned = false
+	grow = 1.0
+	_grow_to = 1.0
+	power = 1.0
+	haste = 1.0
+	_again = 0
+	_flip = 0.0
+	_move = ""
+	air = def.get("fly", 0.0)
+	doll.flip = 0.0
+	doll.size = 1.0 if def.has("frame") else float(def.size)
 	velocity = Vector3.ZERO
 	doll.scale = Vector3.ONE
 	doll.flash(0)
@@ -100,6 +143,7 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) ->
 	_push += Combat.dir(a) * knock * 1.8 * (1 - def.get("weight", 0.0)) * (0.25 if state in ["windup", "strike"] else 1.0)
 	if def.has("boss"): add_stun *= 0.25
 	slow = maxf(slow, add_slow)
+	if state == "drink": add_stun = 0.0
 	if add_stun > 0:
 		stun = maxf(stun, add_stun)
 		state = "chase"
@@ -132,14 +176,14 @@ func _die() -> void:
 	if def.has("boss"):
 		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
 		Game.boss_slain.emit(id)
-	if zone.has("called"): # reinforcements don't come back
+	if zone.has("called") or zone.has("once"): # reinforcements don't come back
 		Game.mobs.erase(self)
 		get_tree().create_timer(0.6, false).timeout.connect(queue_free)
 	else: Game.after(zone.respawn * randf_range(0.9, 1.1) if zone.has("respawn") else randf_range(9, 14), _return)
 
 ## Cave dwellers wait until you've moved on.
 func _return() -> void:
-	if zone.has("respawn") and Combat.flat_dist(Game.player.global_position, Vector3(zone.x, 0, zone.z)) < 32: Game.after(8, _return)
+	if zone.has("respawn") and Combat.flat_dist(Game.player.global_position, Vector3(zone.x, 0, zone.z)) < zone.get("clear", 32): Game.after(8, _return)
 	else:
 		place()
 		if def.has("boss"): Game.boss_returned.emit(id)
@@ -149,32 +193,81 @@ func _return() -> void:
 const RECOVERY := 0.35
 
 static func windup_seconds(spec: Dictionary, move: String) -> float:
-	if move == "charge": return 0.75
-	if move == "slam": return 1.05
-	return spec.windup
+	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7}.get(move, spec.windup)
 
 static func strike_seconds(spec: Dictionary, move: String) -> float:
-	if move == "charge": return 0.5
+	if move in ["charge", "pounce", "whirl", "gaze"]: return {"charge": 0.5, "pounce": 0.55, "whirl": 1.4, "gaze": 0.3}[move]
+	if spec.has("burrow"): return 0.3
 	return 0.26 if spec.has("lunge") else 0.16
 
+## How long it stays open after striking.
+static func recovery_seconds(spec: Dictionary) -> float: return spec.burrow.up if spec.has("burrow") else RECOVERY
+
 func _pick_move(far: float) -> bool:
-	if far > 5.5 and far < 12 and _sees(Game.player): _move = "charge"
-	elif far < def.reach + 1.2:
+	var p := Game.player
+	if far > 5.5 * maxf(1, grow * 0.75) and far < 13 and _sees(p):
+		_move = def.boss.far[_fars % def.boss.far.size()]
+		_fars += 1
+	elif far < def.reach * grow + 1.2:
+		_move = def.boss.near[_moves % def.boss.near.size()]
 		_moves += 1
-		_move = "slam" if _moves % 3 == 0 else "swing"
 	else: return false
 	_t = windup_seconds(def, _move) * (0.75 if hp < def.hp * 0.33 else 1.0)
 	if _move == "slam": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
+	if _move == "pounce":
+		_mark = p.global_position
+		Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.boss.slam * 0.75, 360, Color("#ff4a3c"), _t + strike_seconds(def, _move), 0.05)
+	_again = def.get("combo", 1) - 1 if _move == "swing" else 0
 	if _move != "swing": Sfx.play("roar")
 	return true
-func _slam() -> void:
+func _slam(radius: float) -> void:
 	var at := global_position
-	Game.fx.ring(at, def.boss.slam, Color("#ffb14a"), 0.35)
+	Game.fx.ring(at, radius, Color("#ffb14a"), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
 	Sfx.play("boom")
 	Game.add_shake(0.6)
 	var p := Game.player
-	if Combat.flat_dist(at, p.global_position) < def.boss.slam and p.global_position.y - at.y < 0.7: p.hurt(def.atk * 1.25, at) # jump it or get clear
+	if Combat.flat_dist(at, p.global_position) < radius and p.global_position.y - at.y < 0.7: p.hurt(def.atk * power * 1.25, at) # jump it or get clear
+## Sand bursting out of the ground in a circle.
+func _erupt(at: Vector3, radius: float, dmg: float) -> void:
+	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
+	Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
+	Sfx.play("boom")
+	Game.add_shake(0.35)
+	var p := Game.player
+	if Combat.flat_dist(at, p.global_position) < radius and absf(p.global_position.y - at.y) < 1.6: p.hurt(dmg, at)
+func _volley(at: Vector3, count: int, spread: float, kind: String, speed: float, reach: float, dmg: float) -> void:
+	for i in count:
+		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1)})
+	Sfx.play("arrow" if kind in ["arrow", "needle"] else "bolt")
+## What happens at half health.
+func _turn() -> void:
+	var b: Dictionary = def.boss
+	if _turned or not state in ["chase", "recover"]: return
+	if b.has("storm") and hp < def.hp * b.storm:
+		_turned = true
+		Game.pop(global_position + Vector3.UP * 5, "Wrong answer.", Color("#ffd23d"), 1.5)
+		Sfx.play("roar")
+		if Game.world.weather: Game.world.weather.start()
+	elif b.has("drink") and hp < def.hp * b.drink:
+		_turned = true
+		state = "drink"
+		_t = DRINK
+		_again = 0
+		Sfx.play("drink")
+		Game.pop(global_position + Vector3.UP * 3.6, "Glug glug glug", Color("#b6ff6a"), 1.3)
+const DRINK := 2.4
+func _swell() -> void:
+	_grow_to = def.boss.grow
+	power = def.boss.power
+	haste = def.boss.haste
+	state = "chase"
+	_cd = 0.7
+	Sfx.play("roar")
+	Game.add_shake(0.7)
+	Game.fx.ring(global_position, 6, Color("#b6ff6a"), 0.6)
+	Game.fx.burst(global_position + Vector3.UP * 1.5, ["#b6ff6a", "#e8ff9a", "#6fbf3a"], 50, {"speed": 6.0, "up": 7.0, "size": 0.2, "life": 0.9})
+	Game.banner.emit("He doubles in size", "He hits twice as hard and moves faster. Keep rolling", Color("#c8ff8a"))
 func _call_help() -> void:
 	if _called >= def.boss.calls.size() or hp > def.hp * def.boss.calls[_called]: return
 	_called += 1
@@ -185,8 +278,40 @@ func _call_help() -> void:
 		m.state = "chase"
 		Game.fx.burst(m.global_position + Vector3.UP * 0.6, ["#5a4a52", "#8a8590"], 16)
 
+## Starts an ordinary attack.
+func _draw_bead() -> void:
+	state = "windup"
+	_t = def.windup
+	_move = ""
+	_again = def.get("combo", 1) - 1
+	if def.has("burrow"):
+		Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.burrow.radius, 360, Color("#ff4a3c"), _t, 0.05)
+		Sfx.play("dig")
+	if def.has("shoots") and def.shoots.has("hex"):
+		_casts += 1
+		if _casts % 2 == 0:
+			_move = "hex"
+			_mark = Game.player.global_position
+			Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.shoots.hex, 360, Color("#ffb14a"), _t, 0.05)
+
+## The moment an attack lets go.
+func _strike_from(at: Vector3) -> void:
+	var hit: float = def.atk * power
+	if _move == "slam": _slam(def.boss.slam)
+	elif _move == "gaze":
+		_volley(at, 7, 13.0, "fire", 13.0, 17.0, hit * 0.8)
+		if hp < def.hp * 0.5: Game.after(0.35, func(): if alive(): _volley(global_position, 6, 13.0, "fire", 13.0, 17.0, hit * 0.8))
+	elif _move == "hex": _erupt(_mark, def.shoots.hex, hit * 1.15)
+	elif def.has("burrow"): _erupt(at, def.burrow.radius, hit)
+	elif def.has("burst"):
+		var turn := randf() * TAU
+		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0)})
+		Sfx.play("arrow")
+	elif def.has("shoots"): _volley(at, def.shoots.get("count", 1), def.shoots.get("spread", 0), def.shoots.get("kind", "arrow"), def.shoots.speed, 20.0, hit)
+
 func _walk(a: float, speed: float, delta: float) -> Vector3:
 	facing = lerp_angle(facing, a, minf(1, delta * 10))
+	speed *= haste
 	if slow > 0: speed *= 0.4
 	if def.move == "hop":
 		_hop = fmod(_hop + delta * 1.6, 1.0)
@@ -213,6 +338,8 @@ func _physics_process(delta: float) -> void:
 	_t -= delta
 	_hurt -= delta
 	slow -= delta
+	_spry -= delta
+	_pulse -= delta
 	var go := Vector3.ZERO
 	var anim := "idle"
 	var frame := -1
@@ -225,63 +352,91 @@ func _physics_process(delta: float) -> void:
 		var from_home := Combat.flat_dist(at, _home)
 		match state:
 			"idle", "walk":
-				if _t <= 0:
+				if _t <= 0 and not def.has("still"):
 					state = "walk" if state == "idle" else "idle"
 					_t = randf_range(1, 3.2)
 					_dir = Combat.angle_to(at, _home) if from_home > 6 else randf() * TAU
 				if state == "walk": go = _walk(_dir, def.speed * 0.4, delta)
 				if far < def.aggro and p.dead <= 0 and absf(p.global_position.y - at.y) < 3.5 and _sees(p):
 					state = "chase"
+					if def.has("still"): Game.fx.burst(at + Vector3.UP * 0.8, ["#6fae52", "#e8c88a"], 16, {"up": 4.0})
 					_cd = 0.4
 					Game.pop(at + Vector3.UP * 1.9, "!", Color("#ffd23d"), 1.4)
 			"chase":
-				if p.dead > 0 or from_home > zone.r + 16 or (far > def.aggro * 2 and Game.time - _seen > 5): state = "home"
+				if p.dead > 0 or from_home > zone.get("leash", zone.r + 16) or (far > def.aggro * 2 and Game.time - _seen > 5): state = "home"
 				elif def.has("boss") and _cd <= 0 and _pick_move(far):
 					state = "windup"
 					facing = to_player
 				elif def.has("shoots") and far < def.shoots.keep: # back off while drawing
 					go = Combat.dir(to_player + PI) * def.speed * (0.4 if slow > 0 else 0.8)
 					facing = to_player
-					if _cd <= 0:
-						state = "windup"
-						_t = def.windup
+					if _cd <= 0: _draw_bead()
 				elif far < def.reach and _cd <= 0 and not def.has("boss") and (not def.has("shoots") or _sees(p)):
-					state = "windup"
-					_t = def.windup
 					facing = to_player
-				elif far > def.reach * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), def.speed, delta)
+					_draw_bead()
+				elif far > def.reach * grow * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), def.speed, delta)
 				else: facing = lerp_angle(facing, to_player, minf(1, delta * 8))
 				if state == "windup": _windup_time = _t
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
-				if _t > 0.16: facing = lerp_angle(facing, to_player, minf(1, delta * 7)) # tracks you until the last moment
+				if buried() and _pulse <= 0:
+					_pulse = 0.08
+					Game.fx.burst(at + Vector3(randf_range(-1.6, 1.6), 0.2, randf_range(-1.6, 1.6)), ["#e8c88a", "#c98f50"], 2, {"speed": 0.8, "up": 3.0, "size": 0.16})
+				if _t > 0.16 and not def.has("burrow"): facing = lerp_angle(facing, to_player, minf(1, delta * 7)) # tracks you until the last moment
 				if _t <= 0:
 					state = "strike"
 					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 4
-					_landed = _move == "slam"
-					if _move == "slam": _slam()
-					if def.has("shoots"):
-						_landed = true
-						Shot.fire("arrow", at + Combat.dir(facing) * 0.6 + Vector3.UP * 0.8, facing + randf_range(-0.05, 0.05), {"speed": float(def.shoots.speed), "range": 20.0, "foe": def.atk * randf_range(0.9, 1.1)})
-						Sfx.play("arrow")
+					_landed = _move in ["slam", "gaze", "pounce"] or def.has("burrow") or def.has("shoots")
+					_strike_from(at)
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
-				go = Combat.dir(facing) * (0.0 if _move == "slam" or def.has("shoots") else (15.0 if _move == "charge" else def.get("lunge", 5)))
-				if not _landed and far < 1.25 * def.size and absf(p.global_position.y - at.y) < 1.2: _landed = p.hurt(def.atk * randf_range(0.9, 1.1), at)
+				if _move == "pounce":
+					var k := 1.0 - maxf(_t, 0) / _strike_time
+					air = sin(k * PI) * 2.6
+					go = Combat.dir(Combat.angle_to(at, _mark)) * minf(24, Combat.flat_dist(at, _mark) / maxf(_t, delta))
+				elif _move == "whirl":
+					frame = 4 + int(_t * 14) % 2
+					go = Combat.dir(to_player) * minf(5.0 * haste, far * 3.0)
+					facing += delta * 19
+					if _pulse <= 0:
+						_pulse = 0.35
+						_landed = false
+						Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
+						Sfx.play("heavy")
+				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move == "charge" else def.get("lunge", 5)) * (1.0 if grow == 1.0 else 1.3))
+				if not _landed and far < (1.75 if _move == "whirl" else 1.25) * girth() and absf(p.global_position.y - at.y) < 1.2 * grow: _landed = p.hurt(def.atk * power * randf_range(0.9, 1.1), at)
 				if _t <= 0:
-					state = "recover"
-					_t = RECOVERY
+					if _move == "pounce": _slam(def.boss.slam * 0.75)
+					air = 0.0 if _move == "pounce" else air
+					if _again > 0: # straight into the next cut
+						_again -= 1
+						state = "windup"
+						_t = def.windup * 0.6
+						_windup_time = _t
+						facing = to_player
+					else:
+						state = "recover"
+						_t = recovery_seconds(def)
 			"recover":
 				anim = "attack"
 				frame = 6 + clampi(int(3.0 * (1.0 - _t / RECOVERY)), 0, 2)
+				if def.has("burrow"): frame = 8 if _t < 0.25 else 6 + int(Game.time * 5) % 2 # sways in the open, then sinks
 				if _t <= 0:
 					state = "chase"
-					_cd = def.cooldown * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
+					_cd = def.cooldown / haste * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
 					_move = ""
+			"drink":
+				anim = "drink"
+				frame = clampi(int(8.0 * (1.0 - _t / DRINK)), 0, 7)
+				facing = lerp_angle(facing, to_player, minf(1, delta * 4))
+				if frame in [3, 4, 5] and _pulse <= 0:
+					_pulse = 0.12
+					Game.fx.burst(at + Vector3.UP * 2.6, ["#b6ff6a"], 3, {"grav": 4.0, "speed": 0.8, "up": 1.0})
+				if _t <= 0: _swell()
 			"home":
 				go = _walk(Combat.angle_to(at, _home), def.speed * 1.2, delta)
 				hp = minf(def.hp, hp + def.hp * delta * 0.4)
@@ -305,7 +460,21 @@ func _physics_process(delta: float) -> void:
 	if WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO
 	velocity = Vector3(go.x, velocity.y - 24 * delta if not is_on_floor() else -1.0, go.z)
 	move_and_slide()
-	if def.has("boss") and state != "home": _call_help()
+	if def.has("boss") and state != "home":
+		_call_help()
+		_turn()
+	if def.has("fly"):
+		air = move_toward(air, 0.25 if state == "strike" else def.fly + (0.5 if state == "windup" else 0.18 * sin(Game.time * 2.2 + _home.x)), delta * (9.0 if state == "strike" else 3.0))
+	if grow != _grow_to:
+		grow = move_toward(grow, _grow_to, delta * 1.6)
+		doll.size = grow
+	if _flip > 0:
+		_flip = maxf(0, _flip - delta)
+		doll.flip = _flip / 0.42 * TAU
+	doll.position.y = air + sin(_flip / 0.42 * PI) * 0.9
+	if buried() and state != "windup" and go.length() > 1 and _pulse <= 0:
+		_pulse = 0.1
+		Game.fx.burst(at + Vector3.UP * 0.15, ["#e8c88a", "#c98f50"], 2, {"speed": 1.2, "up": 2.2, "size": 0.15})
 	# slide around walls instead of pushing at them
 	_detour -= delta
 	if state == "chase" and go.length() > 1 and get_real_velocity().length() < go.length() * 0.35: _stuck += delta
@@ -318,8 +487,12 @@ func _physics_process(delta: float) -> void:
 		anim = "hurt"
 		frame = 0 if _hurt > 0.08 else 1
 		doll.flash(0.75)
-	elif state == "windup": doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
+	elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
 	elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))
 	else: doll.flash(0)
-	doll.play(anim, frame, 0.4 if slow > 0 else 1.0)
+	if dormant(): frame = 0
+	if _flip > 0:
+		anim = "move"
+		frame = 2
+	doll.play(anim, frame, 0.4 if slow > 0 else haste)
 	doll.tick(delta, facing, global_position.y)

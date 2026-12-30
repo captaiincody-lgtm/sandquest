@@ -3,6 +3,8 @@ class_name Player extends CharacterBody3D
 const RUN := 6.2
 const JUMP := 8.6
 const GRAVITY := 24.0
+const LUNGS := 18.0        ## seconds of air
+const FLOAT := 1.05        ## how deep your feet hang when you tread water
 
 var doll: Doll
 var facing := PI
@@ -24,6 +26,10 @@ var _coyote := 0.0
 var _landing := 0.0
 var _last_step := -1
 var _aimed: Mob
+var swimming := false
+var air := LUNGS
+var _gasp := 0.0
+var _stroke := 0.0
 var _line := MeshInstance3D.new()
 
 func _init() -> void:
@@ -44,6 +50,9 @@ func _init() -> void:
 	_line.top_level = true
 	_line.material_override = Fx.flat(Color("#f4f0e6"))
 	add_child(_line)
+
+## Head under the surface.
+func diving() -> bool: return swimming and global_position.y < WorldMap.WATER - 1.75
 
 func busy() -> bool: return dead > 0 or (act and act.type != "gather")
 
@@ -113,14 +122,17 @@ func cast(i: int) -> void:
 	var power := Classes.skill_power(id, Game.p.skills[id])
 	act = {"type": "skill", "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
 
-## Starts working on a tree, ore vein, fishing spot, bush or dig spot.
-func gather(node: Node3D, skill: String) -> void:
+## Starts working on something from Life.NODES: a tree, ore vein, fishing spot, bush or dig spot.
+func gather(node: Node3D, kind: String) -> void:
+	var spec: Dictionary = Life.NODES[kind]
+	var skill: String = spec.skill
 	facing = Combat.angle_to(global_position, node.global_position)
-	act = {"type": "gather", "node": node, "skill": skill, "t": 0.0, "dur": Life.ALL[skill].time / Life.speed(Game.p.life[skill].lv), "beat": 0}
+	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv), "beat": 0}
 
 func quick_use(ids: Array, stat: String) -> void:
-	for b in Game.p.bag:
-		if not ids.has(b.id): continue
+	for id in ids:
+		var b: Variant = Hero.find({"id": id, "plus": 0})
+		if b == null: continue
 		if Hero.use_item(b):
 			var c := "#7ee08a" if stat == "hp" else "#8fc7ff"
 			Game.pop(global_position + Vector3.UP * 2, "+%d" % Items.ALL[b.id].use[stat], Color(c))
@@ -153,7 +165,11 @@ func hurt(dmg: float, from: Vector3) -> bool:
 	return true
 
 func respawn() -> void:
-	for s in WorldMap.STONES: if s.id == Game.p.way: global_position = Vector3(s.x, WorldMap.height(s.x, s.z + 1.8) + 0.1, s.z + 1.8)
+	var stone := WorldMap.find_stone(Game.p.way)
+	if stone.map == WorldMap.id: global_position = Vector3(stone.x, WorldMap.height(stone.x, stone.z + 1.8) + 0.1, stone.z + 1.8)
+	else: Game.travel.emit(stone.map, Vector2(stone.x, stone.z + 1.8), 0.0)
+	swimming = false
+	air = LUNGS
 	dead = 0.0
 	invuln = 2.0
 	velocity = Vector3.ZERO
@@ -174,15 +190,23 @@ func _nearest() -> Node3D:
 			best = t
 	return best
 
+# Weakest first, so the good ones are saved until the weak ones run out.
+const HEALS := ["lake_trout", "health_potion", "gilded_carp", "greater_potion"]
+const TONICS := ["vigor_tonic", "greater_tonic"]
+
 func _read_input() -> void:
 	target = _nearest()
 	if Input.is_action_just_pressed("interact") and target and not busy() and act.get("node") != target: target.interact()
+	if swimming: # hands are full
+		_queue = []
+		if Input.is_action_just_pressed("heal"): quick_use(HEALS, "hp")
+		return
 	if Input.is_action_just_pressed("roll"): roll()
 	if Input.is_action_just_pressed("attack"): _queue = ["attack", Game.time]
 	elif Input.is_action_just_pressed("heavy_attack"): _queue = ["heavy", Game.time]
 	for i in 6: if Input.is_action_just_pressed("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
-	if Input.is_action_just_pressed("heal"): quick_use(["lake_trout", "health_potion"], "hp")
-	if Input.is_action_just_pressed("tonic"): quick_use(["vigor_tonic"], "res")
+	if Input.is_action_just_pressed("heal"): quick_use(HEALS, "hp")
+	if Input.is_action_just_pressed("tonic"): quick_use(TONICS, "res")
 	if busy(): return
 	if _queue and Game.time - _queue[1] < 0.35:
 		var q := _queue
@@ -199,7 +223,8 @@ func _physics_process(delta: float) -> void:
 	_landing -= delta
 	spin -= delta
 	Game.p.played += delta
-	velocity.y -= GRAVITY * delta
+	_swim_check()
+	if not swimming: velocity.y -= GRAVITY * delta
 	if dead > 0:
 		dead += delta
 		velocity = Vector3(0, velocity.y, 0)
@@ -236,16 +261,13 @@ func _physics_process(delta: float) -> void:
 		flat += _dash
 	flat += _push
 	_push = _push.move_toward(Vector3.ZERO, delta * maxf(8, _push.length() * 9))
-	# keep out of deep water
-	var next := global_position + flat * delta * 2
-	if WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.62:
-		if WorldMap.height(next.x, global_position.z) < WorldMap.WATER - 0.62: flat.x = 0
-		if WorldMap.height(global_position.x, next.z) < WorldMap.WATER - 0.62: flat.z = 0
-		if flat.x and flat.z: flat = Vector3.ZERO
+	if Game.world.weather and not swimming: flat += Game.world.weather.gust(global_position)
+	if swimming: flat = _swim(delta, flat)
+	else: air = minf(LUNGS, air + delta * 9)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	_coyote = 0.1 if is_on_floor() else _coyote - delta
-	if Input.is_action_just_pressed("jump") and _coyote > 0 and act.get("type") != "roll":
+	if Input.is_action_just_pressed("jump") and _coyote > 0 and not swimming and act.get("type") != "roll":
 		velocity.y = JUMP
 		_coyote = 0
 		Sfx.play("jump")
@@ -256,6 +278,45 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("land")
 		Game.fx.burst(global_position, ["#d8c8a8"], 6, {"speed": 2.4, "up": 1.4})
 	_animate(delta, w != null, s)
+
+func _swim_check() -> void:
+	var at := global_position
+	var deep := WorldMap.height(at.x, at.z) < WorldMap.WATER - FLOAT - 0.1
+	if swimming and (not deep or at.y > WorldMap.WATER - 0.55):
+		swimming = false
+	elif not swimming and deep and at.y < WorldMap.WATER - 0.8:
+		swimming = true
+		if act.get("type") != "gather": act = {}
+		velocity.y *= 0.35
+		Sfx.play("splash")
+		Game.fx.burst(Vector3(at.x, WorldMap.WATER, at.z), ["#bfe6f0", "#ffffff"], 16, {"speed": 3.0, "up": 4.0})
+
+## Space swims up, C swims down. Returns the sideways speed.
+func _swim(delta: float, flat: Vector3) -> Vector3:
+	var top := WorldMap.WATER - FLOAT
+	var to_top := top - global_position.y
+	var want := 0.0
+	if Input.is_action_pressed("roll"): want = -4.2
+	elif Input.is_action_pressed("jump"): want = 4.4 if to_top > 0.15 else 0.0
+	elif to_top < 0.9: want = clampf(to_top * 3.0, -1.5, 1.5)
+	else: want = 0.45 # you drift up slowly
+	velocity.y = lerpf(velocity.y, want, minf(1, delta * 6))
+	if Input.is_action_just_pressed("jump") and to_top < 0.3: # hop out at the edge
+		velocity.y = 6.2
+		Sfx.play("splash")
+	_stroke += delta * (1.0 if flat.length() > 1 or absf(want) > 1 else 0.45)
+	if diving():
+		air -= delta
+		if randf() < delta * 5: Game.fx.burst(global_position + Vector3.UP * 1.5, ["#c8f4ff"], 1, {"grav": -7.0, "speed": 0.3, "up": 0.5, "life": 0.9, "size": 0.1})
+		if air <= 0:
+			_gasp -= delta
+			if _gasp <= 0:
+				_gasp = 1.0
+				invuln = 0.0
+				hurt(Game.stats.hp * 0.14 * (60 + Game.stats.def * 2) / 60, global_position + Vector3.FORWARD) # ignores armor
+				_push = Vector3.ZERO
+	else: air = minf(LUNGS, air + delta * 9)
+	return flat * 0.68
 
 ## One beat of tool work: strike in time with the animation, and finish when the bar fills.
 func _work() -> void:
@@ -268,7 +329,7 @@ func _work() -> void:
 	if beat > act.beat:
 		act.beat = beat
 		Sfx.play(l.sfx)
-		Game.fx.burst(n.global_position + Vector3.UP * (0.9 if act.skill in ["lumberjacking", "mining"] else 0.25), l.chips, 6, {"speed": 2.5})
+		Game.fx.burst(n.global_position + Vector3.UP * (0.9 if act.skill in ["lumberjacking", "mining"] else 0.25), act.spec.chips, 6, {"speed": 2.5})
 		n.nudge()
 	if act.t >= act.dur:
 		act = {}
@@ -307,6 +368,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
+	elif swimming: doll.play("jump", [0, 1, 2, 1][int(_stroke * 3.2) % 4]) # no swimming frames yet, so arms up, arms down
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
 		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
 	elif _landing > 0: doll.play("jump", 3)

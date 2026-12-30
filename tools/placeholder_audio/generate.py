@@ -22,6 +22,7 @@ S = {
  'equip': [noise(1800,.07,.2), tone('triangle',400,500,.08,.12)], 'deny': [tone('square',170,130,.12,.09)], 'drink': [tone('sine',300+i*90,460+i*90,.08,.16,i*.09) for i in range(3)],
  'upgrade': [q for d in (0,.16,.32) for q in (tone('square',1150,900,.07,.1,d), noise(3000,.05,.25,at=d))] + arp([523,659,784,1047],.07,at=.46), 'level': arp([392,523,659,784,1047],.09,'square',.1), 'rank': arp([659,784,988,1319],.08,'triangle',.18),
  'rare': arp([523,659,784,1047,1319,1568],.1,'square',.1), 'chest': [noise(300,.2,.3,'lowpass'), *arp([440,554,659,880],.09,'triangle',.17)], 'discover': arp([294,440,587,740],.18,'triangle',.18),
+ 'portal': [noise(300,1.0,.3,f1=2400), *arp([196,294,392,587,784],.12,'sine',.18), tone('triangle',98,392,1.1,.2)],
 }
 def mix(parts, length=0):
     n = max([int(a * R) + len(w) for a, w in parts] + [length]); o = np.zeros(n)
@@ -31,6 +32,11 @@ def write(name, x):
     with wave.open(name, 'wb') as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(R); f.writeframes((np.clip(x, -1, 1) * 32000).astype('<i2').tobytes())
 os.makedirs(OUT, exist_ok=True)
 for k, p in S.items(): write(f'{OUT}/{k}.wav', mix(p))
+# Wind for sandstorms: filtered noise with slow gusts, crossfaded so it loops.
+n = R * 6; x = rng.uniform(-1, 1, n + R); t = np.arange(n + R) / R; lo = bp = 0.; y = np.zeros(n + R)
+for i in range(n + R):
+    g = 2 * np.sin(np.pi * (420 + 260 * np.sin(2*np.pi*t[i]/3) + 120 * np.sin(2*np.pi*t[i]*1.0)) / R); hi = x[i] - lo - .35 * bp; bp += g * hi; lo += g * bp; y[i] = bp * .5 + lo * .5
+f = np.linspace(0, 1, R); y[:R] = y[:R] * f + y[n:] * (1 - f); write(f'{OUT}/wind.wav', y[:n] / np.abs(y[:n]).max() * .7)
 # Music: a slow four-chord wander with a rambling melody, looped.
 m = lambda n: 440 * 2 ** ((n - 69) / 12); CH = [[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]]; SC = [74,76,78,81,83,86]; st = .33; parts = []; mel = 2; N = 32 * 6
 for b in range(N):

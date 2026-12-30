@@ -1,21 +1,22 @@
 class_name Hoard extends Thing
-## The Chieftain's chest. It rises when he falls and always holds a weapon made for your class.
-const BOSS := "goblin_chieftain"
+## A boss's chest. It rises when the boss falls and always holds a weapon made for your class. Listed in each map's HOARDS.
+var data: Dictionary
 var _box := Node3D.new()
 var _lid: MeshInstance3D
 var _glow := OmniLight3D.new()
 var _beam := MeshInstance3D.new()
 
-func _init() -> void:
+func _init(d: Dictionary) -> void:
+	data = d
 	reach = 3.0
 	dot = Color("#ffd25a")
 	dot_size = 2
 	ready_to_use = false
-func label() -> String: return "Open the Chieftain's hoard"
+func label() -> String: return "Open " + data.title
 func label_height() -> float: return 2.6
 
 func _ready() -> void:
-	rotation.y = PI / 2
+	rotation.y = data.turn
 	var b := Shapes.Batch.new().add("roof", Shapes.box(2.3, 1.05, 1.4), 0, 0.15, 0).add("gold", Shapes.box(2.5, 0.22, 1.6)).add("gold", Shapes.box(2.42, 0.16, 1.52), 0, 1.06, 0)
 	for x in [-0.95, 0, 0.95]: b.add("gold", Shapes.box(0.2, 1.05, 1.5), x, 0.15, 0)
 	for x in [-1, 1]:
@@ -46,8 +47,8 @@ func _ready() -> void:
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_beam)
 	reset()
-	Game.boss_slain.connect(func(id): if id == BOSS: _rise())
-	Game.boss_returned.connect(func(id): if id == BOSS: reset())
+	Game.boss_slain.connect(func(id): if id == data.boss and is_inside_tree(): _rise())
+	Game.boss_returned.connect(func(id): if id == data.boss and not ready_to_use: reset()) # an unopened hoard waits for you
 
 func reset() -> void:
 	ready_to_use = false
@@ -56,10 +57,12 @@ func reset() -> void:
 	_beam.visible = true
 
 func _rise() -> void:
+	if ready_to_use: return
+	reset()
 	visible = true
 	_box.position.y = -2.4
 	Game.after(0.8, func():
-		Game.banner.emit("The Chieftain has fallen", "His hoard rises from the floor", Color("#ffd98a"))
+		Game.banner.emit(Monsters.ALL[data.boss].name + " has fallen", data.sub, Color("#ffd98a"))
 		Sfx.play("rare")
 		Game.add_shake(0.5)
 		Game.fx.burst(global_position + Vector3.UP * 0.3, ["#857a90", "#ffd98a"], 40, {"speed": 5.0, "up": 7.0, "size": 0.2, "life": 0.9})
@@ -74,12 +77,13 @@ func interact() -> void:
 	Sfx.play("chest")
 	var at := global_position + Vector3.UP * 1.3
 	Game.fx.burst(at, ["#ffe08a", "#ffffff", "#ff9a6b"], 50, {"up": 8.0, "speed": 5.0, "life": 0.9})
-	var prize := Items.hoard_weapon(Game.p.cls, Hero.weapon_type())
+	var prize := Items.hoard_weapon(Game.p.cls, Hero.weapon_type(), data.boss)
 	Game.after(0.45, func():
 		Sfx.play("rare")
 		Loot.drop(prize, 1, at, true)
-		Loot.drop_coins(randi_range(900, 1500), at)
-		Loot.drop("health_potion", 2, at, true)
+		var tier: int = Items.ALL[prize].get("tier", 1)
+		Loot.drop_coins(randi_range(900, 1500) * (12 if tier > 1 else 1), at)
+		Loot.drop("greater_potion" if tier > 1 else "health_potion", 2, at, true)
 		Game.banner.emit(Items.ALL[prize].name, Items.ALL[prize].desc, Items.color(prize))
 		Game.save())
 

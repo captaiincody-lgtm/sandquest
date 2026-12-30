@@ -9,8 +9,46 @@ const ALL := {
 	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 20, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
 }
 
-## Dig spots: how many exist at once, and how long before a dug one turns up somewhere else.
-const DIG_SPOTS := 24
+## Everything you can work on. The first tier is made from the table above. The rest need a skill level ("need").
+static var NODES := _nodes()
+const TIER_2 := {
+	"ironpalm": {"skill": "lumberjacking", "node": "Ironpalm", "item": "ironpalm_log", "need": 10, "time": 2.4, "exp": 26, "respawn": 12, "where": "Mirage Oasis, the Sunscar", "chips": ["#9a6a44", "#e8b06a"]},
+	"sunsteel": {"skill": "mining", "node": "Sunsteel Vein", "item": "sunsteel_ore", "need": 10, "time": 2.7, "exp": 31, "respawn": 13, "where": "Sunsteel Cut, the Sunscar", "chips": ["#9a7a5c", "#ffe08a"], "dot": "#ffe08a"},
+	"gilded_carp": {"skill": "fishing", "node": "Gilded Carp", "item": "gilded_carp", "need": 10, "time": 3.6, "exp": 36, "respawn": 11, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffe08a"]},
+	"sunbloom": {"skill": "foraging", "node": "Sunbloom", "item": "sunbloom", "need": 10, "time": 1.9, "exp": 23, "respawn": 11, "where": "Thirsting Gardens, the Sunscar", "chips": ["#ffb64a", "#ff7a4a"], "dot": "#ffb64a"},
+	"buried_cache": {"skill": "digging", "node": "Buried Cache", "need": 10, "time": 3.0, "exp": 50, "where": "Anywhere in the Sunscar. Look for half-buried urns", "chips": ["#d58f5c", "#e8c88a"], "coins": [1800, 4200], "loot": [
+		["sunsteel_ore", 20, 2, 4], ["ironpalm_log", 20, 2, 4], ["sunbloom", 16, 2, 4], ["greater_potion", 14, 1, 2], ["greater_tonic", 10, 1, 2],
+		["cracked_canopic", 12, 1, 1], ["lapis_scarab", 3, 1, 1], ["sunken_signet", 1.2, 1, 1], ["wormglass_studs", 1.2, 1, 1], ["dye_ember", 0.7, 1, 1], ["dye_frost", 0.7, 1, 1], ["dye_midnight", 0.7, 1, 1]]},
+}
+
+static func _nodes() -> Dictionary:
+	var out := {}
+	for k in ALL:
+		out[k] = ALL[k].duplicate()
+		out[k].skill = k
+		out[k].need = 1
+	out.digging.coins = DIG_COINS
+	out.digging.loot = DIG_LOOT
+	out.merge(TIER_2)
+	return out
+
+static func allowed(kind: String) -> bool:
+	var n: Dictionary = NODES[kind]
+	if Game.p.life[n.skill].lv >= n.need: return true
+	Sfx.play("deny")
+	Game.toast.emit("Needs %s %d" % [ALL[n.skill].name, n.need])
+	return false
+
+static func prompt(kind: String) -> String:
+	var n: Dictionary = NODES[kind]
+	return "%s: %s" % [ALL[n.skill].verb, n.node] if Game.p.life[n.skill].lv >= n.need else "%s (needs %s %d)" % [n.node, ALL[n.skill].name, n.need]
+
+## Tier 2 work for a skill, for the menu.
+static func next_tier(skill: String) -> Dictionary:
+	for k in TIER_2: if TIER_2[k].skill == skill: return TIER_2[k]
+	return {}
+
+## How long before a dug spot turns up somewhere else. How many exist is set per map.
 const DIG_RESPAWN := [45.0, 90.0]
 ## Every buried chest has coins plus 2 picks from this list. [item, weight, min, max]
 const DIG_COINS := [20, 55]
@@ -23,6 +61,8 @@ const DIG_LOOT := [
 const RECIPES := [
 	{"skill": "foraging", "level": 1, "out": "health_potion", "exp": 6, "mats": {"sageleaf": 3}},
 	{"skill": "foraging", "level": 2, "out": "vigor_tonic", "exp": 9, "mats": {"sageleaf": 3, "slime_gel": 2}},
+	{"skill": "foraging", "level": 10, "out": "greater_potion", "exp": 18, "mats": {"sunbloom": 3}},
+	{"skill": "foraging", "level": 11, "out": "greater_tonic", "exp": 24, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
 ]
 
 static func need(lv: int) -> int: return roundi(40.0 * pow(lv, 1.5))

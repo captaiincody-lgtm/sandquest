@@ -52,10 +52,14 @@ static func surface(id: String, vertex_color := false) -> StandardMaterial3D:
 		m.emission_enabled = true
 		m.emission_texture = m.albedo_texture
 		m.emission_energy_multiplier = 1.2 if id == "ember" else 0.55
-	if id in ["pine", "leaf", "deadleaf", "oak"]: # branches right in front of the camera dissolve, so forests don't hide the fight
+	if id in ["pine", "leaf", "deadleaf", "oak", "palmleaf", "awning", "awning2"]: # branches right in front of the camera dissolve, so forests don't hide the fight
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 		m.distance_fade_min_distance = 6.0
 		m.distance_fade_max_distance = 9.8
+	if id in ["awning", "awning2"]: # cloth only clears when the camera is right up against it
+		m.distance_fade_min_distance = 2.5
+		m.distance_fade_max_distance = 5.0
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats[k] = m
 	return m
 

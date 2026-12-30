@@ -85,7 +85,7 @@ const ALL := {
 	"jeweled_brooch": {"name": "Jeweled Brooch", "tab": "valuables", "value": 1500, "desc": "The pin is bent. The rubies are not.", "rarity": "rare"},
 	"pearl_drops": {"name": "Pearl Drops", "tab": "equipment", "slot": "ears", "stats": {"hp": 25, "crit": 3, "coin": 5}, "value": 900, "rarity": "rare", "desc": "Still packed with dirt. Still lovely."},
 	"buried_signet": {"name": "Buried Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 4, "def": 4, "hp": 20}, "value": 1200, "rarity": "rare", "desc": "The crest has worn smooth."},
-	# Monster rares, cave finds and the Chieftain's hoard ("hoard" weapons drop from the boss chest)
+	# Monster rares, cave finds and the Chieftain's hoard ("hoard" names the boss whose chest holds the weapon)
 	"wolf_pelt": {"name": "Wolf Pelt", "tab": "valuables", "value": 16, "desc": "Thick winter coat.", "rarity": "common"},
 	"dire_fang": {"name": "Dire Fang", "tab": "valuables", "value": 38, "desc": "As long as your hand.", "rarity": "uncommon"},
 	"bear_claw": {"name": "Bear Claw", "tab": "valuables", "value": 55, "desc": "Heavy, hooked and slightly sticky.", "rarity": "uncommon"},
@@ -108,19 +108,78 @@ const ALL := {
 	"hawkfeather_charm": {"name": "Hawkfeather Charm", "tab": "equipment", "slot": "neck", "stats": {"crit": 12, "critDmg": 35, "range": 10}, "value": 420000, "rarity": "legendary", "desc": "It turns to face the wind, and your target."},
 	"chieftain_signet": {"name": "Chieftain's Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 16, "hp": 60, "coin": 20}, "value": 150000, "rarity": "epic", "desc": "The seal is a thumbprint. A big one."},
 	"crown_of_teeth": {"name": "Crown of Teeth", "tab": "equipment", "slot": "head", "stats": {"atk": 28, "def": 20, "hp": 150, "crit": 8, "coin": 20}, "value": 900000, "rarity": "legendary", "desc": "Please do not ask whose."},
-	"chieftain_cleaver": {"name": "Chieftain's Cleaver", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "def": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Too heavy for a goblin. Nobody told him.", "weapon": "sword", "classes": ["fighter"], "hoard": true},
-	"gutstring_greatbow": {"name": "Gutstring Greatbow", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "range": 15, "critDmg": 25}, "value": 25000, "rarity": "legendary", "desc": "It thrums a half second before you let go.", "weapon": "bow", "classes": ["ranger"], "hoard": true},
-	"grubtooth_shiv": {"name": "Grubtooth Shiv", "tab": "equipment", "slot": "main", "stats": {"atk": 18, "crit": 7, "backstab": 20}, "value": 25000, "rarity": "legendary", "desc": "Something green keeps dripping off it. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "hoard": true, "offhand": true},
-	"hexroot_staff": {"name": "Hexroot Staff", "tab": "equipment", "slot": "main", "stats": {"atk": 24, "res": 50, "heavy": 15}, "value": 25000, "rarity": "legendary", "desc": "The root is still growing.", "weapon": "staff", "classes": ["magician"], "hoard": true},
-	"bonecharm_wand": {"name": "Bonecharm Wand", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "resRegen": 4, "atkSpeed": 12}, "value": 25000, "rarity": "legendary", "desc": "It whispers spell names, mostly wrong.", "weapon": "wand", "classes": ["magician"], "hoard": true},
-	"brasstooth_knuckles": {"name": "Brasstooth Knuckles", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "atkSpeed": 12, "lifesteal": 2}, "value": 25000, "rarity": "legendary", "desc": "Bites on the backswing too.", "weapon": "gloves", "classes": ["pirate"], "hoard": true},
-	"warren_thunderer": {"name": "Warren Thunderer", "tab": "equipment", "slot": "main", "stats": {"atk": 23, "crit": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Goblin engineering. Stand to one side.", "weapon": "pistol", "classes": ["pirate"], "hoard": true},
+	"chieftain_cleaver": {"name": "Chieftain's Cleaver", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "def": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Too heavy for a goblin. Nobody told him.", "weapon": "sword", "classes": ["fighter"], "hoard": "goblin_chieftain"},
+	"gutstring_greatbow": {"name": "Gutstring Greatbow", "tab": "equipment", "slot": "main", "stats": {"atk": 22, "range": 15, "critDmg": 25}, "value": 25000, "rarity": "legendary", "desc": "It thrums a half second before you let go.", "weapon": "bow", "classes": ["ranger"], "hoard": "goblin_chieftain"},
+	"grubtooth_shiv": {"name": "Grubtooth Shiv", "tab": "equipment", "slot": "main", "stats": {"atk": 18, "crit": 7, "backstab": 20}, "value": 25000, "rarity": "legendary", "desc": "Something green keeps dripping off it. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "hoard": "goblin_chieftain", "offhand": true},
+	"hexroot_staff": {"name": "Hexroot Staff", "tab": "equipment", "slot": "main", "stats": {"atk": 24, "res": 50, "heavy": 15}, "value": 25000, "rarity": "legendary", "desc": "The root is still growing.", "weapon": "staff", "classes": ["magician"], "hoard": "goblin_chieftain"},
+	"bonecharm_wand": {"name": "Bonecharm Wand", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "resRegen": 4, "atkSpeed": 12}, "value": 25000, "rarity": "legendary", "desc": "It whispers spell names, mostly wrong.", "weapon": "wand", "classes": ["magician"], "hoard": "goblin_chieftain"},
+	"brasstooth_knuckles": {"name": "Brasstooth Knuckles", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "atkSpeed": 12, "lifesteal": 2}, "value": 25000, "rarity": "legendary", "desc": "Bites on the backswing too.", "weapon": "gloves", "classes": ["pirate"], "hoard": "goblin_chieftain"},
+	"warren_thunderer": {"name": "Warren Thunderer", "tab": "equipment", "slot": "main", "stats": {"atk": 23, "crit": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Goblin engineering. Stand to one side.", "weapon": "pistol", "classes": ["pirate"], "hoard": "goblin_chieftain"},
+	# The Sunscar, level 10 and up. "tier": 2 weapons are upgraded with desert materials.
+	"ironpalm_log": {"name": "Ironpalm Log", "tab": "valuables", "value": 30, "desc": "Rings when you knock on it. Upgrades level 10 weapons.", "rarity": "common"},
+	"sunsteel_ore": {"name": "Sunsteel Ore", "tab": "valuables", "value": 38, "desc": "Warm even at midnight. Upgrades level 10 weapons.", "rarity": "common"},
+	"sunbloom": {"name": "Sunbloom", "tab": "valuables", "value": 28, "desc": "Brew it into greater potions from Life Skills.", "rarity": "common"},
+	"gilded_carp": {"name": "Gilded Carp", "tab": "consumables", "value": 40, "desc": "Restores 90 HP.", "rarity": "common", "use": {"hp": 90}},
+	"greater_potion": {"name": "Greater Health Potion", "tab": "consumables", "value": 120, "desc": "Restores 180 HP.", "rarity": "uncommon", "use": {"hp": 180}},
+	"greater_tonic": {"name": "Greater Vigor Tonic", "tab": "consumables", "value": 120, "desc": "Restores 130 MP, SP or FP.", "rarity": "uncommon", "use": {"res": 130}},
+	"cactus_flesh": {"name": "Cactus Flesh", "tab": "valuables", "value": 70, "desc": "Mostly water. Partly regret.", "rarity": "common"},
+	"vulture_plume": {"name": "Vulture Plume", "tab": "valuables", "value": 85, "desc": "Long, black and faintly judgmental.", "rarity": "common"},
+	"worm_tooth": {"name": "Worm Tooth", "tab": "valuables", "value": 130, "desc": "One of several hundred.", "rarity": "uncommon"},
+	"gilded_shell": {"name": "Gilded Shell", "tab": "valuables", "value": 420, "desc": "Real gold leaf, grown not hammered.", "rarity": "uncommon"},
+	"sunbleached_charm": {"name": "Sun-Bleached Charm", "tab": "valuables", "value": 150, "desc": "SandGoblins trade these like secrets.", "rarity": "common"},
+	"riddle_stone": {"name": "Riddle Stone", "tab": "valuables", "value": 900, "desc": "A question is carved on it. The answer is on the back.", "rarity": "uncommon"},
+	"cracked_canopic": {"name": "Cracked Canopic Jar", "tab": "valuables", "value": 1400, "desc": "Empty. Probably best that way.", "rarity": "uncommon"},
+	"lapis_scarab": {"name": "Lapis Scarab", "tab": "valuables", "value": 9000, "desc": "Blue as the only cloud in a week.", "rarity": "rare"},
+	"sunsteel_helm": {"name": "Sunsteel Helm", "tab": "equipment", "slot": "head", "stats": {"def": 11, "hp": 55}, "value": 16000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_cuirass": {"name": "Sunsteel Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 19, "hp": 85}, "value": 30000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_greaves": {"name": "Sunsteel Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 15, "hp": 60}, "value": 23000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_sabatons": {"name": "Sunsteel Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 9, "speed": 4, "hp": 20}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_gauntlets": {"name": "Sunsteel Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"def": 9, "atk": 6}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"duneweave_cape": {"name": "Duneweave Cape", "tab": "equipment", "slot": "cape", "stats": {"def": 6, "hp": 60, "speed": 2}, "value": 14000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"drowned_pearl": {"name": "Drowned Pearl", "tab": "equipment", "slot": "neck", "stats": {"hp": 110, "hpRegen": 4, "res": 30}, "value": 9000, "rarity": "rare", "desc": "It was worth holding your breath for.", "level": 10},
+	"wormglass_studs": {"name": "Wormglass Studs", "tab": "equipment", "slot": "ears", "stats": {"crit": 6, "critDmg": 15, "hp": 30}, "value": 7000, "rarity": "rare", "desc": "Sand, melted by something passing underneath.", "level": 10},
+	"lookout_lenses": {"name": "Lookout's Lenses", "tab": "equipment", "slot": "eyes", "stats": {"range": 12, "crit": 5, "atk": 5}, "value": 7000, "rarity": "rare", "desc": "Good for storms, distances and card games.", "level": 10},
+	"kings_scarab": {"name": "King's Scarab", "tab": "equipment", "slot": "ring", "stats": {"atk": 9, "def": 9, "hp": 50}, "value": 9000, "rarity": "rare", "desc": "It scuttles a little when you sleep.", "level": 10},
+	"sunken_signet": {"name": "Sunken Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 12, "crit": 5}, "value": 9000, "rarity": "rare", "desc": "The Sunken King signed everything twice.", "level": 10},
+	"needleguard_ring": {"name": "Needleguard Ring", "tab": "equipment", "slot": "ring", "stats": {"def": 16, "hp": 90, "atk": 6}, "value": 260000, "rarity": "epic", "desc": "Shake hands left-handed."},
+	"saguaro_crown": {"name": "Saguaro Crown", "tab": "equipment", "slot": "head", "stats": {"hp": 260, "def": 26, "hpRegen": 10}, "value": 900000, "rarity": "legendary", "desc": "Flowers once a year, on your birthday."},
+	"carrion_plume": {"name": "Carrion Plume", "tab": "equipment", "slot": "neck", "stats": {"atk": 17, "speed": 6, "crit": 6}, "value": 280000, "rarity": "epic", "desc": "It always points at the weakest person in the room."},
+	"buzzard_cloak": {"name": "Buzzard King's Cloak", "tab": "equipment", "slot": "cape", "stats": {"atk": 26, "speed": 14, "crit": 10, "rollCd": 15}, "value": 1000000, "rarity": "legendary", "desc": "You could swear it flaps on its own."},
+	"wormtooth_band": {"name": "Wormtooth Band", "tab": "equipment", "slot": "ring", "stats": {"atk": 18, "lifesteal": 3}, "value": 320000, "rarity": "epic", "desc": "Still hungry."},
+	"duneswallower_plate": {"name": "Duneswallower Plate", "tab": "equipment", "slot": "chest", "stats": {"hp": 420, "def": 44, "atk": 14}, "value": 1300000, "rarity": "legendary", "desc": "Ringed, segmented and roomy."},
+	"gilded_scarab": {"name": "Perfect Gilded Scarab", "tab": "valuables", "value": 400000, "desc": "Not a scratch on it. A fortune with legs.", "rarity": "epic"},
+	"scarab_greaves": {"name": "Scarab Regent's Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 34, "hp": 200, "coin": 40}, "value": 1200000, "rarity": "legendary", "desc": "They jingle when you walk. That is the idea."},
+	"riddler_eyes": {"name": "Riddler's Eyes", "tab": "equipment", "slot": "eyes", "stats": {"atk": 22, "crit": 10, "range": 10}, "value": 400000, "rarity": "epic", "desc": "You see the answer and forget the question."},
+	"sphinx_nemes": {"name": "Nemes of the Sphinx", "tab": "equipment", "slot": "head", "stats": {"atk": 36, "def": 26, "hp": 200, "critDmg": 40}, "value": 1600000, "rarity": "legendary", "desc": "Worn by something that never once blinked first."},
+	"jackal_sandals": {"name": "Jackal Sandals", "tab": "equipment", "slot": "feet", "stats": {"speed": 12, "rollCd": 20, "crit": 5}, "value": 260000, "rarity": "epic", "desc": "The sand never quite touches you."},
+	"mirage_veil": {"name": "Mirage Veil", "tab": "equipment", "slot": "cape", "stats": {"speed": 16, "backstab": 40, "crit": 14, "atk": 12}, "value": 1000000, "rarity": "legendary", "desc": "From behind, nobody is there."},
+	"sunpierce_lens": {"name": "Sunpierce Lens", "tab": "equipment", "slot": "eyes", "stats": {"range": 20, "crit": 10, "atk": 12}, "value": 280000, "rarity": "epic", "desc": "Ground from a single grain, over a lifetime."},
+	"falconer_grips": {"name": "Falconer's Grips", "tab": "equipment", "slot": "gloves", "stats": {"atkSpeed": 14, "atk": 18, "crit": 8}, "value": 950000, "rarity": "legendary", "desc": "Talon-scarred on the left hand only."},
+	"bronzebound_greaves": {"name": "Bronzebound Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 30, "hp": 130}, "value": 300000, "rarity": "epic", "desc": "Green at the hinges, stubborn everywhere else."},
+	"bastion_helm": {"name": "Bastion Helm", "tab": "equipment", "slot": "head", "stats": {"def": 44, "hp": 320}, "value": 1100000, "rarity": "legendary", "desc": "A small fort with a chinstrap."},
+	"hexglass_studs": {"name": "Hexglass Studs", "tab": "equipment", "slot": "ears", "stats": {"res": 70, "resRegen": 5, "atk": 10}, "value": 280000, "rarity": "epic", "desc": "They whisper corrections."},
+	"suncaller_mantle": {"name": "Suncaller's Mantle", "tab": "equipment", "slot": "chest", "stats": {"atk": 34, "res": 120, "def": 18, "hp": 120}, "value": 1200000, "rarity": "legendary", "desc": "Noon follows you around."},
+	"warlord_seal": {"name": "Warlord's Seal", "tab": "equipment", "slot": "ring", "stats": {"atk": 26, "hp": 110, "critDmg": 20}, "value": 500000, "rarity": "epic", "desc": "Signs treaties by denting them."},
+	"colossus_gauntlets": {"name": "Colossus Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"atk": 38, "hp": 220, "def": 18, "heavy": 25}, "value": 2000000, "rarity": "legendary", "desc": "One size larger than you, always."},
+	"dynasty_khopesh": {"name": "Dynasty Khopesh", "tab": "equipment", "slot": "main", "stats": {"atk": 42, "def": 14, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Curved to hook a shield and everything behind it.", "weapon": "sword", "classes": ["fighter"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"horizon_bow": {"name": "Horizon Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 42, "range": 20, "critDmg": 35}, "value": 180000, "rarity": "legendary", "desc": "Aim where the sky starts.", "weapon": "bow", "classes": ["ranger"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"scorpion_fang": {"name": "Scorpion Fang", "tab": "equipment", "slot": "main", "stats": {"atk": 34, "crit": 10, "backstab": 30}, "value": 180000, "rarity": "legendary", "desc": "Sold in pairs. Never found in pairs. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "offhand": true, "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"sunken_scepter": {"name": "Sunken Scepter", "tab": "equipment", "slot": "main", "stats": {"atk": 46, "res": 90, "heavy": 20}, "value": 180000, "rarity": "legendary", "desc": "He ruled with it for a day and a half.", "weapon": "staff", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"ankh_wand": {"name": "Wand of Second Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "resRegen": 7, "atkSpeed": 15}, "value": 180000, "rarity": "legendary", "desc": "It is always a little too bright.", "weapon": "wand", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"pharaoh_fists": {"name": "Pharaoh's Fists", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "atkSpeed": 15, "lifesteal": 3}, "value": 180000, "rarity": "legendary", "desc": "Buried with him in case of visitors.", "weapon": "gloves", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "main", "stats": {"atk": 44, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 }
 
 const MAX_PLUS := 10
 
 ## What going from +n to +(n + 1) costs.
-static func upgrade_cost(n: int) -> Dictionary:
+static func upgrade_cost(n: int, id := "") -> Dictionary:
+	if id and ALL[id].get("tier", 1) > 1:
+		var m := {"sunsteel_ore": 2 + n, "ironpalm_log": 1 + n}
+		if n >= 3 and n < 6: m["cactus_flesh"] = 3 + n
+		if n >= 6 and n < 8: m["worm_tooth"] = 3 + n
+		if n >= 8: m["sunbleached_charm"] = 6 + n
+		return {"coins": roundi(900.0 * pow(n + 1, 1.9)), "mats": m}
 	var mats := {"copper_ore": 2 + n, "oak_log": 1 + n}
 	if n >= 3 and n < 6: mats["slime_gel"] = 4 + n * 2
 	if n >= 6 and n < 8: mats["rat_tail"] = 6 + n
@@ -137,10 +196,15 @@ static func title(inst: Dictionary) -> String:
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
 
 ## The boss chest weapon for this class. Classes with two weapon types get the kind they are holding.
-static func hoard_weapon(cls: String, holding: String) -> String:
-	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", false) and ALL[k].classes.has(cls))
+static func hoard_weapon(cls: String, holding: String, boss := "goblin_chieftain") -> String:
+	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", "") == boss and ALL[k].classes.has(cls))
 	for k in fits: if ALL[k].weapon == holding: return k
 	return fits[0]
+
+## True if the blacksmith on this map stocks it. "shop" is true for Brannoc, or another smith's id.
+static func sold_here(id: String) -> bool:
+	var by: Variant = ALL[id].get("shop", false)
+	return by == WorldMap.SMITH_ID if by is String else by and WorldMap.SMITH_ID in ["", "brannoc"]
 
 static func color(id: String) -> Color:
 	return Color(RARITY[ALL[id].rarity])

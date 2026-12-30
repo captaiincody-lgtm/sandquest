@@ -77,3 +77,17 @@ The first pass covers terrain, masonry, roofing, wood, leaf canopies, lake rippl
 The Warren pass covers the 64 × 64 deepwood, cave floor and basalt wall tiles and the 32 × 32 bone, hide and gold materials. Run `node tools/placeholder_art/generate.js --cave` for those six alone.
 
 Run `node tools/placeholder_art/generate.js --warren` to include the 14 northern armor and accessory sets, seven named weapons from the Chieftain’s chest and the matching offhand shiv. Edit the joint-relative details in `tools/placeholder_art/warren.js`. Named weapons live under `sprites/player/weapon/<item_id>/`. Missing weapon overrides fall back to the plain weapon type.
+
+## New in the Sunscar update
+
+All of this is placeholder art waiting for a proper pass. Run `node tools/placeholder_art/generate.js --desert` to rebuild the new sprites and gear. Like every other mode, it leaves hand-painted files alone.
+
+- **Monsters** (`desert.js`): cactoid, vulture, sand_worm, golden_beetle, sphinx, four SandGoblins and their chieftain. Cells are 88, 120, 152 (chieftain), 176 (worm) or 188 (Sphinx) pixels. If you change a cell size, change `frame` in `monsters.gd` in proportion.
+- `cactoid` idle frame 0 is its disguise. It should match the harmless cactus in `Desert.cactus_mesh()`. Idle frames 1 to 7 have the face showing.
+- `sand_worm` movement and attack frames 0 to 3 show only disturbed sand, because it is underground then.
+- `sandgoblin_chieftain` has 8 extra columns at the end for drinking his potion (29 to 36). He is drawn at double size afterwards.
+- **Zahra** (`sandsmith` in `characters.js`) uses Brannoc's columns.
+- **Gear** (`sunscar.js`): the Sunsteel set, desert drops and the seven Warlord weapons.
+- **Tiles**: dune, paving, sandstone, tombfloor, tombwall, adobe, awning, awning2, palmleaf, cactus, turquoise, sunsteel, and the sunbloom plant.
+- **Sounds**: `wind.wav` loops during storms, `portal.wav` plays on crossing.
+- **Missing: swimming.** Player sheets have no swim frames, so swimming borrows the jump frames. See the `swimming` line in `Player._animate`.

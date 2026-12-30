@@ -10,6 +10,7 @@ var _toast := {}
 var _veil := 0.0
 var _ouch := 0.0
 var _region := ""
+var _maps := {}          ## map id -> [outside, inside its dungeon]
 var _map: ImageTexture
 var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
 var _face := PaperDoll.new()
@@ -48,9 +49,25 @@ func start() -> void:
 	_region = "?"
 	_veil = 0.0
 	_face.who = Game.p
+	_load_map()
+
+## Called when you step out of a portal.
+func arrive() -> void:
+	_texts.clear()
+	_toast = {}
+	_region = "?"
+	_load_map()
+	Game.banner.emit(WorldMap.NAME, WorldMap.SUB, Color("#e2c4ff"))
+
+func _load_map() -> void:
+	if not _maps.has(WorldMap.id):
+		_build_map()
+		_maps[WorldMap.id] = [_map, _cave_map]
+	_map = _maps[WorldMap.id][0]
+	_cave_map = _maps[WorldMap.id][1]
 
 func _build_map() -> void:
-	var c := {"grass": "#6da84f", "meadow": "#8cc45a", "forest": "#4f8344", "dirt": "#b98d5e", "path": "#c2b6a3", "sand": "#ead29a", "redsand": "#d58f5c", "gravel": "#a39c98", "rock": "#7d7571", "redrock": "#a3532f", "moss": "#9da08c", "deepwood": "#3f6b45", "cave": "#7d7571", "caverock": "#7d7571"}
+	var c := {"grass": "#6da84f", "meadow": "#8cc45a", "forest": "#4f8344", "dirt": "#b98d5e", "path": "#c2b6a3", "sand": "#ead29a", "redsand": "#d58f5c", "gravel": "#a39c98", "rock": "#7d7571", "redrock": "#a3532f", "moss": "#9da08c", "deepwood": "#3f6b45", "cave": "#7d7571", "caverock": "#7d7571", "dune": "#ecc98a", "paving": "#d8bd8e", "sandstone": "#b98d58", "tombfloor": "#a98a5e", "tombwall": "#8a6c48"}
 	var cave := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
 	var i := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
 	for y in WorldMap.SIZE:
@@ -68,10 +85,13 @@ func _build_map() -> void:
 			elif slope > 0.24: shade = shade.lightened(0.19)
 			elif slope < -0.24: shade = shade.darkened(0.28)
 			i.set_pixel(x, y, shade)
-			cave.set_pixel(x, y, Color("#b39891") if WorldMap.roofed(X, Z) else (Color("#292035") if X < WorldMap.CAVE.mouth else shade))
-	for z in range(-31, 66): # from outside, the mountain is just rock
-		for x in range(-157, WorldMap.CAVE.mouth):
-			if WorldMap.pocket(x, z) < 6: i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.rock))
+			cave.set_pixel(x, y, Color("#b39891") if WorldMap.roofed(X, Z) else (Color("#292035") if WorldMap.depth(X) > 0 and WorldMap._by_cave(X, Z) else shade))
+	var b: Rect2 = WorldMap.CAVE.box
+	for z in range(int(b.position.y) + 1, int(b.end.y)): # from outside, the dungeon is just rock
+		for x in range(int(b.position.x) + 1, int(b.end.x)):
+			if WorldMap.CAVE.get("square", false):
+				if WorldMap.roofed(x + 0.5, z + 0.5): i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.sandstone))
+			elif WorldMap.depth(x) > 0 and WorldMap.pocket(x, z) < 6: i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.rock))
 	_map = ImageTexture.create_from_image(i)
 	_cave_map = ImageTexture.create_from_image(cave)
 
@@ -144,11 +164,12 @@ func _world_labels() -> void:
 		if not m.alive(): continue
 		var fight: bool = not m.state in ["idle", "walk"] or m.hp < m.def.hp
 		if m.def.has("boss"):
-			if m.fighting(): _boss_bar(m)
+			if m.fighting() and Combat.flat_dist(m.global_position, pp) < 45: _boss_bar(m)
 			continue
+		if m.dormant(): continue
 		if WorldMap.roofed(m.global_position.x, m.global_position.z) != WorldMap.roofed(pp.x, pp.z): continue
 		if Combat.flat_dist(m.global_position, pp) > (24.0 if fight else 11.0): continue
-		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * 1.75 * m.def.size)
+		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow + m.air))
 		if s == null: continue
 		var d: int = m.def.level - Game.p.level
 		_txt("Lv%d %s" % [m.def.level, m.def.name], s, 19, Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER)
@@ -158,10 +179,13 @@ func _world_labels() -> void:
 			draw_rect(r, Color("#5a3440"))
 			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
 	for n in Game.things:
+		if n is Portal and Combat.flat_dist(n.global_position, pp) < 24:
+			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
+			if s != null: _txt(n.data.text, Vector2(s.x, maxf(s.y, 90)), 23, Color("#e2c4ff"), HORIZONTAL_ALIGNMENT_CENTER)
 		if n is Smith and Combat.flat_dist(n.global_position, pp) < 18:
 			var s: Variant = screen(n.global_position + Vector3.UP * 2.45)
 			if s != null:
-				_txt(Smith.NAME, s, 21, Color("#ffd9a0"), HORIZONTAL_ALIGNMENT_CENTER)
+				_txt(n.who.name, s, 21, Color("#ffd9a0"), HORIZONTAL_ALIGNMENT_CENTER)
 				_txt("Blacksmith", s + Vector2(0, 16), 16, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	for t in _texts:
 		var s: Variant = screen(t.at + Vector3.UP * t.t * 1.3)
@@ -176,7 +200,7 @@ func _world_labels() -> void:
 			draw_rect(r.grow(3), Kit.DARK)
 			draw_rect(r, Kit.BG3)
 			draw_rect(Rect2(r.position, Vector2(84 * clampf(a.t / a.dur, 0, 1), 8)), Color("#7fd6a0"))
-			_txt(Life.ALL[a.skill].name, s + Vector2(0, -7), 19, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+			_txt(a.spec.node, s + Vector2(0, -7), 19, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	elif Game.player.target and Game.player.dead <= 0:
 		var n: Thing = Game.player.target
 		var s: Variant = screen(n.global_position + Vector3.UP * n.label_height())
@@ -236,7 +260,7 @@ func _skill_bar() -> void:
 				_txt("%.1f" % left if left < 1 else str(ceili(left)), r.position + Vector2(27, 36), 27, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		_txt(str(i + 1), r.position + Vector2(5, 15), 18, Kit.INK if id else Kit.DIM)
 	var j := 0
-	for q in [["health_potion", "R", Hero.count("health_potion") + Hero.count("lake_trout")], ["vigor_tonic", "T", Hero.count("vigor_tonic")]]:
+	for q in [["health_potion", "R", Player.HEALS.reduce(func(t, id): return t + Hero.count(id), 0)], ["vigor_tonic", "T", Player.TONICS.reduce(func(t, id): return t + Hero.count(id), 0)]]:
 		var r := Rect2(x + 378 + j * 60, y, 54, 54)
 		_frame(r)
 		_icon(q[0], Rect2(r.position + Vector2(11, 11), Vector2(32, 32)), Color.WHITE if q[2] else Color(0.45, 0.4, 0.5))
@@ -245,7 +269,6 @@ func _skill_bar() -> void:
 		j += 1
 
 func _minimap() -> void:
-	if _map == null: _build_map()
 	var o := Vector2(size.x - 174, 16)
 	var pos := Game.player.global_position
 	var corner := Vector2(roundf(pos.x) + WorldMap.HALF - 37, roundf(pos.z) + WorldMap.HALF - 37)
@@ -259,7 +282,7 @@ func _minimap() -> void:
 		draw_rect(Rect2(o + q - Vector2.ONE * (r + 2), Vector2.ONE * (r + 2) * 2), Kit.DARK)
 		draw_rect(Rect2(o + q - Vector2.ONE * r, Vector2.ONE * r * 2), c)
 	for t: Thing in Game.things: if (t.ready_to_use or t is Waystone) and Combat.flat_dist(t.global_position, pos) < t.dot_range: mark.call(t.global_position, t.dot, t.dot_size + 1)
-	for m in Game.mobs: if m.alive(): mark.call(m.global_position, MOB_DOT, 1)
+	for m in Game.mobs: if m.alive() and not m.dormant(): mark.call(m.global_position, MOB_DOT, 1)
 	for i in range(10, 150, 10):
 		draw_rect(Rect2(o + Vector2(i, 0), Vector2(2, 5 if i % 50 == 0 else 3)), Kit.DARK)
 	_txt("N", o + Vector2(75, 16), 18, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
@@ -268,7 +291,8 @@ func _minimap() -> void:
 	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 9, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 7, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 7], Kit.DARK)
 	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 6, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 4, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 4], Color.WHITE)
 	var r := WorldMap.region_at(pos.x, pos.z)
-	_txt(r.get("name", "The Wilds"), o + Vector2(75, 170), 18, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
+	var here: String = r.get("name", "The Wilds")
+	_txt(here, o + Vector2(75, 170), 18 if here.length() < 21 else 14, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _messages() -> void:
 	var y := 226.0
@@ -297,6 +321,11 @@ func _messages() -> void:
 		var r := Rect2(size.x / 2 - w / 2, size.y - 140, w, 34)
 		draw_style_box(_trim, r)
 		_txt(_toast.s, Vector2(size.x / 2, size.y - 116), 22, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
+	if Game.player.air < Player.LUNGS:
+		var k: float = Game.player.air / Player.LUNGS
+		_bar(Rect2(size.x / 2 - 90, size.y - 172, 180, 22), k, Color("#6fd0e6") if k > 0.3 else Color("#e5533f"), "Air")
+	if Game.player.swimming:
+		_txt("Space up, C dive", Vector2(size.x / 2, size.y - 184), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.p.played < 16:
 		var lines := ["WASD move, mouse or Q and E to look", "Z attack, X heavy, C roll, Space jump", "1 to 6 skills, F interact, Tab menu"]
 		draw_style_box(_tray, Rect2(18, size.y - 118, 318, 84))

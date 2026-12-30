@@ -15,8 +15,8 @@ The earlier browser version is on the `web-prototype` branch.
 | W A S D | Move |
 | Mouse, Q E, arrows | Camera |
 | Z / X (or left / right click) | Attack / heavy attack |
-| C | Dodge roll |
-| Space | Jump |
+| C | Dodge roll. Dive while swimming |
+| Space | Jump. Swim up |
 | 1 to 6 | Skills |
 | F | Interact, gather, dig |
 | R / T | Healing item / tonic |
@@ -37,20 +37,31 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Classes, weapons, skill numbers | `data/classes.gd` (what an active skill does: `actors/skills.gd`) |
 | Items, prices, upgrade costs | `data/items.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
-| Life skills, brewing, buried treasure | `data/life.gd` |
-| Regions, spawns, chests, waystones, roads, land shape, cave layout | `world/world_map.gd` |
+| Life skills, level 10 nodes, brewing, buried treasure | `data/life.gd` |
+| A map's regions, spawns, chests, waystones, roads, portals, land shape, dungeon layout, sky | `world/maps/<map>.gd` |
+| How maps are loaded and asked about | `world/world_map.gd` |
+| Moving between maps, saves loading into them | `main.gd` (`travel`), `things/portal.gd` |
+| Amberwell and the desert's landmarks | `world/desert.gd` |
+| Pyramid furniture | `world/tomb.gd` |
+| Sandstorms | `world/weather.gd` |
+| Fog and light in dungeons, water and storms | `world/mood.gd` |
+| Swimming, air, diving speed | `actors/player.gd` (`_swim`) |
 | Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
 | Monster behavior, boss attacks | `actors/mob.gd` |
-| The Chieftain's chest | `things/hoard.gd` |
+| Boss chests | `things/hoard.gd`, and `HOARDS` in the map |
 | Buildings, props, light, fog | `world/world.gd` |
 | Stats, bag size, EXP curve | `autoload/hero.gd` |
 | Saves | `autoload/game.gd` (`user://saves.dat`) |
 | Menus, HUD, colors | `ui/menu.gd`, `ui/hud.gd`, `ui/kit.gd` |
 | Art and sound | `docs/ART.md` |
 
-**Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in `world_map.gd`. The bestiary picks it up by itself.
+**Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in a map. The bestiary picks it up by itself. The notes at the top of `monsters.gd` list the tricks a monster can use, such as burrowing, flying or dodging.
 
-**Reshape the cave:** edit `CAVE` in `world_map.gd`. Rooms are circles and halls are lines. The land, ceiling, minimap and mountain follow. Torches and furniture are placed by hand in `cave.gd`.
+**Add a map:** copy a file in `world/maps/`, list it in `WorldMap.MAPS`, and give each map a `PORTALS` entry pointing at the other. For its own buildings, add a branch in `World.build()`.
+
+**Add a level 10 node:** an entry in `Life.TIER_2` and a line in a map's `GATHER`.
+
+**Reshape a dungeon:** edit `CAVE` in its map. `"square": true` gives straight walls. Rooms are circles and halls are lines. The land, ceiling, minimap and mountain follow. Torches and furniture are placed by hand in `cave.gd` or `tomb.gd`.
 
 **Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
@@ -65,4 +76,4 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears the cave, shops, saves and loads.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

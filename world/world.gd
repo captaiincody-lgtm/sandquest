@@ -52,6 +52,7 @@ func build() -> void:
 		_gate_road()
 	grove.grow()
 	add_child(mood)
+	add_child(preload("res://world/atmosphere.gd").new())
 	add_child(cave)
 	if WorldMap.STORMS:
 		weather = Weather.new()

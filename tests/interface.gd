@@ -244,6 +244,26 @@ func check_shop_fitting() -> void:
 	check(menu._candidate.is_empty(), "Discard shop fitting on tab change")
 	menu.close()
 
+func check_change() -> void:
+	var tray_script := preload("res://ui/coin_tray.gd")
+	for amount in [0, 1, 10, 11, 100, 203, 720, 10009, 999999, 1010101010101]:
+		var tray := tray_script.new(amount)
+		var total := 0
+		var counts := {}
+		for pair in Coins.split(amount):
+			total += pair[1]
+			counts[pair[0]] = pair[1]
+		check(tray.get_child_count() == mini(total, 10), "Change count %d" % amount)
+		var shown := {}
+		for coin in tray.get_children():
+			var tier := int(coin.texture.resource_path.get_file().get_basename().trim_prefix("coin_"))
+			shown[tier] = shown.get(tier, 0) + 1
+			check(shown[tier] <= counts.get(tier, 0), "Real denominations only")
+		for tier in counts:
+			if counts[tier]: check(shown.has(tier), "Missing coin tier")
+		if amount == 720: check(shown == {1: 3, 0: 7}, "Proportional silver and copper")
+		tray.free()
+
 func check_sales() -> void:
 	Game.p = Game.new_character("fighter")
 	Game.p.bag.clear()
@@ -341,6 +361,7 @@ func _ready() -> void:
 	await check_fitting()
 	await check_forge()
 	await check_shop_fitting()
+	check_change()
 	await check_sales()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout

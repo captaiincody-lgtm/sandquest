@@ -615,48 +615,75 @@ func _use(i: Dictionary) -> void:
 	elif not Hero.use_item(i): Sfx.play("deny")
 
 # ---------- Skills ----------
+var _skill_id := ""
+
 func _skills() -> Control:
 	var c: Dictionary = Classes.ALL[Game.p.cls]
-	var sides := []
-	for type in ["active", "passive"]:
-		var kids := [Kit.title(type.capitalize())]
-		for id in c.skills: if Classes.SKILLS[id].type == type: kids.append(_skill_card(id, c.resource))
-		sides.append(Kit.grow(Kit.col(kids, 8)))
+	if _skill_id not in c.skills: _skill_id = c.skills[0]
 	var n: int = Game.p.sp
-	return Kit.col([Kit.row([Kit.label(str(n), 32, Kit.HOT), Kit.label("skill point%s to spend" % ("" if n == 1 else "s")), Kit.gap(), Kit.label("%s uses %s" % [c.name, c.resource], 21, Color(Classes.RESOURCES[c.resource].color))]), Kit.scroll(Kit.row(sides, 18), "skills")], 8)
+	var cards := [Kit.title("%d skill point%s available" % [n, "" if n == 1 else "s"], 21, Kit.HOT)]
+	for id in c.skills:
+		var data: Dictionary = Classes.SKILLS[id]
+		var rank: int = Game.p.skills.get(id, 0)
+		var key: int = Game.p.binds.find(id)
+		var tag: String = data.type.capitalize()
+		if key >= 0: tag += "    Key %d" % (key + 1)
+		var info := Kit.col([Kit.title(data.name, 20), Kit.label(tag, 18, Kit.DIM)], 1)
+		var pick := func():
+			_skill_id = id
+			Sfx.play("click")
+			render()
+		var card := Tile.make(Kit.row([Kit.icon(id, 44), Kit.grow(info), Kit.label("%d / %d" % [rank, data.max], 20, Kit.HOT if rank else Kit.DIM)]), pick, id == _skill_id)
+		card.name = "Skill_" + id
+		card.size_flags_vertical = SIZE_EXPAND_FILL
+		cards.append(card)
+	var list := Kit.col(cards, 9)
+	list.custom_minimum_size.x = 350
+	return Kit.row([list, Kit.grow(_skill_card(_skill_id, c.resource))], 14)
 
 func _skill_card(id: String, res: String) -> Control:
 	var s: Dictionary = Classes.SKILLS[id]
 	var r: int = Game.p.skills.get(id, 0)
 	var effect := func(k: int) -> String:
-		if s.type == "active": return "%d%% attack damage" % roundi(Classes.skill_power(id, k) * 100)
+		if k == 0: return "Unlearned"
+		if s.type == "active":
+			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, 1)
+			var power := "%d%% attack" % roundi(Classes.skill_power(id, k) * 100)
+			return power if hits == 1 else "%d × %s" % [hits, power]
 		var d := {}
 		for m in s.mods: d[m] = s.mods[m] * k
 		return Stats.summary(d)
-	var pips := []
-	for i in s.max:
-		var p := Panel.new()
-		p.custom_minimum_size = Vector2(18, 9)
-		p.add_theme_stylebox_override("panel", Kit.box(Kit.HOT if i < r else Kit.BG3, Color("#ffd0b3") if i < r else Kit.LINE, 1, 0, 0))
-		pips.append(p)
-	var kids := [Kit.title(s.name, 20), Kit.row(pips, 4), Kit.label(s.desc, 20, Kit.INK, true)]
-	if r: kids.append(Kit.label("Now: " + effect.call(r), 20, Color("#ffe0a8")))
-	if r < s.max: kids.append(Kit.label("Next: " + effect.call(r + 1), 20, Color("#ffe0a8")))
+	var top := [Kit.title(s.name, 25, Kit.HOT), Kit.gap()]
 	if s.type == "active":
-		kids.append(Kit.label("%d %s, %ss cooldown" % [s.cost, res, Stats.num(s.cd)], 18, Kit.DIM))
-		if r:
-			var keys := [Kit.label("Key", 19, Kit.DIM)]
-			for i in 6:
-				var b := Kit.toggle(str(i + 1), Game.p.binds[i] == id, act(func(): Hero.bind(id, i)))
-				b.custom_minimum_size.x = 36
-				keys.append(b)
-			kids.append(Kit.row(keys, 4))
-	var ic := Kit.icon(id, 48)
-	ic.size_flags_vertical = SIZE_SHRINK_BEGIN
-	if not r: ic.modulate = Color(0.55, 0.5, 0.6)
-	var end: Control = Kit.label("Max", 21, Kit.HOT) if r >= s.max else Kit.button("Rank up" if r else "Learn", act(func(): Hero.learn(id)), Game.p.sp <= 0)
-	end.size_flags_vertical = SIZE_SHRINK_BEGIN
-	return Kit.panel(Kit.row([ic, Kit.grow(Kit.col(kids, 3)), end], 13), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 13, 12))
+		top.append(Kit.label("%d %s" % [s.cost, res], 21, Color(Classes.RESOURCES[res].color)))
+		top.append(Kit.label("•  %ss cooldown" % Stats.num(s.cd), 20, Kit.DIM))
+	else: top.append(Kit.label("Passive", 20, Kit.JADE))
+	var ranks := []
+	for k in [r, r + 1]:
+		var text: String = effect.call(k) if k <= s.max else "Maximum rank"
+		var heading := "Current" if k == r else "Next"
+		var value := Kit.label(text, 21, Kit.INK if k == r else Kit.HOT, true)
+		ranks.append(Kit.grow(Kit.panel(Kit.col([Kit.label(heading, 18, Kit.DIM), value], 1), Kit.box(Kit.BG3))))
+	var actions := []
+	if s.type == "active" and r:
+		actions.append(Kit.label("Key", 19, Kit.DIM))
+		for i in 6:
+			var b := Kit.toggle(str(i + 1), Game.p.binds[i] == id, act(func(): Hero.bind(id, i)))
+			b.custom_minimum_size.x = 36
+			actions.append(b)
+	actions.append(Kit.gap())
+	if r < s.max:
+		actions.append(Kit.primary("Rank up" if r else "Learn", act(func(): Hero.learn(id)), Game.p.sp <= 0))
+	var study := preload("res://ui/skill_study.gd").new(id)
+	var track := [Kit.label("Rank %d / %d" % [r, s.max], 20, Kit.DIM)]
+	for i in s.max:
+		var pip := Panel.new()
+		pip.custom_minimum_size.y = 10
+		pip.size_flags_vertical = SIZE_SHRINK_CENTER
+		pip.add_theme_stylebox_override("panel", Kit.box(Kit.HOT if i < r else Kit.DARK, Kit.BRASS if i <= r else Kit.LINE, 1, 0, 0))
+		track.append(Kit.grow(pip))
+	var content := Kit.col([Kit.row(top), study, Kit.label(s.desc, 22, Kit.INK, true), Kit.row(track, 6), Kit.row(ranks), Kit.row(actions, 5)], 18)
+	return Kit.panel(content, Kit.frame(Kit.BG2, Kit.BRASS, 16, 14))
 
 # ---------- Life skills ----------
 var _trade := "lumberjacking"

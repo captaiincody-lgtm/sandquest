@@ -31,6 +31,8 @@ At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity
 
 In **Tab → Inventory → Cosmetics**, compare your current colors with any dye. Rotate the heroes and change poses together. Hide armor to see the outfit underneath. Only owned dyes can be applied. Choose Original to remove a dye.
 
+In **Tab → Skills**, select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.
+
 In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. The gather count assumes successful gathers with no extra XP from brewing. Previews grant no items or XP.
 
 In **Tab → Bestiary**, use the arrows to rotate a creature and the speed button to slow it down. Gold shows the windup, red marks the strike or arrow release, and green shows recovery. The Chieftain previews use full-health timing. The pause between replays is for study and does not predict the next attack.

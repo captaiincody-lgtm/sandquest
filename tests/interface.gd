@@ -398,7 +398,32 @@ func _ready() -> void:
 	check_change()
 	await check_sales()
 	await check_wardrobe()
+	await check_skillbook()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])
 	get_tree().quit(1 if failures else 0)
+
+func check_skillbook() -> void:
+	for cls in Classes.ALL:
+		Game.p = Game.new_character(cls, "female")
+		Game.p.sp = 2
+		Hero.recalc()
+		menu.open()
+		menu.go("skills")
+		var before := Game.p.duplicate(true)
+		for id in Classes.ALL[cls].skills:
+			menu._root.find_child("Skill_" + id, true, false).pressed.emit()
+			await layout(id)
+			var study := menu._root.find_child("SkillStudy", true, false)
+			check(study.skill == id, "Wrong study for " + id)
+			for i in 48: study.sample(i*.05)
+		check(Game.p == before, "Preview mutated " + cls)
+		var second: String = Classes.ALL[cls].skills[1]
+		menu._root.find_child("Skill_" + second, true, false).pressed.emit()
+		press_button("Learn")
+		press_button("6")
+		press_button("Rank up")
+		await layout(second + " learned")
+		check(Game.p.sp == 0 and Game.p.skills.get(second) == 2 and Game.p.binds[5] == second, "Learn and bind " + second)
+		menu.close()

@@ -41,6 +41,7 @@ func open(m := "menu") -> void:
 	_facing = 0
 	slot = ""
 	picked = {}
+	_forged = false
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -702,21 +703,75 @@ func _upgrade() -> Control:
 	var side := Kit.scroll(Kit.col(list, 6), "ups")
 	side.custom_minimum_size.x = 290
 	side.size_flags_horizontal = SIZE_FILL
-	var kids := []
+	var work := []
+	var info := []
+	var success := _forged
+	_forged = false
+	work.append(Kit.panel(preload("res://ui/forge.gd").new(success), Kit.frame(Kit.DARK, Kit.BRASS, 5, 5)))
 	if picked:
-		kids = [Kit.icon(picked.id, 96), Kit.title(Items.title(picked), 24, Items.color(picked.id))]
-		if picked.plus >= Items.MAX_PLUS: kids.append(Kit.label("This is as good as it gets. For now."))
+		work.append(Kit.row([Kit.icon(picked.id, 40), _item_label(picked, 22)], 9))
+		var marks := []
+		for i in Items.MAX_PLUS:
+			var pip := ColorRect.new()
+			pip.custom_minimum_size = Vector2(22, 8)
+			pip.color = Kit.HOT if i < picked.plus else Kit.BG3
+			marks.append(pip)
+		work.append(Kit.row(marks, 5))
+		var atk: int = Items.stats_of(picked).atk
+		if success:
+			var old := {"id": picked.id, "plus": picked.plus - 1}
+			work.append(Kit.label("Forged!  +%d weapon attack" % (atk - Items.stats_of(old).atk), 21, Kit.JADE))
 		else:
-			var c := Items.upgrade_cost(picked.plus)
+			work.append(Kit.label("Upgrade rank   %d / %d" % [picked.plus, Items.MAX_PLUS], 20, Kit.DIM))
+		if picked.plus >= Items.MAX_PLUS:
+			info = [Kit.title("Fully upgraded", 22, Kit.HOT), Kit.label("Weapon attack   %d" % atk, 23)]
+		else:
+			var cost := Items.upgrade_cost(picked.plus)
 			var next := {"id": picked.id, "plus": picked.plus + 1}
-			kids.append_array([Kit.row([Kit.label("Attack   %d  to" % Items.stats_of(picked).atk, 23), Kit.label(str(Items.stats_of(next).atk), 25, Kit.GOOD)]), _mats(c.mats), Kit.coins(c.coins), Kit.primary("Upgrade to +%d" % next.plus, act(_do_upgrade), Game.p.coins < c.coins or not Hero.has_mats(c.mats)), Kit.label("Upgrades never fail.", 19, Kit.DIM)])
-	var mid := Kit.col(kids, 10)
-	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	for k in kids: k.size_flags_horizontal = SIZE_SHRINK_CENTER
-	return _counter("I don't sell blades. I make yours worth keeping.", Kit.row([side, Kit.grow(Kit.panel(mid), true)], 16))
+			var blocked := _upgrade_block(cost)
+			info.append(Kit.title("Next upgrade", 21))
+			info.append(Kit.row([Kit.label("Attack", 21, Kit.DIM), Kit.label(str(atk), 32), Kit.label(">", 24, Kit.DIM), Kit.label(str(Items.stats_of(next).atk), 32, Kit.JADE)]))
+			info.append(Kit.title("Materials", 19, Kit.HOT))
+			for id in cost.mats:
+				var held := Hero.count(id)
+				var need: int = cost.mats[id]
+				var qty := Kit.label("%d / %d" % [held, need], 20, Kit.GOOD if held >= need else Kit.BAD)
+				info.append(tipped(Kit.row([Kit.icon(id, 28), Kit.label(Items.ALL[id].name, 20), Kit.gap(), qty], 7), {"id": id}))
+			info.append(Kit.row([Kit.label("Cost", 21, Kit.DIM), Kit.gap(), Kit.coins(cost.coins, 19)]))
+			info.append(Kit.primary("Upgrade to +%d" % next.plus, act(_do_upgrade), not blocked.is_empty()))
+			info.append(Kit.label(blocked if blocked else "Guaranteed upgrade", 19, Kit.BAD if blocked else Kit.DIM, true))
+	else:
+		info = [Kit.title("No weapons", 21), Kit.label("Bring a weapon to the forge.", 20, Kit.DIM, true)]
+	for child in work: child.size_flags_horizontal = SIZE_SHRINK_CENTER
+	var scene := Kit.col(work, 13)
+	var requirements := Kit.col(info, 9)
+	scene.alignment = BoxContainer.ALIGNMENT_CENTER
+	requirements.alignment = BoxContainer.ALIGNMENT_CENTER
+	var body := Kit.row([side, Kit.panel(scene), Kit.grow(Kit.panel(requirements))], 12)
+	return _counter("I don't sell blades. I make yours worth keeping.", body)
+
+var _forged := false
+
+func _upgrade_block(cost: Dictionary) -> String:
+	if Game.p.coins < cost.coins: return "Not enough coins"
+	if not Hero.has_mats(cost.mats): return "Missing materials"
+	if picked.slot: return ""
+	var stack: Variant = Hero.find(picked)
+	if not stack: return "Weapon unavailable"
+	# A split stack needs a slot unless this purchase frees or merges one.
+	if stack.n == 1 or Game.p.bag.size() < Hero.BAG_SLOTS: return ""
+	if Hero.find({"id": picked.id, "plus": picked.plus+1}): return ""
+	for id in cost.mats:
+		if Hero.count(id) == cost.mats[id]: return ""
+	return "Free a bag slot first"
 
 func _do_upgrade() -> void:
+	if picked.is_empty() or picked.plus >= Items.MAX_PLUS: return
+	if picked.slot:
+		var equipped: Variant = Game.p.equip.get(picked.slot)
+		if not equipped or not Hero.same(picked, equipped): return
 	var c := Items.upgrade_cost(picked.plus)
+	if _upgrade_block(c): return
 	if not picked.slot and not Hero.remove_item(picked): return
 	Game.p.coins -= c.coins
 	Hero.take_mats(c.mats)
@@ -724,6 +779,7 @@ func _do_upgrade() -> void:
 	if picked.slot: Game.p.equip[picked.slot].plus = picked.plus
 	else: Hero.add_item(picked.id, 1, picked.plus)
 	Hero.changed()
+	_forged = true
 	Sfx.play("upgrade")
 
 func _armor() -> Control:

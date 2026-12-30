@@ -141,6 +141,60 @@ func check_life() -> void:
 		check(not view.drop.visible and view.hero.frame_override == 0, id + " restart")
 	check(get_tree().paused and Game.p == before, "Viewing trades must not grant rewards or alter saves")
 
+func check_forge() -> void:
+	Game.p = Game.new_character("fighter")
+	Game.p.coins = 5000
+	Game.p.bag.clear()
+	Hero.recalc()
+	menu.open("shop")
+	menu.go("upgrade")
+	var before := Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Reject missing materials")
+	Hero.add_item("oak_log", 2)
+	Hero.add_item("copper_ore", 4)
+	Game.p.coins = 0
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Reject insufficient coins")
+	Game.p.coins = 5000
+	var old_atk: float = Game.stats.atk
+	menu.render()
+	press_button("Upgrade to +1")
+	await layout("equipped upgrade")
+	check(Game.p.equip.main.plus == 1 and Game.stats.atk > old_atk, "Recalculate worn weapon")
+	check(Game.p.coins == 4970 and Hero.count("oak_log") == 1 and Hero.count("copper_ore") == 2, "Deduct one price")
+	var forge = menu._root.find_child("Forge", true, false)
+	forge.set_process(false)
+	forge.sample(0)
+	check(forge.upgraded and forge.smith.frame_override == 6, "Success starts on hammer contact")
+	Hero.add_item("training_sword", 2)
+	Hero.add_item("oak_log")
+	Hero.add_item("copper_ore")
+	for id in Items.ALL: Hero.add_item(id)
+	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Fill the bag for forging")
+	menu.picked = {"id": "training_sword", "plus": 0, "slot": ""}
+	menu.render()
+	await layout("full forge")
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Full bag cannot swallow a split stack")
+	Hero.remove_item({"id":"oak_log"}, Hero.count("oak_log") - 1)
+	menu._do_upgrade()
+	check(Hero.find({"id":"training_sword","plus":1}) != null and Hero.count("training_sword") == Hero.find({"id":"training_sword"}).n + 1, "Consumed ingredients make room")
+	Game.p.equip.main.plus = Items.MAX_PLUS
+	menu.picked = {}
+	menu.render()
+	await layout("max forge")
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(Game.p == before, "Cannot exceed maximum rank")
+	Game.p.bag.clear()
+	Game.p.equip.clear()
+	menu.render()
+	await layout("empty forge")
+	menu.close()
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -185,6 +239,7 @@ func _ready() -> void:
 		await layout(page)
 	menu.close()
 	await check_fitting()
+	await check_forge()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])

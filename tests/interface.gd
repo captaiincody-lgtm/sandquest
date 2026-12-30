@@ -128,6 +128,9 @@ func check_life() -> void:
 	for id in Life.ALL:
 		menu._root.find_child("Trade_" + id, true, false).pressed.emit()
 		await layout(id)
+		if id == "alchemy":
+			check(menu._root.find_child("Cauldron", true, false) != null, "Alchemy opens recipes")
+			continue
 		var view = menu._root.find_child("GatherStudy", true, false)
 		view.set_process(false)
 		check(view.skill == id and view.hero.anim == Life.ALL[id].anim, id + " tool")
@@ -140,6 +143,214 @@ func check_life() -> void:
 		view.sample(view.duration + 0.56)
 		check(not view.drop.visible and view.hero.frame_override == 0, id + " restart")
 	check(get_tree().paused and Game.p == before, "Viewing trades must not grant rewards or alter saves")
+
+func check_forge() -> void:
+	Game.p = Game.new_character("fighter")
+	Game.p.coins = 5000
+	Game.p.bag.clear()
+	Hero.recalc()
+	menu.open("shop")
+	menu.go("upgrade")
+	var before := Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Reject missing materials")
+	Hero.add_item("oak_log", 2)
+	Hero.add_item("copper_ore", 4)
+	Game.p.coins = 0
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Reject insufficient coins")
+	Game.p.coins = 5000
+	var old_atk: float = Game.stats.atk
+	menu.render()
+	press_button("Upgrade to +1")
+	await layout("equipped upgrade")
+	check(Game.p.equip.main.plus == 1 and Game.stats.atk > old_atk, "Recalculate worn weapon")
+	check(Game.p.coins == 4970 and Hero.count("oak_log") == 1 and Hero.count("copper_ore") == 2, "Deduct one price")
+	var forge = menu._root.find_child("Forge", true, false)
+	forge.set_process(false)
+	forge.sample(0)
+	check(forge.upgraded and forge.smith.frame_override == 6, "Success starts on hammer contact")
+	Hero.add_item("training_sword", 2)
+	Hero.add_item("oak_log")
+	Hero.add_item("copper_ore")
+	for id in Items.ALL: Hero.add_item(id)
+	check(Game.p.bag.size() == Hero.BAG_SLOTS, "Fill the bag for forging")
+	menu.picked = {"id": "training_sword", "plus": 0, "slot": ""}
+	menu.render()
+	await layout("full forge")
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(before == Game.p, "Full bag cannot swallow a split stack")
+	Hero.remove_item({"id":"oak_log"}, Hero.count("oak_log") - 1)
+	menu._do_upgrade()
+	check(Hero.find({"id":"training_sword","plus":1}) != null and Hero.count("training_sword") == Hero.find({"id":"training_sword"}).n + 1, "Consumed ingredients make room")
+	Game.p.equip.main.plus = Items.MAX_PLUS
+	menu.picked = {}
+	menu.render()
+	await layout("max forge")
+	before = Game.p.duplicate(true)
+	menu._do_upgrade()
+	check(Game.p == before, "Cannot exceed maximum rank")
+	Game.p.bag.clear()
+	Game.p.equip.clear()
+	menu.render()
+	await layout("empty forge")
+	menu.close()
+
+func check_shop_fitting() -> void:
+	Game.p = Game.new_character("fighter", "female")
+	Game.p.level = 8
+	Game.p.coins = 3000
+	Game.p.equip.chest = {"id": "leather_vest", "plus": 0}
+	Hero.recalc()
+	menu.open("shop")
+	menu.go("armor")
+	var before := Game.p.duplicate(true)
+	for id in Items.ALL:
+		if not Items.sold_here(id): continue
+		menu._root.find_child("Stock_" + id, true, false).pressed.emit()
+		await layout("try " + id)
+		var slot: String = Items.ALL[id].slot
+		check(menu._doll.who.equip[slot].id == id, "Model wears " + id)
+		check(menu._projected == Hero.stats_for(menu._doll.who), "Projected stats " + id)
+		for sc in menu._root.find_children("*", "ScrollContainer", true, false):
+			if sc.get_meta("key", "") == "":
+				check(sc.get_child(0).size.y <= sc.size.y, "Comparison fits " + id)
+	menu._turn(1)
+	menu._pose_changed("heavy")
+	menu._browse_armor("iron_cuirass")
+	press_button("Equipped")
+	check(menu._doll.who.equip.chest.id == "leather_vest", "Shop shows current kit")
+	press_button("Preview")
+	check(menu._doll.row == 1 and menu._doll.anim == "heavy", "Keep pose and facing")
+	check(Game.p == before and get_tree().paused, "Shop browsing costs nothing")
+	press_button("Buy for bag")
+	check(Game.p.equip.chest.id == "leather_vest" and Hero.count("iron_cuirass") == 1 and Game.p.coins == 1900, "Occupied slot buys into bag")
+	menu._browse_armor("iron_helm")
+	var expected := menu._projected
+	press_button("Buy and equip")
+	check(Game.p.equip.head.id == "iron_helm" and Game.stats == expected and Game.p.coins == 1300, "Buy into empty slot")
+	Game.p.level = 1
+	Hero.recalc()
+	menu._browse_armor("iron_gauntlets")
+	press_button("Buy for bag")
+	check(not Game.p.equip.get("gloves") and Hero.count("iron_gauntlets") == 1, "Respect level requirements")
+	menu._browse_armor("iron_greaves")
+	check(menu._root.find_child("BuyArmor", true, false).disabled, "Insufficient coins")
+	Game.p.coins = 9999
+	for id in Items.ALL:
+		if id != "iron_greaves": Hero.add_item(id)
+	menu.render()
+	check(menu._root.find_child("BuyArmor", true, false).disabled, "No bag space")
+	menu.go("sell")
+	check(menu._candidate.is_empty(), "Discard shop fitting on tab change")
+	menu.close()
+
+func check_change() -> void:
+	var tray_script := preload("res://ui/coin_tray.gd")
+	for amount in [0, 1, 10, 11, 100, 203, 720, 10009, 999999, 1010101010101]:
+		var tray := tray_script.new(amount)
+		var total := 0
+		var counts := {}
+		for pair in Coins.split(amount):
+			total += pair[1]
+			counts[pair[0]] = pair[1]
+		check(tray.get_child_count() == mini(total, 10), "Change count %d" % amount)
+		var shown := {}
+		for coin in tray.get_children():
+			var tier := int(coin.texture.resource_path.get_file().get_basename().trim_prefix("coin_"))
+			shown[tier] = shown.get(tier, 0) + 1
+			check(shown[tier] <= counts.get(tier, 0), "Real denominations only")
+		for tier in counts:
+			if counts[tier]: check(shown.has(tier), "Missing coin tier")
+		if amount == 720: check(shown == {1: 3, 0: 7}, "Proportional silver and copper")
+		tray.free()
+
+func check_sales() -> void:
+	Game.p = Game.new_character("fighter")
+	Game.p.bag.clear()
+	Game.p.coins = 95
+	Hero.add_item("worn_idol", 12)
+	Hero.add_item("training_sword", 1, 3)
+	Hero.add_item("training_sword")
+	Hero.recalc()
+	menu.open("shop")
+	menu.go("sell")
+	var before := Game.p.duplicate(true)
+	press_button("All")
+	await layout("whole stack quote")
+	check(menu._quantity == 12 and Game.p == before, "All only changes quantity")
+	press_button("-5")
+	press_button("-1")
+	check(menu._quantity == 6 and Game.p == before, "Adjust a partial sale")
+	menu._sell_some(menu._offer, 13)
+	menu._sell_some(menu._offer, -1)
+	check(Game.p == before, "Reject invalid quantities")
+	press_button("Sell 6")
+	await layout("sale receipt")
+	check(Hero.count("worn_idol") == 6 and Game.p.coins == 815, "Partial sale credits exactly once")
+	check(menu._receipt.total == 720 and not menu._root.find_child("SellQuantity", true, false), "Receipt replaces sell button")
+	var tray = menu._root.find_child("CoinTray", true, false)
+	tray.sample(1.2)
+	for coin in tray.get_children():
+		check(coin.visible and Rect2(Vector2.ZERO, tray.size).encloses(coin.get_rect()), "Coins land inside tray")
+	press_button("Continue")
+	check(menu._quantity == 1, "Reset quantity after sale")
+	press_button("Equipment")
+	await layout("upgraded item sale")
+	var price := Items.sell_price({"id": "training_sword", "plus": 3})
+	press_button("Sell 1")
+	check(Game.p.coins == 815 + price and Hero.count("training_sword") == 1 and Hero.find({"id":"training_sword"}) != null, "Sell the exact upgrade rank")
+	check(Game.p.equip == before.equip, "Keep equipped items")
+	press_button("Cosmetics")
+	await layout("empty sale category")
+	check(not menu._root.find_child("SellQuantity", true, false), "No sale for empty category")
+	press_button("Valuables")
+	press_button("All")
+	press_button("Sell 6")
+	check(Hero.count("worn_idol") == 0, "Whole stack sold")
+	press_button("Equipment")
+	press_button("Sell 1")
+	press_button("Continue")
+	await layout("empty shop bag")
+	check(Game.p.bag.is_empty() and menu._offer.is_empty(), "Empty bag clears offer")
+	check(menu._uses("slime_gel").contains("brewing") and menu._uses("slime_gel").contains("upgrades"), "Show both uses")
+	menu.close()
+
+func check_wardrobe() -> void:
+	Game.p = Game.new_character("magician", "female")
+	Game.p.equip.chest = {"id": "iron_cuirass", "plus": 0}
+	Hero.add_item("dye_frost")
+	Hero.recalc()
+	var before := Game.p.duplicate(true)
+	var stats := Game.stats.duplicate()
+	menu.open()
+	menu.bag_tab = "cosmetics"
+	menu.go("inventory")
+	for id in ["dye_ember", "dye_midnight", "dye_frost"]:
+		menu._root.find_child("Dye_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(menu._original.who.dye == "" and menu._doll.who.dye == id, "Preview " + id)
+		if id != "dye_frost":
+			menu._apply_dye()
+			check(Game.p == before, "Cannot apply missing dye")
+	press_button("Hide armor")
+	press_button("Heavy")
+	menu._turn(3)
+	menu._process(0.25)
+	check(menu._doll.row == 3 and menu._original.row == 3, "Synchronized facing")
+	check(menu._doll.anim == "heavy" and menu._original.frame_override == menu._doll.frame_override, "Synchronized attack")
+	check(not menu._doll.who.equip.has("chest") and not menu._original.who.equip.has("chest"), "Only hide armor in preview")
+	check(before == Game.p and stats == Game.stats, "No preview mutations")
+	press_button("Apply dye")
+	check(Game.p.dye == "dye_frost" and Hero.count("dye_frost") == 1, "Apply reusable dye")
+	press_button("Show armor")
+	check(menu._original.who.equip == Game.p.equip, "Restore worn layers")
+	menu._root.find_child("Dye_", true, false).pressed.emit()
+	press_button("Remove dye")
+	check(Game.p == before and stats == Game.stats, "Restore original outfit")
+	menu.close()
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -185,7 +396,134 @@ func _ready() -> void:
 		await layout(page)
 	menu.close()
 	await check_fitting()
+	await check_forge()
+	await check_shop_fitting()
+	check_change()
+	await check_sales()
+	await check_wardrobe()
+	await check_skillbook()
+	await check_cauldron()
+	await check_supplies()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])
 	get_tree().quit(1 if failures else 0)
+
+func check_skillbook() -> void:
+	for cls in Classes.ALL:
+		Game.p = Game.new_character(cls, "female")
+		Game.p.sp = 2
+		Hero.recalc()
+		menu.open()
+		menu.go("skills")
+		var before := Game.p.duplicate(true)
+		for id in Classes.ALL[cls].skills:
+			menu._root.find_child("Skill_" + id, true, false).pressed.emit()
+			await layout(id)
+			var study := menu._root.find_child("SkillStudy", true, false)
+			check(study.skill == id, "Wrong study for " + id)
+			for i in 48: study.sample(i*.05)
+		check(Game.p == before, "Preview mutated " + cls)
+		var second: String = Classes.ALL[cls].skills[1]
+		menu._root.find_child("Skill_" + second, true, false).pressed.emit()
+		press_button("Learn")
+		press_button("6")
+		press_button("Rank up")
+		await layout(second + " learned")
+		check(Game.p.sp == 0 and Game.p.skills.get(second) == 2 and Game.p.binds[5] == second, "Learn and bind " + second)
+		menu.close()
+
+func check_cauldron() -> void:
+	Game.p = Game.new_character("fighter")
+	Hero.recalc()
+	check(Game.p.life.alchemy == {"lv": 1, "exp": 0}, "New alchemist")
+	var old := Game.upgrade({"life": {"foraging": {"lv": 4, "exp": 16}}})
+	check(old.life.alchemy.lv == 2 and old.life.foraging.exp == 16, "Keep previous unlock")
+	old.life.alchemy.exp = 7
+	check(Game.upgrade(old).life.alchemy.exp == 7, "Upgrade must not reset Alchemy")
+	Hero.gain_life("foraging", Life.need(1)+9)
+	check(Game.upgrade(Game.p).life.alchemy.lv == 1, "Foraging cannot unlock tonics")
+	Hero.add_item("sageleaf", 12)
+	Hero.add_item("slime_gel", 6)
+	menu.open()
+	menu.go("life")
+	menu._root.find_child("Trade_alchemy", true, false).pressed.emit()
+	await layout("cauldron")
+	var tonic: Dictionary = Life.RECIPES[1]
+	var before := Game.p.duplicate(true)
+	menu._root.find_child("Recipe_vigor_tonic", true, false).pressed.emit()
+	menu._brew(tonic)
+	await layout("locked recipe")
+	check(Game.p == before, "Locked recipe consumed materials")
+	Hero.gain_life("alchemy", Life.need(1))
+	for id in Items.ALL:
+		if id != tonic.out and Hero.count(id) == 0 and Game.p.bag.size() < Hero.BAG_SLOTS: Hero.add_item(id)
+	menu.render()
+	await layout("full bag")
+	before = Game.p.duplicate(true)
+	menu._brew(tonic)
+	check(Game.p == before, "Full bag lost ingredients")
+	press_button("Max")
+	check(menu._batch == 3, "Batch must use limiting ingredient")
+	press_button("Brew")
+	await layout("batch complete")
+	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch should reuse emptied slot")
+	check(Game.p.life.alchemy.exp == 27 and menu._batch == 1, "Batch XP and reset")
+	before = Game.p.duplicate(true)
+	menu._brew(tonic)
+	check(Game.p == before, "Missing ingredient consumed remaining sage")
+	menu._root.find_child("Recipe_health_potion", true, false).pressed.emit()
+	press_button("Brew")
+	check(Game.p.life.foraging == {"lv":2,"exp":9} and Game.p.life.alchemy.exp == 33, "Separate XP tracks")
+	check(Hero.count("health_potion") == 4 and Hero.count("sageleaf") == 0, "Stack single potion")
+	menu._root.find_child("Trade_foraging", true, false).pressed.emit()
+	check(menu._root.find_child("GatherStudy", true, false) != null, "Return to gathering")
+	menu.close()
+
+func check_supplies() -> void:
+	Game.p = Game.new_character("magician")
+	Hero.recalc()
+	Hero.add_item("vigor_tonic", 2)
+	Hero.add_item("lake_trout")
+	Game.p.hp = Game.stats.hp - 11.5
+	Game.p.res = Game.stats.res - 77
+	menu.open()
+	menu.bag_tab = "consumables"
+	menu.go("inventory")
+	var before := Game.p.duplicate(true)
+	for id in ["lake_trout","vigor_tonic","health_potion"]:
+		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(Game.p == before, "Inspecting " + id + " consumed it")
+	press_button("Drink")
+	await layout("partial heal")
+	check(Game.p.hp == Game.stats.hp and menu._recovered == 11.5 and Hero.count("health_potion") == 2, "Partial healing")
+	menu._consume("health_potion")
+	check(Hero.count("health_potion") == 2, "Full HP consumed potion")
+	menu._root.find_child("Supply_vigor_tonic", true, false).pressed.emit()
+	press_button("Drink")
+	check(Game.p.res == Game.stats.res-27 and menu._recovered == 50, "Tonic gain")
+	Game.p.hp -= 30
+	menu._root.find_child("Supply_lake_trout", true, false).pressed.emit()
+	press_button("Eat")
+	await layout("last trout")
+	menu._consume("lake_trout")
+	check(Game.p.hp == Game.stats.hp-5 and Hero.count("lake_trout") == 0, "Last fish used once")
+	menu.close()
+	for id in Items.ALL:
+		if Items.ALL[id].tab == "valuables": Hero.add_item(id, 23)
+	menu.open()
+	menu.bag_tab = "valuables"
+	menu.go("inventory")
+	before = Game.p.duplicate(true)
+	for id in Items.ALL:
+		if Items.ALL[id].tab != "valuables": continue
+		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
+		await layout(id)
+		check(menu._inspected == id, "Inspect " + id)
+		if id == "slime_gel" or id == "sageleaf":
+			var labels := menu._root.find_children("*", "Label", true, false)
+			check(labels.any(func(l): return l.text == "Vigor Tonic"), id + " brewing")
+			if id == "slime_gel": check(labels.any(func(l): return l.text == "Weapon +4 to +6"), "Gel upgrade range")
+	check(Game.p == before, "Inspecting materials changes inventory")
+	menu.close()

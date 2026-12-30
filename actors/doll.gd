@@ -21,6 +21,7 @@ const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
 var anims := PLAYER_ANIMS
 var anim := "idle"
+var bashing := false
 var fixed := -1
 var rate := 1.0
 var t := 0.0
@@ -147,11 +148,17 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	var f: int = fixed if fixed >= 0 else int(t * a[3]) % a[2]
 	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
 	if _creature == "":
-		var k := "%s%s" % [sheet_for(anim, Game.p), row in [3, 4, 5]]
+		var k := "%s%s%s" % [sheet_for(anim, Game.p), row in [3, 4, 5], bashing]
 		if k != _key:
 			_key = k
 			_cell = Vector2i(-1, -1)
-			var tex := textures(Game.p, anim, row)
+			var appearance := Game.p
+			if bashing:
+				appearance = Game.p.duplicate()
+				appearance.equip = Game.p.equip.duplicate()
+				appearance.equip.main = null
+				appearance.equip.off = {"id": "wooden_shield"}
+			var tex := textures(appearance, anim, row)
 			_mat.set_shader_parameter("count", tex.size())
 			for i in tex.size(): _mat.set_shader_parameter("l%d" % i, tex[i])
 	var c := Vector2i(a[1] + f, row)

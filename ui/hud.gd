@@ -8,6 +8,7 @@ var _feed: Array[Dictionary] = []
 var _banner := {}
 var _toast := {}
 var _veil := 0.0
+var _trail := 0.0
 var _ouch := 0.0
 var _region := ""
 var _maps := {}          ## map id -> [outside, inside its dungeon]
@@ -49,6 +50,8 @@ func start() -> void:
 	_region = "?"
 	_veil = 0.0
 	_face.who = Game.p
+	_trail = 0.0
+	_ouch = 0.0
 	_load_map()
 
 ## Called when you step out of a portal.
@@ -84,6 +87,14 @@ func _build_map() -> void:
 				shade = Color("#f4d79a")
 			elif slope > 0.24: shade = shade.lightened(0.19)
 			elif slope < -0.24: shade = shade.darkened(0.28)
+			# Small clusters of canopy and wave highlights keep roads legible.
+			var fleck := (x*29 + y*47 + x*y*3) % 89
+			if h < WorldMap.WATER and fleck < 4:
+				shade = shade.lightened(.18)
+			elif tile in ["forest","deepwood"] and fleck < 18:
+				shade = shade.darkened(.19)
+			elif tile in ["grass","meadow","sand"] and fleck < 8:
+				shade = shade.lightened(.12)
 			i.set_pixel(x, y, shade)
 			cave.set_pixel(x, y, Color("#b39891") if WorldMap.roofed(X, Z) else (Color("#292035") if WorldMap.depth(X) > 0 and WorldMap._by_cave(X, Z) else shade))
 	var b: Rect2 = WorldMap.CAVE.box
@@ -104,6 +115,8 @@ func _process(delta: float) -> void:
 		for f in _feed: f.t += delta
 		_feed = _feed.filter(func(f): return f.t < 3.5)
 		if _banner: _banner.t += delta
+		var hp := clampf(Game.p.hp / Game.stats.hp,0,1)
+		_trail = maxf(hp,move_toward(_trail,hp,delta*.55 if _ouch < .55 else 0.0))
 		_ouch = maxf(0, _ouch - delta * 2.2)
 		_veil = move_toward(_veil, 0.85 if Game.player.dead > 0.8 else 0.0, delta * 0.7)
 	if _toast: _toast.t += delta
@@ -222,80 +235,186 @@ func _boss_bar(m: Mob) -> void:
 func _vitals() -> void:
 	var p := Game.p
 	var s := Game.stats
-	draw_style_box(_tray, Rect2(12, 10, 352, 94))
-	_frame(Rect2(18, 16, 74, 74))
-	draw_rect(Rect2(76, 74, 27, 26), Kit.DARK)
-	draw_rect(Rect2(79, 77, 21, 20), Kit.HOT)
-	_txt(str(p.level), Vector2(89.5, 94), 21, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
+	var hp: float = clampf(p.hp / s.hp, 0, 1)
 	var res: String = Classes.ALL[p.cls].resource
-	_bar(Rect2(102, 16, 250, 25), p.hp / s.hp, Color("#e5533f"), "HP %d/%d" % [ceili(p.hp), s.hp])
-	_bar(Rect2(102, 44, 250, 23), p.res / s.res, Color(Classes.RESOURCES[res].color), "%s %d/%d" % [res, int(p.res), s.res])
-	_coins(p.coins, Vector2(112, 90))
+	draw_style_box(_tray, Rect2(12, 10, 352, 110))
+	_frame(Rect2(18, 16, 74, 74))
+	draw_rect(Rect2(23, 21, 64, 64), Kit.BG3)
+	_txt("Lv. %d" % p.level, Vector2(55,109),19,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER)
+	_gauge(Rect2(100,19,252,28), hp, Color("#da4054"), "HP", ceili(p.hp), s.hp, _trail)
+	_gauge(Rect2(100,50,252,24), p.res/s.res, Color(Classes.RESOURCES[res].color), res, int(p.res), s.res)
 	var n := Hero.exp_need(p.level)
-	draw_rect(Rect2(0, size.y - 18, size.x, 18), Kit.DARK)
-	draw_rect(Rect2(0, size.y - 15, size.x, 15), Kit.BG)
-	draw_rect(Rect2(0, size.y - 15, size.x * p.exp / n, 15), Kit.PURPLE)
-	_txt("EXP %d / %d" % [p.exp, n], Vector2(size.x / 2, size.y - 2), 17, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var xp := Rect2(101,80,250,7)
+	draw_rect(xp.grow(2),Kit.DARK)
+	draw_rect(xp,Kit.BG3)
+	draw_rect(Rect2(xp.position,Vector2(roundf(250*clampf(float(p.exp)/n,0,1)),7)),Kit.PURPLE)
+	for i in range(1,10): draw_rect(Rect2(100+i*25,80,2,7),Kit.DARK)
+	_txt("XP %d / %d" % [p.exp,n],Vector2(101,109),17,Kit.DIM)
+	# Keep the wallet on a separate line for late-game, multi-tier balances.
+	var width := 0.0
+	for q in Coins.split(p.coins): width += 26 + _f.get_string_size(str(q[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
+	if width + _f.get_string_size("XP %d / %d" % [p.exp,n],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x <= 242:
+		_coins(p.coins, Vector2(355-width,110),18)
+	else:
+		draw_style_box(_tray,Rect2(12,122,width+18,32))
+		_coins(p.coins,Vector2(23,145),18)
+
+func _gauge(r: Rect2, ratio: float, color: Color, tag: String, value: int, cap: int, trail := 0.0) -> void:
+	draw_rect(r,Kit.DARK)
+	var track := r.grow(-2)
+	draw_rect(track,Kit.BG3)
+	if trail > ratio:
+		draw_rect(Rect2(track.position,Vector2(roundf(track.size.x*trail),track.size.y)),Kit.HOT)
+	var w := roundf(track.size.x*clampf(ratio,0,1))
+	if w > 0:
+		draw_rect(Rect2(track.position,Vector2(w,track.size.y)),color)
+		draw_rect(Rect2(track.position,Vector2(w,3)),color.lightened(.45))
+		draw_rect(Rect2(track.position+Vector2(0,track.size.y-4),Vector2(w,4)),color.darkened(.32))
+	for i in range(1,4):
+		draw_rect(Rect2(track.position+Vector2(62*i,0),Vector2(2,5)),Kit.DARK)
+	if tag == "HP" and ratio <= .25 and ratio > 0:
+		draw_rect(r,Kit.BAD.lerp(Kit.HOT,.5+.5*sin(Game.time*6)),false,2)
+	var baseline := r.position.y + r.size.y/2 + 6
+	_txt(tag,Vector2(r.position.x+8,baseline),19)
+	_txt("%d / %d" % [value,cap],Vector2(r.end.x-8,baseline),19,Kit.INK,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _skill_bar() -> void:
 	var p := Game.p
-	var x := size.x / 2 - 246
-	var y := size.y - 88
-	draw_style_box(_tray, Rect2(x - 9, y - 8, 510, 70))
-	draw_rect(Rect2(x + 364, y + 7, 3, 40), Kit.BRASS)
+	var x := roundf(size.x/2)-246
+	var y := size.y-78
+	draw_style_box(_tray,Rect2(x-10,y-9,512,76))
+	draw_rect(Rect2(x+364,y+9,2,38),Kit.BRASS)
 	for i in 6:
-		var r := Rect2(x + i * 60, y, 54, 54)
-		_frame(r)
+		var r := Rect2(x+i*60,y,54,54)
 		var id: String = p.binds[i]
-		if not id:
-			draw_rect(Rect2(r.position + Vector2(24, 24), Vector2(6, 6)), Kit.LINE)
 		if id:
+			_frame(r)
 			var s: Dictionary = Classes.SKILLS[id]
-			_icon(id, Rect2(r.position + Vector2(11, 11), Vector2(32, 32)), Color.WHITE if p.res >= s.cost else Color(0.45, 0.4, 0.5))
-			var left: float = Game.player.cooldowns.get(id, 0.0) - Game.time
+			var enough: bool = p.res >= s.cost
+			var left: float = Game.player.cooldowns.get(id,-1.0)-Game.time
+			_icon(id,r.grow(-7),Color.WHITE if enough else Kit.LINE)
 			if left > 0:
-				var k: float = 44 * clampf(left / s.cd, 0, 1)
-				draw_rect(Rect2(r.position + Vector2(5, 49 - k), Vector2(44, k)), Color(Kit.DARK, 0.8))
-				draw_rect(Rect2(r.position + Vector2(5, 48 - k), Vector2(44, 2)), Kit.JADE)
-				_txt("%.1f" % left if left < 1 else str(ceili(left)), r.position + Vector2(27, 36), 27, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
-		_txt(str(i + 1), r.position + Vector2(5, 15), 18, Kit.INK if id else Kit.DIM)
-	var j := 0
-	for q in [["health_potion", "R", Player.HEALS.reduce(func(t, id): return t + Hero.count(id), 0)], ["vigor_tonic", "T", Player.TONICS.reduce(func(t, id): return t + Hero.count(id), 0)]]:
-		var r := Rect2(x + 378 + j * 60, y, 54, 54)
+				var h := ceilf(44*clampf(left/s.cd,0,1))
+				draw_rect(Rect2(r.position+Vector2(5,49-h),Vector2(44,h)),Color(Kit.DARK,.82))
+				draw_rect(Rect2(r.position+Vector2(5,49-h),Vector2(44,2)),Kit.JADE)
+				_txt("%.1f" % (ceilf(left*10)/10) if left<1 else str(ceili(left)),r.position+Vector2(27,36),27,Kit.INK,HORIZONTAL_ALIGNMENT_CENTER)
+			elif not enough:
+				_txt(str(s.cost),r.position+Vector2(49,48),19,Kit.BAD,HORIZONTAL_ALIGNMENT_RIGHT)
+			elif left > -.48:
+				draw_rect(r.grow(-2),Kit.JADE.lerp(Kit.BRASS,-left/.48),false,3)
+			_keycap(r.position,str(i+1))
+		else:
+			draw_rect(r.grow(-4),Kit.BG)
+			draw_rect(r.grow(-4),Kit.BG3,false,2)
+			_txt(str(i+1),r.position+Vector2(27,34),20,Kit.LINE,HORIZONTAL_ALIGNMENT_CENTER,null,0)
+	var heal := _heal_icon(p.bag)
+	for j in 2:
+		var kinds: Array = Player.HEALS if j == 0 else Player.TONICS
+		var id := heal if j == 0 else _first(p.bag, kinds)
+		var count: int = kinds.reduce(func(t, k): return t + Hero.count(k), 0)
+		var r := Rect2(x+378+j*60,y,54,54)
 		_frame(r)
-		_icon(q[0], Rect2(r.position + Vector2(11, 11), Vector2(32, 32)), Color.WHITE if q[2] else Color(0.45, 0.4, 0.5))
-		_txt(q[1], r.position + Vector2(5, 15), 18)
-		_txt(str(q[2]), r.position + Vector2(49, 50), 19, Kit.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-		j += 1
+		_icon(id,r.grow(-8),Color.WHITE if count else Kit.LINE)
+		_keycap(r.position,"R" if j == 0 else "T")
+		_txt(str(count),r.position+Vector2(50,50),20,Kit.INK if count else Kit.DIM,HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _heal_icon(bag: Array) -> String: return _first(bag, Player.HEALS)
+
+## The first of these in bag order, which is the one the key uses.
+func _first(bag: Array, kinds: Array) -> String:
+	for b in bag:
+		if b.id in kinds: return b.id
+	return "health_potion" if kinds == Player.HEALS else "vigor_tonic"
+
+func _keycap(at: Vector2, key: String) -> void:
+	draw_rect(Rect2(at-Vector2(1,1),Vector2(19,19)),Kit.DARK)
+	draw_rect(Rect2(at+Vector2(1,1),Vector2(15,15)),Kit.HOT)
+	_txt(key,at+Vector2(9,14),17,Kit.DARK,HORIZONTAL_ALIGNMENT_CENTER,null,0)
+
+# One pixel per cell with a dark contour, cached once for each kind of marker.
+const PINS := {
+	"smith": ["1111111","0111110","0001000","0011100","0111110"],
+	"stone": ["0001000","0011100","0112110","0011100","0001000","0111110"],
+	"chest": ["0111110","1111111","2221222","1122211","1111111"],
+	"dig": ["10001","01010","00100","01010","10001"],
+	"lumberjacking": ["00100","01110","11111","00100","00100"],
+	"mining": ["00100","01110","11211","01110"],
+	"fishing": ["01101","12111","01101"],
+	"foraging": ["01010","01110","00100","10101","01110"],
+	"mob": ["010","111","010"],
+	"portal": ["0111110","1100011","1011101","1010101","1011101","1100011"],
+	"boss": ["1001001","1111111","0111110","0111110"],
+}
+var _pins := {}
+
+func _pin(kind: String, color: Color) -> Texture2D:
+	if _pins.has(kind): return _pins[kind]
+	var rows: Array = PINS[kind]
+	var img := Image.create(rows[0].length()+2,rows.size()+2,false,Image.FORMAT_RGBA8)
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] != "0": img.fill_rect(Rect2i(x,y,3,3),Kit.DARK)
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] != "0": img.set_pixel(x+1,y+1,color if rows[y][x]=="1" else Kit.DARK)
+	_pins[kind] = ImageTexture.create_from_image(img)
+	return _pins[kind]
+
+func _kind(t: Thing) -> String:
+	if t is GatherNode: return t.skill
+	if t is Smith: return "smith"
+	if t is Waystone: return "stone"
+	if t is DigSpot: return "dig"
+	if t is Portal: return "portal"
+	return "chest"
+
+const MAP_HALF := 42
+const MAP_PIXELS := (2*MAP_HALF+1)*2
+func _on_map(offset: Vector2, at: Vector3, under: bool) -> bool:
+	return absf(offset.x) <= 80 and absf(offset.y) <= 80 and WorldMap.roofed(at.x,at.z) == under
+
+func _mark(center: Vector2, pos: Vector3, at: Vector3, under: bool, kind: String, color: Color) -> void:
+	var offset := (Vector2(at.x,at.z).round()-Vector2(pos.x,pos.z).round())*2
+	if not _on_map(offset, at, under): return
+	var pin := _pin(kind,color)
+	var half := pin.get_size()
+	if absf(offset.x)+half.x>85 or absf(offset.y)+half.y>85: return
+	draw_texture_rect(pin,Rect2(center+offset-half,half*2),false)
 
 func _minimap() -> void:
-	var o := Vector2(size.x - 174, 16)
+	var o := Vector2(size.x-190,18)
 	var pos := Game.player.global_position
-	var corner := Vector2(roundf(pos.x) + WorldMap.HALF - 37, roundf(pos.z) + WorldMap.HALF - 37)
-	draw_style_box(_trim, Rect2(o - Vector2(7, 7), Vector2(164, 188)))
-	var under := WorldMap.roofed(pos.x, pos.z)
-	draw_texture_rect_region(_cave_map if under else _map, Rect2(o, Vector2(150, 150)), Rect2(corner, Vector2(75, 75)))
-	var mark := func(at: Vector3, c: Color, r: int):
-		if WorldMap.roofed(at.x, at.z) != under: return
-		var q := (Vector2(roundf(at.x) + WorldMap.HALF, roundf(at.z) + WorldMap.HALF) - corner) * 2
-		if q.x < 4 or q.y < 4 or q.x > 146 or q.y > 146: return
-		draw_rect(Rect2(o + q - Vector2.ONE * (r + 2), Vector2.ONE * (r + 2) * 2), Kit.DARK)
-		draw_rect(Rect2(o + q - Vector2.ONE * r, Vector2.ONE * r * 2), c)
-	for t: Thing in Game.things: if (t.ready_to_use or t is Waystone) and Combat.flat_dist(t.global_position, pos) < t.dot_range: mark.call(t.global_position, t.dot, t.dot_size + 1)
-	for m in Game.mobs: if m.alive() and not m.dormant(): mark.call(m.global_position, MOB_DOT, 1)
-	for i in range(10, 150, 10):
-		draw_rect(Rect2(o + Vector2(i, 0), Vector2(2, 5 if i % 50 == 0 else 3)), Kit.DARK)
-	_txt("N", o + Vector2(75, 16), 18, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
-	var me := o + Vector2(74, 74)
+	var corner := Vector2(pos.x,pos.z).round()+Vector2.ONE*(WorldMap.HALF-MAP_HALF)
+	var bounds := Rect2(o,Vector2.ONE*MAP_PIXELS)
+	draw_style_box(_trim,Rect2(o-Vector2(7,7),bounds.size+Vector2(14,40)))
+	draw_rect(bounds.grow(2),Kit.DARK)
+	var under := WorldMap.roofed(pos.x,pos.z)
+	var source := Rect2(corner,bounds.size/2).intersection(Rect2(0,0,WorldMap.SIZE,WorldMap.SIZE))
+	draw_texture_rect_region(_cave_map if under else _map,Rect2(o+(source.position-corner)*2,source.size*2),source)
+	var me := bounds.get_center()
+	for t: Thing in Game.things:
+		if (t.ready_to_use or t is Waystone or t is Portal) and Combat.flat_dist(t.global_position,pos)<t.dot_range:
+			_mark(me,pos,t.global_position,under,_kind(t),t.dot)
+	for m in Game.mobs:
+		if m.alive() and not m.dormant():
+			var boss: bool = m.def.has("boss")
+			_mark(me,pos,m.global_position,under,"boss" if boss else "mob",Kit.BAD if boss else MOB_DOT)
+	for i in range(5,170,10):
+		draw_rect(Rect2(o+Vector2(i,0),Vector2(2,5 if i%40==5 else 2)),Kit.DARK)
+	draw_rect(Rect2(o+Vector2(76,0),Vector2(18,17)),Kit.DARK)
+	_txt("N",o+Vector2(85,14),18,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER,null,0)
 	var a := Game.player.facing
-	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 9, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 7, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 7], Kit.DARK)
-	draw_colored_polygon([me + Vector2(sin(a), cos(a)) * 6, me + Vector2(sin(a + 2.4), cos(a + 2.4)) * 4, me + Vector2(sin(a - 2.4), cos(a - 2.4)) * 4], Color.WHITE)
-	var r := WorldMap.region_at(pos.x, pos.z)
-	var here: String = r.get("name", "The Wilds")
-	_txt(here, o + Vector2(75, 170), 18 if here.length() < 21 else 14, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
+	for radius in [11,7]:
+		var points := PackedVector2Array()
+		for angle in [a,a+2.45,a-2.45]:
+			points.append((me+Vector2(sin(angle),cos(angle))*radius).round())
+		draw_colored_polygon(points,Kit.DARK if radius==11 else Color.WHITE)
+	var region := WorldMap.region_at(pos.x,pos.z)
+	var here: String = region.get("name","The Wilds")
+	_txt(here,o+Vector2(85,194),19 if here.length() < 21 else 15,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER)
 
 func _messages() -> void:
-	var y := 226.0
+	var y := 249.0
 	for f in _feed:
 		var alpha := clampf((3.5 - f.t) * 3, 0, 1)
 		if f.id == "":

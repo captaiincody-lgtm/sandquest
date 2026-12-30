@@ -7,6 +7,7 @@ const ALL := {
 	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 14, "respawn": 8, "anim": "fish", "sfx": "splash", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
 	"foraging": {"name": "Foraging", "verb": "Pick", "node": "Sageleaf Bush", "item": "sageleaf", "time": 1.4, "exp": 9, "respawn": 8, "anim": "forage", "sfx": "pick", "where": "Sageleaf Glade, northeast", "chips": ["#7fd08a", "#d9b3ff"]},
 	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 20, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
+	"alchemy": {"name": "Alchemy", "icon": "health_potion"},
 }
 
 ## Everything you can work on. The first tier is made from the table above. The rest need a skill level ("need").
@@ -24,6 +25,7 @@ const TIER_2 := {
 static func _nodes() -> Dictionary:
 	var out := {}
 	for k in ALL:
+		if not ALL[k].has("node"): continue # alchemy happens at the cauldron
 		out[k] = ALL[k].duplicate()
 		out[k].skill = k
 		out[k].need = 1
@@ -59,10 +61,10 @@ const DIG_LOOT := [
 ]
 
 const RECIPES := [
-	{"skill": "foraging", "level": 1, "out": "health_potion", "exp": 6, "mats": {"sageleaf": 3}},
-	{"skill": "foraging", "level": 2, "out": "vigor_tonic", "exp": 9, "mats": {"sageleaf": 3, "slime_gel": 2}},
-	{"skill": "foraging", "level": 10, "out": "greater_potion", "exp": 18, "mats": {"sunbloom": 3}},
-	{"skill": "foraging", "level": 11, "out": "greater_tonic", "exp": 24, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
+	{"skill": "alchemy", "level": 1, "out": "health_potion", "exp": 6, "mats": {"sageleaf": 3}},
+	{"skill": "alchemy", "level": 2, "out": "vigor_tonic", "exp": 9, "mats": {"sageleaf": 3, "slime_gel": 2}},
+	{"skill": "alchemy", "level": 10, "out": "greater_potion", "exp": 18, "mats": {"sunbloom": 3}},
+	{"skill": "alchemy", "level": 11, "out": "greater_tonic", "exp": 24, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
 ]
 
 static func need(lv: int) -> int: return roundi(40.0 * pow(lv, 1.5))

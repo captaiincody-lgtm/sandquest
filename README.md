@@ -23,10 +23,25 @@ The earlier browser version is on the `web-prototype` branch.
 | Tab | Menu |
 
 Rebind them in Project Settings, Input Map.
+
+The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
+
+The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
 In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward to see slot guide lines.
 Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. Clicking the item itself still equips it immediately.
 
-In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. The gather count assumes successful gathers with no extra XP from brewing. Previews grant no items or XP.
+At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
+At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
+
+In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
+
+In **Tab → Inventory → Cosmetics**, compare your current colors with any dye. Rotate the heroes and change poses together. Hide armor to see the outfit underneath. Only owned dyes can be applied. Choose Original to remove a dye.
+
+In **Tab → Skills**, select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.
+
+In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. Select **Foraging** to find Sageleaf and track herb gathering. Previews grant no items or XP.
+
+Select **Alchemy** to brew Health Potions at level 1 and Vigor Tonics at level 2. Greater versions unlock at levels 10 and 11, using Sunbloom from the Sunscar. Brewing grants Alchemy XP only. Older saves keep their Foraging progress and any previously unlocked tonic recipe. Choose a batch size or press **Max** to use as many ingredients as possible. Check the cost and Alchemy XP before pressing **Brew**. A full bag can still accept a batch if the output stacks or the recipe empties an ingredient slot.
 
 In **Tab → Bestiary**, use the arrows to rotate a creature and the speed button to slow it down. Gold shows the windup, red marks the strike or arrow release, and green shows recovery. The Chieftain previews use full-health timing. The pause between replays is for study and does not predict the next attack.
 

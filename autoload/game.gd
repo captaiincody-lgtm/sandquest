@@ -106,6 +106,9 @@ func upgrade(d: Dictionary) -> Dictionary:
 	if d.get("variant", "") not in ["male", "female"]: d.variant = "male"
 	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
 	if not d.has("life"): d.life = {}
+	# Old saves unlocked Vigor Tonic through Foraging. Keep that unlock once.
+	if not d.life.has("alchemy") and d.life.get("foraging", {}).get("lv", 1) >= 2:
+		d.life.alchemy = {"lv": 2, "exp": 0}
 	for k in Life.ALL: if not d.life.has(k): d.life[k] = {"lv": 1, "exp": 0}
 	if not d.has("best"): d.best = {}
 	for k in Monsters.ALL: if not d.best.has(k): d.best[k] = {"exp": 0, "kills": 0, "found": {}}

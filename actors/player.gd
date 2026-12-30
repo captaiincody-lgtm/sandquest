@@ -120,7 +120,7 @@ func cast(i: int) -> void:
 	cooldowns[id] = Game.time + s.cd
 	_aim(16)
 	var power := Classes.skill_power(id, Game.p.skills[id])
-	act = {"type": "skill", "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
+	act = {"type": "skill", "id": id, "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
 
 ## Starts working on something from Life.NODES: a tree, ore vein, fishing spot, bush or dig spot.
 func gather(node: Node3D, kind: String) -> void:
@@ -130,12 +130,12 @@ func gather(node: Node3D, kind: String) -> void:
 	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv), "beat": 0}
 
 func quick_use(ids: Array, stat: String) -> void:
-	for id in ids:
-		var b: Variant = Hero.find({"id": id, "plus": 0})
-		if b == null: continue
+	for b in Game.p.bag:
+		if not ids.has(b.id): continue
+		var before: float = Game.p[stat]
 		if Hero.use_item(b):
 			var c := "#7ee08a" if stat == "hp" else "#8fc7ff"
-			Game.pop(global_position + Vector3.UP * 2, "+%d" % Items.ALL[b.id].use[stat], Color(c))
+			Game.pop(global_position + Vector3.UP * 2, "+" + Stats.num(Game.p[stat]-before), Color(c))
 			Game.fx.burst(global_position + Vector3.UP * 0.8, [c], 12, {"grav": -3.0, "speed": 1.4, "up": 2.0})
 		return
 	Sfx.play("deny")
@@ -190,7 +190,7 @@ func _nearest() -> Node3D:
 			best = t
 	return best
 
-# Weakest first, so the good ones are saved until the weak ones run out.
+# Used in bag order. The HUD shows whichever comes first.
 const HEALS := ["lake_trout", "health_potion", "gilded_carp", "greater_potion"]
 const TONICS := ["vigor_tonic", "greater_tonic"]
 
@@ -357,6 +357,7 @@ static func gather_frame(anim: String, elapsed: float) -> int:
 
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
+	doll.bashing = act.get("id") == "shield_bash"
 	if act:
 		var k: float = act.t / act.dur
 		match act.type:
@@ -366,6 +367,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				var frame := gather_frame(a, act.t)
 				doll.play(a, frame)
 				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
+			"skill":
+				if doll.bashing: doll.play("run", mini(9, int(k*10)))
+				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: doll.play("jump", [0, 1, 2, 1][int(_stroke * 3.2) % 4]) # no swimming frames yet, so arms up, arms down

@@ -179,3 +179,7 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	else: _shadow.rotation = Vector3.ZERO
 
 func show_body(v: bool) -> void: _quad.visible = v
+
+func dissolve(progress: float) -> void:
+	_mat.set_shader_parameter("dissolve", progress)
+	_shadow.visible = progress < .55

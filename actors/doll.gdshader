@@ -18,6 +18,7 @@ uniform int count = 1;
 uniform vec4 cell = vec4(0.0, 0.0, 1.0, 1.0); // frame origin and size within the sheet
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float flash = 0.0;
+uniform float dissolve = 0.0;
 vec4 over(vec4 a, vec4 b) { return b.a > 0.5 ? b : a; }
 void fragment() {
 	vec2 uv = cell.xy + clamp(UV, 0.001, 0.999) * cell.zw;
@@ -35,4 +36,11 @@ void fragment() {
 	if (count > 11) c = over(c, texture(l11, uv));
 	if (c.a < 0.5) discard;
 	ALBEDO = mix(c.rgb * daylight.rgb, tint, flash);
+	if (dissolve > 0.0) {
+		vec2 block = floor(UV * 32.0);
+		float noise = fract(dot(mod(block, 17.0), vec2(0.38197, 0.72361)));
+		float edge = (1.0 - UV.y) * 0.65 + noise * 0.35 - dissolve;
+		if (edge < 0.0) discard;
+		if (edge < 0.09) ALBEDO = vec3(1.0, 0.82, 0.52);
+	}
 }

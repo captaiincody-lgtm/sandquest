@@ -44,7 +44,11 @@ func burst(at: Vector3, colors: Array, n := 10, o := {}) -> void:
 
 func ring(at: Vector3, radius: float, color: Color, life := 0.4) -> void: arc(at + Vector3.UP * 0.25, 0, radius, 360, color, life, 0.82)
 
-func clear() -> void: _p.clear()
+func clear() -> void:
+	_p.clear()
+	_mm.visible_instance_count = 0
+	for child in get_children():
+		if child is MeshInstance3D: child.queue_free()
 
 func _process(delta: float) -> void:
 	for i in range(_p.size() - 1, -1, -1):
@@ -108,6 +112,7 @@ func arc(at: Vector3, facing: float, radius: float, degrees: float, color: Color
 
 # A single mesh per flash, using narrow alternating rays for critical hits.
 func impact(at: Vector3, crit: bool, guarded: bool) -> void:
+	if crit and not guarded: _critical(at + Combat.dir(Game.cam_yaw)*.28)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 10 if crit else 6
@@ -130,3 +135,130 @@ func impact(at: Vector3, crit: bool, guarded: bool) -> void:
 	t.tween_property(m, "scale", Vector3.ONE * (1.22 if crit else 0.71), 0.05).from(Vector3.ONE * 0.25)
 	t.tween_property(m, "scale", Vector3.ONE * 0.01, 0.12)
 	t.tween_callback(m.queue_free)
+
+# Local +Z is the direction of attack. All the layers of a swing share
+# one mesh and a single fade, independent of combat timing and loot rolls.
+func _effect(st: SurfaceTool, at: Vector3, facing: float, life: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = flat(Color(1,1,1,.98), true)
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = at
+	m.rotation.y = facing
+	add_child(m)
+	var fade := m.create_tween()
+	fade.tween_property(m.material_override, "albedo_color:a", 0.0, life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fade.tween_callback(m.queue_free)
+	return m
+
+func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ink: Color) -> void:
+	st.set_color(ink)
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
+
+func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: String, heavy: bool, reverse: bool) -> void:
+	var life := .28 if heavy else .18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sign_x := -1.0 if reverse else 1.0
+	if weapon == "gloves":
+		for i in range(-2,3):
+			var a := Vector3(i*.14,i*.07,.35+absf(i)*.12)
+			var b := Vector3(i*.21,i*.11,reach*(1-.12*absf(i)))
+			var w := Vector3(.07,-.08,0)
+			_triangle(st,a,b-w,b+w,Color("#ff943d"))
+			_triangle(st,a.lerp(b,.32),b-w*.48,b+w*.48,Color("#fff2ac"))
+	else:
+		var sweep := deg_to_rad(degrees)
+		var edge := Color("#ffb144") if heavy else Color("#89dbff")
+		if weapon == "daggers": edge = Color("#e49aff") if heavy else Color("#b695ff")
+		for blade in (2 if weapon == "daggers" else 1):
+			var slope := sign_x * (.65 if blade == 0 else -.65)
+			var radius := reach*(1.0-blade*.12)
+			for layer in 3:
+				var last := Vector3.ZERO
+				var last_inner := Vector3.ZERO
+				var tint: Color = [Color(edge,.42),edge,Color.WHITE][layer]
+				for i in 25:
+					var u := float(i)/24
+					var a := sweep*(u-.5)
+					var dir := Combat.dir(a)
+					var h := Vector3.UP*(slope*(u-.5)+.13*blade)
+					var width := sin(PI*u)*(.32 if heavy else .21)
+					var outer := h+dir*radius
+					var inner: Vector3 = h+dir*radius*(1-width*[1.0,.48,.16][layer])
+					if i:
+						_triangle(st,last,last_inner,outer,tint)
+						_triangle(st,last_inner,inner,outer,tint)
+					last = outer
+					last_inner = inner
+	var m := _effect(st,at,facing,life)
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m,"scale",Vector3.ONE,life*.55).from(Vector3(.66,.7,.66)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if weapon != "gloves":
+		tw.tween_property(m,"rotation:y",facing+sign_x*.18,life).from(facing-sign_x*.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+# Faceted shards: blue ice heaves up in a circle, fire blooms outward,
+# bolts and sparks produce smaller star-shaped splinters.
+func eruption(at: Vector3, kind: String, radius: float) -> void:
+	var ice := kind == "frost"
+	var fire := kind == "fire"
+	var count := 20 if ice else (14 if fire else 7)
+	var tint := Color("#66dfff" if ice else ("#ff7028" if fire else ("#d580ff" if kind == "spark" else "#57b2ff")))
+	var life := .58 if ice else (.41 if fire else .24)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in count:
+		var a := TAU*i/count
+		var dir := Combat.dir(a)
+		var length := .62+.38*absf(sin(i*7.7+1.0))
+		if fire:
+			var side := dir.cross(Vector3.UP)
+			var root := dir*radius*.12
+			var knee := dir*radius*.35+Vector3.UP*.38
+			var top := dir*radius*(.37+.26*length)+Vector3.UP*length*1.48+side*.24
+			for core in [false,true]:
+				var wing := side*(.13 if core else .33)
+				var base_color := Color("#fff7ae" if core else "#ff6b27")
+				var apex := knee.lerp(top,.58) if core else top
+				_triangle(st,root,knee-wing,knee+wing,base_color)
+				_triangle(st,knee-wing,apex,knee+wing,Color("#ffcc44" if core else "#ff8832"))
+			continue
+		var base := dir*radius*(.52+.21*length if ice else .15)
+		var tip := dir*radius*(.96 if ice else .52)*length
+		tip.y = minf(radius*.72,1.85)*length*(.7 if ice else 1.35)
+		var w := dir.cross(Vector3.UP)*minf(.23,radius*.1)
+		var ridge := base+dir*w.length()
+		_triangle(st,base-w,ridge,tip,tint)
+		_triangle(st,ridge,base+w,tip,tint.lightened(.5))
+		_triangle(st,base+w,base-w,tip,Color(tint,.55))
+		_triangle(st,ridge-w*.22,ridge+w*.22,tip,Color.WHITE)
+	var m := _effect(st,at,0,life)
+	var tw := m.create_tween()
+	tw.tween_property(m,"scale",Vector3.ONE,life*.42).from(Vector3(.28,.05,.28)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m,"scale",Vector3(1.13,.05,1.13),life*.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+func _critical(at: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var axis := Vector3.RIGHT.rotated(Vector3.BACK,PI*i/4+.15)
+		var side := Vector3(-axis.y,axis.x,0)
+		var tip := axis*(1.32 if i%2 else .82)
+		var root := axis*.48
+		for sign_y in [-1,1]:
+			var corner: Vector3 = axis*.74+side*sign_y*.115
+			_triangle(st,root,corner,tip,Color("#f97522"))
+			_triangle(st,root,corner.lerp(axis*.74,.48),tip,Color("#fff7ab"))
+	var m := _effect(st,at,Game.cam_yaw,.29)
+	m.create_tween().tween_property(m,"scale",Vector3.ONE*1.28,.29).from(Vector3.ONE*.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func motes(at: Vector3, tint: Color, size: float) -> void:
+	for i in 24:
+		if _p.size() >= MAX: return
+		var dir := Combat.dir(i*2.4)
+		var height := float(i%7)/7
+		var start := at + (dir*.26 + Vector3.UP*(.16+height))*size
+		var velocity := dir*(.5+height)+Vector3.UP*(1.4+height)
+		_p.append({"at":start,"v":velocity,"c":tint.lightened(.22*(i%4)),"s":.11*size,"t":0.0,"life":.45+.38*height,"g":1.5})

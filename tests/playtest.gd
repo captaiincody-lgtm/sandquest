@@ -48,6 +48,12 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--combat" in OS.get_cmdline_user_args():
+		await _classes()
+		end()
+		print("COMBAT: %d problems" % fails)
+		get_tree().quit(1 if fails else 0)
+		return
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
 		for f in [_moves, _solid, _chases, _grass, _falling]: await f.call()
 		end()

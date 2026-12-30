@@ -60,6 +60,7 @@ static func fireball(p: Player, m: float) -> void:
 	Sfx.play("bolt")
 
 static func frost_nova(p: Player, m: float) -> void:
+	Game.fx.eruption(p.global_position, "frost", 5.0)
 	Game.fx.ring(p.global_position, 5, Color("#c8f0ff"), 0.5)
 	Game.fx.burst(p.global_position + Vector3.UP * 0.4, ["#c8f0ff", "#ffffff", "#7cc4ff"], 40, {"speed": 9.0, "up": 4.0, "size": 0.18})
 	Combat.melee(p.global_position, 0, 5, 360, {"mult": m, "knock": 2.0, "slow": 4.0})

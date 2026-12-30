@@ -37,6 +37,10 @@ func _ready() -> void:
 
 func open(m := "menu") -> void:
 	mode = m
+	_stock_id = ""
+	_purchase_note = ""
+	_show_current = false
+	_candidate = {}
 	_pose = "idle"
 	_facing = 0
 	slot = ""
@@ -69,10 +73,13 @@ func _input(e: InputEvent) -> void:
 
 func _process(_d: float) -> void:
 	if not visible: return
-	if mode == "menu" and page == "equipment": _preview_motion(_d)
+	if (mode == "menu" and page == "equipment") or (mode == "shop" and shop == "armor" and not _candidate.is_empty()):
+		_preview_motion(_d)
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
+	_purchase_note = ""
+	_show_current = false
 	_candidate = {}
 	if mode == "menu": page = p
 	else: shop = p
@@ -242,14 +249,14 @@ var _elapsed := 0.0
 func _turn(step: int) -> void:
 	_facing = posmod(_facing + step, 8)
 	_doll.row = _facing
-	_lines.queue_redraw()
+	if mode == "menu": _lines.queue_redraw()
 	Sfx.play("click")
 
 func _pose_changed(key: String) -> void:
 	_pose = key
 	_elapsed = 0.0
 	_preview_motion(0.0)
-	_lines.queue_redraw()
+	if mode == "menu": _lines.queue_redraw()
 	Sfx.play("click")
 
 func _preview_motion(delta: float) -> void:
@@ -295,9 +302,7 @@ func _pose_bar() -> Control:
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	return bar
 
-func _equipment() -> Control:
-	_slots.clear()
-	hover = ""
+func _portrait() -> Control:
 	var model := Game.p
 	if not _candidate.is_empty():
 		model = Game.p.duplicate()
@@ -310,24 +315,29 @@ func _equipment() -> Control:
 	_elapsed = 0.0
 	_preview_motion(0.0)
 	Kit.grow(_doll, true)
+	var portrait := MarginContainer.new()
+	var plinth := Control.new()
+	plinth.mouse_filter = MOUSE_FILTER_IGNORE
+	plinth.draw.connect(_draw_plinth.bind(plinth))
+	portrait.add_child(plinth)
+	portrait.add_child(_doll)
+	return Kit.col([Kit.grow(portrait, true), _pose_bar()], 4)
+
+func _equipment() -> Control:
+	_slots.clear()
+	hover = ""
 	var cols := []
 	for names in [LEFT, RIGHT]:
 		var c := Kit.col(names.map(_slot_box), 0)
 		for k in c.get_children(): k.size_flags_vertical = SIZE_EXPAND
 		c.custom_minimum_size.x = 84
 		cols.append(c)
-	var portrait := MarginContainer.new()
 	_lines = Control.new()
 	_lines.mouse_filter = MOUSE_FILTER_IGNORE
 	_lines.draw.connect(_draw_lines)
 	_lines.resized.connect(_lines.queue_redraw)
 	var both := MarginContainer.new() # stacks the lines over the doll
-	var plinth := Control.new()
-	plinth.mouse_filter = MOUSE_FILTER_IGNORE
-	plinth.draw.connect(_draw_plinth.bind(plinth))
-	portrait.add_child(plinth)
-	portrait.add_child(_doll)
-	var center := Kit.col([Kit.grow(portrait, true), _pose_bar()], 4)
+	var center := _portrait()
 	both.add_child(Kit.row([cols[0], Kit.grow(center), cols[1]], 0))
 	both.add_child(_lines)
 	Kit.grow(both, true)
@@ -386,14 +396,15 @@ func _try_item(item: Dictionary) -> void:
 	Sfx.play("click")
 	render()
 
-func _fitting_side() -> Control:
+func _comparison(compact := false) -> Array:
 	var current: Variant = Game.p.equip.get(slot)
-	var kids := [Kit.title(Items.SLOTS[slot]), Kit.label("Equipped", 19, Kit.DIM)]
+	var kids := [Kit.title(Items.SLOTS[slot])]
+	if not compact: kids.append(Kit.label("Equipped", 19, Kit.DIM))
 	if current:
-		kids.append(_item_row(current, Stats.summary(Items.stats_of(current))))
+		kids.append(Kit.row([Kit.icon(current.id, 24), _item_label(current, 19)]) if compact else _item_row(current, Stats.summary(Items.stats_of(current))))
 	else:
 		kids.append(Kit.label("Empty slot", 20))
-	kids.append(Kit.label("Trying on", 19, Kit.JADE))
+	if not compact: kids.append(Kit.label("Trying on", 19, Kit.JADE))
 	kids.append(Kit.panel(_item_row(_candidate, Stats.summary(Items.stats_of(_candidate))), Kit.frame(Kit.BG3, Kit.JADE, 9, 7)))
 	var switch_view := func(current_view: bool):
 		if current_view == _show_current: return
@@ -411,6 +422,10 @@ func _fitting_side() -> Control:
 		var label: String = "Max " + Classes.ALL[Game.p.cls].resource if k == "res" else str(Stats.ALL[k].name)
 		kids.append(Kit.row([Kit.grow(Kit.label(label, 19, Kit.INK, true)), Kit.label(Stats.value(k, old), 19, Kit.DIM), Kit.label(">", 19, Kit.DIM), Kit.label(Stats.value(k, next), 19, Kit.GOOD if next > old else Kit.BAD)], 7))
 	if not changes: kids.append(Kit.label("No stat changes", 19, Kit.DIM))
+	return kids
+
+func _fitting_side() -> Control:
+	var kids := _comparison()
 	var apply := func():
 		Hero.equip(_candidate, slot)
 		_candidate = {}
@@ -782,18 +797,62 @@ func _do_upgrade() -> void:
 	_forged = true
 	Sfx.play("upgrade")
 
+var _stock_id := ""
+var _purchase_note := ""
+
+func _browse_armor(id: String) -> void:
+	_stock_id = id
+	_purchase_note = ""
+	_show_current = false
+	Sfx.play("click")
+	render()
+
 func _armor() -> Control:
 	var rows := []
 	for id in Items.ALL:
 		var d: Dictionary = Items.ALL[id]
 		if not d.get("shop", false): continue
-		var sub: String = Hero.why_not(id) if Hero.why_not(id) else Items.SLOTS[d.slot]
-		if Hero.count(id) or Game.p.equip.values().any(func(w): return w and w.id == id): sub += ", owned"
-		var price := Tile.make(Kit.coins(d.value), act(_buy.bind(id)), false, Kit.BG3, Kit.LINE, 3)
-		price.size_flags_vertical = SIZE_SHRINK_CENTER
-		if Game.p.coins < d.value: price.modulate.a = 0.45
-		rows.append(Kit.grow(tipped(Kit.panel(_item_row({"id": id}, sub, [price])), {"id": id})))
-	return _counter("Leather for the careful, iron for the stubborn.", Kit.scroll(Kit.grid(rows, 2, 8), "armor"))
+		if _stock_id.is_empty(): _stock_id = id
+		var item := {"id": id, "plus": 0}
+		var worn: Variant = Game.p.equip.get(d.slot)
+		var owned: bool = Hero.count(id) > 0 or (worn and worn.id == id)
+		var price := Kit.coins(d.value, 17)
+		if Game.p.coins < d.value: price.modulate.a = 0.5
+		var label := _item_label(item, 19)
+		var line := Kit.row([Kit.icon(id, 26), Kit.grow(label), Kit.label("*", 19, Kit.JADE) if owned else null, price], 5)
+		var tile := Tile.make(line, _browse_armor.bind(id), id == _stock_id, Kit.BG3 if id == _stock_id else Kit.BG2, Color.TRANSPARENT, 4)
+		tile.name = "Stock_" + id
+		rows.append(tipped(tile, item))
+	var stock := Kit.scroll(Kit.col(rows, 4), "armor")
+	stock.custom_minimum_size.x = 265
+	stock.size_flags_horizontal = SIZE_FILL
+	if rows.is_empty(): return _counter("I'm out of armor today.", stock)
+	var entry: Dictionary = Items.ALL[_stock_id]
+	slot = entry.slot
+	_candidate = {"id": _stock_id, "plus": 0}
+	var center := _portrait()
+	var details := _comparison(true)
+	var cost: int = entry.value
+	var left: int = Game.p.coins - cost
+	var full: bool = Game.p.bag.size() >= Hero.BAG_SLOTS and not Hero.find(_candidate)
+	var auto_wear: bool = Hero.can_wear(_stock_id) and not Game.p.equip.get(slot)
+	var reason := Hero.why_not(_stock_id)
+	var status := "Equips immediately" if auto_wear else "Goes to your bag"
+	if reason: status = reason + " to wear"
+	if full: status = "Free a bag slot first"
+	elif left < 0: status = "Not enough coins"
+	var buy := Kit.primary("Buy and equip" if auto_wear else "Buy for bag", act(_buy.bind(_stock_id)), full or left < 0)
+	buy.name = "BuyArmor"
+	var terms := Kit.col([
+		Kit.row([Kit.label("Price", 19, Kit.DIM), Kit.gap(), Kit.coins(cost, 18)]),
+		Kit.row([Kit.label("After purchase" if left >= 0 else "Short by", 19, Kit.DIM), Kit.gap(), Kit.coins(absi(left), 18)]),
+		Kit.label(status, 19, Kit.BAD if full or left < 0 else Kit.DIM), buy
+	], 5)
+	var side := Kit.panel(Kit.col([Kit.scroll(Kit.col(details, 5)), terms], 8))
+	side.custom_minimum_size.x = 305
+	side.size_flags_horizontal = SIZE_FILL
+	var greeting := _purchase_note if _purchase_note else "Try a piece before you buy.  * Already owned"
+	return _counter(greeting, Kit.row([stock, Kit.grow(center), side], 12))
 
 func _buy(id: String) -> void:
 	var d: Dictionary = Items.ALL[id]
@@ -802,7 +861,11 @@ func _buy(id: String) -> void:
 		return
 	Game.p.coins -= d.value
 	Sfx.play("coin")
-	if Hero.can_wear(id) and not Game.p.equip.get(d.slot): Hero.equip({"id": id, "plus": 0})
+	if Hero.can_wear(id) and not Game.p.equip.get(d.slot):
+		Hero.equip({"id": id, "plus": 0})
+		_purchase_note = d.name + " equipped."
+	else:
+		_purchase_note = d.name + " added to your bag."
 
 func _sell() -> Control:
 	var rows := []

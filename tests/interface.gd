@@ -195,6 +195,55 @@ func check_forge() -> void:
 	await layout("empty forge")
 	menu.close()
 
+func check_shop_fitting() -> void:
+	Game.p = Game.new_character("fighter", "female")
+	Game.p.level = 8
+	Game.p.coins = 3000
+	Game.p.equip.chest = {"id": "leather_vest", "plus": 0}
+	Hero.recalc()
+	menu.open("shop")
+	menu.go("armor")
+	var before := Game.p.duplicate(true)
+	for id in Items.ALL:
+		if not Items.ALL[id].get("shop", false): continue
+		menu._root.find_child("Stock_" + id, true, false).pressed.emit()
+		await layout("try " + id)
+		var slot: String = Items.ALL[id].slot
+		check(menu._doll.who.equip[slot].id == id, "Model wears " + id)
+		check(menu._projected == Hero.stats_for(menu._doll.who), "Projected stats " + id)
+		for sc in menu._root.find_children("*", "ScrollContainer", true, false):
+			if sc.get_meta("key", "") == "":
+				check(sc.get_child(0).size.y <= sc.size.y, "Comparison fits " + id)
+	menu._turn(1)
+	menu._pose_changed("heavy")
+	menu._browse_armor("iron_cuirass")
+	press_button("Equipped")
+	check(menu._doll.who.equip.chest.id == "leather_vest", "Shop shows current kit")
+	press_button("Preview")
+	check(menu._doll.row == 1 and menu._doll.anim == "heavy", "Keep pose and facing")
+	check(Game.p == before and get_tree().paused, "Shop browsing costs nothing")
+	press_button("Buy for bag")
+	check(Game.p.equip.chest.id == "leather_vest" and Hero.count("iron_cuirass") == 1 and Game.p.coins == 1900, "Occupied slot buys into bag")
+	menu._browse_armor("iron_helm")
+	var expected := menu._projected
+	press_button("Buy and equip")
+	check(Game.p.equip.head.id == "iron_helm" and Game.stats == expected and Game.p.coins == 1300, "Buy into empty slot")
+	Game.p.level = 1
+	Hero.recalc()
+	menu._browse_armor("iron_gauntlets")
+	press_button("Buy for bag")
+	check(not Game.p.equip.get("gloves") and Hero.count("iron_gauntlets") == 1, "Respect level requirements")
+	menu._browse_armor("iron_greaves")
+	check(menu._root.find_child("BuyArmor", true, false).disabled, "Insufficient coins")
+	Game.p.coins = 9999
+	for id in Items.ALL:
+		if id != "iron_greaves": Hero.add_item(id)
+	menu.render()
+	check(menu._root.find_child("BuyArmor", true, false).disabled, "No bag space")
+	menu.go("sell")
+	check(menu._candidate.is_empty(), "Discard shop fitting on tab change")
+	menu.close()
+
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_window().size = Vector2i(1280, 720)
@@ -240,6 +289,7 @@ func _ready() -> void:
 	menu.close()
 	await check_fitting()
 	await check_forge()
+	await check_shop_fitting()
 	Sfx._music.stop()
 	await get_tree().create_timer(0.4).timeout
 	print("Interface: %d layouts, %d failures" % [pages, failures])

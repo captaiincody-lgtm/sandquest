@@ -218,5 +218,24 @@ static func height(x: float, z: float) -> float:
 	var j := int(Z)
 	return lerpf(lerpf(vert(i, j), vert(i + 1, j), X - i), lerpf(vert(i, j + 1), vert(i + 1, j + 1), X - i), Z - j)
 
+## Exact height of the ground's triangles, which is what bodies stand on. `height` is a smooth version of this.
+static func ground(x: float, z: float) -> float:
+	var X := clampf(x + HALF, 0.0, SIZE - 0.001)
+	var Z := clampf(z + HALF, 0.0, SIZE - 0.001)
+	var i := int(X)
+	var j := int(Z)
+	var u := X - i
+	var v := Z - j
+	if u + v < 1.0: return vert(i, j) + (vert(i + 1, j) - vert(i, j)) * u + (vert(i, j + 1) - vert(i, j)) * v
+	return vert(i + 1, j + 1) + (vert(i, j + 1) - vert(i + 1, j + 1)) * (1.0 - u) + (vert(i + 1, j) - vert(i + 1, j + 1)) * (1.0 - v)
+
+## Physics can squeeze a body through steep rock and out under the floor. Given where it was and where it ended up,
+## this returns a spot that isn't inside the ground.
+static func keep_out(was: Vector3, now: Vector3) -> Vector3:
+	if now.y > ground(now.x, now.z) - 0.2: return now
+	var floor_y := ground(was.x, was.z)
+	if was.y > floor_y - 0.2: return Vector3(was.x, maxf(now.y, floor_y + 0.02), was.z)
+	return Vector3(now.x, ground(now.x, now.z) + 0.05, now.z) # already under, so come up for air
+
 static func slope(x: float, z: float) -> float:
 	return Vector2(height(x + 0.5, z) - height(x - 0.5, z), height(x, z + 0.5) - height(x, z - 0.5)).length()

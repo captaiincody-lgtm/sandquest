@@ -288,8 +288,10 @@ func _physics_process(delta: float) -> void:
 	_coyote = 0.1 if is_on_floor() else _coyote - delta
 	_jumping(delta)
 	var falling := velocity.y
+	var was := global_position
 	move_and_slide()
 	_climb(flat)
+	_stay_in_the_world(was)
 	if is_on_floor() and falling <= 0: _touch_down()
 	if is_on_floor() and falling < -7:
 		_landing = 0.085
@@ -331,6 +333,12 @@ func _settle() -> void:
 	tumble = false
 	coil = 0.0 if dead > 0 else coil
 	_air_used = false
+
+func _stay_in_the_world(was: Vector3) -> void:
+	var safe := WorldMap.keep_out(was, global_position)
+	if safe != global_position:
+		global_position = safe
+		velocity.y = maxf(velocity.y, 0.0)
 
 ## Steps up onto low ledges, like a doorstep, without a jump.
 func _climb(flat: Vector3) -> void:

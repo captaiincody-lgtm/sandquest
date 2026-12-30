@@ -42,7 +42,7 @@ static func shadowstep(p: Player, m: float) -> void:
 	Sfx.play("step")
 	if t:
 		var to := t.global_position - Combat.dir(t.facing) * 1.4 + Vector3.UP * 0.3
-		if Game.world.blocked(to + Vector3.UP * 0.8, 0.35) or WorldMap.height(to.x, to.z) > to.y + 1: to = t.global_position + Vector3.UP * 0.3
+		if not Utility.fits(to): to = p.global_position if not Utility.fits(t.global_position + Vector3.UP * 0.3) else t.global_position + Vector3.UP * 0.3
 		p.global_position = to
 		p.facing = Combat.angle_to(to, t.global_position)
 		Combat.strike(t, {"mult": m, "knock": 1.0, "stun": 0.6}, p.global_position)

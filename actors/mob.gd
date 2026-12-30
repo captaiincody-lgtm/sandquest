@@ -508,6 +508,10 @@ func _physics_process(delta: float) -> void:
 	if WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO
 	velocity = Vector3(go.x, velocity.y - 24 * delta if not is_on_floor() else -1.0, go.z)
 	move_and_slide()
+	var safe := WorldMap.keep_out(at, global_position)
+	if safe != global_position:
+		global_position = safe
+		velocity.y = 0.0
 	if def.has("boss") and state != "home":
 		_call_help()
 		_turn()

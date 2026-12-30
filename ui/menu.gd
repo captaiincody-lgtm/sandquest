@@ -37,6 +37,7 @@ func _ready() -> void:
 
 func open(m := "menu") -> void:
 	mode = m
+	_reset_sale()
 	_stock_id = ""
 	_purchase_note = ""
 	_show_current = false
@@ -78,6 +79,7 @@ func _process(_d: float) -> void:
 	if _tip.visible: _tip.position = Vector2(minf(size.x - _tip.size.x - 8, get_global_mouse_position().x + 18), clampf(get_global_mouse_position().y + 14, 8, size.y - _tip.size.y - 8))
 
 func go(p: String) -> void:
+	_reset_sale()
 	_purchase_note = ""
 	_show_current = false
 	_candidate = {}
@@ -867,15 +869,113 @@ func _buy(id: String) -> void:
 	else:
 		_purchase_note = d.name + " added to your bag."
 
+# ---------- Sell ----------
+var _sale_tab := ""
+var _offer := {}
+var _quantity := 1
+var _receipt := {}
+
+func _reset_sale(tab := "") -> void:
+	_sale_tab = tab
+	_offer = {}
+	_quantity = 1
+	_receipt = {}
+
+func _pick_sale(item: Dictionary) -> void:
+	_reset_sale(_sale_tab)
+	_offer = {"id": item.id, "plus": item.plus}
+	Sfx.play("click")
+
+func _amount(n: int) -> void:
+	_quantity = n
+	Sfx.play("click")
+
+func _uses(id: String) -> String:
+	var uses := []
+	for rank in Items.MAX_PLUS:
+		if Items.upgrade_cost(rank).mats.has(id):
+			uses.append("weapon upgrades")
+			break
+	if Life.RECIPES.any(func(r): return r.mats.has(id)): uses.append("brewing")
+	return "Used for " + " and ".join(uses) + "." if uses else ""
+
+func _money_line(caption: String, amount: int, color := Kit.DIM) -> Control:
+	return Kit.row([Kit.label(caption, 21, color), Kit.gap(), Kit.coins(amount, 20)])
+
+func _sale_details(item: Dictionary) -> Control:
+	var price := Items.sell_price(item)
+	var total := price * _quantity
+	var single := _quantity == 1
+	var all: bool = _quantity == item.n
+	var quantity := Kit.label(str(_quantity), 26, Kit.HOT)
+	quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quantity.custom_minimum_size.x = 58
+	var controls := Kit.row([
+		Kit.button("-5", act(_amount.bind(maxi(1, _quantity-5))), single),
+		Kit.button("-1", act(_amount.bind(_quantity-1)), single), quantity,
+		Kit.button("+1", act(_amount.bind(_quantity+1)), all),
+		Kit.button("+5", act(_amount.bind(mini(item.n, _quantity+5))), all),
+		Kit.button("All", act(_amount.bind(item.n)), all)
+	], 6)
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	var note := _uses(item.id)
+	if item.plus > 0: note = "Upgraded weapon. Selling includes its upgrades."
+	var caption := note if note else Stats.summary(Items.stats_of(item))
+	if not caption: caption = Items.ALL[item.id].get("desc", "")
+	var header := Kit.row([Kit.icon(item.id, 68), Kit.grow(Kit.col([_item_label(item, 24), Kit.label(caption, 19, Kit.HOT if note else Kit.DIM, true)], 5))], 16)
+	var sell := Kit.primary("Sell %d" % _quantity, act(_sell_some.bind(_offer, _quantity)))
+	sell.name = "SellQuantity"
+	var body := Kit.col([
+		header, _money_line("Each", price),
+		Kit.row([Kit.title("Quantity", 20), Kit.gap(), Kit.label("%d left in bag" % (item.n - _quantity), 20, Kit.DIM)]),
+		controls, Kit.panel(Kit.col([_money_line("You receive", total, Kit.JADE), _money_line("Balance after sale", Game.p.coins + total)], 8), Kit.frame(Kit.DARK, Kit.BRASS, 13, 10)), sell
+	], 16)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	return body
+
+func _sale_receipt() -> Control:
+	var tray := preload("res://ui/coin_tray.gd").new(_receipt.total)
+	var sold := Kit.title("Sold %d  x  %s" % [_receipt.n, Items.title(_receipt)], 21, Kit.JADE)
+	sold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var body := Kit.col([tray, sold, _money_line("Received", _receipt.total), _money_line("New balance", Game.p.coins), Kit.button("Continue", act(_reset_sale.bind(_sale_tab)))], 14)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	return body
+
 func _sell() -> Control:
+	var filters := [Kit.toggle("All items", _sale_tab == "", act(_reset_sale.bind("")))]
+	for tab in Items.TABS:
+		filters.append(Kit.toggle(Items.TABS[tab], tab == _sale_tab, act(_reset_sale.bind(tab))))
 	var rows := []
-	for i in Game.p.bag:
-		var one := Tile.make(Kit.coins(Items.sell_price(i)), act(_sell_some.bind(i, 1)), false, Kit.BG3, Kit.LINE, 3)
-		one.size_flags_vertical = SIZE_SHRINK_CENTER
-		rows.append(Kit.grow(tipped(Kit.panel(_item_row(i, "%d held" % i.n, [one, Kit.button("All", act(_sell_some.bind(i, i.n))) if i.n > 1 else null])), i)))
-	return _counter("Let me see what you dragged in.", Kit.scroll(Kit.grid(rows, 2, 8), "sell") if rows else Kit.label("Your bag is empty.", 21, Kit.DIM))
+	var selected: Dictionary = {}
+	for item in Game.p.bag:
+		if _sale_tab and Items.ALL[item.id].tab != _sale_tab: continue
+		if _offer.is_empty() and _receipt.is_empty(): _offer = {"id": item.id, "plus": item.plus}
+		var active: bool = not _offer.is_empty() and Hero.same(_offer, item)
+		if active: selected = item
+		var row := Kit.row([Kit.icon(item.id, 36), Kit.grow(_item_label(item, 20)), Kit.label("x%d" % item.n, 20, Kit.DIM), Kit.coins(Items.sell_price(item), 18)], 10)
+		var tile := Tile.make(row, act(_pick_sale.bind(item)), active, Kit.BG3 if active else Kit.BG2)
+		rows.append(tipped(tile, item))
+	if rows.is_empty():
+		rows.append(Kit.label("Your bag is empty." if Game.p.bag.is_empty() else "No items in this category.", 21, Kit.DIM))
+	var inventory := Kit.scroll(Kit.col(rows, 5), "sales" + _sale_tab)
+	var left := Kit.col([Kit.row([Kit.title("In your bag", 20), Kit.gap(), Kit.label("Price each", 19, Kit.DIM)]), inventory], 8)
+	var right: Control
+	if _receipt:
+		right = _sale_receipt()
+	elif selected:
+		_quantity = clampi(_quantity, 1, selected.n)
+		right = _sale_details(selected)
+	else:
+		right = Kit.label("Select an item to see its value.", 20, Kit.DIM)
+	var panel := Kit.panel(right, Kit.frame(Kit.BG2, Kit.LINE, 18, 12))
+	panel.custom_minimum_size.x = 432
+	var body := Kit.row([Kit.grow(left, true), panel], 18)
+	return _counter("Let me see what you dragged in.", Kit.col([Kit.row(filters, 7), Kit.grow(body, true)], 12))
 
 func _sell_some(i: Dictionary, n: int) -> void:
-	if not Hero.remove_item(i, n): return
-	Game.p.coins += Items.sell_price(i) * n
+	if n <= 0 or not Hero.remove_item(i, n): return
+	var total := Items.sell_price(i) * n
+	Game.p.coins += total
+	_reset_sale(_sale_tab)
+	_receipt = {"id": i.id, "plus": i.get("plus", 0), "n": n, "total": total}
 	Sfx.play("coin")

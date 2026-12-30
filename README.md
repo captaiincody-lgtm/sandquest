@@ -27,6 +27,7 @@ In **Tab → Equipment**, use the two arrows beneath your hero to turn through e
 Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. Clicking the item itself still equips it immediately.
 
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
+At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
 
 In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. The gather count assumes successful gathers with no extra XP from brewing. Previews grant no items or XP.
 

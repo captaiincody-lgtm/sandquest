@@ -11,7 +11,6 @@ var _veil := 0.0
 var _trail := 0.0
 var _ouch := 0.0
 var _region := ""
-var _maps := {}          ## map id -> [outside, inside its dungeon]
 var _map: ImageTexture
 var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
 var _face := PaperDoll.new()
@@ -63,48 +62,9 @@ func arrive() -> void:
 	Game.banner.emit(WorldMap.NAME, WorldMap.SUB, Color("#e2c4ff"))
 
 func _load_map() -> void:
-	if not _maps.has(WorldMap.id):
-		_build_map()
-		_maps[WorldMap.id] = [_map, _cave_map]
-	_map = _maps[WorldMap.id][0]
-	_cave_map = _maps[WorldMap.id][1]
-
-func _build_map() -> void:
-	var c := {"grass": "#6da84f", "meadow": "#8cc45a", "forest": "#4f8344", "dirt": "#b98d5e", "path": "#c2b6a3", "sand": "#ead29a", "redsand": "#d58f5c", "gravel": "#a39c98", "rock": "#7d7571", "redrock": "#a3532f", "moss": "#9da08c", "deepwood": "#3f6b45", "cave": "#7d7571", "caverock": "#7d7571", "dune": "#ecc98a", "paving": "#d8bd8e", "sandstone": "#b98d58", "tombfloor": "#a98a5e", "tombwall": "#8a6c48"}
-	var cave := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
-	var i := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
-	for y in WorldMap.SIZE:
-		for x in WorldMap.SIZE:
-			var X := x - WorldMap.HALF + 0.5
-			var Z := y - WorldMap.HALF + 0.5
-			var h := WorldMap.height(X, Z)
-			var slope := h - WorldMap.height(X - 1, Z - 1)
-			var tile := WorldMap.tile_at(X, Z)
-			var shade := Color(c[tile])
-			if h < WorldMap.WATER:
-				shade = Color("#438399") if h < WorldMap.WATER - 0.5 else Color("#72bec4")
-			elif tile == "path":
-				shade = Color("#f4d79a")
-			elif slope > 0.24: shade = shade.lightened(0.19)
-			elif slope < -0.24: shade = shade.darkened(0.28)
-			# Small clusters of canopy and wave highlights keep roads legible.
-			var fleck := (x*29 + y*47 + x*y*3) % 89
-			if h < WorldMap.WATER and fleck < 4:
-				shade = shade.lightened(.18)
-			elif tile in ["forest","deepwood"] and fleck < 18:
-				shade = shade.darkened(.19)
-			elif tile in ["grass","meadow","sand"] and fleck < 8:
-				shade = shade.lightened(.12)
-			i.set_pixel(x, y, shade)
-			cave.set_pixel(x, y, Color("#b39891") if WorldMap.roofed(X, Z) else (Color("#292035") if WorldMap.depth(X) > 0 and WorldMap._by_cave(X, Z) else shade))
-	var b: Rect2 = WorldMap.CAVE.box
-	for z in range(int(b.position.y) + 1, int(b.end.y)): # from outside, the dungeon is just rock
-		for x in range(int(b.position.x) + 1, int(b.end.x)):
-			if WorldMap.CAVE.get("square", false):
-				if WorldMap.roofed(x + 0.5, z + 0.5): i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.sandstone))
-			elif WorldMap.depth(x) > 0 and WorldMap.pocket(x, z) < 6: i.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, Color(c.rock))
-	_map = ImageTexture.create_from_image(i)
-	_cave_map = ImageTexture.create_from_image(cave)
+	var pics := MapArt.of(WorldMap.id)
+	_map = pics[0]
+	_cave_map = pics[1]
 
 func _process(delta: float) -> void:
 	visible = Game.playing
@@ -120,7 +80,7 @@ func _process(delta: float) -> void:
 		_ouch = maxf(0, _ouch - delta * 2.2)
 		_veil = move_toward(_veil, 0.85 if Game.player.dead > 0.8 else 0.0, delta * 0.7)
 	if _toast: _toast.t += delta
-	var r := WorldMap.region_at(Game.player.global_position.x, Game.player.global_position.z)
+	var r := WorldMap.region_at(Game.player.global_position.x, Game.player.global_position.z, Game.player.global_position.y)
 	var id: String = r.get("id", "")
 	if id != _region:
 		_region = id
@@ -166,6 +126,7 @@ func screen(at: Vector3) -> Variant: return null if camera.is_position_behind(at
 func _draw() -> void:
 	if not Game.playing: return
 	_world_labels()
+	_aiming()
 	_vitals()
 	_skill_bar()
 	_minimap()
@@ -180,7 +141,7 @@ func _world_labels() -> void:
 			if m.fighting() and Combat.flat_dist(m.global_position, pp) < 45: _boss_bar(m)
 			continue
 		if m.dormant(): continue
-		if WorldMap.roofed(m.global_position.x, m.global_position.z) != WorldMap.roofed(pp.x, pp.z): continue
+		if WorldMap.inside(m.global_position) != WorldMap.inside(pp): continue
 		if Combat.flat_dist(m.global_position, pp) > (24.0 if fight else 11.0): continue
 		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow + m.air))
 		if s == null: continue
@@ -226,6 +187,51 @@ func _world_labels() -> void:
 			draw_rect(Rect2(r.position + Vector2(7, 6), Vector2(20, 20)), Kit.HOT)
 			_txt("F", r.position + Vector2(17, 22), 20, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 			_txt(n.label(), r.position + Vector2(38, 23), 21, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+
+## Brackets round whatever you'd hit right now. In first person, also a crosshair and your hands.
+func _aiming() -> void:
+	var pl := Game.player
+	if pl.dead > 0 or pl.swimming: return
+	var m := pl.mark()
+	if m:
+		var at := m.get_global_transform_interpolated().origin
+		var low: Variant = screen(at + Vector3.UP * m.air)
+		var high: Variant = screen(at + Vector3.UP * (1.5 * m.girth() + m.air))
+		if low != null and high != null:
+			var tall: float = clampf(absf(low.y - high.y), 24, 420)
+			var mid: Vector2 = ((low + high) / 2).round()
+			var half := Vector2(tall * 0.42, tall * 0.55).round()
+			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var c: Vector2 = mid + half * q
+				for w in [[5.0, Kit.DARK], [3.0, Kit.HOT]]:
+					draw_line(c, c - Vector2(11 * q.x, 0), w[1], w[0])
+					draw_line(c, c - Vector2(0, 11 * q.y), w[1], w[0])
+	if not Game.first_person(): return
+	_hands(pl)
+	var o := (size / 2).round()
+	for q in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		draw_line(o + q * 5, o + q * 13, Kit.DARK, 5)
+		draw_line(o + q * 6, o + q * 12, Kit.HOT if m else Kit.INK, 3)
+
+## What you're holding, drawn big at the bottom of the view and swung when you attack.
+func _hands(pl: Player) -> void:
+	var a := pl.act
+	if a.get("type") in ["roll", "gather"]: return
+	var e: Dictionary = Game.p.equip
+	var step := sin(Game.time * 9) * clampf(Vector2(pl.velocity.x, pl.velocity.z).length() / 6.0, 0, 1.3)
+	var gun: bool = e.get("off") and Items.ALL[e.off.id].get("weapon", "") == "pistol"
+	for slot in ["off", "main"]:
+		if not e.get(slot): continue
+		var right: bool = slot == "main"
+		var k := 0.0
+		if a and (a.type == "skill" or right != (a.type == "heavy" and gun)): k = sin(PI * clampf(a.t / a.dur, 0, 1))
+		var shoots: bool = Classes.WEAPONS.get(Items.ALL[e[slot].id].get("weapon", ""), {}).get("kind", "") == "ranged"
+		var px := 250.0
+		var side := 1.0 if right else -1.0
+		var at := Vector2(size.x / 2 + side * (300 - k * (40 if shoots else 210)), size.y - 95 + step * 9 * side - k * (24 if shoots else 95))
+		draw_set_transform(at, side * (-0.15 - k * (0.25 if shoots else 1.0)), Vector2(-1 if right else 1, 1)) # icons point up and to the right
+		_icon(e[slot].id, Rect2(-px / 2, -px / 2, px, px))
+	draw_set_transform(Vector2.ZERO)
 
 func _boss_bar(m: Mob) -> void:
 	var r := Rect2((size.x - 520) / 2, 44, 520, 22)
@@ -345,9 +351,9 @@ const PINS := {
 	"portal": ["0111110","1100011","1011101","1010101","1011101","1100011"],
 	"boss": ["1001001","1111111","0111110","0111110"],
 }
-var _pins := {}
+static var _pins := {}
 
-func _pin(kind: String, color: Color) -> Texture2D:
+static func pin(kind: String, color: Color) -> Texture2D:
 	if _pins.has(kind): return _pins[kind]
 	var rows: Array = PINS[kind]
 	var img := Image.create(rows[0].length()+2,rows.size()+2,false,Image.FORMAT_RGBA8)
@@ -371,12 +377,12 @@ func _kind(t: Thing) -> String:
 const MAP_HALF := 42
 const MAP_PIXELS := (2*MAP_HALF+1)*2
 func _on_map(offset: Vector2, at: Vector3, under: bool) -> bool:
-	return absf(offset.x) <= 80 and absf(offset.y) <= 80 and WorldMap.roofed(at.x,at.z) == under
+	return absf(offset.x) <= 80 and absf(offset.y) <= 80 and WorldMap.inside(at) == under
 
 func _mark(center: Vector2, pos: Vector3, at: Vector3, under: bool, kind: String, color: Color) -> void:
 	var offset := (Vector2(at.x,at.z).round()-Vector2(pos.x,pos.z).round())*2
 	if not _on_map(offset, at, under): return
-	var pin := _pin(kind,color)
+	var pin := pin(kind,color)
 	var half := pin.get_size()
 	if absf(offset.x)+half.x>85 or absf(offset.y)+half.y>85: return
 	draw_texture_rect(pin,Rect2(center+offset-half,half*2),false)
@@ -388,7 +394,7 @@ func _minimap() -> void:
 	var bounds := Rect2(o,Vector2.ONE*MAP_PIXELS)
 	draw_style_box(_trim,Rect2(o-Vector2(7,7),bounds.size+Vector2(14,40)))
 	draw_rect(bounds.grow(2),Kit.DARK)
-	var under := WorldMap.roofed(pos.x,pos.z)
+	var under := WorldMap.inside(pos)
 	var source := Rect2(corner,bounds.size/2).intersection(Rect2(0,0,WorldMap.SIZE,WorldMap.SIZE))
 	draw_texture_rect_region(_cave_map if under else _map,Rect2(o+(source.position-corner)*2,source.size*2),source)
 	var me := bounds.get_center()
@@ -409,7 +415,7 @@ func _minimap() -> void:
 		for angle in [a,a+2.45,a-2.45]:
 			points.append((me+Vector2(sin(angle),cos(angle))*radius).round())
 		draw_colored_polygon(points,Kit.DARK if radius==11 else Color.WHITE)
-	var region := WorldMap.region_at(pos.x,pos.z)
+	var region := WorldMap.region_at(pos.x,pos.z,pos.y)
 	var here: String = region.get("name","The Wilds")
 	_txt(here,o+Vector2(85,194),19 if here.length() < 21 else 15,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -446,6 +452,6 @@ func _messages() -> void:
 	if Game.player.swimming:
 		_txt("Space up, C dive", Vector2(size.x / 2, size.y - 184), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.p.played < 16:
-		var lines := ["WASD move, Shift sprint, mouse look", "Z attack, X heavy, C roll, Space jump", "1 to 6 skills, F interact, Tab menu"]
+		var lines := ["WASD move, Shift sprint, mouse look", "Left click attack, right click heavy", "C roll, Space jump, F interact, Tab menu"]
 		draw_style_box(_tray, Rect2(18, size.y - 118, 318, 84))
 		for i in 3: _txt(lines[i], Vector2(30, size.y - 93 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)

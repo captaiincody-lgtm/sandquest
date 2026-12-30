@@ -104,3 +104,15 @@ Placeholder art waiting for a proper pass:
 - **Sounds:** `growl.wav` plays when a beast starts to sprint.
 
 When you add a building or prop to a `Shapes.Batch`, pass the batch to `World.harden` and it becomes solid. Set `trim = true` on the batch while adding shutters, beams and other decoration nobody should catch on.
+
+## New in the summit update
+
+Placeholder art waiting for a proper pass:
+
+- **Icons:** `elm_log`, `maple_log`, `pine_log`, `grilled_trout`, `trout_skewers`, `maple_trout`, `anglers_stew`, `roast_carp`, `kings_feast`, `cooking`.
+- **Cooking page scene:** `ui/cookfire.gd`. Alchemy still uses `ui/cauldron.gd`.
+- **First person hands** are the item icons, drawn large by `_hands` in `ui/hud.gd`. Icons that point up and to the right look correct in either hand.
+- **Pirate:** the pistol is drawn in the same hand as before, though it now sits in the off hand. A left-handed sheet would fix that.
+- **Monster skills** reuse each monster's attack frames. Leaps, dives and rolls would benefit from frames of their own.
+- **Pyramid:** furniture and the open summit are in `world/tomb.gd`.
+- **Sounds:** `creak.wav` as a tree tips and `timber.wav` as it lands.

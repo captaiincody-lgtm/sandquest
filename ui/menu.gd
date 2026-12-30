@@ -1,7 +1,7 @@
 class_name Menu extends Control
 ## The Tab menu and the blacksmith. Pages are rebuilt whenever something changes.
 signal quit_requested
-const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life Skills", "bestiary": "Bestiary", "settings": "Settings"}
+const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "map": "Map", "party": "Party", "settings": "Settings"}
 const SHOP := {"upgrade": "Upgrade weapon", "armor": "Buy armor", "sell": "Sell"}
 const LEFT := ["eyes", "neck", "cape", "main", "gloves", "ring1", "ring2"]
 const RIGHT := ["head", "ears", "chest", "off", "ring3", "ring4", "legs", "feet"]
@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func open(m := "menu") -> void:
 	_recovered = 0
-	_choose_brew(0)
+	_choose_brew(_first_recipe(_trade))
 	mode = m
 	_dye_choice = Game.p.get("dye", "")
 	_outfit_only = false
@@ -67,6 +67,7 @@ func close() -> void:
 
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
+	if get_viewport().gui_get_focus_owner() is LineEdit and not e.is_action("menu"): return
 	if e.is_action("menu") or e.is_action("ui_cancel") or (mode == "shop" and e.is_action("interact")):
 		get_viewport().set_input_as_handled()
 		close()
@@ -87,7 +88,7 @@ func _process(_d: float) -> void:
 
 func go(p: String) -> void:
 	_recovered = 0
-	_choose_brew(0)
+	_choose_brew(_first_recipe(_trade))
 	_reset_sale()
 	_purchase_note = ""
 	_show_current = false
@@ -111,26 +112,29 @@ func render() -> void:
 		remove_child(_root)
 	var tabs := PAGES if mode == "menu" else SHOP
 	var on := page if mode == "menu" else shop
-	var nav := Kit.row([], 4)
-	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "settings":"lucky_compass", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2"}
+	var nav := Kit.row([], 3)
+	var side_pad := 8 if mode == "menu" else 13
+	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2"}
 	for k in tabs:
 		var b := Kit.button(tabs[k] + ("  +%d" % Game.p.sp if k == "skills" and Game.p.sp else ""), go.bind(k))
 		b.icon = load("res://assets/icons/%s.png" % emblems[k])
 		b.add_theme_constant_override("icon_max_width", 24)
 		b.add_theme_constant_override("h_separation", 6)
-		b.add_theme_stylebox_override("normal", Kit.frame(Kit.BG3 if k == on else Kit.BG, Kit.HOT if k == on else Kit.BG3, 13, 9))
-		b.add_theme_stylebox_override("hover", Kit.frame(Kit.BG3, Kit.JADE, 13, 9))
+		b.add_theme_stylebox_override("normal", Kit.frame(Kit.BG3 if k == on else Kit.BG, Kit.HOT if k == on else Kit.BG3, side_pad, 9))
+		b.add_theme_stylebox_override("hover", Kit.frame(Kit.BG3, Kit.JADE, side_pad, 9))
+		if mode == "menu": b.add_theme_font_size_override("font_size", 20)
 		b.add_theme_color_override("font_color", Kit.HOT if k == on else Kit.DIM)
 		nav.add_child(b)
 	nav.add_child(Kit.gap())
-	nav.add_child(Kit.button("Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell}
+	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
 	Kit.grow(pad, true)
 	var win := Kit.panel(Kit.col([Kit.panel(nav, Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 5, 5)), pad], 0), Kit.frame(Kit.BG, Kit.BRASS, 7, 7))
 	win.custom_minimum_size = Vector2(1120, 690) if mode == "menu" else Vector2(1010, 628)
+	if on == "map": win.custom_minimum_size = win.custom_minimum_size.max(size - Vector2(16, 16)) # as big as the screen allows
 	var shade := ColorRect.new()
 	shade.color = Color(Kit.DARK, 0.62)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -141,7 +145,8 @@ func render() -> void:
 	_root = shade
 	add_child(_root)
 	move_child(_root, 0)
-	_restore.call_deferred(_root)
+	var page_now := _root
+	(func(): if is_instance_valid(page_now): _restore(page_now)).call_deferred()
 
 func _remember(n: Node) -> void:
 	for k in n.get_children():
@@ -252,6 +257,18 @@ func _slot_box(k: String) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return Kit.col([t, l], -2)
 
+# Dragging sideways across the character turns it. A drag of a few pixels still counts as a click.
+var _drag := -1.0
+var _turned := 0.0
+func _spin_by(px: float) -> void:
+	_drag += absf(px)
+	_turned += px
+	while absf(_turned) > 26:
+		_facing = posmod(_facing + int(signf(_turned)), 8)
+		_turned -= 26 * signf(_turned)
+		_doll.row = _facing
+		_lines.queue_redraw()
+
 # Inspect the current kit without running combat or advancing the paused world.
 var _facing := 0
 var _pose := "idle"
@@ -276,8 +293,7 @@ func _preview_motion(delta: float) -> void:
 	_doll.anim = _pose
 	_doll.frame_override = -1
 	if _pose != "attack" and _pose != "heavy": return
-	var main: Variant = _doll.who.equip.get("main")
-	var kind: String = Items.ALL[main.id].weapon if main else Classes.ALL[_doll.who.cls].weapons[0]
+	var kind := Hero.weapon_type(_pose == "heavy", _doll.who)
 	var weapon: Dictionary = Classes.WEAPONS[kind]
 	var swing: Dictionary = weapon.heavy if _pose == "heavy" else weapon
 	var stats := Game.stats if _candidate.is_empty() or _show_current else _projected
@@ -354,7 +370,11 @@ func _equipment() -> Control:
 	both.add_child(Kit.row([cols[0], Kit.grow(center), cols[1]], 0))
 	both.add_child(_lines)
 	both.gui_input.connect(func(e): # clicking off the slots lets go of the one you picked
-		if slot and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _let_go())
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if not e.pressed and _drag >= 0 and _drag < 6 and slot: _let_go()
+			_drag = 0.0 if e.pressed else -1.0
+			_turned = 0.0
+		elif e is InputEventMouseMotion and _drag >= 0: _spin_by(e.relative.x))
 	Kit.grow(both, true)
 	(func(): if is_instance_valid(_lines): _lines.queue_redraw()).call_deferred()
 	get_tree().process_frame.connect(func(): if is_instance_valid(_lines): _lines.queue_redraw(), CONNECT_ONE_SHOT)
@@ -448,6 +468,16 @@ func _fitting_side() -> Control:
 	kids.append(Kit.row([Kit.button("Back", _try_item.bind({})), Kit.primary("Equip", apply)]))
 	return Kit.col(kids, 8)
 
+## How two weapons work together, for classes that carry two.
+func _hands_note() -> String:
+	var e: Dictionary = Game.p.equip
+	var atk := func(s: String) -> int: return Items.stats_of(e[s]).get("atk", 0) if e.get(s) else 0
+	var sums := "Main hand +%d, off hand +%d attack. " % [atk.call("main"), atk.call("off")]
+	match Game.p.cls:
+		"thief": return sums + "Both daggers count toward every hit, so upgrading either one makes all your attacks stronger."
+		"pirate": return sums + "Light attacks punch and heavy attacks shoot. Both weapons count toward either."
+	return ""
+
 func _let_go() -> void:
 	slot = ""
 	_candidate = {}
@@ -460,6 +490,7 @@ func _slot_side() -> Control:
 	var kids: Array = [Kit.row([Kit.title(Items.SLOTS[slot]), Kit.gap(), Kit.button("Stats", _let_go)])]
 	if cur: kids.append(Kit.panel(_item_row(cur, Stats.summary(Items.stats_of(cur)), [Kit.button("Unequip", act(func(): Hero.unequip(s)))]), Kit.box(Kit.BG3, Color.TRANSPARENT, 0, 9, 8)))
 	else: kids.append(Kit.label("Nothing equipped.", 20, Kit.DIM))
+	if slot in ["main", "off"] and _hands_note(): kids.append(Kit.label(_hands_note(), 19, Kit.JADE, true))
 	kids.append(Kit.title("In your bag", 19))
 	var any := false
 	for i in Game.p.bag:
@@ -586,7 +617,7 @@ func _materials(id: String) -> Array:
 	var rows := []
 	for recipe in Life.RECIPES:
 		if recipe.mats.has(id):
-			rows.append(Kit.row([Kit.icon(recipe.out, 28), Kit.label(Items.ALL[recipe.out].name, 20), Kit.gap(), Kit.label("%d per brew" % recipe.mats[id], 20, Kit.JADE)]))
+			rows.append(Kit.row([Kit.icon(recipe.out, 28), Kit.label(Items.ALL[recipe.out].name, 20), Kit.gap(), Kit.label("%d per batch" % recipe.mats[id], 20, Kit.JADE)]))
 	for kind in [["training_sword", "Weapon"], ["dynasty_khopesh", "Level 10 weapon"]]:
 		var ranks := range(Items.MAX_PLUS).filter(func(rank): return Items.upgrade_cost(rank, kind[0]).mats.has(id))
 		if ranks.is_empty(): continue
@@ -621,7 +652,7 @@ func _supply_details(id: String) -> Control:
 		rows.append(bar)
 		var effect := "+%s %s   •   %s %s after use" % [Stats.num(gain),res,Stats.num(current+gain),res]
 		if gain <= 0: effect = "Already full" if count else "None left"
-		var action := "Eat" if id == "lake_trout" else "Drink"
+		var action := "Eat" if item.get("food", false) else "Drink"
 		rows.append(Kit.row([Kit.label(effect,23,Kit.JADE),Kit.gap(),Kit.primary(action,act(_consume.bind(id)),gain<=0)]))
 		if _recovered > 0: rows.append(Kit.label("Restored %s %s   •   %d left" % [Stats.num(_recovered),res,count],20,Kit.HOT))
 	else:
@@ -636,7 +667,7 @@ func _supplies(bag: Array) -> Control:
 	if _recovered == 0 and not items.any(func(b): return b.id == _inspected):
 		_inspected = "" if items.is_empty() else items[0].id
 	if _inspected == "":
-		var hint := "Brew potions in Life Skills or fish at Mirror Lake." if bag_tab == "consumables" else "Gather materials or search for buried treasure."
+		var hint := "Brew potions or cook fish on the Life page." if bag_tab == "consumables" else "Gather materials or search for buried treasure."
 		return Kit.panel(Kit.col([Kit.title("No " + Items.TABS[bag_tab].to_lower()), Kit.label(hint)]))
 	var cards := []
 	for item in items:
@@ -812,8 +843,8 @@ func _life() -> Control:
 		var heading := Kit.row([Kit.label(Life.ALL[k].name, 22), Kit.gap(), Kit.label("Lv. %d" % data.lv, 19, Kit.HOT)])
 		var xp := Kit.meter(float(data.exp) / target, Color("#498557"), "%d / %d XP" % [data.exp, target])
 		var pick := func():
-			_choose_brew(0)
 			_trade = k
+			_choose_brew(_first_recipe(k))
 			Sfx.play("click")
 			render()
 		var card := Tile.make(Kit.row([Kit.icon(Life.ALL[k].get("icon", k), 36), Kit.grow(Kit.col([heading, xp], 2))]), pick, k == _trade, Kit.BG3 if k == _trade else Kit.BG2)
@@ -821,7 +852,7 @@ func _life() -> Control:
 		cards.append(card)
 	var list := Kit.col(cards, 6)
 	list.custom_minimum_size.x = 280
-	if _trade == "alchemy": return Kit.row([list, Kit.grow(_cauldron())], 12)
+	if not Life.ALL[_trade].has("node"): return Kit.row([list, Kit.grow(_cauldron())], 12)
 	var l: Dictionary = Life.ALL[_trade]
 	var s: Dictionary = Game.p.life[_trade]
 	var left: int = Life.need(s.lv) - s.exp
@@ -851,6 +882,10 @@ var _recipe := 0
 var _batch := 1
 var _made := 0
 
+func _first_recipe(skill: String) -> int:
+	for i in Life.RECIPES.size(): if Life.RECIPES[i].skill == skill: return i
+	return 0
+
 func _choose_brew(index: int) -> void:
 	_recipe = index
 	_batch = 1
@@ -867,7 +902,7 @@ func _yield_limit(recipe: Dictionary) -> int:
 	return limit
 
 func _brew_block(r: Dictionary, n: int) -> String:
-	if Game.p.life[r.skill].lv < r.level: return "Requires Alchemy level %d" % r.level
+	if Game.p.life[r.skill].lv < r.level: return "Requires %s level %d" % [Life.ALL[r.skill].name, r.level]
 	if n < 1 or n > _yield_limit(r): return "Missing ingredients"
 	if not Hero.full(r.out) or Hero.find({"id":r.out}) != null: return ""
 	for id in r.mats:
@@ -878,8 +913,9 @@ func _cauldron() -> Control:
 	var cards := []
 	for i in Life.RECIPES.size():
 		var recipe: Dictionary = Life.RECIPES[i]
+		if recipe.skill != _trade: continue
 		var note := "%d in bag" % Hero.count(recipe.out)
-		if Game.p.life[recipe.skill].lv < recipe.level: note = "Alchemy Lv. %d" % recipe.level
+		if Game.p.life[recipe.skill].lv < recipe.level: note = "%s Lv. %d" % [Life.ALL[_trade].name, recipe.level]
 		var info := Kit.col([Kit.title(Items.ALL[recipe.out].name, 20), Kit.label(note, 19, Kit.DIM)])
 		var card := Tile.make(Kit.row([Kit.icon(recipe.out, 36), info], 7), act(_choose_brew.bind(i)), i == _recipe)
 		card.name = "Recipe_" + recipe.out
@@ -889,19 +925,20 @@ func _cauldron() -> Control:
 	_batch = clampi(_batch, 1, maxi(1, limit))
 	var costs := {}
 	for id in r.mats: costs[id] = r.mats[id]*_batch
-	var art := preload("res://ui/cauldron.gd").new(r.out, _made > 0)
+	var art: Control = preload("res://ui/cookfire.gd").new(r.out, _made > 0) if _trade == "cooking" else preload("res://ui/cauldron.gd").new(r.out, _made > 0)
+	var craft: String = Life.ALL[_trade].name
 	var header := Kit.row([Kit.title(Items.ALL[r.out].name, 24, Kit.HOT), Kit.gap(), Kit.label(Items.describe(r.out), 20)])
 	var amounts := Kit.row([Kit.label("Ingredients", 20, Kit.DIM), Kit.gap(), _mats(costs)])
 	var blocked := _brew_block(r, _batch)
-	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d Alchemy XP" % (r.exp*_batch), 20, Kit.JADE), Kit.primary("Brew", act(_brew.bind(r)), blocked != "")])
+	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d %s XP" % [r.exp*_batch, craft], 20, Kit.JADE), Kit.primary(Life.ALL[_trade].verb, act(_brew.bind(r)), blocked != "")])
 	var content := [Kit.grid(cards, 3, 6), header, art, amounts, controls]
 	if _made:
-		content.append(Kit.label("Brewed %d  •  +%d Alchemy XP" % [_made, r.exp*_made], 20, Kit.HOT))
+		content.append(Kit.label("%s %d  •  +%d %s XP" % ["Cooked" if _trade == "cooking" else "Brewed", _made, r.exp*_made, craft], 20, Kit.HOT))
 	if blocked and not _made: content.append(Kit.label(blocked, 19, Kit.BAD))
 	return Kit.panel(Kit.col(content, 11))
 
 func _next_tier(trade: String, lv: int) -> Control:
-	var t := Life.next_tier(trade)
+	var t := Life.next_tier(trade, lv)
 	var c := Kit.JADE if lv >= t.need else Kit.DIM
 	return Kit.row([Kit.icon(t.get("item", "lapis_scarab"), 32), Kit.col([Kit.label("Level %d: %s   +%d XP" % [t.need, t.node, t.exp], 19, c), Kit.label(t.where, 17, Kit.DIM, true)], 0)])
 
@@ -997,12 +1034,97 @@ func _settings() -> Control:
 	var a := Kit.col([Kit.title("Sound"), _slider("music", "Music volume", 0, 100, 5, "%"), _slider("sfx", "Sound effects", 0, 100, 5, "%"), Kit.title("Camera"), _slider("sens", "Mouse sensitivity", 0.3, 2.5, 0.1, "x"), _slider("fov", "Field of view", 40, 75, 1, "°"), _choice("shake", "Screen shake", yes)], 3)
 	var b := Kit.col([Kit.title("Graphics"), _choice("pixel", "Pixel size", [[1, "Sharp"], [2, "Pixelated"], [3, "Chunky"]]), _choice("shadows", "Shadows", yes), _choice("foliage", "Grass and flowers", [[0, "None"], [5000, "Some"], [14000, "Lots"]]), _choice("view", "View distance", [[60, "Near"], [110, "Medium"], [180, "Far"]]), _choice("fullscreen", "Fullscreen", yes)], 3)
 	var keys := []
-	for q in [["WASD", "Move"], ["Z", "Attack (or left click)"], ["X", "Heavy (or right click)"], ["C", "Dodge roll"], ["Space", "Jump, movement skill"], ["Shift", "Sprint"], ["1 to 6", "Skills"], ["F", "Interact and gather"], ["R", "Healing item"], ["T", "Tonic"], ["Mouse, Q, E", "Camera"], ["Wheel", "Zoom"], ["Tab", "Menu"]]: keys.append(Kit.grow(Kit.row([Kit.panel(Kit.label(q[0], 19), Kit.box(Kit.BG3, Kit.DARK, 0, 8, 1)), Kit.label(q[1], 19)], 8)))
+	for q in [["WASD", "Move"], ["Left click", "Attack"], ["Right click", "Heavy attack"], ["C", "Dodge roll"], ["Space", "Jump, movement skill"], ["Shift", "Sprint"], ["1 to 6", "Skills"], ["F", "Interact and gather"], ["R", "Healing item"], ["T", "Tonic"], ["Mouse, Q, E", "Look and aim"], ["Wheel", "Zoom, all the way in for first person"], ["Tab", "Menu"]]: keys.append(Kit.grow(Kit.row([Kit.panel(Kit.label(q[0], 19), Kit.box(Kit.BG3, Kit.DARK, 0, 8, 1)), Kit.label(q[1], 19)], 8)))
 	var quit := Kit.primary("Save + Quit", func():
 		close()
 		quit_requested.emit())
 	quit.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	return Kit.scroll(Kit.col([Kit.row([Kit.grow(a), Kit.grow(b)], 26), Kit.title("Controls"), Kit.grid(keys, 4, 8), quit], 12), "set")
+	return Kit.scroll(Kit.col([Kit.row([Kit.grow(a), Kit.grow(b)], 26), Kit.title("Controls"), Kit.grid(keys, 3, 8), quit if Game.playing else null], 12), "set")
+
+# ---------- Map ----------
+var _world_map := false
+var _map_id := ""
+var _map_zoom := 2.0
+var _map_middle: Variant = null
+var _view: MapView
+
+func _map() -> Control:
+	if _map_id == "" or not MapArt.visited(Game.p, _map_id): _map_id = WorldMap.id
+	_view = MapView.new(_map_id, _world_map, _map_zoom, _map_middle)
+	_view.picked.connect(func(id):
+		_map_id = id
+		_map_middle = null
+		_world_map = false
+		Sfx.play("click")
+		render())
+	var keep := func(): # rebuilding the page shouldn't lose your place
+		_map_zoom = _view.zoom
+		_map_middle = _view.middle()
+	_view.tree_exiting.connect(keep)
+	var show := func(whole: bool): return act(func():
+		_world_map = whole
+		if not whole and _map_id != WorldMap.id and _view.world: _map_id = WorldMap.id
+		_map_middle = null
+		Sfx.play("click"))
+	var land := MapArt.info(_map_id)
+	var bar := [Kit.toggle("This map", not _world_map, show.call(false)), Kit.toggle("World", _world_map, show.call(true)), Kit.gap()]
+	if _world_map: bar.append(Kit.label("Pick a map to look closer", 20, Kit.DIM))
+	else:
+		bar.append(Kit.title(land.NAME, 22, Kit.HOT))
+		bar.append(Kit.gap())
+		if _map_id == WorldMap.id: bar.append(Kit.button("Find me", func(): _view.find_me()))
+		bar.append_array([Kit.button("-", func(): _view.set_zoom(_view.zoom * 0.8)), Kit.button("+", func(): _view.set_zoom(_view.zoom * 1.25))])
+	var legend := []
+	for q in [["smith", "Blacksmith", "#ffd98a"], ["stone", "Waystone", "#72edce"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
+		var pic := TextureRect.new()
+		pic.texture = Hud.pin(q[0], Color(q[2]))
+		pic.custom_minimum_size = pic.texture.get_size() * 2
+		pic.size_flags_vertical = SIZE_SHRINK_CENTER
+		legend.append(Kit.row([pic, Kit.label(q[1], 18, Kit.DIM)], 6))
+	legend.append_array([Kit.gap(), Kit.label("Drag to move, wheel to zoom" if not _world_map else "", 18, Kit.DIM)])
+	return Kit.col([Kit.row(bar, 8), Kit.grow(Kit.panel(Kit.grow(_view, true), Kit.frame(Kit.DARK, Kit.BRASS, 5, 5)), true), Kit.row(legend, 20)], 10)
+
+# ---------- Party ----------
+const PARTY_SIZE := 4
+func _party() -> Control:
+	var p := Game.p
+	var c: Dictionary = Classes.ALL[p.cls]
+	var cards := []
+	for i in PARTY_SIZE:
+		var inside := Kit.col([], 8)
+		inside.alignment = BoxContainer.ALIGNMENT_CENTER
+		if i == 0:
+			var d := PaperDoll.hero(p, 210)
+			d.crop = Rect2(0.19, 0.24, 0.62, 0.62)
+			d.size_flags_horizontal = SIZE_SHRINK_CENTER
+			var name_box := LineEdit.new()
+			name_box.name = "HeroName"
+			name_box.text = p.get("name", "")
+			name_box.placeholder_text = "Name your " + c.name.to_lower()
+			name_box.max_length = 16
+			name_box.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			name_box.text_changed.connect(func(t): Game.p.name = t.strip_edges())
+			name_box.text_submitted.connect(func(_t): name_box.release_focus())
+			var res: String = c.resource
+			for k in [d, name_box, _middle(Kit.label("%s, level %d" % [c.name, p.level], 21, Kit.HOT)), Kit.meter(p.hp / Game.stats.hp, Color("#da4054"), "HP %d / %d" % [ceili(p.hp), Game.stats.hp]), Kit.meter(p.res / Game.stats.res, Color(Classes.RESOURCES[res].color), "%s %d / %d" % [res, p.res, Game.stats.res]), _middle(Kit.label("Party leader", 19, Kit.JADE))]: inside.add_child(k)
+		else:
+			var ghost := PaperDoll.hero(Game.new_character(["ranger", "thief", "magician"][i - 1], ["female", "male", "female"][i - 1]), 210)
+			ghost.crop = Rect2(0.19, 0.24, 0.62, 0.62)
+			ghost.still = true
+			ghost.modulate = Color(0.2, 0.24, 0.42, 0.9)
+			ghost.size_flags_horizontal = SIZE_SHRINK_CENTER
+			inside.add_child(ghost)
+			inside.add_child(_middle(Kit.label("Open spot", 22, Kit.DIM)))
+		cards.append(Kit.grow(Kit.panel(inside, Kit.frame(Kit.BG2 if i == 0 else Kit.DARK, Kit.HOT if i == 0 else Kit.BG3, 14, 14)), true))
+	var row := Kit.row(cards, 12)
+	var invite := Kit.primary("Invite a friend", func(): pass, true)
+	invite.tooltip_text = "Online play isn't built yet"
+	var note := Kit.col([Kit.title("Playing together is on the way", 22, Kit.HOT), Kit.label("You can't invite anyone yet. When online play is ready, friends will fill these spots and fight beside you. Your name is saved now, and that's what they'll see.", 20, Kit.INK, true)], 2)
+	return Kit.col([Kit.grow(row, true), Kit.panel(Kit.row([Kit.grow(note), invite], 20))], 14)
+
+func _middle(l: Label) -> Label:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
 
 # ---------- Blacksmith ----------
 func _counter(says: String, inner: Control) -> Control:
@@ -1018,7 +1140,7 @@ func _upgrade() -> Control:
 	for s in ["main", "off"]: if e.get(s) and Items.ALL[e[s].id].has("weapon"): all.append({"id": e[s].id, "plus": e[s].plus, "slot": s})
 	for b in Game.p.bag: if Items.ALL[b.id].has("weapon"): all.append({"id": b.id, "plus": b.plus, "slot": ""})
 	if not all.has(picked): picked = all[0] if all else {}
-	var list := all.map(func(w): return Tile.make(_item_row(w, Items.SLOTS[w.slot] if w.slot else "In bag"), act(func():
+	var list := all.map(func(w): return Tile.make(_item_row(w, (Items.SLOTS[w.slot] if w.slot else "In bag") + "   +%d attack" % Items.stats_of(w).atk), act(func():
 		picked = w
 		Sfx.play("click")), w == picked))
 	var side := Kit.scroll(Kit.col(list, 6), "ups")
@@ -1052,6 +1174,13 @@ func _upgrade() -> Control:
 			var blocked := _upgrade_block(cost)
 			info.append(Kit.title("Next upgrade", 21))
 			info.append(Kit.row([Kit.label("Attack", 21, Kit.DIM), Kit.label(str(atk), 32), Kit.label(">", 24, Kit.DIM), Kit.label(str(Items.stats_of(next).atk), 32, Kit.JADE)]))
+			if picked.slot:
+				var trial: Dictionary = Game.p.duplicate()
+				trial.equip = Game.p.equip.duplicate()
+				trial.equip[picked.slot] = {"id": picked.id, "plus": next.plus}
+				info.append(Kit.row([Kit.label("Your total attack", 20, Kit.DIM), Kit.gap(), Kit.label("%d" % Game.stats.atk, 21), Kit.label(">", 18, Kit.DIM), Kit.label("%d" % Hero.stats_for(trial).atk, 21, Kit.JADE)], 6))
+				if _hands_note(): info.append(Kit.label("Both hands count toward every hit.", 18, Kit.JADE, true))
+			else: info.append(Kit.label("In your bag, so it won't change your attack until you equip it.", 18, Kit.DIM, true))
 			info.append(Kit.title("Materials", 19, Kit.HOT))
 			for id in cost.mats:
 				var held := Hero.count(id)
@@ -1198,7 +1327,7 @@ func _uses(id: String) -> String:
 		if Items.upgrade_cost(rank).mats.has(id) or Items.upgrade_cost(rank, "dynasty_khopesh").mats.has(id):
 			uses.append("weapon upgrades")
 			break
-	if Life.RECIPES.any(func(r): return r.mats.has(id)): uses.append("brewing")
+	if Life.RECIPES.any(func(r): return r.mats.has(id)): uses.append("brewing" if Life.RECIPES.any(func(r): return r.mats.has(id) and r.skill == "alchemy") else "cooking")
 	return "Used for " + " and ".join(uses) + "." if uses else ""
 
 func _money_line(caption: String, amount: int, color := Kit.DIM) -> Control:

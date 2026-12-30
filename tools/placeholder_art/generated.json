@@ -989,5 +989,15 @@
  "icons/cartwheel": "6ff69bc926d9f755d177df7599a4978a",
  "icons/flash_step": "82b52eca99773f2dfa17d3101486e5cd",
  "icons/blink": "eaaa281c29565c2ab412ffeff6a29e3e",
- "icons/recoil": "36a2aade1815c990d6fa0e277cd199d9"
+ "icons/recoil": "36a2aade1815c990d6fa0e277cd199d9",
+ "icons/elm_log": "785673d56ca7cd549ffdd1903fbf4ada",
+ "icons/maple_log": "fc36a245cf16b418cb671c15cd0c7a1c",
+ "icons/pine_log": "d976bd68615f79dfdc7271ddb1df0e66",
+ "icons/grilled_trout": "d77df42fe3ede1104c5141911d35622c",
+ "icons/trout_skewers": "f44331070d91207007982b12d2f1a5e6",
+ "icons/maple_trout": "db1b2bad62c72d152efa6b86743acec1",
+ "icons/anglers_stew": "2a3d39190530c38e39579084705f020c",
+ "icons/roast_carp": "24b8790250914a91b070d3da47a97efb",
+ "icons/kings_feast": "fca361c546b172dc2e607a450c2c9d51",
+ "icons/cooking": "2a3d39190530c38e39579084705f020c"
 }

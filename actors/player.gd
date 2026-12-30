@@ -28,6 +28,7 @@ var _coyote := 0.0
 var _landing := 0.0
 var _last_step := -1
 var _aimed: Mob
+var _squared := 0.0        ## keeps you turned toward your aim between attacks
 var swimming := false
 var air := LUNGS
 var _gasp := 0.0
@@ -69,12 +70,21 @@ func wish() -> Variant:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	return null if v.length() < 0.2 else Game.cam_yaw + atan2(v.x, v.y)
 
+## The way the camera, and so the mouse, is pointing. Attacks go this way however you're moving.
+func look() -> float: return wrapf(Game.cam_yaw + PI, -PI, PI)
+
+## Turns to what the mouse is on, snapping to an enemy close to that line.
 func _aim(reach: float) -> Mob:
-	var w: Variant = wish()
-	_aimed = Combat.aim(global_position, w if w != null else facing, reach)
-	if _aimed: facing = Combat.angle_to(global_position, _aimed.global_position)
-	elif w != null: facing = w
+	_aimed = Combat.aim(global_position, look(), reach)
+	facing = Combat.angle_to(global_position, _aimed.global_position) if _aimed else look()
+	_squared = 0.45
 	return _aimed
+
+## What an attack right now would go for.
+func mark() -> Mob:
+	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
+	var reach: float = w.range * (1 + Game.stats.range / 100)
+	return Combat.aim(global_position, look(), reach + 2 if w.kind == "melee" else reach)
 
 func dash(speed: float, sec: float) -> void:
 	_dash = Combat.dir(facing) * speed
@@ -82,7 +92,7 @@ func dash(speed: float, sec: float) -> void:
 
 # ---------- Actions ----------
 func attack(heavy: bool) -> void:
-	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type()].duplicate()
+	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type(heavy)].duplicate()
 	if heavy: w.merge(w.heavy, true)
 	var s := Game.stats
 	var speed: float = 1 + s.atkSpeed / 100
@@ -100,6 +110,7 @@ func attack(heavy: bool) -> void:
 			if heavy: Game.add_shake(0.18)
 			return
 		if is_instance_valid(_aimed) and _aimed.alive(): facing = Combat.angle_to(global_position, _aimed.global_position)
+		else: facing = look()
 		var n: int = w.get("count", 1)
 		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt})
 		Sfx.play(w.proj)}
@@ -176,6 +187,9 @@ func hurt(dmg: float, from: Vector3) -> bool:
 		Game.after(2.8, respawn)
 	return true
 
+## Thrown back by a gust.
+func shove(a: float, force: float) -> void: _push = Combat.dir(a) * force
+
 func respawn() -> void:
 	var stone := WorldMap.find_stone(Game.p.way)
 	if stone.map == WorldMap.id: global_position = Vector3(stone.x, WorldMap.height(stone.x, stone.z + 1.8) + 0.1, stone.z + 1.8)
@@ -203,10 +217,11 @@ func _nearest() -> Node3D:
 	return best
 
 # Used in bag order. The HUD shows whichever comes first.
-const HEALS := ["herb_wrap", "lake_trout", "health_potion", "gilded_carp", "greater_potion"]
+const HEALS := ["herb_wrap", "grilled_trout", "health_potion", "trout_skewers", "maple_trout", "anglers_stew", "greater_potion", "roast_carp", "kings_feast"]
 const TONICS := ["vigor_tonic", "greater_tonic"]
 
 func _read_input() -> void:
+	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)
 	target = _nearest()
 	if Input.is_action_just_pressed("interact") and target and not busy() and act.get("node") != target: target.interact()
 	if swimming: # hands are full
@@ -246,7 +261,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		doll.play("hurt", 0)
 		doll.flash(minf(0.6, dead * 0.3), Color("#2a1d2b"))
-		doll.show_body(true)
+		doll.show_body(not Game.first_person())
 		doll.tick(delta, facing, global_position.y)
 		return
 	Game.p.hp = minf(s.hp, Game.p.hp + s.hpRegen * delta)
@@ -256,6 +271,8 @@ func _physics_process(delta: float) -> void:
 	if act and act.type == "gather" and (w != null or Input.is_action_just_pressed("jump")): act = {}
 	var speed: float = RUN * (1 + s.speed / 100)
 	zip -= delta
+	_squared -= delta
+	if Game.first_person() and not act: facing = look()
 	if zip > 0: speed *= Utility.ZIP
 	if coil > 0: speed *= 0.75
 	if Input.is_action_pressed("sprint") and not act and not swimming: speed *= SPRINT
@@ -274,7 +291,7 @@ func _physics_process(delta: float) -> void:
 	var wading := global_position.y < WorldMap.WATER
 	if w != null and act.get("type") != "roll":
 		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
-		if not act: facing = rotate_toward(facing, w, delta * 14)
+		if not act and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
 	if _dash_t > 0:
 		_dash_t -= delta
 		flat += _dash
@@ -468,7 +485,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 		facing += delta * 24
 		doll.play("attack", 4)
 	doll.flash(0.65 if _hurt > 0 else 0.0)
-	doll.show_body(not (invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and int(Game.time * 18) % 2))
+	doll.show_body(not Game.first_person() and not (invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and int(Game.time * 18) % 2))
 	doll.tick(delta, facing, global_position.y if is_on_floor() else Game.world.floor_at(global_position))
 
 func _draw_line(to: Vector3, frame: int) -> void:

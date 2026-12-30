@@ -18,19 +18,18 @@ func _ready() -> void:
 	add_child(hud)
 	hud.start()
 	Game.playing = true
-	hud._build_map()
 	check(hud._map.get_width() == WorldMap.SIZE and hud._cave_map != null, "Terrain layers")
 	for id in Hud.PINS:
-		var pin := hud._pin(id, Kit.HOT)
+		var pin := Hud.pin(id, Kit.HOT)
 		check(pin.get_size().x <= 9 and pin.get_size().y <= 9, id)
 	check(hud._on_map(Vector2.ZERO,Vector3.ZERO,false),"Surface visible")
 	check(not hud._on_map(Vector2(90,0),Vector3.ZERO,false),"Clip map edge")
 	var cave := Vector3(-143,0,30)
 	check(hud._on_map(Vector2.ZERO,cave,true) and not hud._on_map(Vector2.ZERO,cave,false),"Cave separation")
-	Hero.add_item("lake_trout")
+	Hero.add_item("grilled_trout")
 	check(hud._heal_icon(Game.p.bag) == "health_potion","Potion first")
 	Game.p.bag.reverse()
-	check(hud._heal_icon(Game.p.bag) == "lake_trout","Fish first")
+	check(hud._heal_icon(Game.p.bag) == "grilled_trout","Fish first")
 	hud._process(.1)
 	Game.p.hp = Game.stats.hp * .2
 	Game.player_hurt.emit()

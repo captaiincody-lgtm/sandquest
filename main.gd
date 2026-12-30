@@ -43,6 +43,7 @@ func _ready() -> void:
 	_port.add_child(Fx.new())
 	_port.add_child(camera)
 	camera.far = 420
+	camera.near = 0.06
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # moved every drawn frame already
 	root.add_child(_cover)
 	await _open_map("hearthlands")
@@ -165,7 +166,7 @@ func stop() -> void:
 	Game.player = null
 	_clear_out()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	title.render()
+	title.home()
 	title.visible = true
 	if WorldMap.id != "hearthlands":
 		_cover_text.text = ""
@@ -183,12 +184,25 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not Game.playing or menu.visible: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Game.cam_yaw -= e.relative.x * 0.0028 * Settings.at("sens")
-		Game.cam_pitch = clampf(Game.cam_pitch + e.relative.y * 0.0028 * Settings.at("sens"), 0.12, 1.15)
-	elif e.is_action_pressed("zoom_in"): Game.cam_dist = maxf(4.5, Game.cam_dist - 0.8)
-	elif e.is_action_pressed("zoom_out"): Game.cam_dist = minf(16, Game.cam_dist + 0.8)
+		Game.cam_pitch = clampf(Game.cam_pitch + e.relative.y * 0.0028 * Settings.at("sens"), LOOK_UP, _look_down())
+	elif e.is_action_pressed("zoom_in"): Game.cam_dist = 0.0 if Game.cam_dist <= 4.5 else maxf(4.5, Game.cam_dist - 0.8)
+	elif e.is_action_pressed("zoom_out"): _zoom_out()
 	elif e.is_action_pressed("menu") or e.is_action_pressed("ui_cancel"):
 		if Game.player.dead <= 0: menu.open()
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## How far the view tilts: up at the sky, and down at your feet.
+const LOOK_UP := -1.3
+func _look_down() -> float: return 1.35 if Game.first_person() else 1.15
+const ORBIT_LOW := 0.12 ## lowest the camera swings behind you. Past this it tilts up instead
+const EYES := 1.5
+
+func _zoom_out() -> void:
+	if Game.first_person():
+		Game.cam_dist = 4.5
+		_zoom = 1.6
+		Game.cam_pitch = minf(Game.cam_pitch, _look_down())
+	else: Game.cam_dist = minf(16, Game.cam_dist + 0.8)
 
 func _process(delta: float) -> void:
 	if not title or crossing: return
@@ -200,7 +214,7 @@ func _process(delta: float) -> void:
 		return
 	if not get_tree().paused:
 		Game.cam_yaw += Input.get_axis("camera_left", "camera_right") * delta * 2.4
-		Game.cam_pitch = clampf(Game.cam_pitch + Input.get_axis("camera_up", "camera_down") * delta * 1.2, 0.12, 1.15)
+		Game.cam_pitch = clampf(Game.cam_pitch + Input.get_axis("camera_up", "camera_down") * delta * 1.2, LOOK_UP, _look_down())
 		_autosave += delta
 		if _autosave > 20:
 			_autosave = 0
@@ -208,8 +222,15 @@ func _process(delta: float) -> void:
 	var p := Game.player.get_global_transform_interpolated().origin
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
 	var at := Vector3(p.x, _focus + 1.35, p.z)
-	var back := Vector3(sin(Game.cam_yaw) * cos(Game.cam_pitch), sin(Game.cam_pitch), cos(Game.cam_yaw) * cos(Game.cam_pitch))
-	var under := WorldMap.roofed(p.x, p.z)
+	if Game.first_person():
+		_sink(Game.player.diving(), delta)
+		camera.position = Vector3(p.x, p.y + (0.75 if Game.player.act.get("type") == "roll" else EYES), p.z)
+		camera.rotation = Vector3(-Game.cam_pitch, Game.cam_yaw, 0)
+		_jolt(delta)
+		return
+	var orbit := maxf(Game.cam_pitch, ORBIT_LOW)
+	var back := Vector3(sin(Game.cam_yaw) * cos(orbit), sin(orbit), cos(Game.cam_yaw) * cos(orbit))
+	var under := WorldMap.inside(p)
 	var sunk := Game.player.diving()
 	_sink(sunk, delta)
 	var hit := world.ray(at + back * 0.6, at + back * (Game.cam_dist + 0.3), World.PROPS | World.LAND if under or sunk else World.PROPS)
@@ -222,6 +243,10 @@ func _process(delta: float) -> void:
 		eye.y = minf(eye.y, WorldMap.WATER - 0.3)
 	elif not under: eye.y = maxf(eye.y, WorldMap.height(eye.x, eye.z) + 0.6)
 	camera.look_at_from_position(eye, at)
+	if Game.cam_pitch < ORBIT_LOW: camera.rotate_object_local(Vector3.RIGHT, ORBIT_LOW - Game.cam_pitch)
+	_jolt(delta)
+
+func _jolt(delta: float) -> void:
 	if Game.shake > 0:
 		camera.position += Vector3(randf() - 0.5, randf() - 0.5, 0) * Game.shake
 		Game.shake = maxf(0, Game.shake - delta * 1.6)

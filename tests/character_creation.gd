@@ -16,6 +16,7 @@ func _ready() -> void:
 	title.theme = Kit.theme()
 	title.chosen.connect(func(character): picked = character)
 	add_child(title)
+	title.go("new")
 	await get_tree().process_frame
 	for cls in Classes.ALL:
 		var before := title._variant_for(cls)

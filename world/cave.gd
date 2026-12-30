@@ -48,6 +48,14 @@ func _shell() -> void:
 			if WorldMap.depth(i + (1 if C.side > 0 else 0) - H) == 0: # the face over the door
 				if C.side > 0: put.call(C.hill[1], [hill[1], roof[1], hill[3], roof[3]], Vector3.RIGHT, false, 0.8)
 				else: put.call(C.hill[1], [hill[2], roof[2], hill[0], roof[0]], Vector3.LEFT, false, 0.9)
+			for e in [[0, 1], [1, 3], [3, 2], [2, 0]]: # over the way out to an open stair
+				var open := 0
+				for k in e:
+					var g: int = WorldMap._roof[(j + k / 2) * (WorldMap.SIZE + 1) + i + k % 2]
+					open = -9 if g == 1 else open + int(g == 2)
+				if open == 2:
+					put.call(C.hill[1], [hill[e[0]], roof[e[0]], hill[e[1]], roof[e[1]]], Vector3.UP, false, 0.9)
+					put.call(C.hill[1], [hill[e[1]], roof[e[1]], hill[e[0]], roof[e[0]]], Vector3.UP, false, 0.9)
 	# split into pieces so each only meets a few torches
 	var pieces := {}
 	for id in out:
@@ -193,7 +201,7 @@ func _process(delta: float) -> void:
 		return
 	var p := Game.player
 	var near := p != null and WorldMap._by_cave(p.global_position.x, p.global_position.z)
-	var deep := p != null and WorldMap.roofed(p.global_position.x, p.global_position.z)
+	var deep := p != null and WorldMap.inside(p.global_position)
 	var in_by := WorldMap.depth(p.global_position.x) if p else -9.0
 	var want := clampf((in_by + 1) / 8.0, 0, 1) if deep else 0.0
 	if not is_equal_approx(inside, want):

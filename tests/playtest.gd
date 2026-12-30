@@ -49,7 +49,7 @@ func _ready() -> void:
 	main = get_parent()
 	await frames(5)
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
-		for f in [_moves, _solid, _chases, _grass, _falling]: await f.call()
+		for f in [_moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
 		get_tree().quit(1 if fails else 0)
@@ -69,10 +69,14 @@ func _ready() -> void:
 	await _climbs()
 	await _classes()
 	await _moves()
+	await _aiming()
+	await _trees()
+	await _cooking()
 	await _solid()
 	await _chases()
 	await _grass()
 	await _falling()
+	await _no_falling_out()
 	await _fights()
 	await _cave()
 	await _gathering()
@@ -130,7 +134,7 @@ func _climbs() -> void:
 func _classes() -> void:
 	print("Every attack and skill")
 	for cls in Classes.ALL:
-		for w in Classes.ALL[cls].weapons:
+		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons: # a pirate fights with both at once
 			await start(cls)
 			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
 			var acts := ["attack", "heavy_attack", "skill_1", "skill_2"]
@@ -146,7 +150,7 @@ func _classes() -> void:
 				m.stun = 4
 				Game.p.res = Game.stats.res
 				await warp(m.global_position.x, m.global_position.z + 1.7)
-				Game.player.facing = PI
+				Game.cam_yaw = 0.0
 				var was := m.hp
 				await tap(a)
 				await frames(100)
@@ -271,6 +275,138 @@ func _moves() -> void:
 	await frames(200)
 	check(Utility.above(p.global_position) == null or Utility.above(p.global_position).y + 1.6 < WorldMap.ceiling(-103, 22), "never blinks into a ceiling")
 
+func _aiming() -> void:
+	print("Mouse aiming")
+	await start("ranger")
+	quiet()
+	var p := Game.player
+	var stage := world().block(0, 0, 60, 60, 58, 60)
+	var dummy := func(x: float, z: float) -> Mob:
+		var m := Mob.spawn("slime", {"x": 0, "z": 0, "r": 2, "leash": 999.0})
+		m.global_position = Vector3(x, 60, z)
+		m.process_mode = Node.PROCESS_MODE_DISABLED
+		return m
+	var ahead: Mob = dummy.call(1.0, -11)
+	var behind: Mob = dummy.call(0, 5)
+	p.global_position = Vector3(0, 60.1, 0)
+	Game.cam_yaw = 0.0 # looking north
+	Input.action_press("move_down") # backing away south, toward the other slime
+	await frames(12)
+	check(p.mark() == ahead, "the marker is on the one you're looking at, not the nearer one behind")
+	await tap("attack")
+	await frames(50)
+	Input.action_release("move_down")
+	check(ahead.hp < ahead.def.hp and behind.hp == behind.def.hp, "running backwards still shoots forwards")
+	for e in ["attack", "heavy_attack"]: check(InputMap.action_get_events(e).all(func(q): return q is InputEventMouseButton), e + " is mouse only")
+	for k in 9: main._unhandled_input(_wheel("zoom_in"))
+	check(Game.first_person(), "wheel all the way in is first person")
+	Game.cam_pitch = main.LOOK_UP
+	await frames(4)
+	check(main.camera.global_transform.basis.z.y < -0.9 and not p.doll._quad.visible, "and you can look at the sky")
+	main._unhandled_input(_wheel("zoom_out"))
+	await frames(30)
+	check(not Game.first_person() and main.camera.global_transform.basis.z.y < -0.5 and main.camera.global_position.y > 60, "third person looks up too, without going underground")
+	Game.cam_dist = 9.0
+	Game.cam_pitch = 0.42
+	for m in [ahead, behind]:
+		Game.mobs.erase(m)
+		m.queue_free()
+	stage.queue_free()
+	await start("pirate")
+	check(Hero.weapon_type() == "gloves" and Hero.weapon_type(true) == "pistol", "pirates punch light and shoot heavy")
+	var old := Game.new_character("pirate")
+	old.equip = {"main": {"id": "warren_thunderer", "plus": 4}, "off": {"id": "lucky_compass", "plus": 0}}
+	old.bag = [{"id": "brasstooth_knuckles", "n": 1, "plus": 2}]
+	Game.upgrade(old)
+	check(old.equip.off.id == "warren_thunderer" and old.equip.off.plus == 4 and old.equip.main.id == "brasstooth_knuckles" and old.equip.neck.id == "lucky_compass" and old.bag.is_empty(), "an old pirate's save moves the gun over and keeps everything")
+
+func _wheel(action: String) -> InputEvent:
+	var e: InputEvent = InputMap.action_get_events(action)[0].duplicate()
+	e.pressed = true
+	return e
+
+func _trees() -> void:
+	print("Every tree")
+	await start("fighter")
+	quiet()
+	var g := world().grove
+	check(g.at.size() > 700, "%d trees standing" % g.at.size())
+	var p := Game.player
+	for kind in ["elm", "redmaple", "duskpine"]:
+		var spec: Dictionary = Life.NODES[kind]
+		var done := false
+		for i in g.at.size():
+			if g.kinds[i] != kind: continue
+			for k in 6:
+				await warp(g.at[i].origin.x + sin(k) * 1.5, g.at[i].origin.z + cos(k) * 1.5)
+				await frames(14)
+				if p.target is GatherNode and p.target.kind == kind: break
+			if not (p.target is GatherNode and p.target.kind == kind): continue
+			var n: GatherNode = p.target
+			Game.p.life.lumberjacking.lv = spec.need - 1
+			await tap("interact")
+			var refused := p.act.is_empty()
+			Game.p.life.lumberjacking.lv = spec.need
+			await tap("interact")
+			for q in 400:
+				await frames(1)
+				if not n.ready_to_use: break
+			await frames(50)
+			var leaning: float = n._live.global_transform.basis.y.normalized().y
+			var solid := n._shape.disabled
+			await frames(120)
+			done = Hero.count(spec.item) > 0
+			check(refused and done, "%s needs Lumberjacking %d and gives %s" % [spec.node, spec.need, Items.ALL[spec.item].name])
+			check(leaning < 0.9 and solid and not n._live.visible and n._spent.visible, "it falls over, vanishes and leaves a stump")
+			break
+		if not done: check(false, "could not chop a " + kind)
+
+func _cooking() -> void:
+	print("Cooking")
+	await start("fighter")
+	Hero.add_item("lake_trout", 3)
+	Hero.add_item("oak_log", 3)
+	check(not Hero.use_item(Hero.find({"id": "lake_trout"})) and Hero.count("lake_trout") == 3, "raw fish isn't food")
+	var menu: Menu = main.menu
+	menu.open()
+	menu.go("life")
+	menu._root.find_child("Trade_cooking", true, false).pressed.emit()
+	menu._set_batch(3)
+	menu._brew(Life.RECIPES[menu._recipe])
+	menu.close()
+	check(Hero.count("grilled_trout") == 3 and Hero.count("lake_trout") == 0 and Game.p.life.cooking.exp == 24, "three trout cooked over oak")
+	Game.p.hp = 20.0
+	await tap("heal")
+	check(Game.p.hp > 65 and Hero.count("grilled_trout") + Hero.count("health_potion") == 5, "and R eats or drinks what you have")
+
+## Scuffles against dungeon walls, which used to squeeze you out under the floor.
+func _no_falling_out() -> void:
+	print("Staying in the world")
+	await start("thief")
+	Game.p.skills.shadowstep = 1
+	Game.p.binds[0] = "shadowstep"
+	Game.stats.atk = 1.0
+	var p := Game.player
+	var inside: Array = Game.mobs.filter(func(m): return WorldMap.roofed(m._home.x, m._home.z))
+	for m in Game.mobs: m.hp = 1e9
+	var fell := 0
+	for run in 70:
+		var m: Mob = inside[run % inside.size()]
+		p.global_position = m.global_position + Vector3(randf_range(-2, 2), 0.2, randf_range(-2, 2))
+		if not Utility.fits(p.global_position): continue
+		p.velocity = Vector3.ZERO
+		for k in 4:
+			_sturdy()
+			Game.p.res = 99
+			p.cooldowns.clear()
+			Game.cam_yaw = randf() * TAU
+			for a in ["move_up", "sprint"]: Input.action_press(a)
+			await tap(["roll", "attack", "heavy_attack", "skill_1", "jump"].pick_random())
+			await frames(20)
+			for a in ["move_up", "sprint"]: Input.action_release(a)
+		if p.global_position.y < -0.5: fell += 1
+	check(fell == 0, "280 rolls, swings and jumps into dungeon walls: fell out %d times" % fell)
+
 ## Pushes the player from one point toward another for a while. Returns where they stop.
 func shove(from: Vector3, to: Vector3, sec := 1.5) -> Vector3:
 	var p := Game.player
@@ -370,7 +506,7 @@ func _grass() -> void:
 	for i in range(0, b.at.size(), 9):
 		if not b.up[i]: continue
 		await warp(b.at[i].x, b.at[i].z + 1.2)
-		Game.player.facing = PI
+		Game.cam_yaw = 0.0
 		await tap("attack")
 		await frames(110)
 		cut += int(not b.up[i])
@@ -381,7 +517,7 @@ func _grass() -> void:
 	await start("ranger")
 	quiet()
 	await warp(b.at[0].x, b.at[0].z + 4)
-	Game.player.facing = PI
+	Game.cam_yaw = 0.0
 	await tap("attack")
 	await frames(60)
 	check(b.up.has(false), "arrows cut it too")
@@ -438,7 +574,7 @@ func _cave() -> void:
 	check(Game.things.all(func(t): return t is Chest or t is Hoard or t is Portal or not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "nothing else spawned in the mountain")
 	print("The Chieftain")
 	for cls in Classes.ALL:
-		for w in Classes.ALL[cls].weapons:
+		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons: # a pirate fights with both at once
 			await start(cls)
 			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
 			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
@@ -453,12 +589,12 @@ func _cave() -> void:
 			boss.damage(9999, 0, 0, 0, 0)
 			await frames(150)
 			check(hoard.visible and hoard.ready_to_use, "the hoard rises")
+			var prize := Items.hoard_weapon(cls, w)
 			await warp(-145, 33)
 			await frames(5)
 			await tap("interact")
 			await frames(160)
-			var prize := Items.hoard_weapon(cls, w)
-			check(Hero.count(prize) == 1 and Items.ALL[prize].weapon == w, "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
+			check(Hero.count(prize) == 1 and Items.ALL[prize].classes.has(cls), "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
 			Hero.equip({"id": prize, "plus": 0})
 			check(("weapon/" + prize) in Doll.layers(Game.p, false, "base"), "and it shows in hand")
 
@@ -673,7 +809,7 @@ func _pyramid() -> void:
 	await warp(64, -9.5)
 	await frames(90)
 	check(world().mood.inside == 0.0, "daylight outside")
-	for q in [[74, -8, ""], [84, -8, "antechamber"], [97, -8, "first hall"], [103, -6.8, "hall of pillars"], [106.6, -12, "hall of pillars"], [108, -20, "north hall"], [108, -29, "embalmers' room"], [118, -31, "east hall"], [129.5, -31, "guards' vault"], [131, -20, "long hall"], [131, -8, "long hall"], [131, 2, "throne room"]]:
+	for q in [[74, -8, ""], [84, -8, "antechamber"], [86, -21, "north stair"], [86, -34, "embalmers' room"], [99, -34, "north hall"], [112, -31.5, "hall of pillars"], [125, -34, "north hall"], [138, -34, "guards' vault"], [138, -21, "east hall"], [138, -10.5, "long gallery"], [138, 6, "treasury hall"], [138, 15, "treasury"], [138, 0, "treasury hall"], [136, -8, "long gallery"], [127, -8, "inner landing"], [127, 9, "inner landing"], [121, 9, "inner hall"], [112, 7.6, "hall of the dead"], [103, 9, "inner hall"], [97, 9, "west landing"], [97, -6, "west stair"], [97, -22, "last landing"]]:
 		var off := await walk(q[0], q[1], 0, 900)
 		if q[2] == "":
 			check(off < 1.5, "the front door is open")
@@ -684,10 +820,17 @@ func _pyramid() -> void:
 		check(eye.y < WorldMap.ceiling(eye.x, eye.z) + 0.5, "camera stays under the ceiling")
 	Game.banner.disconnect(listen)
 	check(heard.any(func(q): return "entered a dungeon" in q) and world().mood.inside > 0.9, "it announces itself and goes dark")
-	await warp(106, -5)
-	check(await walk(108, 13) < 1.5, "south hall to the treasury")
-	for k in ["rogue", "ranger", "tank", "mage", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "sandgoblin_" + k and WorldMap.roofed(m.global_position.x, m.global_position.z)), "SandGoblin %s lives there" % k)
-	for m in Game.mobs: if m.zone.has("respawn") and m.id != "sphinx": check(m.global_position.y < 3 and m.global_position.y > 0.5, "%s stands on the floor" % m.id) if m.global_position.y >= 3 or m.global_position.y <= 0.5 else null
+	check(Game.player.global_position.y > 17, "you've climbed %.0f m inside" % Game.player.global_position.y)
+	var top := 0.0
+	for q in [[104, -22], [121, -22], [124, -19], [112, -8]]: top = maxf(top, await walk(q[0], q[1], 0, 900))
+	await frames(60)
+	check(top < 1.5 and Game.player.global_position.y > 28 and not WorldMap.inside(Game.player.global_position) and world().mood.inside < 0.05, "and out onto the summit in daylight (%.1f m up)" % Game.player.global_position.y)
+	await warp(127, -8)
+	Game.player.global_position.y = 29
+	await frames(60)
+	check(Game.player.global_position.y > 28 and not WorldMap.inside(Game.player.global_position), "the summit is solid over the rooms below")
+	for k in ["rogue", "ranger", "tank", "mage", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "sandgoblin_" + k and WorldMap.near_cave(m.global_position.x, m.global_position.z)), "SandGoblin %s lives there" % k)
+	for m in Game.mobs: if m.zone.has("respawn") and m.id != "sphinx" and absf(m.global_position.y - WorldMap.ground(m.global_position.x, m.global_position.z)) > 0.6: check(false, "%s stands on the floor" % m.id)
 	check(Game.things.all(func(t): return t is Chest or t is Hoard or not WorldMap.near_cave(t.global_position.x, t.global_position.z) or t is Waystone), "nothing else spawned on the pyramid")
 
 ## Enough health to stand there and take it.
@@ -700,13 +843,13 @@ func boss_of(id: String) -> Mob: return Game.mobs.filter(func(m): return m.id ==
 func _warlord() -> void:
 	print("The SandGoblin Chieftain")
 	for cls in Classes.ALL:
-		for w in Classes.ALL[cls].weapons:
+		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons:
 			await veteran(cls, 14)
 			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
 			await cross("sunscar")
 			var boss := boss_of("sandgoblin_chieftain")
 			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
-			await warp(131, 5)
+			await warp(112, 2)
 			Game.player.invuln = 999
 			await frames(60)
 			if cls == "fighter":
@@ -732,17 +875,17 @@ func _warlord() -> void:
 			boss.damage(99999, 0, 0, 0, 0)
 			await frames(160)
 			check(hoard.visible and hoard.ready_to_use, "the hoard rises")
-			await warp(135.6, 8)
+			var prize := Items.hoard_weapon(cls, w, "sandgoblin_chieftain")
+			await warp(117.2, -8)
 			await frames(5)
 			await tap("interact")
 			await frames(170)
-			var prize := Items.hoard_weapon(cls, w, "sandgoblin_chieftain")
-			check(Hero.count(prize) == 1 and Items.ALL[prize].weapon == w, "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
+			check(Hero.count(prize) == 1 and Items.ALL[prize].classes.has(cls), "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
 			Hero.equip({"id": prize, "plus": 0})
 			check(("weapon/" + prize) in Doll.layers(Game.p, false, "base"), "and it shows in hand")
 			if cls == "fighter":
 				Game.player.invuln = 9999
-				await warp(118, -8)
+				await warp(66, 0)
 				var t := 0
 				while not boss.alive() and t < 60 * 100:
 					await frames(30)
@@ -795,12 +938,72 @@ func _desert_tricks() -> void:
 		if g.evades(0): dodged += 1
 	check(dodged > 5 and dodged < 28, "SandGoblin rogues flip away from %d of 40 hits" % dodged)
 	var m: Mob = alone.call("sandgoblin_mage")
+	p.invuln = 999
 	await warp(m.global_position.x + 3, m.global_position.z)
 	saw = {}
 	for i in 900:
 		await frames(1)
 		saw[m._move] = true
 	check(saw.has("hex"), "mages call up the sand")
+	print("Skills and teamwork")
+	var used := {}
+	for id in ["cactoid", "vulture", "sand_worm", "golden_beetle", "sandgoblin_rogue", "sandgoblin_ranger", "sandgoblin_tank", "sandgoblin_mage"]:
+		var a: Mob = alone.call(id)
+		var pal: Mob = null
+		_sturdy()
+		p.invuln = 0
+		await warp(a._home.x + 5, a._home.z)
+		a.global_position = a._home + Vector3.UP * 0.2
+		if id in ["sandgoblin_tank", "sandgoblin_mage"]: # these two help a friend
+			pal = Game.mobs.filter(func(q): return q.id.begins_with("sandgoblin") and q != a and q.alive() and not q.def.has("boss"))[0]
+			pal.global_position = a.global_position + Vector3(1.5, 0.2, 0)
+			pal.hp = pal.def.hp * 0.5
+		used[id] = {}
+		for i in 1700:
+			if i % 240 == 0: await warp(a.global_position.x + 5 * cos(i), a.global_position.z + 5 * sin(i))
+			a.hp = a.def.hp
+			if a.state in ["idle", "walk", "home"]: a.join()
+			if pal: pal.state = "chase"; pal.warded = minf(pal.warded, 0.1); pal.spurred = minf(pal.spurred, 0.1)
+			await frames(1)
+			if a._art: used[id][a._move] = true
+			if used[id].size() >= a.def.arts.size(): break
+		check(used[id].size() == a.def.arts.size(), "%s uses %s" % [a.def.name, used[id].keys()])
+	for o in Game.mobs: o.process_mode = Node.PROCESS_MODE_DISABLED
+	var crew := Game.mobs.filter(func(q): return q.id in ["sandgoblin_rogue", "sandgoblin_tank"]).slice(0, 4)
+	var stage := world().block(0, 0, 30, 30, 58, 60)
+	p.global_position = Vector3(0, 60.1, 0)
+	for i in crew.size():
+		crew[i].process_mode = Node.PROCESS_MODE_INHERIT
+		crew[i].global_position = Vector3(8 + i, 60.1, i - 2)
+		crew[i]._home = crew[i].global_position
+		crew[i].hp = crew[i].def.hp
+		crew[i].state = "idle"
+	Combat.strike(crew[0], {"mult": 0.1, "knock": 0.0}, p.global_position)
+	check(crew.all(func(q): return q.fighting()), "hit one and the whole team comes")
+	var widest := 0.0
+	var together := 0
+	for i in 500:
+		await frames(1)
+		_sturdy()
+		var angles := crew.map(func(q): return Combat.angle_to(p.global_position, q.global_position))
+		for a in angles: for b in angles: widest = maxf(widest, absf(angle_difference(a, b)))
+		together = maxi(together, crew.filter(func(q): return q.state in ["windup", "strike"]).size())
+	check(widest > 2.0, "they spread out to surround you (%d degrees apart)" % rad_to_deg(widest))
+	check(together >= 1 and together <= 3, "and take turns, %d at most at once" % together)
+	print("Wounds and level gaps")
+	var hurt: Mob = crew[0]
+	hurt.hp = hurt.def.hp * 0.4
+	p.global_position = Vector3(20, 60.1, 20)
+	hurt.calm()
+	await frames(300)
+	check(hurt.hp <= hurt.def.hp * 0.4, "monsters keep their wounds when they give up")
+	stage.queue_free()
+	for q in crew: q.place()
+	Game.p.level = 4
+	check(Monsters.hurts(13) > 2.4 and Monsters.shrugs(13) < 0.25, "nine levels up, a monster hits %.1fx as hard and takes %d%% damage" % [Monsters.hurts(13), 100 * Monsters.shrugs(13)])
+	Game.p.level = 13
+	check(Monsters.hurts(13) == 1.0 and Monsters.shrugs(10) == 1.0, "and nothing changes at your own level")
+	Game.p.level = 14
 	print("Sandstorm")
 	await warp(-20, 40)
 	var s := boss_of("sphinx")
@@ -824,7 +1027,7 @@ func _desert_tricks() -> void:
 	await frames(60 * 8)
 	check(world().mood.storm > 0.9 and world().env.fog_depth_end < 40, "dust closes in")
 	check(world().weather.gust(p.global_position).length() > 0.3, "wind pushes you")
-	check(world().weather.gust(Vector3(-86, 1, 14)) == Vector3.ZERO and world().weather.gust(Vector3(108, 1, -8)) == Vector3.ZERO, "but not in town or the pyramid")
+	check(world().weather.gust(Vector3(-86, 1, 14)) == Vector3.ZERO and world().weather.gust(Vector3(86, 1, -8)) == Vector3.ZERO, "but not in town or the pyramid")
 	check(Game.mobs.filter(func(q): return q.zone.has("once")).size() >= 3, "golden beetles come up")
 	world().weather._left = 0.1
 	await frames(60 * 7)

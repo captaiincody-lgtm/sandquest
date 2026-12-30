@@ -42,11 +42,11 @@ const ALL := {
 	"gnarled_staff": {"name": "Gnarled Staff", "tab": "equipment", "slot": "main", "stats": {"atk": 7}, "value": 20, "rarity": "common", "weapon": "staff", "classes": ["magician"]},
 	"willow_wand": {"name": "Willow Wand", "tab": "equipment", "slot": "main", "stats": {"atk": 6, "resRegen": 1}, "value": 20, "rarity": "common", "weapon": "wand", "classes": ["magician"]},
 	"brawler_wraps": {"name": "Brawler's Wraps", "tab": "equipment", "slot": "main", "stats": {"atk": 6, "atkSpeed": 3}, "value": 20, "rarity": "common", "weapon": "gloves", "classes": ["pirate"]},
-	"flintlock": {"name": "Old Flintlock", "tab": "equipment", "slot": "main", "stats": {"atk": 6, "crit": 2}, "value": 20, "rarity": "common", "weapon": "pistol", "classes": ["pirate"]},
+	"flintlock": {"name": "Old Flintlock", "tab": "equipment", "slot": "off", "stats": {"atk": 3, "crit": 2}, "value": 20, "rarity": "common", "weapon": "pistol", "classes": ["pirate"]},
 	"wooden_shield": {"name": "Wooden Shield", "tab": "equipment", "slot": "off", "stats": {"def": 4}, "value": 15, "rarity": "common", "classes": ["fighter"]},
 	"leather_quiver": {"name": "Leather Quiver", "tab": "equipment", "slot": "off", "stats": {"atk": 1, "crit": 2}, "value": 15, "rarity": "common", "classes": ["ranger"]},
 	"worn_tome": {"name": "Worn Tome", "tab": "equipment", "slot": "off", "stats": {"res": 15}, "value": 15, "rarity": "common", "classes": ["magician"]},
-	"lucky_compass": {"name": "Lucky Compass", "tab": "equipment", "slot": "off", "stats": {"coin": 5}, "value": 15, "rarity": "common", "classes": ["pirate"]},
+	"lucky_compass": {"name": "Lucky Compass", "tab": "equipment", "slot": "neck", "stats": {"coin": 5}, "value": 15, "rarity": "common", "classes": ["pirate"]},
 	"leather_cap": {"name": "Leather Cap", "tab": "equipment", "slot": "head", "stats": {"def": 2, "hp": 8}, "value": 60, "rarity": "common", "shop": true},
 	"leather_vest": {"name": "Leather Vest", "tab": "equipment", "slot": "chest", "stats": {"def": 4, "hp": 12}, "value": 120, "rarity": "common", "shop": true},
 	"leather_breeches": {"name": "Leather Breeches", "tab": "equipment", "slot": "legs", "stats": {"def": 3, "hp": 8}, "value": 90, "rarity": "common", "shop": true},
@@ -72,10 +72,19 @@ const ALL := {
 	"coyote_pelt": {"name": "Coyote Pelt", "tab": "valuables", "value": 9, "desc": "Coarse, warm fur.", "rarity": "common"},
 	"coyote_fang": {"name": "Coyote Fang", "tab": "valuables", "value": 12, "desc": "Sharp enough to respect.", "rarity": "uncommon"},
 	"prismatic_core": {"name": "Prismatic Slime Core", "tab": "valuables", "value": 20000, "desc": "Collectors pay absurd sums for these.", "rarity": "epic"},
-	"oak_log": {"name": "Oak Log", "tab": "valuables", "value": 3, "desc": "Used to upgrade weapons.", "rarity": "common"},
+	"oak_log": {"name": "Oak Log", "tab": "valuables", "value": 3, "desc": "Used to upgrade weapons, and to cook on.", "rarity": "common"},
 	"copper_ore": {"name": "Copper Ore", "tab": "valuables", "value": 4, "desc": "Used to upgrade weapons.", "rarity": "common"},
 	"sageleaf": {"name": "Sageleaf", "tab": "valuables", "value": 3, "desc": "Brew it into potions from Life Skills.", "rarity": "common"},
-	"lake_trout": {"name": "Lake Trout", "tab": "consumables", "value": 4, "desc": "Restores 25 HP.", "rarity": "common", "use": {"hp": 25}},
+	"lake_trout": {"name": "Raw Lake Trout", "tab": "valuables", "value": 4, "desc": "Slippery, and not safe to eat until it's cooked.", "rarity": "common"},
+	"grilled_trout": {"name": "Grilled Trout", "tab": "consumables", "value": 10, "desc": "Restores 50 HP.", "rarity": "common", "use": {"hp": 50}, "food": true},
+	"trout_skewers": {"name": "Trout Skewers", "tab": "consumables", "value": 20, "desc": "Restores 85 HP.", "rarity": "common", "use": {"hp": 85}, "food": true},
+	"maple_trout": {"name": "Maple-Smoked Trout", "tab": "consumables", "value": 32, "desc": "Restores 125 HP.", "rarity": "uncommon", "use": {"hp": 125}, "food": true},
+	"anglers_stew": {"name": "Angler's Stew", "tab": "consumables", "value": 55, "desc": "Restores 175 HP.", "rarity": "uncommon", "use": {"hp": 175}, "food": true},
+	"roast_carp": {"name": "Roast Gilded Carp", "tab": "consumables", "value": 95, "desc": "Restores 240 HP.", "rarity": "uncommon", "use": {"hp": 240}, "food": true},
+	"kings_feast": {"name": "Sunken King's Feast", "tab": "consumables", "value": 260, "desc": "Restores 380 HP.", "rarity": "rare", "use": {"hp": 380}, "food": true},
+	"elm_log": {"name": "Elm Log", "tab": "valuables", "value": 6, "desc": "Pale and even. Good for skewers.", "rarity": "common"},
+	"maple_log": {"name": "Redmaple Log", "tab": "valuables", "value": 10, "desc": "Smokes sweet over a cookfire.", "rarity": "common"},
+	"pine_log": {"name": "Duskpine Log", "tab": "valuables", "value": 15, "desc": "Sticky with resin and burns hot.", "rarity": "common"},
 	"fiber": {"name": "Fiber", "tab": "valuables", "value": 1, "desc": "Tough strands of tall grass. Twist it into wraps with Alchemy.", "rarity": "common"},
 	"herb_wrap": {"name": "Herbal Wrap", "tab": "consumables", "value": 8, "desc": "Restores 40 HP.", "rarity": "common", "use": {"hp": 40}},
 	"health_potion": {"name": "Health Potion", "tab": "consumables", "value": 15, "desc": "Restores 60 HP.", "rarity": "common", "use": {"hp": 60}},
@@ -116,12 +125,12 @@ const ALL := {
 	"hexroot_staff": {"name": "Hexroot Staff", "tab": "equipment", "slot": "main", "stats": {"atk": 24, "res": 50, "heavy": 15}, "value": 25000, "rarity": "legendary", "desc": "The root is still growing.", "weapon": "staff", "classes": ["magician"], "hoard": "goblin_chieftain"},
 	"bonecharm_wand": {"name": "Bonecharm Wand", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "resRegen": 4, "atkSpeed": 12}, "value": 25000, "rarity": "legendary", "desc": "It whispers spell names, mostly wrong.", "weapon": "wand", "classes": ["magician"], "hoard": "goblin_chieftain"},
 	"brasstooth_knuckles": {"name": "Brasstooth Knuckles", "tab": "equipment", "slot": "main", "stats": {"atk": 21, "atkSpeed": 12, "lifesteal": 2}, "value": 25000, "rarity": "legendary", "desc": "Bites on the backswing too.", "weapon": "gloves", "classes": ["pirate"], "hoard": "goblin_chieftain"},
-	"warren_thunderer": {"name": "Warren Thunderer", "tab": "equipment", "slot": "main", "stats": {"atk": 23, "crit": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Goblin engineering. Stand to one side.", "weapon": "pistol", "classes": ["pirate"], "hoard": "goblin_chieftain"},
+	"warren_thunderer": {"name": "Warren Thunderer", "tab": "equipment", "slot": "off", "stats": {"atk": 12, "crit": 8, "heavy": 20}, "value": 25000, "rarity": "legendary", "desc": "Goblin engineering. Stand to one side.", "weapon": "pistol", "classes": ["pirate"], "hoard": "goblin_chieftain"},
 	# The Sunscar, level 10 and up. "tier": 2 weapons are upgraded with desert materials.
 	"ironpalm_log": {"name": "Ironpalm Log", "tab": "valuables", "value": 30, "desc": "Rings when you knock on it. Upgrades level 10 weapons.", "rarity": "common"},
 	"sunsteel_ore": {"name": "Sunsteel Ore", "tab": "valuables", "value": 38, "desc": "Warm even at midnight. Upgrades level 10 weapons.", "rarity": "common"},
 	"sunbloom": {"name": "Sunbloom", "tab": "valuables", "value": 28, "desc": "Brew it into greater potions from Life Skills.", "rarity": "common"},
-	"gilded_carp": {"name": "Gilded Carp", "tab": "consumables", "value": 40, "desc": "Restores 90 HP.", "rarity": "common", "use": {"hp": 90}},
+	"gilded_carp": {"name": "Raw Gilded Carp", "tab": "valuables", "value": 40, "desc": "The scales come off in little coins. Cook it first.", "rarity": "common"},
 	"greater_potion": {"name": "Greater Health Potion", "tab": "consumables", "value": 120, "desc": "Restores 180 HP.", "rarity": "uncommon", "use": {"hp": 180}},
 	"greater_tonic": {"name": "Greater Vigor Tonic", "tab": "consumables", "value": 120, "desc": "Restores 130 MP, SP or FP.", "rarity": "uncommon", "use": {"res": 130}},
 	"cactus_flesh": {"name": "Cactus Flesh", "tab": "valuables", "value": 70, "desc": "Mostly water. Partly regret.", "rarity": "common"},
@@ -169,7 +178,7 @@ const ALL := {
 	"sunken_scepter": {"name": "Sunken Scepter", "tab": "equipment", "slot": "main", "stats": {"atk": 46, "res": 90, "heavy": 20}, "value": 180000, "rarity": "legendary", "desc": "He ruled with it for a day and a half.", "weapon": "staff", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 	"ankh_wand": {"name": "Wand of Second Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "resRegen": 7, "atkSpeed": 15}, "value": 180000, "rarity": "legendary", "desc": "It is always a little too bright.", "weapon": "wand", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 	"pharaoh_fists": {"name": "Pharaoh's Fists", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "atkSpeed": 15, "lifesteal": 3}, "value": 180000, "rarity": "legendary", "desc": "Buried with him in case of visitors.", "weapon": "gloves", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "main", "stats": {"atk": 44, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "off", "stats": {"atk": 23, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 }
 
 const MAX_PLUS := 10
@@ -200,10 +209,11 @@ static func describe(id: String) -> String: return ALL[id].get("desc", "").repla
 static func title(inst: Dictionary) -> String:
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
 
-## The boss chest weapon for this class. Classes with two weapon types get the kind they are holding.
+## The boss chest weapon for this class. If two kinds fit, you get the one you don't own yet, then the kind you're holding.
 static func hoard_weapon(cls: String, holding: String, boss := "goblin_chieftain") -> String:
 	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", "") == boss and ALL[k].classes.has(cls))
-	for k in fits: if ALL[k].weapon == holding: return k
+	fits.sort_custom(func(a, b): return ALL[a].weapon == holding and ALL[b].weapon != holding)
+	for k in fits: if Game.p.has("bag") and not Hero.owns(k): return k
 	return fits[0]
 
 ## True if the blacksmith on this map stocks it. "shop" is true for Brannoc, or another smith's id.

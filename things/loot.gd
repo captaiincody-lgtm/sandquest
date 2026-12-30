@@ -98,6 +98,7 @@ func _physics_process(delta: float) -> void:
 		if _t > 0.7 and (d < PULL or _sure) and p.dead <= 0: _zoom = 0.001
 		if _t > 180 and _beam == null: queue_free()
 	rotation.y = Game.cam_yaw
+	visible = not (Game.first_person() and _zoom > 0 and d < 1.6) # it would fill the screen on its way into your pocket
 	if _beam:
 		_beam.visible = _zoom <= 0
 		_spark.visible = _beam.visible

@@ -28,6 +28,8 @@ var cam_yaw := 0.0
 var cam_pitch := 0.42
 var cam_dist := 9.0
 var shake := 0.0
+## Zoomed all the way in.
+func first_person() -> bool: return cam_dist < 1.0
 var _stop_until := 0
 
 func _process(delta: float) -> void:
@@ -101,10 +103,37 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
 	})
 
+## Moves an old compass out of the off hand: round your neck, or into the bag.
+func _set_aside(d: Dictionary) -> void:
+	var old: Variant = d.equip.get("off")
+	d.equip.erase("off")
+	if not old: return
+	if Items.ALL[old.id].slot == "neck" and not d.equip.get("neck"): d.equip.neck = old
+	else: d.bag.append({"id": old.id, "n": 1, "plus": old.plus})
+
 ## Fills in anything a newer version added, so old saves keep loading.
 func upgrade(d: Dictionary) -> Dictionary:
 	if d.get("variant", "") not in ["male", "female"]: d.variant = "male"
+	# The pirate used to carry one weapon and a compass. Now it's fists in one hand and a pistol in the other.
+	if d.get("cls", "") == "pirate" and d.has("equip"):
+		var gun: Variant = d.equip.get("main")
+		if gun and Items.ALL[gun.id].weapon == "pistol":
+			var fists: Array = d.bag.filter(func(b): return Items.ALL[b.id].get("weapon", "") == "gloves")
+			d.equip.main = {"id": fists[0].id, "plus": fists[0].plus} if fists else {"id": "brawler_wraps", "plus": 0}
+			if fists:
+				fists[0].n -= 1
+				if fists[0].n <= 0: d.bag.erase(fists[0])
+			_set_aside(d)
+			d.equip.off = gun
+		elif not d.equip.get("off") or not Items.ALL[d.equip.off.id].has("weapon"):
+			var guns: Array = d.bag.filter(func(b): return Items.ALL[b.id].get("weapon", "") == "pistol")
+			_set_aside(d)
+			if guns:
+				d.equip.off = {"id": guns[0].id, "plus": guns[0].plus}
+				guns[0].n -= 1
+				if guns[0].n <= 0: d.bag.erase(guns[0])
 	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
+	if not d.has("name"): d.name = ""
 	if not d.has("life"): d.life = {}
 	# Old saves unlocked Vigor Tonic through Foraging. Keep that unlock once.
 	if not d.life.has("alchemy") and d.life.get("foraging", {}).get("lv", 1) >= 2:

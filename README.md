@@ -13,8 +13,9 @@ The earlier browser version is on the `web-prototype` branch.
 | Key | Action |
 | --- | --- |
 | W A S D | Move |
-| Mouse, Q E, arrows | Camera |
-| Z / X (or left / right click) | Attack / heavy attack |
+| Mouse, Q E, arrows | Look and aim. Attacks go where you look |
+| Left / right click | Attack / heavy attack |
+| Wheel | Zoom. All the way in is first person |
 | C | Dodge roll. Dive while swimming |
 | Shift | Sprint |
 | Space | Jump. Swim up. Your class's movement skill, once learned |
@@ -35,6 +36,14 @@ Rebind them in Project Settings, Input Map.
 | Magician | Blink | Its number key, or Space in the air. Goes up if you're in the air and holding no direction |
 | Pirate | Recoil | Space again in the air. Ends in a long roll |
 
+**Aiming** snaps to an enemy near the middle of your view. Gold brackets show who you'd hit.
+
+**The pirate** punches with light attacks and fires the off-hand pistol with heavy ones. A thief's two daggers both add to every hit. The forge shows your total attack before and after an upgrade.
+
+**Every tree** can be chopped: oak from level 1, elm 3, redmaple 5, duskpine 7 and ironpalm 10. Raw fish has to be cooked, on **Tab → Life → Cooking**, with a log for the fire.
+
+**Higher-level monsters** hit 18% harder and take 9% less damage for each level they have on you. They keep their wounds when they give up, until you leave the map. Desert monsters jump, use skills, surround you and take turns.
+
 **Monsters** follow you a long way, and won't give up within 12 seconds of being hit unless you leave them far behind. Wolves, coyotes, direwolves and bears sprint after anyone who runs. Falling in battle costs 5 to 10% of the level's EXP and a few coins.
 
 **Tall grass** falls to any attack and gives Fiber, which Alchemy turns into Herbal Wraps.
@@ -42,7 +51,11 @@ Rebind them in Project Settings, Input Map.
 The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
 
 The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
-In **Tab → Equipment**, use the two arrows beneath your hero to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward and point at a slot to see its guide line.
+In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark.
+
+**Tab → Party** is where friends will join. Online play isn't built yet, but you can name your character there.
+
+In **Tab → Equipment**, drag across your hero or use the two arrows to turn through eight directions. Choose Idle, Run, Attack or Heavy to preview your current gear while the game stays paused. Return to Idle facing forward and point at a slot to see its guide line.
 Select a slot and choose **Try** beside an item to compare your current gear with the preview. **Back** leaves your gear unchanged. **Equip** applies the preview. **Stats**, or a click on empty space, lets go of the slot. Clicking the item itself still equips it immediately.
 
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
@@ -56,7 +69,7 @@ In **Tab → Inventory → Cosmetics**, compare your current colors with any dye
 
 In **Tab → Skills**, choose Active, Passive or Utility, then select a technique to compare ranks. The practice yard illustrates the attack pattern using your current gear. Learning and ranking up cost one point each. Select a numbered key to bind a learned attack.
 
-In **Tab → Life Skills**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. Select **Foraging** to find Sageleaf and track herb gathering. Previews grant no items or XP.
+In **Tab → Life**, select a trade to preview your equipped hero gathering, see the location and compare bonuses. Select **Foraging** to find Sageleaf and track herb gathering. Previews grant no items or XP.
 
 Select **Alchemy** to brew Health Potions at level 1 and Vigor Tonics at level 2. Greater versions unlock at levels 10 and 11, using Sunbloom from the Sunscar. Brewing grants Alchemy XP only. Older saves keep their Foraging progress and any previously unlocked tonic recipe. Choose a batch size or press **Max** to use as many ingredients as possible. Check the cost and Alchemy XP before pressing **Brew**. A full consumables tab still accepts a batch that stacks with what you have.
 
@@ -82,6 +95,11 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
 | Monster behavior, boss attacks | `actors/mob.gd` |
 | How far monsters chase | `CHASE` and `GRUDGE` in `actors/mob.gd`, `pursuit` in `data/monsters.gd` |
+| Trees, and how they fall | `world/grove.gd`, `things/gather_node.gd` |
+| How much a level gap matters | `GAP_HURT` and `GAP_TOUGH` in `data/monsters.gd` |
+| Monster skills and teamwork | `arts` and `team` in `data/monsters.gd`, `_pick_art` and `_post` in `actors/mob.gd` |
+| Title screen | `ui/title.gd` |
+| Map page | `ui/map_view.gd`, `ui/map_art.gd`, and `PLACES` in `world/world_map.gd` |
 | Tall grass | `world/brush.gd`, and `BRUSH` in the map |
 | What you bump into | `World.harden` in `world/world.gd` |
 | Boss chests | `things/hoard.gd`, and `HOARDS` in the map |
@@ -93,7 +111,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 **Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in a map. The bestiary picks it up by itself. The notes at the top of `monsters.gd` list the tricks a monster can use, such as burrowing, flying or dodging.
 
-**Add a map:** copy a file in `world/maps/`, list it in `WorldMap.MAPS`, and give each map a `PORTALS` entry pointing at the other. For its own buildings, add a branch in `World.build()`.
+**Add a map:** copy a file in `world/maps/`, list it in `WorldMap.MAPS` and `PLACES`, and give each map a `PORTALS` entry pointing at the other. For its own buildings, add a branch in `World.build()`.
 
 **Add a level 10 node:** an entry in `Life.TIER_2` and a line in a map's `GATHER`.
 
@@ -112,4 +130,4 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--quick` to `--playtest` for movement, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

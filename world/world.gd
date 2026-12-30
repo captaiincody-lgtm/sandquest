@@ -15,6 +15,7 @@ var forge := OmniLight3D.new()
 var solid := StaticBody3D.new()
 var small := StaticBody3D.new()
 var brush: Brush
+var grove := Grove.new()
 var _foliage: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
 var _water: MeshInstance3D
@@ -32,6 +33,7 @@ func build() -> void:
 	_rng.seed = 7
 	solid.collision_layer = PROPS
 	add_child(solid)
+	add_child(grove)
 	small.collision_layer = DETAIL
 	add_child(small)
 	_light()
@@ -48,6 +50,7 @@ func build() -> void:
 		_standing_stones()
 		_scatter()
 		_gate_road()
+	grove.grow()
 	add_child(mood)
 	add_child(cave)
 	if WorldMap.STORMS:
@@ -542,7 +545,8 @@ func _many(m: Mesh, at: Array, shadows := true) -> MultiMeshInstance3D:
 	return n
 
 func _scatter() -> void:
-	var put := {"pine": [], "leaf": [], "deadleaf": [], "rock": []}
+	var put := {"rock": []}
+	var kinds := {"pine": "duskpine", "leaf": "elm", "deadleaf": "redmaple"}
 	for i in 900:
 		var x := r(-111, 111)
 		var z := r(-111, 111)
@@ -558,8 +562,7 @@ func _scatter() -> void:
 			put.rock.append(Transform3D(b, Vector3(x, y + 0.2, z)))
 			pillar(x, z, s * 0.75, y - 1, y + 0.2 + s * 0.7)
 			continue
-		put["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")].append(Transform3D(b, Vector3(x, y, z)))
-		pillar(x, z, 0.34 * s, y - 1, y + 3 * s)
+		grove.plant(kinds["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")], Transform3D(b, Vector3(x, y, z)), pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 	# Second pass: the outer wilds, and Duskwood's crowded pines
 	var trunks := {} # occupied 3.4 m cells, so trees keep their distance
 	for i in 2600:
@@ -576,9 +579,7 @@ func _scatter() -> void:
 		var y := h(x, z)
 		var s := r(1.05, 1.6) if deep else r(0.85, 1.35)
 		var kind := "pine" if r() < (0.86 if deep else 0.45) else ("deadleaf" if r() < 0.5 else "leaf")
-		put[kind].append(Transform3D(Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z)))
-		pillar(x, z, 0.34 * s, y - 1, y + 3 * s)
-	for k in ["pine", "leaf", "deadleaf"]: _many(tree_mesh(k), put[k])
+		grove.plant(kinds[kind], Transform3D(Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z)), pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 	_many(Shapes.Batch.new().add("rock", Shapes.blob(0.9, 0.8, 0)).mesh(), put.rock)
 	var b2 := Shapes.Batch.new()
 	var q2 := WorldMap.region("quarry")

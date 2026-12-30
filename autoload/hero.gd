@@ -36,9 +36,13 @@ func changed() -> void:
 	recalc()
 	if Game.player: Game.player.doll.refresh()
 
-func weapon_type() -> String:
-	var w: Variant = Game.p.equip.get("main")
-	return Items.ALL[w.id].weapon if w else Classes.ALL[Game.p.cls].weapons[0]
+## What a light or heavy attack uses. A pirate punches with the main hand and fires the off hand's pistol for heavies.
+func weapon_type(heavy := false, who := {}) -> String:
+	var p: Dictionary = who if who else Game.p
+	var w: Variant = p.equip.get("main")
+	var o: Variant = p.equip.get("off")
+	if heavy and o and Items.ALL[o.id].get("weapon", "") == "pistol": w = o
+	return Items.ALL[w.id].weapon if w else Classes.ALL[p.cls].weapons[0]
 
 func gain_exp(n: int) -> void:
 	var p := Game.p
@@ -83,6 +87,8 @@ func remove_item(inst: Dictionary, n := 1) -> bool:
 	b.n -= n
 	if b.n <= 0: Game.p.bag.erase(b)
 	return true
+
+func owns(id: String) -> bool: return count(id) > 0 or Game.p.equip.values().any(func(e): return e and e.id == id)
 
 func count(id: String) -> int:
 	var t := 0

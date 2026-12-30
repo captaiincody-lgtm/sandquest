@@ -1,5 +1,8 @@
 class_name TitleScreen extends Control
+## Continue, New Game, Load Game, Settings and Quit. Each is a screen drawn over the slowly turning town.
 signal chosen(p: Dictionary)
+var screen := "home"      ## home, new, load or settings
+var _options := Menu.new() ## only used to build the settings page
 var _pick := "fighter"
 var _armed := ""
 var _root: Control
@@ -64,34 +67,133 @@ func _starting_stats(c: Dictionary) -> Control:
 		cells.append(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 8, 3)))
 	return Kit.col([Kit.heading("Starting stats"), Kit.grid(cells, 3, 5)], 5)
 
+func _exit_tree() -> void: _options.free()
+
+## Opens the first screen again, after quitting a game.
+func home() -> void:
+	screen = "home"
+	render()
+
+func go(to: String) -> void:
+	screen = to
+	_armed = ""
+	Sfx.play("click")
+	render()
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if visible and screen != "home" and e.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go("home")
+
 func render(focus_target := "") -> void:
-	if _root: _root.queue_free()
-	var name_ := Kit.title("Sandquest", 94, Kit.HOT)
-	name_.add_theme_color_override("font_shadow_color", Color("#a65638"))
-	name_.add_theme_color_override("font_outline_color", Kit.DARK)
-	name_.add_theme_constant_override("outline_size", 14)
-	name_.add_theme_constant_override("shadow_offset_x", 0)
-	name_.add_theme_constant_override("shadow_offset_y", 7)
-	var saves := Kit.col([], 7)
-	for s in Game.saves():
-		var d := PaperDoll.hero(s, 56)
-		d.crop = Rect2(0.15, 0.1, 0.8, 0.8)
-		d.still = true
-		var go := Tile.make(Kit.row([d, Kit.col([Kit.label("Continue", 22), Kit.label("%s, level %d" % [Classes.ALL[s.cls].name, s.level], 18, Kit.DIM)], -2)], 6), func(): chosen.emit(Game.upgrade(s)), false, Color(Kit.BG, 0.93), Kit.LINE, 3)
-		go.custom_minimum_size.x = 210
-		var del := Kit.button("Delete for good?" if _armed == s.id else "Delete", func():
-			Sfx.play("click")
-			if _armed == s.id:
-				Game.delete_save(s.id)
-				_armed = ""
-			else: _armed = s.id
-			render())
-		del.size_flags_vertical = SIZE_FILL
-		saves.add_child(Kit.row([go, del], 0))
-	var list := Kit.scroll(saves)
-	list.custom_minimum_size = Vector2(380, 230)
-	list.size_flags_horizontal = SIZE_SHRINK_END
-	list.size_flags_vertical = SIZE_SHRINK_BEGIN
+	if _root:
+		_root.queue_free()
+		remove_child(_root)
+	_root = MarginContainer.new()
+	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	for m in ["left", "right"]: _root.add_theme_constant_override("margin_" + m, 34)
+	for m in ["top", "bottom"]: _root.add_theme_constant_override("margin_" + m, 22)
+	_root.add_child({"home": _home, "new": _new_game, "load": _load_game, "settings": _settings}[screen].call())
+	add_child(_root)
+	if focus_target == "" and screen == "home": focus_target = "First"
+	if focus_target:
+		var target := _root.find_child(focus_target, true, false) as Control
+		if target: (func(): if is_instance_valid(target) and target.is_inside_tree(): target.grab_focus()).call_deferred()
+
+func _logo(px: int) -> Label:
+	var l := Kit.title("Sandquest", px, Kit.HOT)
+	l.add_theme_color_override("font_shadow_color", Color("#a65638"))
+	l.add_theme_color_override("font_outline_color", Kit.DARK)
+	l.add_theme_constant_override("outline_size", 14)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 7)
+	return l
+
+static func who(s: Dictionary) -> String:
+	var kind := "%s, level %d" % [Classes.ALL[s.cls].name, s.level]
+	return "%s, %s" % [s.name, kind.to_lower()] if s.get("name", "") else kind
+
+static func ago(when: float) -> String:
+	var m := int((Time.get_unix_time_from_system() - when) / 60)
+	if m < 2: return "Just now"
+	if m < 60: return "%d minutes ago" % m
+	if m < 2880: return "%d hour%s ago" % [m / 60, "" if m < 120 else "s"]
+	return "%d days ago" % (m / 1440)
+
+func _home() -> Control:
+	var saves := Game.saves()
+	var picks := []
+	var add := func(text: String, sub: String, fn: Callable, main := false) -> void:
+		var b := Kit.primary(text, fn) if main else Kit.button(text, fn)
+		if not main:
+			b.add_theme_font_size_override("font_size", 24)
+			b.add_theme_stylebox_override("normal", Kit.frame(Color(Kit.BG, 0.95), Kit.BRASS, 22, 9))
+		b.custom_minimum_size = Vector2(330, 52)
+		b.name = "First" if picks.is_empty() else text.replace(" ", "")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		picks.append(b)
+		if sub: picks.append(Kit.label(sub, 19, Kit.INK))
+	if saves:
+		add.call("Continue", "", func(): chosen.emit(Game.upgrade(saves[0])), true)
+	add.call("New Game", "", go.bind("new"), saves.is_empty())
+	if saves: add.call("Load Game", "", go.bind("load"))
+	add.call("Settings", "", go.bind("settings"))
+	add.call("Quit", "", func(): get_tree().quit())
+	var list := Kit.col(picks, 9)
+	list.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	var left := Kit.col([_logo(110), Kit.gap(), list], 26)
+	left.get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
+	left.get_child(1).custom_minimum_size.y = 40
+	var right := Kit.col([], 0)
+	if saves: # who Continue will wake up
+		var s: Dictionary = Game.upgrade(saves[0].duplicate(true))
+		var d := PaperDoll.hero(s, 300)
+		d.size_flags_horizontal = SIZE_SHRINK_CENTER
+		d.anim = "run"
+		var land: String = load(WorldMap.MAPS[s.map]).get_script_constant_map().NAME
+		right = Kit.col([d, Kit.panel(Kit.col([Kit.title(who(s), 24, Kit.HOT), Kit.label("%s  •  %s" % [land, ago(s.saved)], 20, Kit.DIM)], 2), Kit.frame(Color(Kit.BG, 0.95), Kit.BRASS, 20, 12))], 0)
+		right.size_flags_vertical = SIZE_SHRINK_END
+	return Kit.row([left, Kit.gap(), right], 20)
+
+func _header(title: String) -> Control:
+	return Kit.row([Kit.button("< Back", go.bind("home")), _logo(54), Kit.gap(), Kit.heading(title)], 20)
+
+func _settings() -> Control:
+	return Kit.col([_header("Settings"), Kit.grow(Kit.panel(_options._settings(), Kit.frame(Color(Kit.BG, 0.97), Kit.BRASS, 26, 20)), true)], 12)
+
+## One column per class, newest save first.
+func _load_game() -> Control:
+	var all := Game.saves()
+	var cols := []
+	for k in Classes.ALL:
+		var c: Dictionary = Classes.ALL[k]
+		var mine := all.filter(func(s): return s.cls == k)
+		var rows := []
+		for s in mine:
+			var d := PaperDoll.hero(Game.upgrade(s), 84)
+			d.crop = Rect2(0.15, 0.1, 0.8, 0.8)
+			d.still = true
+			var land: String = load(WorldMap.MAPS[s.map]).get_script_constant_map().NAME
+			var go_ := Tile.make(Kit.row([d, Kit.col([Kit.label(s.name if s.name else "Level %d" % s.level, 22, Kit.INK), Kit.label("Level %d" % s.level if s.name else ago(s.saved), 18, Kit.HOT if s.name else Kit.DIM), Kit.label(land.trim_prefix("The "), 17, Kit.DIM)], -3)], 4), func(): chosen.emit(Game.upgrade(s)), false, Color(Kit.BG2, 0.95), Kit.LINE, 3)
+			go_.name = "Save_" + s.id
+			go_.tooltip_text = ago(s.saved)
+			var del := Kit.button("Really delete?" if _armed == s.id else "Delete", func():
+				Sfx.play("click")
+				if _armed == s.id:
+					Game.delete_save(s.id)
+					_armed = ""
+				else: _armed = s.id
+				render())
+			del.add_theme_font_size_override("font_size", 17)
+			for state in ["normal", "hover"]: del.add_theme_stylebox_override(state, Kit.box(Color("#6e2f35") if _armed == s.id else Color(Kit.DARK, 0.9 if state == "normal" else 0.6), Color.TRANSPARENT, 0, 8, 2))
+			del.size_flags_horizontal = SIZE_FILL
+			rows.append(Kit.col([go_, del], 0))
+		if not mine: rows.append(Kit.label("No saves", 19, Kit.LINE))
+		var head := Kit.row([Kit.title(c.name, 21, Color(c.color).lightened(0.35)), Kit.gap(), Kit.label(str(mine.size()) if mine else "", 20, Kit.DIM)])
+		cols.append(Kit.grow(Kit.panel(Kit.col([head, Kit.scroll(Kit.col(rows, 9))], 8), Kit.frame(Color(Kit.BG, 0.97), Color(c.color) if mine else Kit.BG3, 9, 12)), true))
+	return Kit.col([_header("Load Game"), Kit.grow(Kit.row(cols, 9), true)], 12)
+
+func _new_game() -> Control:
 	var cards := []
 	for k in Classes.ALL:
 		var c: Dictionary = Classes.ALL[k]
@@ -121,20 +223,10 @@ func render(focus_target := "") -> void:
 	about.custom_minimum_size.x = 340
 	var style := Kit.frame(Color(Kit.BG, 0.98), Kit.BRASS, 20, 14)
 	var info := Kit.panel(Kit.row([about, Kit.grow(_starting_stats(c)), Kit.primary("Begin as " + c.name, func(): chosen.emit(Game.new_character(_pick, _variant_for(_pick))))], 24), style)
-	var pad := MarginContainer.new()
-	pad.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	texture_filter = TEXTURE_FILTER_NEAREST
-	for m in ["left", "right"]: pad.add_theme_constant_override("margin_" + m, 34)
-	for m in ["top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 22)
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	var class_row := Kit.col([Kit.heading("Choose your class"), Kit.row(cards, 8)], 4)
-	pad.add_child(Kit.col([Kit.row([Kit.col([name_, Kit.heading("Create a new adventurer")], 2), Kit.gap(), list]), space, class_row, info], 8))
-	_root = pad
-	add_child(_root)
-	if focus_target:
-		var target := _root.find_child(focus_target, true, false) as Control
-		if target: target.call_deferred("grab_focus")
+	return Kit.col([_header("New Game"), space, class_row, info], 8)
 
 # The draw signal fires before PaperDoll draws its layers.
 func _stage(d: PaperDoll, tint: Color, selected: bool) -> void:

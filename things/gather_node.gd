@@ -10,6 +10,8 @@ var _shape: CollisionShape3D
 var _rings: Array[MeshInstance3D] = []
 var _fish: MeshInstance3D
 var _seed := randf() * 6
+var standing := Basis()        ## a tree's size and turn
+var trunk: CollisionShape3D    ## set when the tree already has one
 
 func _init(k: String) -> void:
 	kind = k
@@ -26,15 +28,18 @@ func _ready() -> void:
 	var spent := Shapes.Batch.new()
 	match skill:
 		"lumberjacking":
+			if not trunk:
+				standing = Basis(Vector3.UP, _seed)
+				trunk = Game.world.pillar(position.x, position.z, 0.42, y - 1, y + 3)
+			_shape = trunk
 			_live = MeshInstance3D.new()
-			_live.mesh = Desert.palm_mesh() if kind == "ironpalm" else World.tree_mesh("oak")
-			_live.rotation.y = _seed
+			_live.mesh = Grove.mesh_of(kind)
+			_live.basis = standing
 			spent.add("bark", Shapes.cyl(0.36, 0.33, 0.5, 9), 0, -0.1, 0)
 			spent.add("planks", Shapes.cyl(0.29, 0.29, 0.025, 9), 0, 0.4, 0)
 			for i in 5:
 				var a := TAU * i / 5
 				spent.add("bark", Shapes.cyl(0.13, 0.16, 0.44, 5), cos(a) * 0.55, -0.06, -sin(a) * 0.55, a, 0, 0.87)
-			_shape = Game.world.pillar(position.x, position.z, 0.42, y - 1, y + 3)
 		"mining":
 			var ore := "sunsteel" if kind == "sunsteel" else "copper"
 			var vein := Shapes.Batch.new()
@@ -80,6 +85,7 @@ func _ready() -> void:
 			_live.add_child(_fish)
 	_spent = spent.node()
 	_spent.visible = false
+	_spent.scale = Vector3.ONE * standing.get_scale().x
 	add_child(_live)
 	add_child(_spent)
 
@@ -87,8 +93,43 @@ func interact() -> void: if Life.allowed(kind): Game.player.gather(self, kind)
 
 func nudge() -> void:
 	if skill == "fishing": return
+	if skill == "lumberjacking":
+		_topple(create_tween(), [[0.025, 0.05], [-0.018, 0.06], [0.0, 0.06]])
+		return
 	var t := create_tween()
 	for a in [0.05, -0.04, 0.02, 0.0]: t.tween_property(_live, "rotation:z", a, 0.05)
+
+## Leans the tree away from whoever is chopping it. Steps are [radians, seconds].
+func _topple(t: Tween, steps: Array, ease_in := false) -> void:
+	var away := Combat.dir(Combat.angle_to(Game.player.global_position, global_position))
+	var axis := Vector3.UP.cross(away).normalized()
+	var from := 0.0
+	for s in steps:
+		var tw := t.tween_method(func(a: float): _live.basis = Basis(axis, a) * standing, from, s[0], s[1])
+		if ease_in: tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		from = s[0]
+		ease_in = false
+
+## Down it goes: a creak, a crash, a bounce, and then it's gone.
+func _timber() -> void:
+	var away := Combat.dir(Combat.angle_to(Game.player.global_position, global_position))
+	var tall := standing.get_scale().y * 3.6
+	Sfx.play("creak")
+	_shape.set_deferred("disabled", true)
+	var t := create_tween()
+	_topple(t, [[PI / 2 - 0.06, 1.05]], true)
+	t.tween_callback(func():
+		Sfx.play("timber")
+		Game.add_shake(0.3)
+		for k in 4:
+			var p := global_position + away * tall * (0.35 + k * 0.2)
+			p.y = WorldMap.height(p.x, p.z) + 0.3
+			Game.fx.burst(p, spec.chips + ["#d8c8a8"], 12, {"speed": 3.5, "up": 3.0, "size": 0.16, "spread": 0.7})
+			if spec.has("leaves"): Game.fx.burst(p + Vector3.UP * 0.5, spec.leaves, 12, {"speed": 4.0, "up": 5.0, "size": 0.18, "life": 0.9, "grav": 5.0, "spread": 0.8}))
+	t.tween_method(func(k: float): _live.position.y = sin(k * PI) * 0.16, 0.0, 1.0, 0.16)
+	t.tween_interval(0.55)
+	t.tween_property(_live, "scale", Vector3.ONE * 0.01, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func(): _live.visible = ready_to_use)
 
 func finish() -> void:
 	var l := spec
@@ -101,21 +142,24 @@ func finish() -> void:
 	Sfx.play("gather")
 	Game.fx.burst(global_position + Vector3.UP * 0.8, l.chips, 18)
 	ready_to_use = false
-	_live.visible = false
 	_spent.visible = true
+	if skill == "lumberjacking": _timber()
+	else: _live.visible = false
 	if skill == "mining": _shape.set_deferred("disabled", true)
 	Game.after(l.respawn * randf_range(0.9, 1.2), _regrow)
 
 func _regrow() -> void:
-	if skill == "mining" and Combat.flat_dist(Game.player.global_position, global_position) < 1.4:
+	if skill in ["mining", "lumberjacking"] and Combat.flat_dist(Game.player.global_position, global_position) < 1.4:
 		Game.after(1.0, _regrow) # don't grow back on top of someone
 		return
 	reset()
-	create_tween().tween_property(_live, "scale", Vector3.ONE, 0.3).from(Vector3.ONE * 0.01)
+	create_tween().tween_property(_live, "scale", standing.get_scale() if skill == "lumberjacking" else Vector3.ONE, 0.3).from(Vector3.ONE * 0.01)
 
 func reset() -> void:
 	ready_to_use = true
 	_live.visible = true
+	_live.position.y = 0.0
+	if skill == "lumberjacking": _live.basis = standing
 	_spent.visible = false
 	if _shape: _shape.disabled = false
 

@@ -46,6 +46,10 @@ static func theme() -> Theme:
 		t.set_color("font_pressed_color", q, DARK)
 		t.set_color("font_disabled_color", q, Color(INK, 0.4))
 	t.set_color("font_color", "Label", INK)
+	t.set_stylebox("normal", "LineEdit", frame(DARK, LINE, 10, 6))
+	t.set_stylebox("focus", "LineEdit", frame(DARK, HOT, 10, 6))
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(DIM, 0.6))
 	t.set_stylebox("panel", "PopupMenu", frame(BG3, LINE, 12, 6))
 	t.set_stylebox("panel", "PanelContainer", box(BG2))
 	var track := box(DARK, LINE, 2, 0, 5)
@@ -98,7 +102,7 @@ static func primary(s: String, fn: Callable, off := false) -> Button:
 	b.add_theme_stylebox_override("normal", frame(HOT, BRASS, 22, 9))
 	b.add_theme_stylebox_override("hover", frame(Color("#ffdf96"), INK, 22, 9))
 	b.add_theme_stylebox_override("disabled", box(Color(HOT, 0.35), Color.TRANSPARENT, 2, 22, 9))
-	for c in ["font_color", "font_hover_color"]: b.add_theme_color_override(c, DARK)
+	for c in ["font_color", "font_hover_color", "font_focus_color"]: b.add_theme_color_override(c, DARK)
 	b.add_theme_font_size_override("font_size", 24)
 	return b
 static func toggle(s: String, on: bool, fn: Callable) -> Button:

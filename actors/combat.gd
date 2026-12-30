@@ -4,17 +4,17 @@ static func angle_to(a: Vector3, b: Vector3) -> float: return atan2(b.x - a.x, b
 static func flat_dist(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 static func dir(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
 
-## Nearest enemy near the direction you are aiming. Anything within arm's reach counts.
-static func aim(from: Vector3, facing: float, reach: float, cone := 1.1) -> Mob:
+## Best enemy near the direction you are aiming. The angle matters most, and up close it's more forgiving.
+static func aim(from: Vector3, facing: float, reach: float, cone := 0.55) -> Mob:
 	var best: Mob = null
 	var score := 1e9
 	for m in Game.mobs:
 		if not m.hittable() or m.dormant(): continue
 		var d := flat_dist(from, m.global_position)
 		var a := absf(angle_difference(facing, angle_to(from, m.global_position)))
-		if d > reach or (a > cone and d > 3): continue
-		if d + a * 5 < score:
-			score = d + a * 5
+		if d > reach or a > (maxf(cone, 1.5) if d < 3 else cone): continue
+		if d + a * 12 < score:
+			score = d + a * 12
 			best = m
 	return best
 
@@ -30,6 +30,8 @@ static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	if cos(m.facing - a) > 0.35: dmg *= 1.0 + s.backstab / 100.0
 	var guarded := m.guards(a, opt.get("knock", 2.0))
 	if guarded: dmg *= 1.0 - m.def.guard
+	dmg *= Monsters.shrugs(m.def.level)
+	if m.warded > 0: dmg *= 0.5
 	var n := maxi(1, roundi(dmg))
 	var at := m.global_position
 	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))

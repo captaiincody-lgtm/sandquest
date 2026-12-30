@@ -102,8 +102,14 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	if back: worn.call("cape")
 	worn.call("off")
 	if sheet_name == "tools": out.append("tool")
-	elif e.get("main"): out.append("weapon/" + (e.main.id if ResourceLoader.exists(DIR + "weapon/%s/base.png" % e.main.id) else Items.ALL[e.main.id].weapon)) # named weapons can have their own look
+	else:
+		var gun: bool = e.get("off") and Items.ALL[e.off.id].has("weapon") and Items.ALL[e.off.id].slot == "off"
+		if e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id))
+		if gun and sheet_name in ["base", "attack_pistol"]: out.append(_held(e.off.id))
 	return out
+
+## Named weapons can have their own look.
+static func _held(id: String) -> String: return "weapon/" + (id if ResourceLoader.exists(DIR + "weapon/%s/base.png" % id) else Items.ALL[id].weapon)
 
 static var _found := {}
 ## The texture for one layer, or null if that layer has nothing to draw.
@@ -117,8 +123,7 @@ static func texture(layer: String, sheet_name: String) -> Texture2D:
 
 static func sheet_for(a: String, p: Dictionary) -> String:
 	if a != "attack" and a != "heavy": return PLAYER_ANIMS[a][0]
-	var w: Variant = p.equip.get("main")
-	return "attack_" + (Items.ALL[w.id].weapon if w else Classes.ALL[p.cls].weapons[0])
+	return "attack_" + Hero.weapon_type(a == "heavy", p)
 
 static func textures(p: Dictionary, a: String, row: int) -> Array[Texture2D]:
 	var out: Array[Texture2D] = []

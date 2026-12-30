@@ -7,6 +7,9 @@ const WATER := -1.2
 
 const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd"}
 
+## Where each map sits on the world map, in cards.
+const PLACES := {"hearthlands": Vector2(0, 0), "sunscar": Vector2(1, 0)}
+
 static var id := ""
 static var land: GDScript
 static var NAME := ""
@@ -96,8 +99,8 @@ static func region(id: String) -> Dictionary:
 		_named = d
 	return _named.get(id, {})
 
-static func region_at(x: float, z: float) -> Dictionary:
-	if roofed(x, z): return CAVE
+static func region_at(x: float, z: float, y := -999.0) -> Dictionary:
+	if roofed(x, z) and (y == -999.0 or y < ceiling(x, z) + 0.5): return CAVE
 	for r in REGIONS: if Vector2(x - r.x, z - r.z).length() < r.r: return r
 	return {}
 
@@ -123,15 +126,36 @@ static func pocket(x: float, z: float) -> float:
 static func roofed(x: float, z: float) -> bool:
 	if not _by_cave(x, z) or _roof.is_empty(): return false
 	return _roof[clampi(roundi(z) + HALF, 0, SIZE) * (SIZE + 1) + clampi(roundi(x) + HALF, 0, SIZE)] == 1
+## True inside the dungeon, and not when standing on its roof.
+static func inside(at: Vector3) -> bool: return roofed(at.x, at.z) and at.y < ceiling(at.x, at.z) + 0.5
 ## True on or right beside the cave's mountain, where nothing should be placed on the surface.
 static func near_cave(x: float, z: float) -> bool:
 	if CAVE.has("keep"): return CAVE.keep.has_point(Vector2(x, z))
 	return _by_cave(x, z) and depth(x) > -6 and pocket(x, z) < 13
+## The dungeon floor's height here. Rooms can have their own, and halls slope from one to the next.
+static func floor_level(x: float, z: float) -> float:
+	if not CAVE.get("square", false): return CAVE.floor
+	var best := 1e9
+	var y: float = CAVE.floor
+	for r in CAVE.rooms:
+		var d: float = maxf(absf(x - r[0]), absf(z - r[1])) - r[2]
+		if d < 0: return r[4]
+		if d < best:
+			best = d
+			y = r[4]
+	for h in CAVE.halls:
+		var d: float = _to_line(x, z, h[0], h[1]) - CAVE.hall
+		if d >= best: continue
+		best = d
+		var a := Vector2(h[0][0], h[0][1])
+		var b := Vector2(h[1][0], h[1][1])
+		y = lerpf(h[2], h[3], clampf((Vector2(x, z) - a).dot(b - a) / a.distance_squared_to(b), 0, 1))
+	return y
 static func ceiling(x: float, z: float) -> float:
 	var c := 4.6
 	if CAVE.get("square", false):
-		for r in CAVE.rooms: if maxf(absf(x - r[0]), absf(z - r[1])) < r[2] + 0.6: c = maxf(c, r[3])
-		return CAVE.floor + c
+		for r in CAVE.rooms: if maxf(absf(x - r[0]), absf(z - r[1])) < r[2] + 0.6: return r[4] + r[3]
+		return floor_level(x, z) + c
 	for r in CAVE.rooms: c = maxf(c, lerpf(r[3], 4.6, smoothstep(r[2] - 4.0, r[2] + 1.0, Vector2(x - r[0], z - r[1]).length())))
 	return CAVE.floor + c + (noise(x * 0.5, z * 0.5) - 0.5) * 1.3
 static func top(i: int, j: int) -> float: return _top[clampi(j, 0, SIZE) * (SIZE + 1) + clampi(i, 0, SIZE)]
@@ -183,7 +207,13 @@ static func _bake() -> void:
 		for i in range(int(b.position.x) + HALF, int(b.end.x) + HALF):
 			if depth(i - HALF) < 0 or pocket(i - HALF, j - HALF) >= 0: continue
 			_roof[j * (SIZE + 1) + i] = 1
-			_h[j * (SIZE + 1) + i] = CAVE.floor + noise(i * 0.4, j * 0.4) * 0.16
+			_h[j * (SIZE + 1) + i] = floor_level(i - HALF, j - HALF) + noise(i * 0.4, j * 0.4) * 0.16
+	for c in CAVE.get("cuts", []): # stairs under the open sky: [from, to, half width, low, high], running along x
+		for j in range(int(c[0][1] - c[2]) + HALF, int(c[0][1] + c[2]) + HALF + 1):
+			for i in range(int(c[0][0]) + HALF, int(c[1][0]) + HALF + 1):
+				if _roof[j * (SIZE + 1) + i] == 1: continue
+				_roof[j * (SIZE + 1) + i] = 2
+				_h[j * (SIZE + 1) + i] = lerpf(c[3], c[4], clampf(float(i - HALF - c[0][0]) / (c[1][0] - c[0][0]), 0, 1))
 	_t = _by_rows(SIZE, func(j):
 		var a := PackedByteArray()
 		for i in SIZE: a.append(TILES.find(_tile(i - HALF + 0.5, j - HALF + 0.5)))

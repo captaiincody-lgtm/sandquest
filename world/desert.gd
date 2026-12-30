@@ -164,11 +164,8 @@ func _amberwell() -> void:
 		w.block(g[0], g[1], 0.5, 3.8, h(g[0], g[1]) + 4.2, h(g[0], g[1]) + 5.4)
 	w.harden(b)
 	w.add_child(b.node())
-	var palms := []
 	for q in [[-81, 15.5], [-91.5, 9.5], [-70, 12.5], [-90, 26], [-103, 6], [-68, 2]]:
-		palms.append(Transform3D(Basis(Vector3.UP, q[0]).scaled(Vector3.ONE * (1.1 + fmod(absf(q[1]), 0.3))), Vector3(q[0], h(q[0], q[1]), q[1])))
-		w.pillar(q[0], q[1], 0.35, 0, 5)
-	w._many(palm_mesh(), palms)
+		w.grove.plant("ironpalm", Transform3D(Basis(Vector3.UP, q[0]).scaled(Vector3.ONE * (1.1 + fmod(absf(q[1]), 0.3))), Vector3(q[0], h(q[0], q[1]), q[1])), w.pillar(q[0], q[1], 0.35, 0, 5))
 
 # ---------- Landmarks ----------
 func _court() -> void:
@@ -255,7 +252,6 @@ func _porch() -> void:
 		w.pillar(71.6, -8 + s * 3.4, 0.55, 0, y + 1.3)
 	b.add("sandstone", Shapes.box(3.2, 1.3, 7.0), 74.9, y + 4.9, -8).add("gold", Shapes.box(3.3, 0.2, 7.0), 74.9, y + 4.95, -8).add("gold", Shapes.cyl(0.95, 0.95, 0.2, 16), 73.3, y + 5.6, -8, 0, 0, -PI / 2).add("turquoise", Shapes.box(0.12, 0.4, 3.6), 73.22, y + 5.4, -8)
 	w.block(74.9, -8, 1.6, 3.5, y + 4.9, y + 7)
-	b.add("gold", Shapes.cyl(3.4, 0.05, 3.6, 4), 112, 8.0 + 8 * 2.9 - 0.1, -8, PI / 4) # the capstone
 	w.harden(b)
 	w.add_child(b.node())
 
@@ -263,7 +259,6 @@ func _porch() -> void:
 func _scatter() -> void:
 	var cacti := []
 	var rocks := []
-	var palms := []
 	var used: Array[Vector2] = []
 	for i in 2400:
 		var x := r(-150, 150)
@@ -282,15 +277,13 @@ func _scatter() -> void:
 		var s := r(0.85, 1.3)
 		var t := Transform3D(Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s), Vector3(x, h(x, z), z))
 		if grove:
-			palms.append(t)
-			w.pillar(x, z, 0.35, h(x, z) - 1, h(x, z) + 4)
+			w.grove.plant("ironpalm", t, w.pillar(x, z, 0.35, h(x, z) - 1, h(x, z) + 4))
 		elif needles or r() < 0.5:
 			cacti.append(t)
 			w.pillar(x, z, 0.4 * s, h(x, z) - 1, h(x, z) + 2.4 * s)
 		else:
 			rocks.append(t.translated(Vector3.UP * 0.25 * s))
 			w.pillar(x, z, 0.95 * s, h(x, z) - 1, h(x, z) + 0.9 * s)
-	w._many(palm_mesh(), palms)
 	w._many(cactus_mesh(), cacti)
 	w._many(Shapes.Batch.new().add("redrock", Shapes.blob(1.1, 0.75, 0)).mesh(), rocks)
 	var b := Shapes.Batch.new() # wind-carved stacks out in the open sand

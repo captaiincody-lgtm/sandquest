@@ -42,6 +42,11 @@ var _again := 0          ## strikes left in a combo
 var _spry := 0.0         ## seconds until it can dodge again
 var _flip := 0.0
 var _pulse := 0.0
+var warded := 0.0        ## seconds of a mage's protection left. Halves damage
+var spurred := 0.0       ## seconds of a tank's rally left. Moves and attacks faster
+var _art := {}           ## the special move under way
+var _rest := []          ## seconds until each of "arts" is ready again
+var _next_art := 0.0
 var _mark := Vector3.ZERO ## where a leap or spell will land
 
 ## Creates a monster and puts it in the world.
@@ -75,10 +80,12 @@ func alive() -> bool: return _dead <= 0 and hp > 0
 ## In a fight, as opposed to wandering about.
 func fighting() -> bool: return alive() and not state in ["idle", "walk", "home"]
 ## Underground, where nothing can reach it.
-func buried() -> bool: return def.has("burrow") and stun <= 0 and state in ["walk", "chase", "home", "windup"]
+func buried() -> bool: return def.has("burrow") and stun <= 0 and not (_move == "ripple" and state == "windup") and state in ["walk", "chase", "home", "windup"]
 func hittable() -> bool: return alive() and not buried()
 ## Pretending to be scenery.
 func dormant() -> bool: return def.has("still") and alive() and state == "idle" and hp >= def.hp
+## Damage before armor.
+func might() -> float: return def.atk * power * Monsters.hurts(def.level)
 ## How big it is right now, for reach and hit checks.
 func girth() -> float: return def.size * grow
 ## Some foes flip clear of a hit. `a` is the direction the hit came along.
@@ -127,6 +134,11 @@ func place() -> void:
 	power = 1.0
 	haste = 1.0
 	_again = 0
+	warded = 0.0
+	spurred = 0.0
+	_art = {}
+	_rest = def.get("arts", []).map(func(q): return q.rest * randf_range(0.3, 0.8))
+	_next_art = 2.0
 	_flip = 0.0
 	_move = ""
 	air = def.get("fly", 0.0)
@@ -157,11 +169,19 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) ->
 	if add_stun > 0:
 		stun = maxf(stun, add_stun)
 		state = "chase"
+		air = def.get("fly", 0.0)
+		_art = {}
+		_move = ""
 	if state == "windup" and knock >= 5 and not def.has("boss"): # heavy hits interrupt
 		state = "chase"
+		_art = {}
+		_move = ""
 		_cd = 0.6
 	if state in ["idle", "walk", "home"]: state = "chase"
-	for m in Game.mobs: if m != self and m.id == id and m.alive() and def.level > 1 and m.state in ["idle", "walk"] and Combat.flat_dist(m.global_position, global_position) < def.get("pack", 6): m.join() # packs help each other
+	for m in Game.mobs: # packs and teams help each other
+		if m == self or not m.alive() or def.level <= 1 or not m.state in ["idle", "walk"]: continue
+		var kin: bool = m.id == id or (def.has("team") and m.def.has("team"))
+		if kin and Combat.flat_dist(m.global_position, global_position) < maxf(def.get("pack", 6), 14.0 if def.has("team") else 0.0): m.join()
 	if hp <= 0: _die()
 
 func _die() -> void:
@@ -203,10 +223,11 @@ func _return() -> void:
 const RECOVERY := 0.35
 
 static func windup_seconds(spec: Dictionary, move: String) -> float:
-	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7}.get(move, spec.windup)
+	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7, "leap": 0.75, "volley": 0.6, "gust": 0.7, "ripple": 0.8, "barrel": 0.7, "vanish": 0.4, "rain": 0.9, "rally": 0.6, "ward": 0.6}.get(move, spec.windup)
 
 static func strike_seconds(spec: Dictionary, move: String) -> float:
-	if move in ["charge", "pounce", "whirl", "gaze"]: return {"charge": 0.5, "pounce": 0.55, "whirl": 1.4, "gaze": 0.3}[move]
+	if move in ["charge", "pounce", "whirl", "gaze", "leap", "barrel"]: return {"leap": 0.55, "barrel": 0.75, "charge": 0.5, "pounce": 0.55, "whirl": 1.4, "gaze": 0.3}[move]
+	if move in ["volley", "gust", "ripple", "vanish", "rain", "rally", "ward"]: return 0.25
 	if spec.has("burrow"): return 0.3
 	return 0.26 if spec.has("lunge") else 0.16
 
@@ -237,7 +258,7 @@ func _slam(radius: float) -> void:
 	Sfx.play("boom")
 	Game.add_shake(0.6)
 	var p := Game.player
-	if Combat.flat_dist(at, p.global_position) < radius and p.global_position.y - at.y < 0.7: p.hurt(def.atk * power * 1.25, at) # jump it or get clear
+	if Combat.flat_dist(at, p.global_position) < radius and p.global_position.y - at.y < 0.7: p.hurt(might() * 1.25, at) # jump it or get clear
 ## Sand bursting out of the ground in a circle.
 func _erupt(at: Vector3, radius: float, dmg: float) -> void:
 	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
@@ -290,6 +311,7 @@ func _call_help() -> void:
 
 ## Starts an ordinary attack.
 func _draw_bead() -> void:
+	_struck()
 	state = "windup"
 	_t = def.windup
 	_move = ""
@@ -304,9 +326,126 @@ func _draw_bead() -> void:
 			_mark = Game.player.global_position
 			Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.shoots.hex, 360, Color("#ffb14a"), _t, 0.05)
 
+## Picks a special move that's rested and suits the distance. Returns true if one starts.
+func _pick_art(far: float) -> bool:
+	if _next_art > 0 or not _may_strike(): return false
+	var list: Array = def.arts
+	for i in list.size():
+		var q: Dictionary = list[(i + _moves) % list.size()]
+		var k: int = (i + _moves) % list.size()
+		if _rest[k] > 0: continue
+		var ok := false
+		match q.move:
+			"leap", "barrel": ok = far > 3.5 and far < 11 and _sees(Game.player)
+			"volley": ok = far > 3 and far < q.range - 1 and _sees(Game.player)
+			"gust": ok = far < q.range * 0.75
+			"ripple": ok = far > 4 and far < 13
+			"vanish": ok = far > 2.5 and far < 12
+			"rain": ok = far < 16
+			"rally": ok = _friends(q.range).any(func(m): return m.spurred <= 0)
+			"ward": ok = _friends(q.range).any(func(m): return m.warded <= 0 and m.hp < m.def.hp)
+		if not ok: continue
+		_moves += 1
+		_art = q
+		_move = q.move
+		_rest[k] = q.rest * randf_range(0.85, 1.25)
+		_next_art = 2.2
+		_again = 0
+		_struck()
+		state = "windup"
+		_t = windup_seconds(def, _move)
+		var p := Game.player
+		_mark = p.global_position
+		match _move:
+			"leap": Game.fx.arc(_mark + Vector3.UP * 0.2, 0, q.radius, 360, Color("#ff4a3c"), _t + strike_seconds(def, _move), 0.05)
+			"gust": Game.fx.arc(global_position + Vector3.UP * 0.2, Combat.angle_to(global_position, _mark), q.range, 80, Color("#ffe0a0"), _t, 0.05)
+			"rain":
+				for n in q.count:
+					var at: Vector3 = _mark + (Vector3.ZERO if n == 0 else Combat.dir(n * TAU / (q.count - 1) + randf()) * randf_range(2.4, 4.0))
+					at.y = Game.world.floor_at(at + Vector3.UP)
+					_later(_t + 0.12 * n, at, q.radius, 0.6)
+			"ripple":
+				var way := Combat.dir(Combat.angle_to(global_position, _mark))
+				for n in q.count:
+					var at: Vector3 = global_position + way * (2.4 + n * 2.6)
+					at.y = Game.world.floor_at(at + Vector3.UP * 2)
+					_later(_t + 0.17 * n, at, q.radius, 0.7)
+			"rally", "ward": Sfx.play("growl" if _move == "rally" else "spark")
+		return true
+	return false
+
+## An eruption that shows its ring first.
+func _later(sec: float, at: Vector3, radius: float, share: float) -> void:
+	Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
+	Game.after(sec, func(): if alive(): _erupt(at, radius, might() * share))
+
+## The moment a special move lands.
+func _art_lands(at: Vector3) -> void:
+	var p := Game.player
+	match _move:
+		"volley": _volley(at, _art.count, _art.spread, _art.kind, _art.speed, _art.range, might() * 0.7)
+		"gust":
+			Sfx.play("swing")
+			Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#e8c88a"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
+			var a := Combat.angle_to(at, p.global_position)
+			if Combat.flat_dist(at, p.global_position) < _art.range and absf(angle_difference(facing, a)) < 0.8 and p.hurt(might() * 0.45, at): p.shove(a, 32)
+		"vanish":
+			Game.fx.burst(at + Vector3.UP * 0.8, ["#d9a566", "#6b4a34"], 24, {"grav": -2.0, "speed": 2.5})
+			var back := p.global_position - Combat.dir(p.facing) * 1.7 + Vector3.UP * 0.2
+			if Utility.fits(back):
+				global_position = back
+				reset_physics_interpolation()
+				facing = Combat.angle_to(back, p.global_position)
+				Game.fx.burst(back + Vector3.UP * 0.8, ["#d9a566", "#6b4a34"], 24, {"grav": -2.0, "speed": 2.5})
+			Sfx.play("step")
+		"rally":
+			Game.pop(at + Vector3.UP * 2.6, "Forward!", Color("#ffd23d"), 1.2)
+			Game.fx.ring(at, 5, Color("#ffb14a"), 0.4)
+			for m in _friends(_art.range) + [self]: m.spurred = 6.0
+		"ward":
+			Game.pop(at + Vector3.UP * 2.4, "Warded", Color("#8fe0ff"), 1.1)
+			for m in _friends(_art.range):
+				m.warded = 5.5
+				Game.fx.ring(m.global_position, 1.3 * m.girth(), Color("#8fe0ff"), 0.5)
+
+# ---------- Fighting as a team ----------
+static var _last_strike := -9.0  ## when any of them last began an attack
+const TURN := 0.38               ## seconds they leave between attacks
+const AT_ONCE := 3               ## most that will swing at you together
+
+func _friends(within: float) -> Array:
+	return Game.mobs.filter(func(m): return m != self and m.def.has("team") and m.fighting() and Combat.flat_dist(m.global_position, global_position) < within)
+
+## Teams take turns, so a roll past one attack lands you in reach of the next, but they never all swing at once.
+func _may_strike() -> bool:
+	if not def.has("team"): return true
+	if Game.time - _last_strike < TURN: return false
+	return _friends(20).filter(func(m): return m.state in ["windup", "strike"]).size() < AT_ONCE
+
+func _struck() -> void: if def.has("team"): _last_strike = Game.time
+
+## Which side of you this one takes. Fighters spread around you, archers and mages hang back behind them.
+func _post(far: float) -> Variant:
+	var p := Game.player
+	var crew := _friends(22).filter(func(m): return not m.def.has("shoots"))
+	if crew.is_empty() or def.has("burrow"): return null
+	crew.append(self)
+	crew.sort_custom(func(a, b): return a.get_instance_id() < b.get_instance_id())
+	var lead: Mob = crew[0]
+	if lead == self: return null
+	var a := Combat.angle_to(p.global_position, lead.global_position)
+	var i := crew.find(self)
+	a += (1.0 if i % 2 else -1.0) * ceilf(i / 2.0) * minf(2.1, TAU / crew.size())
+	var wait := 0.0 if _cd <= 0.3 and _may_strike() else 2.2 # circle just out of reach until it's your turn
+	var spot: Vector3 = p.global_position + Combat.dir(a) * (def.reach * 0.6 + wait)
+	return spot if Combat.flat_dist(spot, global_position) > 1.0 and far < 14 else null
+
 ## The moment an attack lets go.
 func _strike_from(at: Vector3) -> void:
-	var hit: float = def.atk * power
+	var hit := might()
+	if _art:
+		_art_lands(at)
+		return
 	if _move == "slam": _slam(def.boss.slam)
 	elif _move == "gaze":
 		_volley(at, 7, 13.0, "fire", 13.0, 17.0, hit * 0.8)
@@ -345,7 +484,7 @@ func _pursue(far: float, delta: float) -> float:
 
 func _walk(a: float, speed: float, delta: float) -> Vector3:
 	facing = lerp_angle(facing, a, minf(1, delta * 10))
-	speed *= haste
+	speed *= haste * (1.35 if spurred > 0 else 1.0)
 	if slow > 0: speed *= 0.4
 	if def.move == "hop":
 		_hop = fmod(_hop + delta * 1.6, 1.0)
@@ -374,6 +513,10 @@ func _physics_process(delta: float) -> void:
 	slow -= delta
 	_spry -= delta
 	_pulse -= delta
+	warded -= delta
+	spurred -= delta
+	_next_art -= delta
+	for i in _rest.size(): _rest[i] -= delta
 	var go := Vector3.ZERO
 	var anim := "idle"
 	var frame := -1
@@ -402,17 +545,26 @@ func _physics_process(delta: float) -> void:
 				if p.dead > 0 or far > 66 or (not angry and (from_home > CHASE * zone.get("leash", zone.r + 16) or far > minf(60, CHASE * def.aggro * 2))):
 					state = "home"
 					_burst = 0.0
+				elif def.has("arts") and far < 16 and _pick_art(far):
+					facing = to_player
 				elif def.has("boss") and _cd <= 0 and _pick_move(far):
 					state = "windup"
 					facing = to_player
 				elif def.has("shoots") and far < def.shoots.keep: # back off while drawing
 					go = Combat.dir(to_player + PI) * def.speed * (0.4 if slow > 0 else 0.8)
 					facing = to_player
-					if _cd <= 0: _draw_bead()
-				elif far < def.reach and _cd <= 0 and not def.has("boss") and (not def.has("shoots") or _sees(p)):
+					if _cd <= 0 and _may_strike(): _draw_bead()
+				elif def.has("team") and not def.has("shoots") and far < def.reach + 1.2 and (_cd > 0.3 or not _may_strike()) and _post(far) != null:
+					go = _walk(Combat.angle_to(at, _post(far)), def.speed * 0.8, delta) # slide round to a flank while someone else has a go
+					facing = to_player
+				elif far < def.reach and _cd <= 0 and not def.has("boss") and (not def.has("shoots") or _sees(p)) and _may_strike():
 					facing = to_player
 					_draw_bead()
-				elif far > def.reach * grow * 0.75 or (def.has("shoots") and not _sees(p)): go = _walk(to_player + (_side * 1.25 if _detour > 0 else 0.0), _pursue(far, delta) if def.has("pursuit") else float(def.speed), delta)
+				elif far > def.reach * grow * 0.75 or (def.has("shoots") and not _sees(p)):
+					var way := to_player
+					var post: Variant = _post(far) if def.has("team") and not def.has("shoots") else null
+					if post != null: way = Combat.angle_to(at, post)
+					go = _walk(way + (_side * 1.25 if _detour > 0 else 0.0), _pursue(far, delta) if def.has("pursuit") else float(def.speed), delta)
 				else: facing = lerp_angle(facing, to_player, minf(1, delta * 8))
 				if state == "windup":
 					if _burst > 0: _t *= 0.6
@@ -430,14 +582,14 @@ func _physics_process(delta: float) -> void:
 					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 4
-					_landed = _move in ["slam", "gaze", "pounce"] or def.has("burrow") or def.has("shoots")
+					_landed = _move in ["slam", "gaze", "pounce", "leap", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"] or def.has("burrow") or def.has("shoots")
 					_strike_from(at)
 				elif _burst > 0: # snaps at your heels without breaking stride
 					go = Combat.dir(facing) * minf(Vector2(p.velocity.x, p.velocity.z).length() + 1.5, 14.0)
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
-				if _move == "pounce":
+				if _move in ["pounce", "leap"]:
 					var k := 1.0 - maxf(_t, 0) / _strike_time
 					air = sin(k * PI) * 2.6
 					go = Combat.dir(Combat.angle_to(at, _mark)) * minf(24, Combat.flat_dist(at, _mark) / maxf(_t, delta))
@@ -450,11 +602,13 @@ func _physics_process(delta: float) -> void:
 						_landed = false
 						Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
 						Sfx.play("heavy")
-				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move == "charge" else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
-				if not _landed and far < (1.75 if _move == "whirl" else 1.25) * girth() and absf(p.global_position.y - at.y) < 1.2 * grow: _landed = p.hurt(def.atk * power * randf_range(0.9, 1.1), at)
+				elif _art and _move != "barrel": pass
+				else: go = Combat.dir(facing) * (0.0 if _landed and (_move in ["slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
+				if not _landed and far < (1.75 if _move == "whirl" else 1.25) * girth() and absf(p.global_position.y - at.y) < 1.2 * grow: _landed = p.hurt(might() * randf_range(0.9, 1.1), at)
 				if _t <= 0:
 					if _move == "pounce": _slam(def.boss.slam * 0.75)
-					air = 0.0 if _move == "pounce" else air
+					if _move == "leap": _slam(_art.radius)
+					air = 0.0 if _move in ["pounce", "leap"] else air
 					if _again > 0: # straight into the next cut
 						_again -= 1
 						state = "windup"
@@ -463,7 +617,8 @@ func _physics_process(delta: float) -> void:
 						facing = to_player
 					else:
 						state = "recover"
-						_t = recovery_seconds(def)
+						_t = recovery_seconds(def) if not _art or _move in ["leap", "barrel"] else 0.12
+						if _move == "vanish": _cd = 0.0
 						if _burst > 0:
 							_burst = 0.0
 							_winded = def.pursuit.rest
@@ -473,8 +628,9 @@ func _physics_process(delta: float) -> void:
 				if def.has("burrow"): frame = 8 if _t < 0.25 else 6 + int(Game.time * 5) % 2 # sways in the open, then sinks
 				if _t <= 0:
 					state = "chase"
-					_cd = def.cooldown / haste * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
+					_cd = 0.0 if _move == "vanish" else def.cooldown / haste * (0.65 if spurred > 0 else 1.0) * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
 					_move = ""
+					_art = {}
 			"drink":
 				anim = "drink"
 				frame = clampi(int(8.0 * (1.0 - _t / DRINK)), 0, 7)
@@ -485,7 +641,6 @@ func _physics_process(delta: float) -> void:
 				if _t <= 0: _swell()
 			"home":
 				go = _walk(Combat.angle_to(at, _home), def.speed * 1.2, delta)
-				hp = minf(def.hp, hp + def.hp * delta * 0.4)
 				if get_real_velocity().length() < 1.0: _lost += delta # wedged behind something
 				if _lost > 4 or (far > 45 and from_home > 12):
 					global_position = _home + Vector3.UP * 0.2
@@ -540,6 +695,8 @@ func _physics_process(delta: float) -> void:
 		frame = 0 if _hurt > 0.08 else 1
 		doll.flash(0.75)
 	elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
+	elif warded > 0: doll.flash(0.3 + 0.1 * sin(Game.time * 8), Color("#8fe0ff"))
+	elif spurred > 0: doll.flash(0.18 + 0.1 * sin(Game.time * 12), Color("#ffb14a"))
 	elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))
 	else: doll.flash(0)
 	if dormant(): frame = 0

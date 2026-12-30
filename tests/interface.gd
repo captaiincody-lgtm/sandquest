@@ -28,8 +28,8 @@ func check_preview() -> void:
 		check(menu._doll.row == row, "Turn right to facing %d" % row)
 	bar.get_child(2).pressed.emit()
 	check(menu._doll.anim == "run", "Run pose")
-	var weapon: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
 	for i in [3, 4]:
+		var weapon: Dictionary = Classes.WEAPONS[Hero.weapon_type(i == 4)]
 		bar.get_child(i).pressed.emit()
 		var swing: Dictionary = weapon if i == 3 else weapon.heavy
 		var speed: float = 1.0 + Game.stats.atkSpeed / 100.0
@@ -131,6 +131,10 @@ func check_life() -> void:
 		await layout(id)
 		if id == "alchemy":
 			check(menu._root.find_child("Cauldron", true, false) != null, "Alchemy opens recipes")
+			continue
+		if id == "cooking":
+			check(menu._root.find_child("Cookfire", true, false) != null, "Cooking opens recipes")
+			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "cooking").size(), "Only meals on the cooking page")
 			continue
 		var view = menu._root.find_child("GatherStudy", true, false)
 		view.set_process(false)
@@ -361,6 +365,7 @@ func stuff(skip := []) -> void:
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	WorldMap.use("hearthlands")
 	get_window().size = Vector2i(1280, 720)
 	await get_tree().process_frame
 	Game.p = Game.new_character("fighter", "female")
@@ -374,7 +379,7 @@ func _ready() -> void:
 	for id in Items.ALL:
 		if Items.ALL[id].tab == "equipment": Hero.add_item(id)
 	stuff()
-	check(Hero.used("equipment") == Hero.BAG_SLOTS and Hero.used("valuables") == 3, "Test needs a full equipment tab")
+	check(Hero.used("equipment") == Hero.BAG_SLOTS and Hero.used("valuables") == 4, "Test needs a full equipment tab")
 	menu.theme = Kit.theme()
 	add_child(menu)
 	menu.open()
@@ -467,14 +472,14 @@ func check_cauldron() -> void:
 	await layout("locked recipe")
 	check(Game.p == before, "Locked recipe consumed materials")
 	Hero.gain_life("alchemy", Life.need(1))
-	for i in Hero.BAG_SLOTS: Hero.add_item("lake_trout", 1, i + 1) # odd stacks, just to fill the tab
+	for i in Hero.BAG_SLOTS: Hero.add_item("grilled_trout", 1, i + 1) # odd stacks, just to fill the tab
 	check(Hero.used("consumables") == Hero.BAG_SLOTS, "Fill the consumables tab")
 	menu.render()
 	await layout("full bag")
 	before = Game.p.duplicate(true)
 	menu._brew(tonic)
 	check(Game.p == before, "Full bag lost ingredients")
-	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "lake_trout")
+	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "grilled_trout")
 	menu.render()
 	press_button("Max")
 	check(menu._batch == 3, "Batch must use limiting ingredient")
@@ -497,14 +502,14 @@ func check_supplies() -> void:
 	Game.p = Game.new_character("magician")
 	Hero.recalc()
 	Hero.add_item("vigor_tonic", 2)
-	Hero.add_item("lake_trout")
+	Hero.add_item("grilled_trout")
 	Game.p.hp = Game.stats.hp - 11.5
 	Game.p.res = Game.stats.res - 77
 	menu.open()
 	menu.bag_tab = "consumables"
 	menu.go("inventory")
 	var before := Game.p.duplicate(true)
-	for id in ["lake_trout","vigor_tonic","health_potion"]:
+	for id in ["grilled_trout","vigor_tonic","health_potion"]:
 		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
 		await layout(id)
 		check(Game.p == before, "Inspecting " + id + " consumed it")
@@ -516,12 +521,12 @@ func check_supplies() -> void:
 	menu._root.find_child("Supply_vigor_tonic", true, false).pressed.emit()
 	press_button("Drink")
 	check(Game.p.res == Game.stats.res-27 and menu._recovered == 50, "Tonic gain")
-	Game.p.hp -= 30
-	menu._root.find_child("Supply_lake_trout", true, false).pressed.emit()
+	Game.p.hp -= 55
+	menu._root.find_child("Supply_grilled_trout", true, false).pressed.emit()
 	press_button("Eat")
 	await layout("last trout")
-	menu._consume("lake_trout")
-	check(Game.p.hp == Game.stats.hp-5 and Hero.count("lake_trout") == 0, "Last fish used once")
+	menu._consume("grilled_trout")
+	check(Game.p.hp == Game.stats.hp-5 and Hero.count("grilled_trout") == 0, "Last fish used once")
 	menu.close()
 	for id in Items.ALL:
 		if Items.ALL[id].tab == "valuables": Hero.add_item(id, 23)

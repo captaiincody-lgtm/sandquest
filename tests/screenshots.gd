@@ -112,7 +112,7 @@ func _desert(p: Dictionary) -> void:
 	await snap("d_arrive")
 	var only := []
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.trim_prefix("--only=").split(",")
-	for q in [["d_town1", -101, 13, -PI / 2, 12], ["d_town2", -86, 20, 0.5, 13], ["d_smith", -92, 3.4, -0.2, 8], ["d_oasis", 10, -17, PI, 14], ["d_needles", -44, -56, 0.4, 11], ["d_vultures", -52, 74, PI, 11], ["d_sea", 34, -88, 0.5, 12], ["d_bones", 48, -104, -0.9, 14], ["d_beetles", 24, 98, PI, 11], ["d_court", 82, 63, PI + 0.3, 13], ["d_pyramid", 34, -16, -PI / 2, 14], ["d_door", 62, -8, -PI / 2, 12], ["d_tomb1", 84, -8, -PI / 2, 8], ["d_tomb2", 102, -8, -PI / 2, 10], ["d_tomb3", 108, -26, 0.3, 8], ["d_tomb4", 108, 11, PI, 8], ["d_tomb5", 125, -31, -PI / 2, 8]]:
+	for q in [["d_town1", -101, 13, -PI / 2, 12], ["d_town2", -86, 20, 0.5, 13], ["d_smith", -92, 3.4, -0.2, 8], ["d_oasis", 10, -17, PI, 14], ["d_needles", -44, -56, 0.4, 11], ["d_vultures", -52, 74, PI, 11], ["d_sea", 34, -88, 0.5, 12], ["d_bones", 48, -104, -0.9, 14], ["d_beetles", 24, 98, PI, 11], ["d_court", 82, 63, PI + 0.3, 13], ["d_pyramid", 34, -16, -PI / 2, 14], ["d_door", 62, -8, -PI / 2, 12], ["d_tomb1", 82, -8, -PI / 2, 8], ["d_tomb2", 86, -24, 0.0, 8], ["d_tomb3", 107, -34, -PI / 2, 9], ["d_tomb4", 138, -22, PI, 8], ["d_tomb5", 127, -2, PI, 7], ["d_tomb6", 112, 6.5, PI, 9], ["d_tomb7", 97, 3, 0.0, 7], ["d_stair", 103, -22, -PI / 2, 8], ["d_summit", 121, -14, 0.7, 13], ["d_view", 100, -8, -PI / 2 + 0.3, 12], ["d_dunes", -20, 44, 0.8, 13], ["d_dunes2", 60, -60, 2.4, 13]]:
 		if only and not q[0] in only: continue
 		Game.player.invuln = 9999
 		Game.cam_pitch = 0.14 if q[0] == "d_pyramid" else 0.36
@@ -162,7 +162,7 @@ func _desert(p: Dictionary) -> void:
 
 func _warlord_shots() -> void:
 	for m in Game.mobs: if m.def.has("boss"): m._cd = 0
-	await warp(127, 4, -PI * 0.75, 9)
+	await warp(112, -2, 0.4, 10)
 	await wait(1.0)
 	await snap("d_warlord1")
 	var boss: Mob = Game.mobs.filter(func(m): return m.id == "sandgoblin_chieftain")[0]
@@ -176,5 +176,5 @@ func _warlord_shots() -> void:
 	await snap("d_warlord3")
 	boss.damage(99999, 0, 0, 0, 0)
 	await wait(3.0)
-	await warp(134, 8, -PI / 2, 9)
+	await warp(118, -8, -PI / 2, 9)
 	await snap("d_hoard")

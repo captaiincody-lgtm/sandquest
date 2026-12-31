@@ -49,6 +49,16 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--stalls" in OS.get_cmdline_user_args():
+		await _stalls()
+		await cross("sunscar")
+		quiet()
+		await _check_counters()
+		await cross("hearthlands")
+		end()
+		print("STALLS: %d problems" % fails)
+		await _finish()
+		return
 	if "--water" in OS.get_cmdline_user_args():
 		await veteran("ranger")
 		await cross("sunscar")
@@ -1111,20 +1121,8 @@ func _stalls() -> void:
 	print("Merchants and alchemists")
 	await start("ranger")
 	quiet()
-	var p := Game.player
+	await _check_counters()
 	var menu: Menu = main.menu
-	var keepers: Array = Game.things.filter(func(t): return t is Keeper)
-	check(keepers.size() == 2, "%d stalls in Hearthmere" % keepers.size())
-	for k in keepers:
-		var found := false
-		for i in 12:
-			await warp(k.global_position.x + sin(i * TAU / 12) * 2.6, k.global_position.z + cos(i * TAU / 12) * 2.6)
-			await frames(6)
-			if p.target == k: found = true; break
-		await tap("interact")
-		check(found and menu.visible and Game.keeper == k.id, "%s, %s, opens shop" % [k.who.name, k.who.trade])
-		for tab in Menu.STALL: menu.go(tab); await get_tree().process_frame
-		menu.close()
 	Game.keeper = "tilly"
 	Game.p.coins = 100
 	Hero.add_item("wolf_pelt", 3)
@@ -1135,6 +1133,23 @@ func _stalls() -> void:
 	check(Hero.count("vigor_tonic") == 4 and Game.p.coins == 100 - 60 + 48, "sells potions and buys pelts")
 	for w in Keeper.WHO: for q in Keeper.WHO[w].stock: if q[1] <= Items.sell_price({"id": q[0]}): check(false, "%s could be bought and sold back for profit" % q[0])
 	Game.keeper = ""
+
+func _check_counters() -> void:
+	var p := Game.player
+	var menu: Menu = main.menu
+	var keepers: Array = Game.things.filter(func(t): return t is Keeper)
+	check(keepers.size() == 2, "%d stalls in %s" % [keepers.size(), WorldMap.id])
+	for k in keepers:
+		var front: Vector3 = k.global_position + Vector3(0,0,2.6).rotated(Vector3.UP, k._rest)
+		await warp(front.x, front.z)
+		var before: float = k._stall._lamp.rotation.z
+		await frames(6)
+		check(not is_equal_approx(before, k._stall._lamp.rotation.z), k.id + " lantern swings")
+		var found: bool = p.target == k
+		await tap("interact")
+		check(found and menu.visible and Game.keeper == k.id, "%s, %s, opens shop" % [k.who.name, k.who.trade])
+		for tab in Menu.STALL: menu.go(tab); await get_tree().process_frame
+		menu.close()
 
 func _dyes() -> void:
 	print("Dyes")

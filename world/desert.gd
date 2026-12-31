@@ -143,8 +143,7 @@ func _amberwell() -> void:
 		b.add("sandstone", Shapes.cyl(0.16, 0.14, 2.5, 8), -86 + cos(a) * 1.35, y + 0.1, 12 + sin(a) * 1.35)
 	b.add("sandstone", Shapes.cyl(1.75, 1.75, 0.25, 12), -86, y + 2.6, 12).add("turquoise", Shapes.blob(1.5, 0.75, 2), -86, y + 2.85, 12).add("gold", Shapes.cyl(0.09, 0.02, 0.8, 6), -86, y + 3.85, 12)
 	w.pillar(-86, 12, 1.6, 0, y + 1.1)
-	_stall(b, -92, 18.5, 2.3, "awning", "roof")
-	_stall(b, -80.5, 6.5, -0.5, "awning2", "gold")
+	# Dov and Nefra now bring their own counters and awnings.
 	_stall(b, -76, 27, PI, "awning", "leaf")
 	# The town wall, open where the roads come in
 	for i in 60:

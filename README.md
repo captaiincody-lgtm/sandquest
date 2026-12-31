@@ -175,6 +175,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Ailments | `afflict` in `actors/mob.gd` and `actors/player.gd` |
 | Gemcutting, socket and synergy pages | `ui/gem_bench.gd` |
 | Merchants and alchemists: looks, words, stock, prices | `things/keeper.gd`, placed by `KEEPERS` in each map |
+| Stall models, stock displays, swinging signs, scales and brews | `things/stall.gd` |
 | Brewing and cooking minigames | `ui/craft_game.gd` |
 | What a dye does to armor | `actors/dye.gdshaderinc` |
 | Class clips on the New Game screen | `assets/clips/`, filmed by `tools/clips.sh` |
@@ -204,6 +205,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 ```
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
+godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counters and shop access in both towns
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/atmosphere.tscn     checks weather timing, shelter and particle budgets
 godot -- --screenshots                            saves pictures of every screen to the user data folder

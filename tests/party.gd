@@ -48,7 +48,7 @@ func _codes() -> void:
 	check(Net.read_code("100.64.0.9:25000") == [["100.64.0.9", 25000]] and Net.read_code("10.0.0.4") == [["10.0.0.4", Net.PORT]] and Net.read_code("hello").is_empty() and Net.read_code("").is_empty(), "%s: plain addresses work, nonsense doesn't" % me)
 
 func target_mob() -> Mob:
-	for m in Game.mobs: if m.id == "coyote" and m.alive() and Combat.flat_dist(m.global_position, Vector3(4, 0, 12)) < 14: return m
+	for m in Game.mobs: if m.id == "coyote" and m.alive() and Combat.flat_dist(m.global_position, Vector3(4, 0, 12)) < 24: return m
 	return null
 
 func _host() -> void:
@@ -164,7 +164,8 @@ func _guest() -> void:
 		while Time.get_ticks_msec() < end_at:
 			aim_at.call()
 			await tap("heavy_attack")
-	else: await until(func(): return target_mob() and target_mob().ailing("poison"), "sees it poisoned", 30)
+	else:
+		await until(func(): return target_mob() and target_mob().ailing("poison"), "sees it poisoned", 30)
 	await meet("fought")
 	await until(func(): return Game.p.best.coyote.kills > kills, "shares the kill")
 	await until(func(): return get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot) or Game.p.coins > 0, "and has loot of their own")

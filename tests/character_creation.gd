@@ -21,6 +21,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, page + " screen overflow")
+		check(title._sky.dim == (page != "home"), page + " background dimming")
+		check(title._sky.size == title.size, page + " background coverage")
+		if page == "home":
+			check(title.find_child("Sandquest", true, false) is TextureRect, "Missing title logo")
 	await get_tree().process_frame
 	for cls in Classes.ALL:
 		var before := title._variant_for(cls)

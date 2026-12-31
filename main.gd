@@ -19,6 +19,7 @@ var crossing := false    ## true while moving between maps
 func _ready() -> void:
 	randomize()
 	# The 3D view is drawn small and scaled up, which gives the chunky pixels. UI stays crisp.
+	_view.visible = false
 	_view.stretch = true
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -181,6 +182,7 @@ func play(p: Dictionary) -> void:
 	Game.playing = true
 	_fill_map()
 	hud.start()
+	_view.visible = true
 	title.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Game.save()
@@ -193,6 +195,7 @@ func stop() -> void:
 	Game.player = null
 	_clear_out()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_view.visible = false
 	title.home()
 	title.visible = true
 	if WorldMap.id != "hearthlands":
@@ -232,13 +235,7 @@ func _zoom_out() -> void:
 	else: Game.cam_dist = minf(16, Game.cam_dist + 0.8)
 
 func _process(delta: float) -> void:
-	if not title or crossing: return
-	if not Game.playing:
-		var a := Time.get_ticks_msec() / 1000.0 * 0.05
-		Game.cam_yaw = a
-		Game.cam_pitch = 0.3
-		camera.look_at_from_position(Vector3(sin(a) * 27, 12, cos(a) * 27), Vector3(0, 1.5, 0))
-		return
+	if not title or crossing or not Game.playing: return
 	if not Game.menu_open:
 		Game.cam_yaw += Input.get_axis("camera_left", "camera_right") * delta * 2.4
 		Game.cam_pitch = clampf(Game.cam_pitch + Input.get_axis("camera_up", "camera_down") * delta * 1.2, LOOK_UP, _look_down())

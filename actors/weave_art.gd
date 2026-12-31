@@ -159,6 +159,9 @@ func paint(t: float, points := {}) -> void:
 					var b := base+Vector3(cos(a)*.48*w,sin(a)*.48*w,j*.5)
 					if j: line(prev,b,.115*w,ink(i))
 					prev = b
+	upload()
+
+func upload() -> void:
 	var batch := mesh as ArrayMesh
 	batch.clear_surfaces()
 	if vertices.is_empty(): return

@@ -198,7 +198,22 @@ func check_fighter_skills() -> void:
 	check(JobSkills.fighter_pose("bulwark_slam",0) == ["shield_drop",4],"Shield contact")
 	check(JobSkills.fighter_pose("earthsplitter",0) == ["rupture",6],"Earthsplitter contact")
 
+func check_fighter_art() -> void:
+	var fx := Fx.new()
+	add_child(fx)
+	for kind in Fx.FighterArt.LIFE:
+		fx.fighter(kind,Vector3.ZERO,.4)
+		var art := fx.get_child(-1) as Fx.FighterArt
+		for phase in [.18,.50,.87]:
+			art.paint(phase*art._life)
+			check(art.mesh.get_surface_count()==1 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(art.vertices.size()%3==0 and Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" triangles")
+		art._physics_process(art._life+.01)
+		check(art.is_queued_for_deletion(),kind+" cleanup")
+	fx.free()
+
 func _ready() -> void:
+	check_fighter_art()
 	check_fighter_skills()
 	check_pirates()
 	check_magic()

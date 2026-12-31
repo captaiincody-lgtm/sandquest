@@ -25,6 +25,9 @@ static func _through(p: Player, sec: float, r: float, opt: Dictionary) -> void:
 	_beats(p, int(sec / 0.03), 0.03, func(_i):
 		for q: Mob in Game.mobs.duplicate():
 			if q in hit or not q.hittable() or Combat.flat_dist(q.global_position, p.global_position) > r + 0.4 * q.girth(): continue
+			if opt.skill == "shield_charge":
+				Game.fx.fighter("collision",q.global_position,p.facing)
+				if hit.is_empty(): _shake(.23)
 			hit.append(q)
 			Combat.strike(q, opt, p.global_position - Combat.dir(p.facing)))
 static func _shake(v := 0.3) -> void: Game.add_shake(v)
@@ -72,6 +75,7 @@ static func fighter_pose(id: String, t: float) -> Array:
 
 # ---------- Knight ----------
 static func shield_wall(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.fighter("shield_wall",p.global_position,p.facing,0,p)
 	p.grant("wall", 6)
 	Game.fx.ring(p.global_position, 9, Color("#8fb0d8"), 0.6)
 	Game.pop(p.global_position + Vector3.UP * 2.6, "Come on, then!", Color("#ffe08a"), 1.1)
@@ -82,12 +86,16 @@ static func shield_charge(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.invuln = maxf(p.invuln, 0.35)
 	Sfx.play("heavy")
 	_through(p, 0.33, 1.7, _o("shield_charge", m, {"knock": 8.0, "stun": 1.4}))
-	_beats(p, 6, 0.05, func(_i): Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 1.7, 130, Color("#8fb0d8"), 0.16, 0.5))
+	_beats(p, 6, 0.05, func(i):
+		Game.fx.fighter("shield_charge",p.global_position,p.facing)
+		if i == 5: Game.fx.fighter("collision",p.global_position+Combat.dir(p.facing)*1.35,p.facing))
 static func bulwark_slam(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.fighter("bulwark_slam",p.global_position,p.facing,0,p)
 	Weave.cast("nova", p.global_position, p.facing, ["#8fb0d8", "#ffe08a"], _o("bulwark_slam", m, {"knock": 5.0, "slow": 3.0, "stun": 0.6}), {"big": 5.0 / 3.6})
 
 # ---------- Spearman ----------
 static func piercing_lunge(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.fighter("piercing_lunge",p.global_position,p.facing,0,p)
 	p.dash(33, 0.28)
 	p.invuln = maxf(p.invuln, 0.32)
 	Sfx.play("swing")
@@ -96,10 +104,12 @@ static func piercing_lunge(p: Player, m: float, _r: int, _t: Mob) -> void:
 static func thousand_thrusts(p: Player, m: float, _r: int, _t: Mob) -> void:
 	_beats(p, 8, THRUST_GAP, func(i):
 		var a := p.facing + (randf() - 0.5) * 0.5
+		Game.fx.fighter("thousand_thrusts",p.global_position,a,i)
 		Game.fx.bolt(_hand(p), p.global_position + Combat.dir(a) * 4.6 + Vector3.UP * randf_range(0.5, 1.4), Color("#fff2b0" if i % 2 else "#8fe8d0"))
 		Combat.melee(p.global_position, p.facing, 4.6, 62, _o("thousand_thrusts", m, {"knock": 0.8, "light": i < 7}))
 		Sfx.play("swing"))
 static func skyfall(p: Player, m: float, _r: int, t: Mob) -> void:
+	Game.fx.fighter("skyfall",p.global_position,p.facing,0,p)
 	var at := _spot(p, t, 5)
 	var d := minf(12, Combat.flat_dist(p.global_position, at))
 	p.velocity.y = 10.5
@@ -109,10 +119,13 @@ static func skyfall(p: Player, m: float, _r: int, t: Mob) -> void:
 	Game.after(0.66, func():
 		if p.dead > 0: return
 		p.velocity.y = minf(p.velocity.y, -20)
-		Weave.cast("nova", Vector3(p.global_position.x, Game.world.floor_at(p.global_position), p.global_position.z), p.facing, ["#ff4a6e", "#ffe08a"], _o("skyfall", m, {"knock": 6.0, "stun": 0.5}), {"big": 1.15}))
+		var impact := Vector3(p.global_position.x, Game.world.floor_at(p.global_position), p.global_position.z)
+		Game.fx.fighter("landing",impact,p.facing)
+		Weave.cast("nova", impact, p.facing, ["#ff4a6e", "#ffe08a"], _o("skyfall", m, {"knock": 6.0, "stun": 0.5}), {"big": 1.15}))
 
 # ---------- Berserker ----------
 static func blood_frenzy(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Game.fx.fighter("blood_frenzy",p.global_position,p.facing,0,p)
 	Game.p.hp = maxf(1, Game.p.hp - Game.stats.hp * 0.1)
 	p.grant("frenzy", 7.0 + r)
 	Game.fx.burst(p.global_position + Vector3.UP, ["#ff3a3a", "#8a1020"], 40, {"speed": 5.0, "up": 6.0})
@@ -126,6 +139,7 @@ static func earthsplitter(p: Player, m: float, _r: int, _t: Mob) -> void:
 static func rampage(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.spin = 2.0
 	_beats(p, 7, RAMPAGE_GAP, func(_i):
+		Game.fx.fighter("rampage",p.global_position,p.facing)
 		_slash(p, 3.9, 360, "#ffb0a0", _o("rampage", m, {"knock": 2.0, "light": true}))
 		Sfx.play("heavy"))
 

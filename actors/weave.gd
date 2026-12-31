@@ -303,6 +303,8 @@ func _step(delta: float) -> void:
 			if not _every(0.07, delta): return
 			var at := global_position + Combat.dir(facing) * (1.6 + _n * 1.9)
 			at.y = Game.world.floor_at(at + Vector3.UP * 1.5)
+			if opt.get("skill") == "earthsplitter":
+				Net.speak("hero",at,Game.fx.fighter.bind("earthsplitter",at,facing))
 			_spike(at, 1.6 * big)
 			if _n % 2: Sfx.play("thud")
 			_strike(at, 1.6 * big, {"knock": 2.0})

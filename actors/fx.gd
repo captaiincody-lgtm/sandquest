@@ -417,3 +417,14 @@ func motes(at: Vector3, tint: Color, size: float) -> void:
 		var start := at + (dir*.26 + Vector3.UP*(.16+height))*size
 		var velocity := dir*(.5+height)+Vector3.UP*(1.4+height)
 		_p.append({"at":start,"v":velocity,"c":tint.lightened(.22*(i%4)),"s":.11*size,"t":0.0,"life":.45+.38*height,"g":1.5})
+
+const FighterArt := preload("res://actors/fighter_art.gd")
+
+func fighter(kind: String, at: Vector3, facing: float, beat := 0, source: Node3D = null) -> void:
+	if not FighterArt.LIFE.has(kind): return
+	Net.tell("fighter", [kind,at,facing,beat])
+	var art := FighterArt.new(kind,[])
+	art.rotation.y = facing
+	art.beat = beat
+	if kind in ["shield_wall","blood_frenzy"]: art.follow = source
+	art.impact(at,FighterArt.LIFE[kind])

@@ -1126,14 +1126,16 @@ func _combos() -> void:
 			Game.stats.crit = 0
 			await frames(50)
 			var seen := []
-			var was: int = -1
+			var swung := -9.0
 			Input.action_press("attack")
 			for i in 260:
 				await get_tree().physics_frame
 				Game.stats.crit = 0
 				m.global_position = Vector3(0, 60.1, p.global_position.z - 1.8)
 				m.stun = 0
-				if p.act.get("type") == "attack" and p.act.t < 0.02: seen.append(p._combo)
+				if p.act.get("type") == "attack" and p._last_attack != swung: # each swing once, however slowly time runs
+					swung = p._last_attack
+					seen.append(p._combo)
 			Input.action_release("attack")
 			check(seen.slice(0, q[1] + 1) == range(q[1]) + [0] and m.hp < 1e6, "%s, %s: %d hits, then round again" % [q[0], w, q[1]])
 			Game.mobs.erase(m)

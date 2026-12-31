@@ -249,6 +249,7 @@ func swap() -> bool:
 		e.off = p.spare.off
 	e.main = next
 	p.spare = old
+	if Game.player: Game.player._last_attack = -9.0 # a new weapon starts its own combo
 	Sfx.play("equip")
 	changed()
 	return true

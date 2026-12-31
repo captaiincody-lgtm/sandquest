@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--fighters" in OS.get_cmdline_user_args():
+		await _jobs(["knight","spearman","berserker"])
+		end()
+		print("FIGHTERS: %d problems" % fails)
+		await _finish()
+		return
 	if "--combat" in OS.get_cmdline_user_args():
 		await _classes()
 		end()
@@ -1196,9 +1202,10 @@ func _advancement() -> void:
 	old.erase("job")
 	check(Game.upgrade(old).sp == 5 and old.job == "", "a level 14 save is owed 3 more points")
 
-func _jobs() -> void:
+func _jobs(only := []) -> void:
 	print("Tier 2 classes")
 	for job in Jobs.ALL:
+		if only and job not in only: continue
 		await advanced(job)
 		var q: Dictionary = Jobs.ALL[job]
 		for m in Game.mobs: m.queue_free()
@@ -2140,7 +2147,7 @@ func _gear_and_shop() -> void:
 	var geared := Doll.textures(Game.p, "idle", 0)
 	check(geared.size() > plain.size() and geared.size() <= 12, "worn gear adds layers (%d to %d)" % [plain.size(), geared.size()])
 	for a in Doll.PLAYER_ANIMS:
-		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder"]: continue # Class-specific poses, tested in player_motion.
+		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder","martial"]: continue # Class-specific poses, tested in player_motion.
 		check(Doll.textures(Game.p, a, 4).size() >= geared.size() - 2, "gear shows during " + a)
 	var menu: Menu = main.menu
 	menu.open()

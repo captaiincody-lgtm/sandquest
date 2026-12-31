@@ -174,7 +174,32 @@ func check_pirates() -> void:
 	check(Player.pirate_move("",0,false) == "", "Base pirate unchanged")
 	check(Doll.torso_row("backfist",2,0) == 4, "Backfist turns cape")
 
+func check_fighter_skills() -> void:
+	for job in ["knight","spearman","berserker"]:
+		for variant in ["male","female"]:
+			var hero := Game.new_character("fighter",variant)
+			hero.equip.main = null if job == "knight" else {"id":Jobs.ALL[job].gift[0]}
+			hero.equip.off = {"id":"wooden_shield"} if job == "knight" else null
+			var checked := {}
+			for id in Jobs.ALL[job].skills:
+				if Jobs.SKILLS[id].type != "active": continue
+				for tick in range(-18,ceili(100*JobSkills.FIGHTER_SKILLS[id])):
+					var pose := JobSkills.fighter_pose(id,tick*.01)
+					var spec: Array = Doll.PLAYER_ANIMS[pose[0]]
+					check(pose[1]>=0 and pose[1]<spec[2],id+" frame")
+					if checked.has(spec[0]): continue
+					checked[spec[0]] = true
+					for row in 8:
+						check(Doll.textures(hero,pose[0],row).size()>=2,id+" weapon")
+	for i in 8:
+		var pose := JobSkills.fighter_pose("thousand_thrusts",.011+i*JobSkills.THRUST_GAP)
+		check(pose == ["jab_high" if i%2 else "jab",4],"Thrust "+str(i))
+	check(JobSkills.fighter_pose("skyfall",.66) == ["plunge",8],"Skyfall contact")
+	check(JobSkills.fighter_pose("bulwark_slam",0) == ["shield_drop",4],"Shield contact")
+	check(JobSkills.fighter_pose("earthsplitter",0) == ["rupture",6],"Earthsplitter contact")
+
 func _ready() -> void:
+	check_fighter_skills()
 	check_pirates()
 	check_magic()
 	await check_thief_moves()

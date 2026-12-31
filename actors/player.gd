@@ -16,6 +16,8 @@ var facing := PI
 var invuln := 0.0
 var dead := 0.0
 var spin := 0.0
+var _skill_tail := ""
+var _skill_age := 0.0
 var cooldowns := {}      ## skill id -> Game.time when ready
 var act := {}            ## what we're busy with: type, t, dur, hit, done, fire / node
 var target: Node3D       ## what F would use
@@ -407,9 +409,13 @@ func quick_use(ids: Array, stat: String) -> void:
 	Sfx.play("deny")
 	Game.toast.emit("No healing items" if stat == "hp" else "No tonics")
 
+# These invulnerable moves have readable silhouettes throughout the dash.
+func _blink() -> bool:
+	return invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and doll.anim not in ["brace","plunge","lance"]
+
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:
-	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5 | int(sneaking) << 6 | int(boosted("mist")) << 7 | int(boosted("smoke")) << 8
+	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(_blink()) << 5 | int(sneaking) << 6 | int(boosted("mist")) << 7 | int(boosted("smoke")) << 8
 	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
 
 ## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
@@ -571,6 +577,9 @@ func _live(delta: float) -> void:
 	_hurt -= delta
 	_landing -= delta
 	spin -= delta
+	if _skill_tail:
+		_skill_age += delta
+		if dead > 0 or _skill_age >= JobSkills.FIGHTER_SKILLS[_skill_tail]: _skill_tail = ""
 	Game.p.played += delta
 	Hero.wear_off(delta)
 	s = Game.stats
@@ -819,9 +828,18 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	wheel = maxf(0, wheel - delta / 0.5)
 	doll.flip = wheel * TAU * _wheel_sign
 	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0
-	doll.bashing = act.get("id") == "shield_bash"
+	# Recovery and repeated strikes are cosmetic. New inputs take priority.
+	if act or swimming or _hurt > 0: _skill_tail = ""
+	if act.get("type") == "skill" and act.done and JobSkills.FIGHTER_SKILLS.has(act.id):
+		_skill_tail = act.id
+		_skill_age = act.t-act.hit
+	var skill: String = act.id if act.get("type") == "skill" else _skill_tail
+	var special := JobSkills.fighter_pose(skill,act.t-act.hit if act else _skill_age) if skill else []
+	doll.bashing = skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"]
 	doll.position.y = 0.0
-	if act:
+	if special:
+		doll.play(special[0],special[1])
+	elif act:
 		var k: float = act.t / act.dur
 		match act.type:
 			"roll": doll.play("roll", mini(7, int(k * 8)))
@@ -861,9 +879,12 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	if (zip > 0 and moving) or surge: Utility.streak(self, delta)
 	if spin > 0:
 		facing += delta * 24
-		doll.play("attack", 4)
+		if not special:
+			if Game.p.job == "berserker" and not act:
+				doll.play("maul",floori((2.0-spin)*8/JobSkills.RAMPAGE_GAP)%8)
+			elif Game.p.job != "berserker": doll.play("attack", 4)
 	doll.flash(0.65 if _hurt > 0 else 0.0)
-	doll.show_body(not Game.first_person() and not (invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and int(Game.time * 18) % 2))
+	doll.show_body(not Game.first_person() and not (_blink() and int(Game.time * 18) % 2))
 	doll.tick(delta, facing, global_position.y if is_on_floor() else Game.world.floor_at(global_position))
 
 func _draw_line(to: Vector3, frame: int) -> void:

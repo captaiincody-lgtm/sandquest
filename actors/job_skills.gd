@@ -29,6 +29,47 @@ static func _through(p: Player, sec: float, r: float, opt: Dictionary) -> void:
 			Combat.strike(q, opt, p.global_position - Combat.dir(p.facing)))
 static func _shake(v := 0.3) -> void: Game.add_shake(v)
 
+# Seconds from the gameplay event. Long sequences can outlive the input lock.
+const FIGHTER_SKILLS := {
+	"shield_wall":.28, "shield_charge":.36, "bulwark_slam":.28,
+	"piercing_lunge":.36, "thousand_thrusts":.91, "skyfall":.91,
+	"blood_frenzy":.28, "earthsplitter":.28, "rampage":2.0
+}
+const THRUST_GAP := .11
+const RAMPAGE_GAP := .28
+
+static func fighter_pose(id: String, t: float) -> Array:
+	var lead := clampf(1.0+t/.18,0,1)
+	var recover := clampf(t/.28,0,1)
+	match id:
+		"shield_wall","shield_charge":
+			if t < 0: return ["brace",mini(2,int(lead*3))]
+			if id == "shield_charge" and t < .30: return ["brace",[4,3,5,3][int(t*28)%4]]
+			return ["brace",3 if t < (.33 if id == "shield_charge" else .23) else 2]
+		"bulwark_slam":
+			return ["shield_drop",Player.strike_frame(t+.18,.18,.46)]
+		"piercing_lunge":
+			return ["lance",mini(3,int(lead*4)) if t < 0 else 4+clampi(int((t-.24)/.04),0,3)]
+		"thousand_thrusts":
+			if t < .01: return ["jab",mini(3,int(lead*4))]
+			var cycle := (t-.01)/THRUST_GAP
+			var beat := mini(7,floori(cycle))
+			var frame: int = [4,5,2,3][int(fposmod(cycle,1.0)*4)]
+			if beat == 7: frame = 4+mini(3,int((cycle-7)*3.5))
+			return ["jab_high" if beat%2 else "jab",frame]
+		"skyfall":
+			if t < 0: return ["plunge",int(lead>=.43)]
+			if t < .66: return ["plunge",2+mini(5,int(t/.11))]
+			return ["plunge",8 if t < .83 else 9]
+		"blood_frenzy":
+			return ["rupture",mini(2,int(lead*3)) if t < 0 else [2,3,2,1,0][mini(4,int(recover*5))]]
+		"earthsplitter":
+			return ["rupture",Player.weapon_frame("rupture",t+.18,.18,.46)]
+		"rampage":
+			if t < 0: return ["hew",mini(3,int(lead*4))]
+			return ["maul",floori(t*8/RAMPAGE_GAP)%8]
+	return []
+
 # ---------- Knight ----------
 static func shield_wall(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.grant("wall", 6)
@@ -53,7 +94,7 @@ static func piercing_lunge(p: Player, m: float, _r: int, _t: Mob) -> void:
 	_through(p, 0.31, 1.5, _o("piercing_lunge", m, {"knock": 2.0}))
 	Game.fx.bolt(_hand(p), p.global_position + Combat.dir(p.facing) * 9 + Vector3.UP * 0.9, Color("#c8fff0"))
 static func thousand_thrusts(p: Player, m: float, _r: int, _t: Mob) -> void:
-	_beats(p, 8, 0.11, func(i):
+	_beats(p, 8, THRUST_GAP, func(i):
 		var a := p.facing + (randf() - 0.5) * 0.5
 		Game.fx.bolt(_hand(p), p.global_position + Combat.dir(a) * 4.6 + Vector3.UP * randf_range(0.5, 1.4), Color("#fff2b0" if i % 2 else "#8fe8d0"))
 		Combat.melee(p.global_position, p.facing, 4.6, 62, _o("thousand_thrusts", m, {"knock": 0.8, "light": i < 7}))
@@ -84,7 +125,7 @@ static func earthsplitter(p: Player, m: float, _r: int, _t: Mob) -> void:
 	_shake(0.45)
 static func rampage(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.spin = 2.0
-	_beats(p, 7, 0.28, func(_i): 
+	_beats(p, 7, RAMPAGE_GAP, func(_i):
 		_slash(p, 3.9, 360, "#ffb0a0", _o("rampage", m, {"knock": 2.0, "light": true}))
 		Sfx.play("heavy"))
 

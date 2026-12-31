@@ -11,7 +11,16 @@ export function spare(id, g, { rod, ball }) {
   const blade = (from, to, wide, tip = .02) => q.push(...rod(at(-.16), at(.1), .045, .045, '#3a2a30'), ...rod(at(.12, -.13), at(.12, .13), .05, .05, b), ...rod(at(.16), at(to), wide, wide * .8, a), ...rod(at(to - .02), at(to + .14), wide * .8, tip, a), ...rod(at(.2, .02), at(to - .05, .02), .025, .02, '#ffffff'));
   if (id === 'vanguard_spear') q.push(...rod(at(-.62), at(1.02), .042, .042, '#8a5a34'), ball(at(-.64), .07, '#ffcb57'), ...rod(at(.98, -.12), at(.98, .12), .045, .045, b), ...rod(at(1.02), at(1.18), .1, .12, a), ...rod(at(1.18), at(1.5), .11, .012, a), ...rod(at(1.05), at(1.42), .035, .01, '#ffffff'));
   else if (id === 'oathkeeper') blade(0, .92, .085);
-  else if (id === 'moonlit_tanto') blade(0, .62, .06);
+  else if (id === 'moonlit_tanto') {
+    // Keep the spine at u = -.065 through the tip. Only the cutting edge bevels inward.
+    const brass = '#ebbb61';
+    q.push(...rod(at(-.18), at(.13), .048, .048, b), ball(at(-.18), .05, brass),
+      ...rod(at(.12, -.1), at(.12, .1), .035, .035, brass),
+      ...rod(at(.16), at(.63), .065, .065, a),
+      ...rod(at(.63), at(.79, -.055), .065, .01, a),
+      ...rod(at(.18, .05), at(.63, .05), .019, .019, '#ffffff'),
+      ...rod(at(.63, .05), at(.79, -.055), .019, .008, '#ffffff'));
+  }
   else if (id === 'hushblade') blade(0, .74, .075);
   else if (id === 'twinfang') blade(0, .46, .06);
   else if (id === 'cinderstaff' || id === 'dawn_scepter') q.push(...rod(at(id === 'dawn_scepter' ? -.3 : -.7), at(id === 'dawn_scepter' ? .62 : .8), .05, .055, a), ball(at(id === 'dawn_scepter' ? .74 : .92), .16, b), ...[-1, 1].flatMap((s) => rod(at(id === 'dawn_scepter' ? .6 : .74, s * .06), at(id === 'dawn_scepter' ? .88 : 1.06, s * .2), .045, .02, id === 'dawn_scepter' ? '#fff0a8' : '#ffb03a')));

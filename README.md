@@ -183,7 +183,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Tier 2 classes: weapons, traits, skills, numbers | `data/jobs.gd` |
 | What their skills do | `actors/job_skills.gd`, `actors/weave.gd`, `actors/hawk.gd` |
 | Combos | `COMBOS` in `data/classes.gd` |
-| Class Advancement Quest | `ui/advancement.gd` |
+| Class Advancement Quest | `ui/advancement.gd` for comparisons and confirmation, `ui/path_banner.gd` for animated weapon landscapes |
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
 | Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |
 | Synergies: names, shapes, side effects, strength | `data/synergies.gd` |

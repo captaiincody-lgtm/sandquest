@@ -20,7 +20,69 @@ func scan(folder: String) -> void:
 		sheets += 1
 		check(tex != null and tex.get_width() * 8 == tex.get_height() * Doll.COLUMNS.get(sheet, -1), path)
 
+func check_fighter_moves() -> void:
+	var fx := Fx.new()
+	add_child(fx)
+	var names := []
+	for row in 8:
+		check(Doll.torso_row("backswing",2,row) == (row+4)%8, "Cape turns with shoulders")
+		check(Doll.torso_row("backswing",6,row) == row, "Facing restored at impact")
+	for job in ["knight","spearman","berserker"]:
+		var weapon: String = Jobs.ALL[job].weapons[0]
+		for i in 4:
+			var heavy := i == 3
+			var move := Player.fighter_move(job, heavy, i == 2, i == 1)
+			check(move != "" and move not in names, job + " move " + str(i))
+			names.append(move)
+			var contact := 6 if job == "berserker" or move == "reap" else 4
+			for speed in [.75,1.0,2.0]:
+				var hit: float = .2/speed
+				check(Player.weapon_frame(move,hit-.0001,hit,hit*2) == contact-1,move + " windup")
+				check(Player.weapon_frame(move,hit,hit,hit*2) == contact,move + " impact")
+			for f in (10 if contact == 6 else 8):
+				var pose := Player.strike_pose(move,f,heavy)
+				if job == "spearman" and i != 2:
+					check(pose == [move,f] and Doll.PLAYER_ANIMS[move][0] == "thrust", move + " grip")
+				elif contact == 6:
+					var sheet := "sweep" if move == "reap" else "swing"
+					check(pose == [move,f] and Doll.PLAYER_ANIMS[move][0] == sheet,move + " two hands")
+				else:
+					check(pose[0] in ["attack","heavy"] and pose[1] in range(8),move + " frame")
+			var spec: Dictionary = Classes.WEAPONS[weapon].duplicate(true)
+			spec.merge(spec.heavy if heavy else Classes.COMBOS[weapon][i],true)
+			fx.swing(Vector3.ZERO,0,spec.range,spec.arc,move,i >= 2,i == 1)
+			var mesh := fx.get_child(-1) as MeshInstance3D
+			check(mesh != null and mesh.mesh.get_aabb().size.z > 0,move + " trail")
+	check(Player.fighter_move("",false,false,false) == "", "Base class attack")
+	await get_tree().create_timer(.5).timeout
+	check(fx.get_child_count() == 1, "Fighter trails retired")
+	fx.queue_free()
+
+func check_ranger_moves() -> void:
+	for job in ["bowman","longbowman","crossbowman"]:
+		var kind: String = Jobs.ALL[job].weapons[0]
+		for variant in ["male","female"]:
+			var hero := Game.new_character("ranger",variant)
+			hero.job = job
+			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			for i in 4:
+				var spec := Classes.weapon(hero,kind,i == 3)
+				if i < 3: spec.merge(Classes.combo(hero,kind)[i],true)
+				var move := Player.ranger_move(job,spec.get("count",1))
+				check((move == "triple_shot") == (job == "bowman" and i == 2),job+" arrow count")
+				check(Doll.textures(hero,move,2).size() >= 3,job+" outfit and weapon")
+				for speed in [.75,1.0,2.0]:
+					var hit: float = spec.hit/speed
+					check(Player.weapon_frame(move,hit-.0001,hit,spec.time/speed) == 3,move+" ready")
+					check(Player.weapon_frame(move,hit,hit,spec.time/speed) == 4,move+" release")
+					check(Player.strike_pose(move,4,i == 3) == [move,4],move+" pose")
+	for f in 8:
+		check(Player.reload_frame(1.7*(1-(f+.5)/8),1.7) == f,"Crossbow reload")
+	check(Player.ranger_move("",1) == "","Base Ranger unchanged")
+
 func _ready() -> void:
+	check_ranger_moves()
+	await check_fighter_moves()
 	for sheet in Doll.COLUMNS:
 		var end := 0
 		for a in Doll.PLAYER_ANIMS.values():
@@ -44,6 +106,14 @@ func _ready() -> void:
 			var hero := Game.new_character(cls, variant)
 			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
 				hero.dyes = {"outfit": dye} if dye else {}
+				if cls == "fighter":
+					hero.equip.main = {"id":"vanguard_spear"}
+					hero.equip.off = null
+					for move in ["jab","jab_high","lance","reap"]:
+						check(Doll.textures(hero,move,2).size() >= 2,variant + " " + dye + " " + move)
+					for id in ["ravager","training_greatsword","warren_splitter","sun_kings_verdict"]:
+						hero.equip.main = {"id":id}
+						check(Doll.textures(hero,"rupture",2).size() >= 2,id + " greatsword")
 				var layers := Doll.layers(hero, false, "water")
 				check(layers[0].begins_with("body/"), "Missing swimmer")
 				for layer in layers:

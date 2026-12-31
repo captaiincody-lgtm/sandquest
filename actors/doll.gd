@@ -10,6 +10,13 @@ const PLAYER_ANIMS := {
 	"dive": ["water", 16, 8, 9.0], "glide": ["water", 24, 8, 8.0], "rise": ["water", 32, 8, 9.0],
 	"chop": ["tools", 0, 8, 0.0], "mine": ["tools", 8, 8, 0.0],
 	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
+	"snap_shot": ["archery", 0, 8, 0.0], "triple_shot": ["archery", 8, 8, 0.0],
+	"full_draw": ["archery", 16, 8, 0.0], "bolt_shot": ["archery", 24, 8, 0.0],
+	"span_crossbow": ["archery", 32, 8, 0.0],
+	"reap": ["sweep", 0, 10, 0.0],
+	"hew": ["swing", 0, 10, 0.0], "backswing": ["swing", 10, 10, 0.0],
+	"cleave": ["swing", 20, 10, 0.0], "rupture": ["swing", 30, 10, 0.0],
+	"jab": ["thrust", 0, 8, 0.0], "jab_high": ["thrust", 8, 8, 0.0], "lance": ["thrust", 16, 8, 0.0],
 	"attack": ["attack", 0, 8, 0.0], "heavy": ["attack", 8, 8, 0.0],
 }
 const MOB_ANIMS := {"idle": ["", 0, 8, 6.0], "move": ["", 8, 10, 16.0], "attack": ["", 18, 9, 0.0], "hurt": ["", 27, 2, 0.0]}
@@ -17,7 +24,7 @@ const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
 const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
-const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16}
+const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
@@ -177,6 +184,18 @@ static func stride(velocity: Vector3, reference: float, facing: float) -> float:
 static func cycle_frame(seconds: float, fps: float, count: int) -> int:
 	return posmod(floori(seconds * fps), count)
 
+# Torso angles baked into the greatsword poses, rounded to eighth turns.
+# Only change cape sorting. The sprite row and attack facing stay fixed.
+const TORSO_TURNS := {
+	"hew": [0,-1,-1,-1,-1,0,0,1,1,2],
+	"backswing": [2,3,4,5,6,7,8,9,9,9],
+	"cleave": [1,1,1,0,0,0,0,0,-1,0],
+}
+
+static func torso_row(pose: String, frame: int, row: int) -> int:
+	if not TORSO_TURNS.has(pose): return row
+	return posmod(row + TORSO_TURNS[pose][clampi(frame,0,9)], 8)
+
 func tick(delta: float, facing: float, floor_y: float) -> void:
 	t += delta * rate
 	var a: Array = anims[anim]
@@ -184,7 +203,8 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
 	if _creature == "":
 		var me := who if who else Game.p
-		var k := "%s%s%s" % [sheet_for(anim, me), row in [3, 4, 5], bashing]
+		var torso := torso_row(anim,f,row)
+		var k := "%s%s%s" % [sheet_for(anim, me), torso in [3, 4, 5], bashing]
 		if k != _key:
 			_key = k
 			_cell = Vector2i(-1, -1)
@@ -194,7 +214,7 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 				appearance.equip = me.equip.duplicate()
 				appearance.equip.main = null
 				appearance.equip.off = {"id": "wooden_shield"}
-			var tex := stack(appearance, anim, row)
+			var tex := stack(appearance, anim, torso)
 			var dyes := PackedFloat32Array()
 			dyes.resize(12)
 			_mat.set_shader_parameter("count", tex.size())

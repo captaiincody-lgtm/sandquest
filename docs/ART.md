@@ -27,6 +27,10 @@ A folder can hold several kinds of sheet. **Rows** are facings, **columns** are 
 | `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
 | `water.png` (40) | tread 0–7, crawl 8–15, dive 16–23, glide 24–31, rise 32–39 |
 | `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
+| `archery.png` (40) | Bowman snap shot 0–7 and triple shot 8–15, Longbowman 16–23, Crossbowman shot 24–31 and stationary reload 32–39. Rebuild with `node tools/placeholder_art/generate.js --archery`. |
+| `thrust.png` (24) | Spearman jab 0–7, high jab 8–15, heavy thrust 16–23. Rebuild with `node tools/placeholder_art/generate.js --thrust`. |
+| `sweep.png` (10) | Spearman sweep, contact on frame 6. |
+| `swing.png` (40) | Berserker cuts 0–9 and 10–19, cleave 20–29, heavy 30–39. Rebuild both sheets with `node tools/placeholder_art/generate.js --swing`. |
 | `attack_<weapon>.png` (16) | attack 0-7, heavy 8-15 |
 
 Run `node tools/placeholder_art/generate.js --water` to redraw swimming poses. The water rig tilts every layer around the chest. Both hands are free while swimming. After import, run `godot --headless --fixed-fps 60 -- --playtest --water` to exercise the oasis and check party poses.
@@ -130,7 +134,7 @@ Nothing here blocks play. These use plain shapes or borrowed art for now:
 ## New in the trades and treasure update
 Everything below works now with placeholder or borrowed art.
 - **Crawling** uses the underwater `glide` frames, drawn lower. A real prone crawl (8 facings, 8 frames, with a still frame) would go in the `water` sheet or one of its own.
-- **Second weapons**: `training_greatsword`, `hunting_crossbow`, `throwing_knives` and their boss versions have generated sprites (`tools/placeholder_art/spares.js`). They use the sword, bow and dagger attack sheets, so a greatsword swings one-handed.
+- **Second weapons**: `training_greatsword`, `hunting_crossbow`, `throwing_knives` and their boss versions have generated sprites (`tools/placeholder_art/spares.js`). Base classes use the sword, bow and dagger sheets. Berserkers have dedicated two-handed poses for all four greatswords.
 - **Alpha Wolf**: the direwolf sheet recolored by `tools/placeholder_art/alpha.py`.
 - **Superior monsters** are recolored in the shader. No art needed, unless some look wrong.
 - **Dyed armor and weapons** are recolored in `actors/dye.gdshaderinc`. A class's own clothes still use the `@dye_*` sheets.
@@ -151,7 +155,7 @@ Everything works now with placeholder art.
 ## New in the tier 2 classes update
 Everything works now with placeholder art. The fifteen classes are in `data/jobs.gd`.
 - **Outfits**: a tier 2 class still wears its first class's clothes. New bodies would go in `body/<job>` and need a line in `Doll.layers`.
-- **Attack poses** are borrowed, because every body and every piece of gear needs a sheet per pose. The spear uses the sword's swings, so it never really thrusts. The scepter uses the staff's, the tanto and short sword use the daggers' (the empty hand still moves), and the bomb barrel uses the fists'.
+- **Attack poses** are borrowed, because every body and every piece of gear needs a sheet per pose. Spearmen and Berserkers have matching two-handed body, weapon and gear layers for normal attacks. The scepter uses the staff's, the tanto and short sword use the daggers' (the empty hand still moves), and the bomb barrel uses the fists'.
 - **Weapons**: 15 generated ones (`tools/placeholder_art/spares.js`). `weapon/other_pistol` is the Gunslinger's second gun, whichever pistol it really is.
 - **Icons**: 75 skills and 15 weapons, generated.
 - **Skill diagrams** on the Skills page: the new skills share four simple ones (line, spot, circle, self).

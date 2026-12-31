@@ -160,13 +160,33 @@ func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ink: Color) 
 	st.add_vertex(b)
 	st.add_vertex(c)
 
+# The point leads each thrust. The two shorter streaks stay inside the hit cone.
+func _thrust(st: SurfaceTool, reach: float, move: String) -> void:
+	var height := .11 if move == "jab_high" else (-.09 if move == "lance" else -.02)
+	var width := .19 if move == "lance" else .11
+	for i in range(-1,2):
+		var tip := Vector3(-.43+i*.16, height+i*.08, reach*(1.0-.19*absi(i)))
+		var root := Vector3(tip.x,tip.y,1.25+absf(i)*.45)
+		var wing := Vector3(width,-width*.7,0)*(1.0-.52*absi(i))
+		for k in 3:
+			var c: Color = [Color("#20897488"),Color("#58eabe"),Color("#e4fff6")][k]
+			var w: Vector3 = wing*[2.3,1.0,.4][k]
+			var mid := root.lerp(tip,.78)
+			_triangle(st,root,mid-w,mid+w,c)
+			_triangle(st,mid-w,tip,mid+w,c)
+
 func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: String, heavy: bool, reverse: bool) -> void:
 	Net.tell("swing", [at, facing, reach, degrees, weapon, heavy, reverse])
 	var life := .28 if heavy else .18
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sign_x := -1.0 if reverse else 1.0
-	if weapon == "gloves":
+	var sign_x := -1.0 if reverse and weapon != "backswing" else 1.0
+	var thrust := weapon in ["jab","jab_high","lance"]
+	var fury := weapon in ["hew","backswing","cleave","rupture"]
+	var chop := weapon in ["cleave","sundering","rupture","judgment"]
+	if thrust:
+		_thrust(st,reach,weapon)
+	elif weapon == "gloves":
 		for i in range(-2,3):
 			var a := Vector3(i*.14,i*.07,.35+absf(i)*.12)
 			var b := Vector3(i*.21,i*.11,reach*(1-.12*absf(i)))
@@ -177,8 +197,14 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 		var sweep := deg_to_rad(degrees)
 		var edge := Color("#ffb144") if heavy else Color("#89dbff")
 		if weapon == "daggers": edge = Color("#e49aff") if heavy else Color("#b695ff")
-		for blade in (2 if weapon == "daggers" else 1):
+		if fury: edge = Color("#ff902d") if heavy else Color("#fa4a35")
+		if weapon == "reap": edge = Color("#58eabe")
+		if weapon in ["guard_cut","riposte"]: edge = Color("#a7bfff")
+		if weapon in ["judgment","sundering"]: edge = Color("#ffda78")
+		for blade in (2 if weapon == "daggers" or fury else 1):
 			var slope := sign_x * (.65 if blade == 0 else -.65)
+			if fury: slope = 1.12 if weapon == "backswing" else -1.12
+			if weapon == "reap": slope = .14
 			var radius := reach*(1.0-blade*.12)
 			for layer in 3:
 				var last := Vector3.ZERO
@@ -189,7 +215,9 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 					var a := sweep*(u-.5)
 					var dir := Combat.dir(a)
 					var h := Vector3.UP*(slope*(u-.5)+.13*blade)
+					if chop: h.y = .95-1.57*sin(PI*u)+blade*.18
 					var width := sin(PI*u)*(.32 if heavy else .21)
+					if fury: width *= 1.25 if blade == 0 else .18
 					var outer := h+dir*radius
 					var inner: Vector3 = h+dir*radius*(1-width*[1.0,.48,.16][layer])
 					if i:
@@ -197,10 +225,22 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 						_triangle(st,last_inner,inner,outer,tint)
 					last = outer
 					last_inner = inner
+	if fury and chop:
+		# A low fan of embers marks the blade landing. Shared mesh and lifetime.
+		for i in range(-5,6):
+			var base := Vector3(i*.055,-.59,reach*.84)
+			var tip := base + Vector3(i*.21,.22+.13*((i+6)*3%5),-.16*absi(i))
+			var w := Vector3(.045,.015,.08)
+			_triangle(st,base-w,tip,base+w,Color("#ff702b"))
+			_triangle(st,base-w*.55,base.lerp(tip,.68),base+w*.55,Color("#fff4a4"))
 	var m := _effect(st,at,facing,life)
 	var tw := m.create_tween().set_parallel()
-	tw.tween_property(m,"scale",Vector3.ONE,life*.55).from(Vector3(.66,.7,.66)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if weapon != "gloves":
+	tw.tween_property(m,"scale",Vector3.ONE,life*.55).from(Vector3(1,1,.5) if thrust else Vector3(.66,.7,.66)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if thrust:
+		tw.tween_property(m,"scale:z",.72,life*.38).set_delay(life*.62)
+	elif chop:
+		tw.tween_property(m,"position:y",at.y-.14,life*.7).from(at.y+.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	elif weapon != "gloves":
 		tw.tween_property(m,"rotation:y",facing+sign_x*.18,life).from(facing-sign_x*.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 # Faceted shards: blue ice heaves up in a circle, fire blooms outward,

@@ -1,17 +1,51 @@
+import { swingWeapon } from './two_handed.js';
 // The second weapon of each class: greatswords, crossbows and throwing knives. Colors come from "held" in catalog.js.
 import { ITEMS } from './catalog.js';
 const shift = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
 export const spares = new Set(['training_greatsword', 'warren_splitter', 'sun_kings_verdict', 'hunting_crossbow', 'grubtooth_arbalest', 'scorpion_ballista', 'throwing_knives', 'fingerbone_fan', 'mirage_needles', 'oathkeeper', 'vanguard_spear', 'ravager', 'siegebreaker', 'falconers_bow', 'stormreach', 'moonlit_tanto', 'hushblade', 'cinderstaff', 'stormwand', 'dawn_scepter', 'titan_wraps', 'twin_revolver', 'other_pistol', 'powder_barrel', 'twinfang']);
 export function spare(id, g, { rod, ball }) {
   const p = g.p, [kind, a, b] = ITEMS[id].held;
+  if (p.swing) return swingWeapon(g,a,b,{rod,ball});
   if (p.hide) return [];
   const h = g.R.hand, w = p.w * Math.PI / 180, side = -(p.side || 0) * Math.PI / 180, C = Math.cos, S = Math.sin;
   const at = (t, u = 0) => shift(h, S(side) * t + C(side) * u, -C(w) * (C(side) * t - S(side) * u), S(w) * (C(side) * t - S(side) * u));
   const q = [];
   const blade = (from, to, wide, tip = .02) => q.push(...rod(at(-.16), at(.1), .045, .045, '#3a2a30'), ...rod(at(.12, -.13), at(.12, .13), .05, .05, b), ...rod(at(.16), at(to), wide, wide * .8, a), ...rod(at(to - .02), at(to + .14), wide * .8, tip, a), ...rod(at(.2, .02), at(to - .05, .02), .025, .02, '#ffffff'));
-  if (id === 'vanguard_spear') q.push(...rod(at(-.62), at(1.02), .042, .042, '#8a5a34'), ball(at(-.64), .07, '#ffcb57'), ...rod(at(.98, -.12), at(.98, .12), .045, .045, b), ...rod(at(1.02), at(1.18), .1, .12, a), ...rod(at(1.18), at(1.5), .11, .012, a), ...rod(at(1.05), at(1.42), .035, .01, '#ffffff'));
+  if (id === 'vanguard_spear' && p.thrust !== undefined) {
+    // Rigid shaft, .53 between fists, with a short wrap at each grip.
+    q.push(...rod(at(-.91),at(.73),.042,.042,'#ad6835'), ball(at(-.91),.059,'#efbd61'));
+    for (const grip of [0,.53]) q.push(...rod(at(grip-.14),at(grip+.14),.049,.049,b));
+    q.push(...rod(at(.7,-.105),at(.7,.105),.032,.032,'#efbd61'),
+      ...rod(at(.71),at(.81),.05,.113,a), ...rod(at(.81),at(1.015),.113,.01,a),
+      ...rod(at(.76),at(1.015),.032,.01,'#ffffff'));
+  }
+  else if (id === 'vanguard_spear') {
+    // Slide the grip up the shaft as the arm extends, leaving room for the point
+    // inside the sheet's radial crop even at full extension.
+    const axis = at(1), dx = axis[0]-h[0], dz = axis[2]-h[2];
+    const along = h[0]*dx + h[2]*dz, len2 = dx*dx + dz*dz;
+    const limit = Math.sqrt(along*along + len2*(1.34**2 - h[0]**2 - h[2]**2));
+    const front = len2 < .0001 ? 1.5 : Math.min(1.5, (limit-along)/len2);
+    const neck = front - .32;
+    const butt = len2 < .0001 ? -.62 : Math.max((-limit-along)/len2, front - 2.12);
+    q.push(...rod(at(butt), at(neck), .038, .038, '#965c36'), ball(at(butt), .065, '#ffcb57'),
+      ...rod(at(neck-.18), at(neck), .052, .052, b),
+      ...rod(at(neck, -.105), at(neck, .105), .035, .035, '#efbd61'),
+      ...rod(at(neck), at(neck+.1), .065, .095, a),
+      ...rod(at(neck+.1), at(front), .095, .012, a),
+      ...rod(at(neck+.04), at(front), .032, .01, '#ffffff'));
+  }
   else if (id === 'oathkeeper') blade(0, .92, .085);
-  else if (id === 'moonlit_tanto') blade(0, .62, .06);
+  else if (id === 'moonlit_tanto') {
+    // Keep the spine at u = -.065 through the tip. Only the cutting edge bevels inward.
+    const brass = '#ebbb61';
+    q.push(...rod(at(-.18), at(.13), .048, .048, b), ball(at(-.18), .05, brass),
+      ...rod(at(.12, -.1), at(.12, .1), .035, .035, brass),
+      ...rod(at(.16), at(.63), .065, .065, a),
+      ...rod(at(.63), at(.79, -.055), .065, .01, a),
+      ...rod(at(.18, .05), at(.63, .05), .019, .019, '#ffffff'),
+      ...rod(at(.63, .05), at(.79, -.055), .019, .008, '#ffffff'));
+  }
   else if (id === 'hushblade') blade(0, .74, .075);
   else if (id === 'twinfang') blade(0, .46, .06);
   else if (id === 'cinderstaff' || id === 'dawn_scepter') q.push(...rod(at(id === 'dawn_scepter' ? -.3 : -.7), at(id === 'dawn_scepter' ? .62 : .8), .05, .055, a), ball(at(id === 'dawn_scepter' ? .74 : .92), .16, b), ...[-1, 1].flatMap((s) => rod(at(id === 'dawn_scepter' ? .6 : .74, s * .06), at(id === 'dawn_scepter' ? .88 : 1.06, s * .2), .045, .02, id === 'dawn_scepter' ? '#fff0a8' : '#ffb03a')));

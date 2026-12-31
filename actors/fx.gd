@@ -175,16 +175,36 @@ func _thrust(st: SurfaceTool, reach: float, move: String) -> void:
 			_triangle(st,root,mid-w,mid+w,c)
 			_triangle(st,mid-w,tip,mid+w,c)
 
+func _blade_dash(st: SurfaceTool, reach: float, move: String) -> void:
+	var ink := Color("#af9bff")
+	if move == "moon_dash": ink = Color("#71cdff")
+	elif move == "fang_dash": ink = Color("#ff607b")
+	var width := .24 if move == "ambush" else .15
+	for lane in range(-1,2):
+		var tip := Vector3(lane*.28,.12*lane,reach*(1.0-.18*absi(lane)))
+		var start := Vector3(lane*.45,-.08,.52)
+		var mid := start.lerp(tip,.56)
+		for layer in 3:
+			var wing: Vector3 = Vector3(width,width*.55,0)*[1.4,.75,.24][layer]
+			var c: Color = [Color(ink,.34),ink,Color.WHITE][layer]
+			_triangle(st,start,mid-wing,mid+wing,c)
+			_triangle(st,mid-wing,tip,mid+wing,c)
+
 func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: String, heavy: bool, reverse: bool) -> void:
 	Net.tell("swing", [at, facing, reach, degrees, weapon, heavy, reverse])
 	var life := .28 if heavy else .18
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sign_x := -1.0 if reverse and weapon != "backswing" else 1.0
-	var thrust := weapon in ["jab","jab_high","lance"]
+	var dash := weapon in ["fang_dash","moon_dash","shade_dash","ambush"]
+	var thrust := dash or weapon in ["jab","jab_high","lance"]
+	var twins := weapon in ["twin_cross","whirl"]
+	if weapon == "whirl": life = .24
 	var fury := weapon in ["hew","backswing","cleave","rupture"]
 	var chop := weapon in ["cleave","sundering","rupture","judgment"]
-	if thrust:
+	if dash:
+		_blade_dash(st,reach,weapon)
+	elif thrust:
 		_thrust(st,reach,weapon)
 	elif weapon == "gloves":
 		for i in range(-2,3):
@@ -197,12 +217,17 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 		var sweep := deg_to_rad(degrees)
 		var edge := Color("#ffb144") if heavy else Color("#89dbff")
 		if weapon == "daggers": edge = Color("#e49aff") if heavy else Color("#b695ff")
+		if twins or weapon in ["right_fang","left_fang"]: edge = Color("#ff5573")
+		if weapon in ["moon_cut","moon_rise"]: edge = Color("#75c9ff")
+		if weapon in ["shade_cut","shade_rise"]: edge = Color("#b78cff")
 		if fury: edge = Color("#ff902d") if heavy else Color("#fa4a35")
 		if weapon == "reap": edge = Color("#58eabe")
 		if weapon in ["guard_cut","riposte"]: edge = Color("#a7bfff")
 		if weapon in ["judgment","sundering"]: edge = Color("#ffda78")
-		for blade in (2 if weapon == "daggers" or fury else 1):
+		for blade in (2 if weapon == "daggers" or fury or twins else 1):
 			var slope := sign_x * (.65 if blade == 0 else -.65)
+			if weapon == "whirl": slope = .08
+			elif weapon == "twin_cross": slope *= 1.65
 			if fury: slope = 1.12 if weapon == "backswing" else -1.12
 			if weapon == "reap": slope = .14
 			var radius := reach*(1.0-blade*.12)
@@ -217,6 +242,7 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 					var h := Vector3.UP*(slope*(u-.5)+.13*blade)
 					if chop: h.y = .95-1.57*sin(PI*u)+blade*.18
 					var width := sin(PI*u)*(.32 if heavy else .21)
+					if weapon in ["moon_cut","moon_rise","whirl"]: width *= .58
 					if fury: width *= 1.25 if blade == 0 else .18
 					var outer := h+dir*radius
 					var inner: Vector3 = h+dir*radius*(1-width*[1.0,.48,.16][layer])

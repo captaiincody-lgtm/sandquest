@@ -170,7 +170,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
 | Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |
 | Synergies: names, shapes, side effects, strength | `data/synergies.gd` |
-| How each synergy shape looks and hits | `actors/weave.gd` |
+| Synergy hit timing and visuals | `actors/weave.gd` for attacks, `actors/weave_art.gd` for animated geometry |
 | Which elements monsters use, fear and resist | `NATURE` in `data/monsters.gd` |
 | Ailments | `afflict` in `actors/mob.gd` and `actors/player.gd`, animation in `actors/element_marks.gd` |
 | Gemcutting, socket and synergy pages | `ui/gem_bench.gd` for layout, `ui/gem_art.gd` for the wheel, bezels and attack previews |
@@ -209,6 +209,8 @@ godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counte
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection
 godot --headless --fixed-fps 60 -- --playtest --elements    checks damage, resistance and shared ailment animations
+godot --headless res://tests/weave_art.tscn      checks all 12 attack animations and their lifetimes
+godot --headless --fixed-fps 60 -- --playtest --synergies    checks all 165 weapon combinations
 godot --headless res://tests/atmosphere.tscn     checks weather timing, shelter and particle budgets
 godot -- --screenshots                            saves pictures of every screen to the user data folder
 ```

@@ -49,6 +49,12 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--synergies" in OS.get_cmdline_user_args():
+		await _synergies()
+		end()
+		print("SYNERGIES: %d problems" % fails)
+		await _finish()
+		return
 	if "--elements" in OS.get_cmdline_user_args():
 		await _elements()
 		_check_marks()
@@ -1039,6 +1045,7 @@ func _synergies() -> void:
 	var all := Synergies.PAIRS.keys() + Synergies.TRIOS.keys()
 	var did_by := {}
 	for k in all:
+		if "--synergies" in OS.get_cmdline_user_args(): print("Testing ", k)
 		for i in 3:
 			foes[i].global_position = Vector3([0, 1.6, -1.7][i], 60.1, [3, 4.2, 4.4][i])
 			foes[i].hp = 1e6

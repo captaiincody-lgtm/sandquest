@@ -147,7 +147,35 @@ func check_magic() -> void:
 					check(Doll.textures(hero,move,row).size() >= 4,move+" layers")
 	check(Player.magic_move("",false,false) == "", "Base magician unchanged")
 
+func check_pirates() -> void:
+	for job in ["brawler","gunslinger","bomber"]:
+		var kind: String = Jobs.ALL[job].weapons[0]
+		var steps := Classes.combo({"job":job},kind)
+		for variant in ["male","female"]:
+			var hero := Game.new_character("pirate",variant)
+			hero.job = job
+			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			hero.equip.off = {"id":"twin_revolver"} if job == "gunslinger" else null
+			for i in steps.size()+1:
+				var heavy := i == steps.size()
+				var move := Player.pirate_move(job,i,heavy)
+				var spec := Classes.weapon(hero,kind,heavy)
+				var contact := int(Doll.PLAYER_ANIMS[move][2]/2)
+				for speed in [.75,1.0,2.0]:
+					var pace: float = 1.0 if heavy else steps[i].get("pace",1.0)
+					var hit: float = spec.hit*pace/speed
+					var duration: float = spec.time*pace/speed
+					check(Player.weapon_frame(move,hit-.0001,hit,duration) == contact-1,move+" windup")
+					check(Player.weapon_frame(move,hit,hit,duration) == contact,move+" contact")
+					check(Player.weapon_frame(move,duration-.0001,hit,duration) == contact*2-1,move+" recovery")
+					check(Player.strike_pose(move,contact,heavy) == [move,contact],move+" pose")
+				for row in 8:
+					check(Doll.textures(hero,move,row).size() >= (4 if job == "gunslinger" else 3),move+" layers")
+	check(Player.pirate_move("",0,false) == "", "Base pirate unchanged")
+	check(Doll.torso_row("backfist",2,0) == 4, "Backfist turns cape")
+
 func _ready() -> void:
+	check_pirates()
 	check_magic()
 	await check_thief_moves()
 	check_ranger_moves()

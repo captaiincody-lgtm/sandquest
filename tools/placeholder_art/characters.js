@@ -1,3 +1,5 @@
+import { FISTS, POWDER, piratePose, pirateWeapon } from './pirates.js';
+export { FISTS, POWDER };
 import { castPose, castArms, castWeapon, CASTS } from './casting.js';
 export { CASTS };
 import { bladePose, bladeArms, bladeWeapon, BLADES } from './blades.js';
@@ -92,6 +94,7 @@ function rig(p) {
     R.hand = [-0.035, 1.1, 0.33 - p.draw * 0.4];
   }
   for (const a of [R,L]) a.elbow = a.sh.map((v,i) => (v + a.hand[i])/2 + [v * 0.17,-0.055,-0.08][i]);
+  if (p.pirate) castArms(p.pirate,R,L);
   if (p.cast) castArms(p.cast,R,L);
   if (p.blades) bladeArms(p.blades,R,L);
   if (p.archery) archeryArms(p.archery,R,L);
@@ -253,6 +256,7 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
+  if (w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};
   if (w === 'casting') return { ...base, ...castPose(anim,f) };
   if (w === 'blades') return { ...base, ...bladePose(anim,f) };
   if (w === 'archery') return { ...base, ...archeryPose(anim,f) };
@@ -335,6 +339,7 @@ export function gearFrame([k,...c],w,a,f,id) {
 }
 export const weaponFrame = (w, a, f, named = false) => {
   const g = rig(pose(w, a, f));
+  if (w === 'fists'||w === 'powder') return mark(body(DUMMY,g),pirateWeapon(g,named));
   if (w === 'casting') return mark(body(DUMMY,g),castWeapon(g,named));
   if (w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));
   if (w === 'archery') return mark(body(DUMMY,g),archeryWeapon(g,named));

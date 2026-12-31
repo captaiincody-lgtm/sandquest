@@ -10,6 +10,12 @@ const PLAYER_ANIMS := {
 	"dive": ["water", 16, 8, 9.0], "glide": ["water", 24, 8, 8.0], "rise": ["water", 32, 8, 9.0],
 	"chop": ["tools", 0, 8, 0.0], "mine": ["tools", 8, 8, 0.0],
 	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
+	"lead": ["fists",0,6,0.0], "cross": ["fists",6,6,0.0],
+	"hook": ["fists",12,6,0.0], "backfist": ["fists",18,8,0.0],
+	"rush_fist": ["fists",26,6,0.0], "uppercut": ["fists",32,8,0.0],
+	"draw_right": ["powder",0,6,0.0], "draw_left": ["powder",6,6,0.0],
+	"double_shot": ["powder",12,6,0.0], "broadside": ["powder",18,6,0.0],
+	"lob": ["powder",24,8,0.0], "keg_toss": ["powder",32,8,0.0],
 	"ember_cast": ["casting",0,6,0.0], "fire_surge": ["casting",6,8,0.0],
 	"spark_cast": ["casting",14,6,0.0], "storm_cast": ["casting",20,6,0.0],
 	"sun_cast": ["casting",26,6,0.0], "sun_smite": ["casting",32,8,0.0],
@@ -30,7 +36,7 @@ const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
 const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
-const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40}
+const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
@@ -128,7 +134,7 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 		var gun: bool = e.get("off") and Items.ALL[e.off.id].has("weapon") and Items.ALL[e.off.id].slot == "off"
 		if e.get("main") and Items.ALL[e.main.id].weapon == "pistol": out.append("weapon/other_pistol" + tint.call("main")) # one in each hand
 		elif e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id) + tint.call("main"))
-		if gun and sheet_name in ["base", "attack_pistol"]: out.append(_held(e.off.id) + tint.call("off"))
+		if gun and sheet_name in ["base", "attack_pistol", "powder"]: out.append(_held(e.off.id) + tint.call("off"))
 	return out
 
 ## Named weapons can have their own look.
@@ -193,6 +199,7 @@ static func cycle_frame(seconds: float, fps: float, count: int) -> int:
 # Torso angles baked into the attack poses, rounded to eighth turns.
 # Only change cape sorting. The sprite row and attack facing stay fixed.
 const TORSO_TURNS := {
+	"backfist": [-1,-2,-4,-6,-8,-9,-9,-8],
 	"blade_turn": [0,-1,0,1,3,5,7,8],
 	"hew": [0,-1,-1,-1,-1,0,0,1,1,2],
 	"backswing": [2,3,4,5,6,7,8,9,9,9],

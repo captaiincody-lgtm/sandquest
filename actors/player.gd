@@ -120,6 +120,13 @@ static func thief_move(job: String, step: int, heavy: bool) -> String:
 		"stalker": return "ambush" if heavy else ["shade_rise","shade_cut","shade_dash"][step]
 	return ""
 
+static func pirate_move(job: String, step: int, heavy: bool) -> String:
+	match job:
+		"brawler": return "uppercut" if heavy else ["lead","cross","hook","backfist","rush_fist"][step]
+		"gunslinger": return "broadside" if heavy else ["draw_right","draw_left","double_shot"][step]
+		"bomber": return "keg_toss" if heavy else "lob"
+	return ""
+
 static func magic_move(job: String, heavy: bool, last: bool) -> String:
 	match job:
 		"blaze_mage": return "fire_surge" if heavy or last else "ember_cast"
@@ -164,8 +171,8 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 			return mini(3,int(3*draw/ready))
 		var recovery := (elapsed-hit)/maxf(duration-hit,.001)
 		return mini(7,4+int(sqrt(recovery)*4.0)) if move != "bolt_shot" else mini(7,4+int(recovery*4.6))
-	if move in ["ember_cast","spark_cast","storm_cast","sun_cast"]:
-		# Hold the charged pose until the projectile actually leaves.
+	if move in ["lead","cross","hook","rush_fist","draw_right","draw_left","double_shot","broadside","ember_cast","spark_cast","storm_cast","sun_cast"]:
+		# Keep the last windup frame until contact.
 		if elapsed < hit:
 			var lead := elapsed / maxf(hit,.001)
 			return mini(2,int(lead*(4.0 if move == "spark_cast" else 3.1)))
@@ -212,6 +219,8 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 
 static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
 	match move:
+		"lead","cross","hook","backfist","rush_fist","uppercut": return [move,frame]
+		"draw_right","draw_left","double_shot","broadside","lob","keg_toss": return [move,frame]
 		"ember_cast","spark_cast","storm_cast","sun_cast","sun_smite","fire_surge": return [move,frame]
 		"right_fang","moon_cut","shade_cut": return ["quick_cut",frame]
 		"left_fang","moon_rise","shade_rise": return ["return_cut",frame]
@@ -252,7 +261,8 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	var move := magic_move(Game.p.job,heavy,last)
+	var move := pirate_move(Game.p.job,_combo,heavy)
+	if move == "": move = magic_move(Game.p.job,heavy,last)
 	if move == "": move = thief_move(Game.p.job,_combo,heavy)
 	if move == "":
 		move = fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
@@ -281,6 +291,7 @@ func attack(heavy: bool) -> void:
 			shot.merge({"speed": far / air_time, "grav": 20.0, "rise": 10.0 * air_time - 0.95 / air_time, "range": far + 4.0}, true)
 		if guns: # a kick you can feel
 			JobSkills.muzzle(self, side)
+			if move in ["double_shot","broadside"]: JobSkills.muzzle(self, -side)
 			Game.add_shake(0.2 if heavy else 0.12)
 		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + (Combat.dir(facing + PI / 2) * side if guns else Vector3.ZERO) + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), shot.merged({"tint": glow[i % glow.size()]} if glow else {}))
 		_spend(2 if heavy else 1)

@@ -206,10 +206,17 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 		_blade_dash(st,reach,weapon)
 	elif thrust:
 		_thrust(st,reach,weapon)
-	elif weapon == "gloves":
+	elif weapon in ["gloves","lead","cross","rush_fist","uppercut"]:
 		for i in range(-2,3):
 			var a := Vector3(i*.14,i*.07,.35+absf(i)*.12)
 			var b := Vector3(i*.21,i*.11,reach*(1-.12*absf(i)))
+			if weapon == "uppercut":
+				a.y -= .54
+				b.y += .85
+				b.z *= .70
+			elif weapon in ["lead","cross"]:
+				b.x *= .56
+				b.y *= .56
 			var w := Vector3(.07,-.08,0)
 			_triangle(st,a,b-w,b+w,Color("#ff943d"))
 			_triangle(st,a.lerp(b,.32),b-w*.48,b+w*.48,Color("#fff2ac"))
@@ -221,6 +228,7 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 		if weapon in ["moon_cut","moon_rise"]: edge = Color("#75c9ff")
 		if weapon in ["shade_cut","shade_rise"]: edge = Color("#b78cff")
 		if fury: edge = Color("#ff902d") if heavy else Color("#fa4a35")
+		if weapon in ["backfist","hook"]: edge = Color("#ff9538")
 		if weapon == "sun_smite": edge = Color("#ffe175")
 		if weapon == "reap": edge = Color("#58eabe")
 		if weapon in ["guard_cut","riposte"]: edge = Color("#a7bfff")

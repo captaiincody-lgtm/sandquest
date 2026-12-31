@@ -74,8 +74,8 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
 
-The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a stall at a merchant, a flask at an alchemist, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
-In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark.
+The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a stall at a merchant, a flask at an alchemist, a turquoise stone at a waystone, crossed sticks over buried loot, a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
+In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark. Follow the gold roads, use the compass for north and check the scale in the lower right as you zoom. The dungeon layout appears once you enter.
 
 ## Playing with friends
 
@@ -175,6 +175,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 ```
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
+godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/atmosphere.tscn     checks weather timing, shelter and particle budgets
 godot -- --screenshots                            saves pictures of every screen to the user data folder
 ```

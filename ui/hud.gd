@@ -440,7 +440,8 @@ const PINS := {
 static var _pins := {}
 
 static func pin(kind: String, color: Color) -> Texture2D:
-	if _pins.has(kind): return _pins[kind]
+	var key := kind + color.to_html()
+	if _pins.has(key): return _pins[key]
 	var rows: Array = PINS[kind]
 	var img := Image.create(rows[0].length()+2,rows.size()+2,false,Image.FORMAT_RGBA8)
 	for y in rows.size():
@@ -449,8 +450,8 @@ static func pin(kind: String, color: Color) -> Texture2D:
 	for y in rows.size():
 		for x in rows[y].length():
 			if rows[y][x] != "0": img.set_pixel(x+1,y+1,color if rows[y][x]=="1" else Kit.DARK)
-	_pins[kind] = ImageTexture.create_from_image(img)
-	return _pins[kind]
+	_pins[key] = ImageTexture.create_from_image(img)
+	return _pins[key]
 
 func _kind(t: Thing) -> String:
 	if t is GatherNode: return t.skill
@@ -499,9 +500,11 @@ func _minimap() -> void:
 		draw_circle(me + off, 6, Kit.DARK)
 		draw_circle(me + off, 4, friend_color(id))
 	for i in range(5,170,10):
-		draw_rect(Rect2(o+Vector2(i,0),Vector2(2,5 if i%40==5 else 2)),Kit.DARK)
-	draw_rect(Rect2(o+Vector2(76,0),Vector2(18,17)),Kit.DARK)
-	_txt("N",o+Vector2(85,14),18,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER,null,0)
+		var tick := 5 if i%40==5 else 2
+		draw_rect(Rect2(o+Vector2(i,0),Vector2(2,tick)),Kit.DARK)
+		draw_rect(Rect2(o+Vector2(i,170-tick),Vector2(2,tick)),Kit.DARK)
+	draw_texture(MapArt.compass(),o-Vector2(14,13))
+	_txt("N",o+Vector2(6,36),14,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER,null,3)
 	var a := Game.player.facing
 	for radius in [11,7]:
 		var points := PackedVector2Array()

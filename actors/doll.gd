@@ -223,6 +223,18 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	if absf(floor_y - WorldMap.height(p.x, p.z)) < 0.15: _shadow.rotation = Vector3(atan((WorldMap.height(p.x, p.z - 0.4) - WorldMap.height(p.x, p.z + 0.4)) / 0.8), 0, atan((WorldMap.height(p.x + 0.4, p.z) - WorldMap.height(p.x - 0.4, p.z)) / 0.8))
 	else: _shadow.rotation = Vector3.ZERO
 
+const Marks := preload("res://actors/element_marks.gd")
+var _marks: Marks
+
+func show_marks(elements: Array, delta: float) -> void:
+	if not _marks:
+		if not elements: return
+		_marks = Marks.new()
+	_marks.sync(_quad, elements, delta)
+
+func clear_marks() -> void:
+	if _marks: _marks.clear()
+
 func show_body(v: bool) -> void: _quad.visible = v
 
 ## Shifts every color. Superior monsters use it.

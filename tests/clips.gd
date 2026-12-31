@@ -92,7 +92,7 @@ func _job(job: String) -> void:
 	Game.cam_pitch = 0.4
 	var w := Classes.weapon(Game.p, Hero.weapon_type())
 	var far := 3.0 if w.kind == "melee" else 7.5
-	Game.cam_dist = 8.2 if w.kind == "melee" else 9.5
+	Game.cam_dist = 6.9 if w.kind == "melee" else 8.2
 	var foes := []
 	var ring := func(n: int):
 		for m in foes: if is_instance_valid(m) and m.alive(): m.damage(99999, 0, 0, 0, 0)

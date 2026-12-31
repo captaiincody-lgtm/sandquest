@@ -25,6 +25,7 @@ func start(cls: String) -> void:
 	await frames(2)
 	while main.crossing or WorldMap.id != "hearthlands": await frames(1)
 	main.play(Game.new_character(cls))
+	Game.p.asked = true # so the quest doesn't open over a test at level 20
 	await frames(5)
 func end() -> void:
 	var id: String = Game.p.id
@@ -49,6 +50,19 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--synergies" in OS.get_cmdline_user_args():
+		await _synergies()
+		end()
+		print("SYNERGIES: %d problems" % fails)
+		await _finish()
+		return
+	if "--elements" in OS.get_cmdline_user_args():
+		await _elements()
+		_check_marks()
+		end()
+		print("ELEMENTS: %d problems" % fails)
+		await _finish()
+		return
 	if "--stalls" in OS.get_cmdline_user_args():
 		await _stalls()
 		await cross("sunscar")
@@ -802,7 +816,7 @@ func _potions() -> void:
 		Hero.add_item(id)
 		Hero.use_item({"id": id})
 		if Game.stats[k] <= was: wrong.append(id)
-	check(wrong.is_empty() and Treasure.elixirs().size() == Stats.ALL.values().filter(func(s): return not s.get("hidden", false)).size(), "%d elixirs, one for every stat, each for good" % Treasure.elixirs().size())
+	check(wrong.is_empty() and Treasure.elixirs().size() == Stats.ALL.values().filter(func(s): return not s.get("hidden", false) and not s.get("job", false)).size(), "%d elixirs, one for every stat, each for good" % Treasure.elixirs().size())
 
 ## A weapon full of cut gems, of these elements.
 func set_with(elements: Array, q := 0, slot := "main") -> void:
@@ -984,6 +998,39 @@ func _elements() -> void:
 	for id in Monsters.ALL: check(Monsters.NATURE.has(id) and (Monsters.NATURE[id].weak + Monsters.NATURE[id].strong).all(func(e): return Gems.ELEMENTS.has(e)), "%s: weak to %s" % [Monsters.ALL[id].name, ", ".join(Monsters.NATURE[id].weak)])
 	stage.queue_free()
 
+func _check_marks() -> void:
+	var mob := Mob.new("coyote", {})
+	var guest := Mob.new("coyote", {})
+	guest.mirrored = true
+	var unique := {}
+	for e in Gems.order():
+		mob.ails.clear()
+		mob.afflict({e: 10.0})
+		guest._mask = mob.ail_mask()
+		var frames_seen := {}
+		for i in Doll.Marks.INTRO + Doll.Marks.FPS:
+			mob._show_ails(1.0 / Doll.Marks.FPS)
+			guest._show_ails(1.0 / Doll.Marks.FPS)
+			var layer := mob.doll._marks._layers[0]
+			var copy := guest.doll._marks._layers[0]
+			check_frame(layer, copy, e)
+			frames_seen[layer.texture] = true
+		check(frames_seen.size() > 12, e + " animates")
+		unique[hash(mob.doll._marks._layers[0].texture.get_image().get_data())] = true
+	check(unique.size() == 10, "Distinct marks for every element")
+	guest._mask = (1 << 10) - 1
+	guest._show_ails(0.1)
+	check(guest.doll._marks._layers.size() == 3, "At most three layers")
+	guest._mask = 0
+	guest._show_ails(0.1)
+	check(guest.doll._marks._layers.all(func(l): return not l.visible), "No marks after expiry")
+	mob.free()
+	guest.free()
+
+func check_frame(layer: Sprite3D, copy: Sprite3D, e: String) -> void:
+	if not layer.visible or not copy.visible or layer.texture != copy.texture:
+		check(false, e + " host and guest should share the same frame")
+
 func _synergies() -> void:
 	print("Synergies")
 	await start("fighter")
@@ -999,6 +1046,7 @@ func _synergies() -> void:
 	var all := Synergies.PAIRS.keys() + Synergies.TRIOS.keys()
 	var did_by := {}
 	for k in all:
+		if "--synergies" in OS.get_cmdline_user_args(): print("Testing ", k)
 		for i in 3:
 			foes[i].global_position = Vector3([0, 1.6, -1.7][i], 60.1, [3, 4.2, 4.4][i])
 			foes[i].hp = 1e6
@@ -1102,6 +1150,7 @@ func _advancement() -> void:
 		check(Classes.ALL[cls].skills.all(func(id): return Game.p.skills.get(id, 0) == Classes.SKILLS[id].max) and Game.p.sp == 0, "a level 20 %s has every skill at its best, and no points over" % cls)
 	var menu: Menu = main.menu
 	check(not Jobs.ready({"level": 19, "job": ""}), "nothing at 19")
+	Game.p.asked = false
 	await frames(200)
 	check(menu.visible and menu.mode == "advance" and Game.p.asked, "the quest comes up by itself")
 	menu.close()

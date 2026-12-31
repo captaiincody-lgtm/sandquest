@@ -1,6 +1,7 @@
 class_name Weave extends Node3D
 ## A synergy at work. One of these per form: see Synergies.FORMS. A friend's copy (`ghost`) only looks the part.
-const SOFT := 0.42      ## how see-through ground shapes are
+const Art := preload("res://actors/weave_art.gd")
+var _art: Art
 
 const KINDS := ["wave", "pool", "nova", "chain", "rain", "spikes", "vortex", "orbit", "brand", "beam", "aura", "seekers", "cloud", "keg", "mine"]
 
@@ -99,12 +100,32 @@ static func _make(kind: String, at: Vector3, angle: float, ink: Array, who: Node
 	w.add_to_group("temporary")
 	return w
 
-func _physics_process(delta: float) -> void: Net.speak("", global_position, _step.bind(delta))
+func _physics_process(delta: float) -> void:
+	Net.speak("", global_position, _step.bind(delta))
+	if not is_instance_valid(_art) or is_queued_for_deletion(): return
+	var points := {}
+	for i in _bits.size():
+		if _bits[i].visible: points[i] = to_local(_bits[i].global_position)
+	_art.paint(t, points)
 
 func _ready() -> void: Net.speak("", global_position, _open)
 
 # ---------- Pictures ----------
 func ink(i: int) -> Color: return Color(inks[i % inks.size()])
+func _puff(at: Vector3, n := 14, o := {}) -> void: Game.fx.burst(at, inks, n, {"speed": 4.0, "up": 5.0, "size": 0.17, "life": 0.6}.merged(o, true))
+## A strike coming up out of the ground.
+func _spike(at: Vector3, r: float) -> void:
+	_n += 1
+	Game.fx.ring(at, r, ink(_n), 0.3)
+	_puff(at + Vector3.UP * 0.2, 12, {"speed": r * 1.8, "up": 8.0})
+	_burst(form, at, .48 if form == "spikes" else .38, big)
+
+## A short piece of effect art, sized to the blow.
+func _burst(kind: String, at: Vector3, sec: float, size: float) -> void:
+	var a := Art.new(kind, inks)
+	a.impact(at, sec)
+	a.scale = Vector3.ONE * size
+
 func _mesh(m: Mesh, c: Color, at := Vector3.ZERO, alpha := 1.0) -> MeshInstance3D:
 	var k := MeshInstance3D.new()
 	k.mesh = m
@@ -129,68 +150,48 @@ static func _plate(r: float, inner := 0.0) -> Mesh:
 		var b := Combat.dir((i + 1) * TAU / 28)
 		for v in [a * inner, a * r, b * r, a * inner, b * r, b * inner]: st.add_vertex(v)
 	return st.commit()
-## A crescent lying flat, its middle pointing ahead.
-static func _crescent(r: float) -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 14:
-		var a := lerpf(-1.25, 1.25, i / 14.0)
-		var b := lerpf(-1.25, 1.25, (i + 1) / 14.0)
-		var thick := func(k: float) -> float: return r * (1.0 - 0.42 * cos(k * 1.25))
-		var q := [Combat.dir(a) * r, Combat.dir(b) * r, Combat.dir(b) * thick.call(b), Combat.dir(a) * thick.call(a)]
-		for v in [q[0], q[1], q[2], q[0], q[2], q[3]]: st.add_vertex(v)
-	return st.commit()
-func _puff(at: Vector3, n := 14, o := {}) -> void: Game.fx.burst(at, inks, n, {"speed": 4.0, "up": 5.0, "size": 0.17, "life": 0.6}.merged(o, true))
-## A strike coming up out of the ground.
-func _spike(at: Vector3, r: float) -> void:
-	_n += 1
-	Game.fx.ring(at, r, ink(_n), 0.3)
-	_puff(at + Vector3.UP * 0.2, 12, {"speed": r * 1.8, "up": 8.0})
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.34
-	cone.height = 1.9
-	cone.radial_segments = 5
-	cone.rings = 0
-	for i in 3:
-		var k := _mesh(cone, ink(_n + i), Vector3.ZERO)
-		k.top_level = true
-		k.global_position = at + Combat.dir(i * TAU / 3 + _n) * r * 0.35 + Vector3.UP * 0.6
-		k.rotation = Vector3(cos(i * 2.1) * 0.35, 0, sin(i * 2.1) * 0.35)
-		var tw := k.create_tween()
-		tw.tween_property(k, "scale", Vector3.ONE, 0.09).from(Vector3(1, 0.05, 1))
-		tw.tween_property(k, "scale", Vector3(0.6, 0.05, 0.6), 0.3).set_delay(0.12)
-		tw.tween_callback(k.hide)
+
+func _tracker() -> Node3D:
+	var point := Node3D.new()
+	add_child(point)
+	_bits.append(point)
+	return point
 
 func _open() -> void:
+	if form in ["wave", "pool", "vortex", "orbit", "aura", "seekers", "brand", "beam"]:
+		_art = Art.new(form, inks)
+		add_child(_art)
+		_art.scale = Vector3.ONE * big
+		if form == "pool":
+			var plate := CylinderMesh.new()
+			plate.top_radius = 3.2
+			plate.bottom_radius = 3.2
+			plate.height = .02
+			plate.radial_segments = 32
+			var wash := MeshInstance3D.new()
+			wash.mesh = plate
+			wash.position.y = .055
+			wash.material_override = Fx.flat(Color(ink(0),.26))
+			wash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_art.add_child(wash)
 	match form:
 		"wave":
 			rotation.y = facing
-			for i in inks.size(): _mesh(_crescent(2.1 - i * 0.28), ink(i), Vector3(0, 0.75 + i * 0.12, -1.4 - i * 0.3), 0.85)
 			Sfx.play("swing")
 		"pool":
-			for i in inks.size(): _mesh(_plate((3.2 - i * 0.75) * big), ink(i), Vector3.UP * (0.07 + 0.02 * i), SOFT)
-			_mesh(_plate(3.2 * big, 3.0 * big), ink(0).lightened(0.3), Vector3.UP * 0.12, 0.8)
 			_puff(global_position + Vector3.UP * 0.3, 26, {"speed": 6.0})
 			Sfx.play("splash")
-		"vortex":
-			for i in 3: _mesh(_plate((4.2 - i * 1.2) * big, (3.7 - i * 1.2) * big), ink(i), Vector3.UP * (0.15 + 0.55 * i), 0.6)
-			Sfx.play("swing")
-		"orbit": for i in 3: _mesh(_ball(0.34), ink(i))
-		"aura":
-			for i in inks.size(): _mesh(_plate(3.0 - i * 0.35, 2.75 - i * 0.35), ink(i), Vector3.UP * (0.1 + 0.05 * i), 0.7)
-			Sfx.play("spark")
+		"vortex": Sfx.play("swing")
+		"orbit":
+			for i in 3: _tracker()
+		"aura", "brand", "chain": Sfx.play("spark")
 		"seekers":
 			for i in 5:
-				var k := _mesh(_ball(0.2), ink(i), Vector3.ZERO)
+				var k := _tracker()
 				k.top_level = true
 				k.global_position = global_position + Vector3.UP * 1.1 + Combat.dir(facing + (i - 2) * 0.7) * 0.8
 				_aims.append(null)
 			Sfx.play("bolt")
-		"brand":
-			_mesh(_plate(0.9, 0.7), ink(0), Vector3.UP * 0.3, 0.9)
-			_mesh(_plate(0.5, 0.36), ink(1), Vector3.UP * 0.32, 0.9)
-			Sfx.play("spark")
 		"cloud":
 			for i in 11: _mesh(_ball(randf_range(0.8, 1.5) * big), ink(i), Combat.dir(i * 2.4) * (0.4 + i * 0.32) * big + Vector3.UP * randf_range(0.4, 1.5), 0.26)
 			_mesh(_plate(4.5 * big, 4.25 * big), ink(0), Vector3.UP * 0.1, 0.6)
@@ -212,14 +213,9 @@ func _open() -> void:
 			_mesh(_ball(0.3), ink(1), Vector3.UP * 0.1)
 			_mesh(_ball(0.1), ink(0), Vector3.UP * 0.4)
 		"beam": _beam()
-		"chain": Sfx.play("spark")
 
 func _beam() -> void:
 	rotation.y = facing
-	for i in inks.size():
-		var m := BoxMesh.new()
-		m.size = Vector3(0.9 - i * 0.28, 0.9 - i * 0.28, 16)
-		_mesh(m, ink(i).lightened(0.15 * i), Vector3(0, 0.95, 8.4), 0.75)
 	Game.add_shake(0.3)
 	Sfx.play("boom")
 	for k in 8: _puff(global_position + Combat.dir(facing) * (1 + k * 2) + Vector3.UP, 4)
@@ -270,6 +266,7 @@ func _step(delta: float) -> void:
 				for i in 3: _puff(global_position + Combat.dir(randf() * TAU) * randf_range(0.4, 2.8) * big + Vector3.UP * 0.15, 3, {"speed": 0.8, "up": 3.0})
 			if t > (life if life else 5.0): _fade()
 		"nova":
+			_burst("nova", global_position, .46, big)
 			Game.fx.ring(global_position, 3.6 * big, ink(0), 0.4)
 			Game.fx.ring(global_position + Vector3.UP * 0.4, 2.6 * big, ink(1), 0.35)
 			_puff(global_position + Vector3.UP * 0.7, 36, {"speed": 9.0, "up": 7.0, "size": 0.2})
@@ -296,7 +293,6 @@ func _step(delta: float) -> void:
 			if not _every(0.19, delta): return
 			var at := global_position + (Vector3.ZERO if _n == 0 else Combat.dir(_n * 2.4) * randf_range(0.8, 3.4) * big)
 			at.y = Game.world.floor_at(at + Vector3.UP)
-			Game.fx.bolt(at + Vector3(randf_range(-1, 1), 7, randf_range(-1, 1)), at, ink(_n))
 			_spike(at, 1.7 * big)
 			Sfx.play("hit")
 			_strike(at, 1.7 * big, {}, 0.0)
@@ -311,7 +307,6 @@ func _step(delta: float) -> void:
 			if _n % 2: Sfx.play("thud")
 			_strike(at, 1.6 * big, {"knock": 2.0})
 		"vortex":
-			for i in 3: _bits[i].rotation.y += delta * (7 + i * 2)
 			if roll:
 				var next := global_position + Combat.dir(facing) * roll * delta
 				var g := WorldMap.height(next.x, next.z)
@@ -349,10 +344,10 @@ func _step(delta: float) -> void:
 			if t > 5: _fade()
 		"brand":
 			if is_instance_valid(target) and target.alive(): global_position = target.global_position
-			for i in _bits.size():
-				_bits[i].rotation.y += delta * (5 - i * 9)
-				_bits[i].scale = Vector3.ONE * (2.2 - t)
 			if t > 0.9:
+				var burst := Art.new("nova", inks)
+				burst.scale = Vector3.ONE * (2.8 / 3.6)
+				burst.impact(global_position, .38)
 				Game.fx.ring(global_position, 2.8, ink(1), 0.4)
 				_puff(global_position + Vector3.UP * 0.8, 34, {"speed": 8.0, "up": 8.0, "size": 0.21})
 				Sfx.play("boom")
@@ -367,11 +362,9 @@ func _step(delta: float) -> void:
 						var off := m.global_position - global_position
 						var ahead := off.dot(Combat.dir(facing))
 						if m.hittable() and ahead > -0.5 and ahead < 16.5 and absf(off.dot(Combat.dir(facing + PI / 2))) < 1.1 + 0.4 * m.girth() and absf(off.y) < 3: _sear(m, {"a": facing, "knock": 4.0})
-			for b in _bits: b.scale = Vector3(1 - t * 3, 1 - t * 3, 1)
 			if t > 0.3: queue_free()
 		"aura":
 			if not _follow(): return
-			for i in _bits.size(): _bits[i].rotation.y += delta * (2 if i % 2 else -2)
 			if _every(0.5, delta):
 				_strike(global_position, 3.0, {"knock": 1.0}, 0.0)
 				Game.fx.ring(global_position, 3.0, ink(int(t * 2)), 0.35)
@@ -412,5 +405,6 @@ func _follow() -> bool:
 func _fade() -> void:
 	set_physics_process(false)
 	var tw := create_tween().set_parallel()
-	for b in _bits: tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.25)
+	if is_instance_valid(_art): tw.tween_property(_art, "scale", Vector3.ONE * 0.01, 0.25)
+	else: for b in _bits: tw.tween_property(b, "scale", Vector3.ONE * 0.01, 0.25)
 	tw.chain().tween_callback(queue_free)

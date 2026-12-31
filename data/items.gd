@@ -76,12 +76,12 @@ const ALL := {
 	"copper_ore": {"name": "Copper Ore", "tab": "valuables", "value": 4, "desc": "Used to upgrade weapons.", "rarity": "common"},
 	"sageleaf": {"name": "Sageleaf", "tab": "valuables", "value": 3, "desc": "Brew it into potions from Life Skills.", "rarity": "common"},
 	"lake_trout": {"name": "Raw Lake Trout", "tab": "valuables", "value": 4, "desc": "Slippery, and not safe to eat until it's cooked.", "rarity": "common"},
-	"grilled_trout": {"name": "Grilled Trout", "tab": "consumables", "value": 10, "desc": "Restores 50 HP.", "rarity": "common", "use": {"hp": 50}, "food": true},
-	"trout_skewers": {"name": "Trout Skewers", "tab": "consumables", "value": 20, "desc": "Restores 85 HP.", "rarity": "common", "use": {"hp": 85}, "food": true},
-	"maple_trout": {"name": "Maple-Smoked Trout", "tab": "consumables", "value": 32, "desc": "Restores 125 HP.", "rarity": "uncommon", "use": {"hp": 125}, "food": true},
-	"anglers_stew": {"name": "Angler's Stew", "tab": "consumables", "value": 55, "desc": "Restores 175 HP.", "rarity": "uncommon", "use": {"hp": 175}, "food": true},
-	"roast_carp": {"name": "Roast Gilded Carp", "tab": "consumables", "value": 95, "desc": "Restores 240 HP.", "rarity": "uncommon", "use": {"hp": 240}, "food": true},
-	"kings_feast": {"name": "Sunken King's Feast", "tab": "consumables", "value": 260, "desc": "Restores 380 HP.", "rarity": "rare", "use": {"hp": 380}, "food": true},
+	"grilled_trout": {"name": "Grilled Trout", "tab": "consumables", "value": 10, "desc": "Restores 50 HP.", "rarity": "common", "use": {"hp": 50}, "food": true, "brew": {"hpRegen": 0.5}, "minutes": 10},
+	"trout_skewers": {"name": "Trout Skewers", "tab": "consumables", "value": 20, "desc": "Restores 85 HP.", "rarity": "common", "use": {"hp": 85}, "food": true, "brew": {"hpRegen": 0.8}, "minutes": 10},
+	"maple_trout": {"name": "Maple-Smoked Trout", "tab": "consumables", "value": 32, "desc": "Restores 125 HP.", "rarity": "uncommon", "use": {"hp": 125}, "food": true, "brew": {"hpRegen": 1.2}, "minutes": 10},
+	"anglers_stew": {"name": "Angler's Stew", "tab": "consumables", "value": 55, "desc": "Restores 175 HP.", "rarity": "uncommon", "use": {"hp": 175}, "food": true, "brew": {"hpRegen": 1.6, "resRegen": 0.5}, "minutes": 10},
+	"roast_carp": {"name": "Roast Gilded Carp", "tab": "consumables", "value": 95, "desc": "Restores 240 HP.", "rarity": "uncommon", "use": {"hp": 240}, "food": true, "brew": {"hpRegen": 2.2}, "minutes": 10},
+	"kings_feast": {"name": "Sunken King's Feast", "tab": "consumables", "value": 260, "desc": "Restores 380 HP.", "rarity": "rare", "use": {"hp": 380}, "food": true, "brew": {"hpRegen": 3, "hpPct": 5, "atkPct": 3}, "minutes": 10},
 	"elm_log": {"name": "Elm Log", "tab": "valuables", "value": 6, "desc": "Pale and even. Good for skewers.", "rarity": "common"},
 	"maple_log": {"name": "Redmaple Log", "tab": "valuables", "value": 10, "desc": "Smokes sweet over a cookfire.", "rarity": "common"},
 	"pine_log": {"name": "Duskpine Log", "tab": "valuables", "value": 15, "desc": "Sticky with resin and burns hot.", "rarity": "common"},
@@ -89,9 +89,9 @@ const ALL := {
 	"herb_wrap": {"name": "Herbal Wrap", "tab": "consumables", "value": 8, "desc": "Restores 40 HP.", "rarity": "common", "use": {"hp": 40}},
 	"health_potion": {"name": "Health Potion", "tab": "consumables", "value": 15, "desc": "Restores 60 HP.", "rarity": "common", "use": {"hp": 60}},
 	"vigor_tonic": {"name": "Vigor Tonic", "tab": "consumables", "value": 15, "desc": "Restores 50 MP, SP or FP.", "rarity": "common", "use": {"res": 50}},
-	"dye_ember": {"name": "Ember Dye", "tab": "cosmetics", "value": 500, "desc": "Recolors your outfit. Use again to remove.", "rarity": "rare", "dye": true},
-	"dye_frost": {"name": "Frost Dye", "tab": "cosmetics", "value": 500, "desc": "Recolors your outfit. Use again to remove.", "rarity": "rare", "dye": true},
-	"dye_midnight": {"name": "Midnight Dye", "tab": "cosmetics", "value": 500, "desc": "Recolors your outfit. Use again to remove.", "rarity": "rare", "dye": true},
+	"dye_ember": {"name": "Ember Dye", "tab": "cosmetics", "value": 500, "desc": "Colors any piece you wear, as often as you like. Choose the pieces in Cosmetics.", "rarity": "rare", "dye": true},
+	"dye_frost": {"name": "Frost Dye", "tab": "cosmetics", "value": 500, "desc": "Colors any piece you wear, as often as you like. Choose the pieces in Cosmetics.", "rarity": "rare", "dye": true},
+	"dye_midnight": {"name": "Midnight Dye", "tab": "cosmetics", "value": 500, "desc": "Colors any piece you wear, as often as you like. Choose the pieces in Cosmetics.", "rarity": "rare", "dye": true},
 	"worn_idol": {"name": "Worn Idol", "tab": "valuables", "value": 120, "desc": "Somebody buried this on purpose.", "rarity": "uncommon"},
 	"jeweled_brooch": {"name": "Jeweled Brooch", "tab": "valuables", "value": 1500, "desc": "The pin is bent. The rubies are not.", "rarity": "rare"},
 	"pearl_drops": {"name": "Pearl Drops", "tab": "equipment", "slot": "ears", "stats": {"hp": 25, "crit": 3, "coin": 5}, "value": 900, "rarity": "rare", "desc": "Still packed with dirt. Still lovely."},
@@ -137,7 +137,7 @@ const ALL := {
 	"vulture_plume": {"name": "Vulture Plume", "tab": "valuables", "value": 85, "desc": "Long, black and faintly judgmental.", "rarity": "common"},
 	"worm_tooth": {"name": "Worm Tooth", "tab": "valuables", "value": 130, "desc": "One of several hundred.", "rarity": "uncommon"},
 	"gilded_shell": {"name": "Gilded Shell", "tab": "valuables", "value": 420, "desc": "Real gold leaf, grown not hammered.", "rarity": "uncommon"},
-	"sunbleached_charm": {"name": "Sun-Bleached Charm", "tab": "valuables", "value": 150, "desc": "SandGoblins trade these like secrets.", "rarity": "common"},
+	"sunbleached_charm": {"name": "Sun-Bleached Charm", "tab": "valuables", "value": 150, "desc": "Sand Goblins trade these like secrets.", "rarity": "common"},
 	"riddle_stone": {"name": "Riddle Stone", "tab": "valuables", "value": 900, "desc": "A question is carved on it. The answer is on the back.", "rarity": "uncommon"},
 	"cracked_canopic": {"name": "Cracked Canopic Jar", "tab": "valuables", "value": 1400, "desc": "Empty. Probably best that way.", "rarity": "uncommon"},
 	"lapis_scarab": {"name": "Lapis Scarab", "tab": "valuables", "value": 9000, "desc": "Blue as the only cloud in a week.", "rarity": "rare"},
@@ -179,9 +179,126 @@ const ALL := {
 	"ankh_wand": {"name": "Wand of Second Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "resRegen": 7, "atkSpeed": 15}, "value": 180000, "rarity": "legendary", "desc": "It is always a little too bright.", "weapon": "wand", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 	"pharaoh_fists": {"name": "Pharaoh's Fists", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "atkSpeed": 15, "lifesteal": 3}, "value": 180000, "rarity": "legendary", "desc": "Buried with him in case of visitors.", "weapon": "gloves", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
 	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "off", "stats": {"atk": 23, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	# Second weapons, gathering, fish, meals, potions, gems, purses and elixirs. Consumables can be better than plain: see QUALITY.
+	"training_greatsword": {"name": "Training Greatsword", "tab": "equipment", "slot": "main", "stats": {"atk": 8}, "value": 20, "rarity": "common", "weapon": "greatsword", "classes": ["fighter"]},
+	"hunting_crossbow": {"name": "Hunting Crossbow", "tab": "equipment", "slot": "main", "stats": {"atk": 7}, "value": 20, "rarity": "common", "weapon": "crossbow", "classes": ["ranger"]},
+	"throwing_knives": {"name": "Throwing Knives", "tab": "equipment", "slot": "main", "stats": {"atk": 5, "crit": 1}, "value": 20, "rarity": "common", "weapon": "knives", "classes": ["thief"]},
+	"warren_splitter": {"name": "Warren Splitter", "tab": "equipment", "slot": "main", "stats": {"atk": 28, "heavy": 25}, "value": 25000, "rarity": "legendary", "weapon": "greatsword", "classes": ["fighter"], "desc": "It took two goblins to carry and one to regret.", "hoard": "goblin_chieftain"},
+	"grubtooth_arbalest": {"name": "Grubtooth Arbalest", "tab": "equipment", "slot": "main", "stats": {"atk": 25, "critDmg": 30}, "value": 25000, "rarity": "legendary", "weapon": "crossbow", "classes": ["ranger"], "desc": "The trigger is a jawbone. It bites.", "hoard": "goblin_chieftain"},
+	"fingerbone_fan": {"name": "Fingerbone Fan", "tab": "equipment", "slot": "main", "stats": {"atk": 19, "crit": 8, "atkSpeed": 6}, "value": 25000, "rarity": "legendary", "weapon": "knives", "classes": ["thief"], "desc": "Ten of them. Best not to count the donors.", "hoard": "goblin_chieftain"},
+	"sun_kings_verdict": {"name": "Sun King's Verdict", "tab": "equipment", "slot": "main", "stats": {"atk": 52, "heavy": 35, "hp": 60}, "value": 180000, "rarity": "legendary", "weapon": "greatsword", "classes": ["fighter"], "desc": "Every ruling was final.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"scorpion_ballista": {"name": "Scorpion Ballista", "tab": "equipment", "slot": "main", "stats": {"atk": 47, "critDmg": 45, "range": 10}, "value": 180000, "rarity": "legendary", "weapon": "crossbow", "classes": ["ranger"], "desc": "Meant for walls. Nobody told the walls.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"mirage_needles": {"name": "Mirage Needles", "tab": "equipment", "slot": "main", "stats": {"atk": 36, "crit": 12, "atkSpeed": 10}, "value": 180000, "rarity": "legendary", "weapon": "knives", "classes": ["thief"], "desc": "You throw three. They see six.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"tin_ore": {"name": "Tin Ore", "tab": "valuables", "value": 8, "desc": "Soft and bright. Alchemists grind it into quick potions.", "rarity": "common"},
+	"iron_ore": {"name": "Iron Ore", "tab": "valuables", "value": 13, "desc": "Heavy for its size. Ground up, it stiffens a potion.", "rarity": "common"},
+	"silver_ore": {"name": "Silver Ore", "tab": "valuables", "value": 20, "desc": "Tarnishes if you stare at it. Prized by alchemists.", "rarity": "common"},
+	"turquoise": {"name": "Raw Turquoise", "tab": "valuables", "value": 50, "desc": "A piece of sky that fell in the sand.", "rarity": "common"},
+	"obsidian_shard": {"name": "Obsidian Shard", "tab": "valuables", "value": 66, "desc": "Sharp on every side, including the inside.", "rarity": "common"},
+	"sunstone": {"name": "Sunstone", "tab": "valuables", "value": 88, "desc": "Still warm from a day a thousand years ago.", "rarity": "common"},
+	"acacia_log": {"name": "Sun Acacia Log", "tab": "valuables", "value": 40, "desc": "Burns slow and smells of honey.", "rarity": "common"},
+	"bloodwood_log": {"name": "Bloodwood Log", "tab": "valuables", "value": 54, "desc": "The sap is red. Probably just sap.", "rarity": "common"},
+	"petrified_log": {"name": "Petrified Log", "tab": "valuables", "value": 72, "desc": "Half wood, half stone, all stubborn.", "rarity": "common"},
+	"redcap": {"name": "Redcap", "tab": "valuables", "value": 7, "desc": "Fine in a potion. Less fine in a salad.", "rarity": "common"},
+	"moonpetal": {"name": "Moonpetal", "tab": "valuables", "value": 12, "desc": "Opens only where wolves have howled.", "rarity": "common"},
+	"starroot": {"name": "Starroot", "tab": "valuables", "value": 18, "desc": "Pull gently. It pulls back.", "rarity": "common"},
+	"ember_aloe": {"name": "Ember Aloe", "tab": "valuables", "value": 38, "desc": "Soothes burns it probably caused.", "rarity": "common"},
+	"ghost_orchid": {"name": "Ghost Orchid", "tab": "valuables", "value": 52, "desc": "You can see the dunes through its petals.", "rarity": "common"},
+	"sun_lotus": {"name": "Sun Lotus", "tab": "valuables", "value": 70, "desc": "Turns to follow you once the sun is down.", "rarity": "common"},
+	"moon_trout": {"name": "Raw Moon Trout", "tab": "valuables", "value": 60, "desc": "Silver to the bone. Use it in place of Lake Trout for a superior meal.", "rarity": "rare", "rare_of": "lake_trout"},
+	"banded_perch": {"name": "Raw Banded Perch", "tab": "valuables", "value": 8, "desc": "Striped, spiny and suspicious. Cook it first.", "rarity": "common"},
+	"ruby_perch": {"name": "Raw Ruby Perch", "tab": "valuables", "value": 64, "desc": "Red as a warning. Use it in place of Banded Perch for a superior meal.", "rarity": "rare", "rare_of": "banded_perch"},
+	"needle_pike": {"name": "Raw Needle Pike", "tab": "valuables", "value": 14, "desc": "Mostly teeth, then more fish. Cook it first.", "rarity": "common"},
+	"king_pike": {"name": "Raw King Pike", "tab": "valuables", "value": 112, "desc": "It has a crest, and it knows it. Use it in place of Needle Pike for a superior meal.", "rarity": "rare", "rare_of": "needle_pike"},
+	"old_sturgeon": {"name": "Raw Old Sturgeon", "tab": "valuables", "value": 22, "desc": "Older than the town. Cook it first.", "rarity": "common"},
+	"ancient_sturgeon": {"name": "Raw Ancient Sturgeon", "tab": "valuables", "value": 176, "desc": "Older than the lake. Use it in place of Old Sturgeon for a superior meal.", "rarity": "rare", "rare_of": "old_sturgeon"},
+	"sun_carp": {"name": "Raw Sun Carp", "tab": "valuables", "value": 320, "desc": "It glows in the bucket. Use it in place of Gilded Carp for a superior meal.", "rarity": "rare", "rare_of": "gilded_carp"},
+	"sandfin": {"name": "Raw Sandfin", "tab": "valuables", "value": 52, "desc": "Swims in water, but only when it has to. Cook it first.", "rarity": "common"},
+	"glass_sandfin": {"name": "Raw Glass Sandfin", "tab": "valuables", "value": 416, "desc": "You can read through it. Use it in place of Sandfin for a superior meal.", "rarity": "rare", "rare_of": "sandfin"},
+	"mirage_eel": {"name": "Raw Mirage Eel", "tab": "valuables", "value": 70, "desc": "It was never quite where you cast. Cook it first.", "rarity": "common"},
+	"storm_eel": {"name": "Raw Storm Eel", "tab": "valuables", "value": 560, "desc": "Hold it with a dry glove. Use it in place of Mirage Eel for a superior meal.", "rarity": "rare", "rare_of": "mirage_eel"},
+	"pharaoh_koi": {"name": "Raw Pharaoh Koi", "tab": "valuables", "value": 95, "desc": "Expects to be addressed properly. Cook it first.", "rarity": "common"},
+	"celestial_koi": {"name": "Raw Celestial Koi", "tab": "valuables", "value": 760, "desc": "Stars move under its scales. Use it in place of Pharaoh Koi for a superior meal.", "rarity": "rare", "rare_of": "pharaoh_koi"},
+	"buttered_perch": {"name": "Buttered Perch", "tab": "consumables", "value": 26, "rarity": "common", "use": {"hp": 105}, "food": true, "brew": {"hpRegen": 1.0}, "minutes": 10},
+	"stuffed_pike": {"name": "Stuffed Pike", "tab": "consumables", "value": 44, "rarity": "uncommon", "use": {"hp": 155}, "food": true, "brew": {"hpRegen": 1.4}, "minutes": 10},
+	"sturgeon_steaks": {"name": "Sturgeon Steaks", "tab": "consumables", "value": 70, "rarity": "uncommon", "use": {"hp": 205}, "food": true, "brew": {"hpRegen": 1.8, "hpPct": 4}, "minutes": 10},
+	"sandfin_tagine": {"name": "Sandfin Tagine", "tab": "consumables", "value": 180, "rarity": "uncommon", "use": {"hp": 310}, "food": true, "brew": {"hpRegen": 3.0, "defPct": 6}, "minutes": 10},
+	"smoked_eel": {"name": "Smoked Mirage Eel", "tab": "consumables", "value": 320, "rarity": "rare", "use": {"hp": 450}, "food": true, "brew": {"hpRegen": 4.0, "atkPct": 5}, "minutes": 10},
+	"pharaohs_banquet": {"name": "Pharaoh's Banquet", "tab": "consumables", "value": 480, "rarity": "rare", "use": {"hp": 600}, "food": true, "brew": {"hpRegen": 5.0, "hpPct": 8}, "minutes": 10},
+	"swiftfoot": {"name": "Swiftfoot Draught", "tab": "consumables", "value": 40, "rarity": "uncommon", "brew": {"speed": 10}, "minutes": 10},
+	"ironhide": {"name": "Ironhide Potion", "tab": "consumables", "value": 55, "rarity": "uncommon", "brew": {"defPct": 20}, "minutes": 10},
+	"featherstep": {"name": "Featherstep Brew", "tab": "consumables", "value": 60, "rarity": "uncommon", "brew": {"jump": 30}, "minutes": 10},
+	"warriors_draught": {"name": "Warrior's Draught", "tab": "consumables", "value": 85, "rarity": "uncommon", "brew": {"atkPct": 10}, "minutes": 15},
+	"keen_eye": {"name": "Keen Eye Philter", "tab": "consumables", "value": 95, "rarity": "uncommon", "brew": {"crit": 8, "critDmg": 15}, "minutes": 15},
+	"scholars_infusion": {"name": "Scholar's Infusion", "tab": "consumables", "value": 120, "rarity": "uncommon", "brew": {"exp": 15}, "minutes": 15},
+	"midas_draught": {"name": "Midas Draught", "tab": "consumables", "value": 150, "rarity": "uncommon", "brew": {"coin": 25, "find": 15}, "minutes": 20},
+	"sunfire_tonic": {"name": "Sunfire Tonic", "tab": "consumables", "value": 340, "rarity": "rare", "brew": {"atkPct": 16, "atkSpeed": 6}, "minutes": 20},
+	"stoneblood": {"name": "Stoneblood Elixir", "tab": "consumables", "value": 360, "rarity": "rare", "brew": {"hpPct": 15, "defPct": 20}, "minutes": 20},
+	"mirage_philter": {"name": "Mirage Philter", "tab": "consumables", "value": 420, "rarity": "rare", "brew": {"speed": 16, "jump": 40}, "minutes": 25},
+	"sages_insight": {"name": "Sage's Insight", "tab": "consumables", "value": 520, "rarity": "rare", "brew": {"exp": 25}, "minutes": 25},
+	"pharaohs_fortune": {"name": "Pharaoh's Fortune", "tab": "consumables", "value": 640, "rarity": "rare", "brew": {"coin": 50, "find": 30}, "minutes": 30},
+	"sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "desc": "Blue, cold and worth a good dinner."},
+	"emerald": {"name": "Emerald", "tab": "valuables", "value": 400, "rarity": "uncommon", "desc": "Greener than anybody watching you hold it."},
+	"ruby": {"name": "Ruby", "tab": "valuables", "value": 1000, "rarity": "rare", "desc": "Sellers call the color \"pigeon blood\". Pigeons object."},
+	"diamond": {"name": "Diamond", "tab": "valuables", "value": 4000, "rarity": "rare", "desc": "Scratches everything, including friendships."},
+	"dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 20000, "rarity": "epic", "desc": "Something is asleep in the middle of it."},
+	"onyx": {"name": "Onyx", "tab": "valuables", "value": 120000, "rarity": "legendary", "desc": "So dark it seems to have a hole in it."},
+	"purse_tiny": {"name": "Tiny Coin Purse", "tab": "consumables", "value": 40, "rarity": "common", "purse": [20, 60]},
+	"purse_small": {"name": "Small Coin Purse", "tab": "consumables", "value": 150, "rarity": "uncommon", "purse": [90, 220]},
+	"purse_moderate": {"name": "Moderate Coin Purse", "tab": "consumables", "value": 650, "rarity": "uncommon", "purse": [400, 900]},
+	"purse_big": {"name": "Big Coin Purse", "tab": "consumables", "value": 3700, "rarity": "rare", "purse": [2500, 5000]},
+	"purse_huge": {"name": "Huge Coin Purse", "tab": "consumables", "value": 22000, "rarity": "epic", "purse": [15000, 30000]},
+	"elixir_hp": {"name": "Elixir of Vitality", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"hp": 5}},
+	"elixir_res": {"name": "Elixir of Spirit", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"res": 3}},
+	"elixir_atk": {"name": "Elixir of Might", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"atk": 1}},
+	"elixir_def": {"name": "Elixir of Guard", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"def": 1}},
+	"elixir_crit": {"name": "Elixir of Precision", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"crit": 0.5}},
+	"elixir_critdmg": {"name": "Elixir of Ruin", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"critDmg": 2}},
+	"elixir_atkspeed": {"name": "Elixir of Tempo", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"atkSpeed": 1}},
+	"elixir_speed": {"name": "Elixir of Haste", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"speed": 0.5}},
+	"elixir_hpregen": {"name": "Elixir of Mending", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"hpRegen": 0.2}},
+	"elixir_resregen": {"name": "Elixir of Flow", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"resRegen": 0.3}},
+	"elixir_coin": {"name": "Elixir of Greed", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"coin": 2}},
+	"elixir_lifesteal": {"name": "Elixir of Hunger", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"lifesteal": 0.2}},
+	"elixir_range": {"name": "Elixir of Reach", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"range": 1}},
+	"elixir_heavy": {"name": "Elixir of Weight", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"heavy": 2}},
+	"elixir_backstab": {"name": "Elixir of Malice", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"backstab": 2}},
+	"elixir_rollcd": {"name": "Elixir of Reflex", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"rollCd": 2}},
+	"elixir_exp": {"name": "Elixir of Memory", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"exp": 0.5}},
+	"elixir_find": {"name": "Elixir of Fortune", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"find": 1}},
+	"elixir_jump": {"name": "Elixir of Lightness", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"jump": 1}},
+	"alphafang_ring": {"name": "Alphafang Ring", "tab": "equipment", "slot": "ring", "stats": {"atk": 13, "crit": 5, "speed": 4}, "value": 160000, "rarity": "epic", "desc": "It was pulled out of something that got away."},
+	"first_howl_collar": {"name": "Collar of the First Howl", "tab": "equipment", "slot": "neck", "stats": {"atk": 22, "crit": 10, "critDmg": 25, "speed": 6}, "value": 600000, "rarity": "legendary", "desc": "When you speak, dogs three valleys over sit down."},
+	"alpha_pelt": {"name": "Alpha Pelt", "tab": "valuables", "value": 320, "rarity": "uncommon", "desc": "Black, silver, and heavy as a drowned rug."},
 }
 
 const MAX_PLUS := 10
+
+## How good a potion or meal came out, kept in the same "plus" that weapons use. Rare fish make meals Superior, and a perfect
+## cook with a rare fish makes them Extravagant.
+const QUALITY := {"brew": ["", "Potent"], "food": ["", "Perfect", "Superior", "Extravagant"]}
+const POTENCY := {"brew": [1.0, 1.4], "food": [1.0, 1.35, 1.6, 2.2]}
+const LASTS := {"brew": [1.0, 1.5], "food": [1.0, 1.5, 1.5, 2.5]}
+static func _grade(inst: Dictionary) -> Array:
+	var kind := "food" if ALL[inst.id].get("food", false) else "brew"
+	return [kind, clampi(inst.get("plus", 0), 0, QUALITY[kind].size() - 1)]
+
+## What eating or drinking this does: maybe "hp" and "res" restored, and "stats" that last for "minutes".
+static func effect(inst: Dictionary) -> Dictionary:
+	var d: Dictionary = ALL[inst.id]
+	var g := _grade(inst)
+	var k: float = POTENCY[g[0]][g[1]]
+	var out := {}
+	for s in d.get("use", {}): out[s] = roundi(d.use[s] * k)
+	if d.has("brew"):
+		out.stats = {}
+		for s in d.brew: out.stats[s] = snappedf(d.brew[s] * k, 0.1)
+		out.minutes = roundi(d.minutes * LASTS[g[0]][g[1]])
+	return out
+
+## The pieces that can be dyed. "outfit" is your class's own clothes.
+const DYE_PARTS := {"outfit": "Outfit", "head": "Head", "eyes": "Eyes", "neck": "Necklace", "cape": "Cape", "chest": "Chest", "gloves": "Gloves", "legs": "Legs", "feet": "Feet", "main": "Weapon", "off": "Off hand"}
+## Number in the recoloring shader (actors/dye.gdshaderinc) for each dye.
+const DYES := {"dye_ember": 1, "dye_frost": 2, "dye_midnight": 3}
 
 ## What going from +n to +(n + 1) costs.
 static func upgrade_cost(n: int, id := "") -> Dictionary:
@@ -204,9 +321,24 @@ static func stats_of(inst: Dictionary) -> Dictionary:
 	return s
 
 ## An item's description, naming your class's own resource.
-static func describe(id: String) -> String: return ALL[id].get("desc", "").replace("MP, SP or FP", Classes.ALL[Game.p.cls].resource if Game.p.has("cls") else "MP, SP or FP")
+static func describe(id: String, plus := 0) -> String:
+	var d: Dictionary = ALL[id]
+	if d.has("brew") or (d.has("use") and plus):
+		var e := effect({"id": id, "plus": plus})
+		var parts := []
+		if e.has("hp"): parts.append("Restores %d HP." % e.hp)
+		if e.has("res"): parts.append("Restores %d MP, SP or FP." % e.res)
+		if e.has("stats"): parts.append("%s for %d minutes." % [Stats.summary(e.stats), e.minutes])
+		return _mine(" ".join(parts))
+	if d.has("purse"): return "Open it for coins. The higher your level, the more it holds."
+	if d.has("elixir"): return "Drink it to gain %s for good." % Stats.summary(d.elixir)
+	return _mine(d.get("desc", ""))
+static func _mine(text: String) -> String: return text.replace("MP, SP or FP", Classes.ALL[Game.p.cls].resource if Game.p.has("cls") else "MP, SP or FP")
 
 static func title(inst: Dictionary) -> String:
+	if ALL[inst.id].tab == "consumables":
+		var g := _grade(inst)
+		return (QUALITY[g[0]][g[1]] + " " + ALL[inst.id].name).strip_edges()
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
 
 ## The boss chest weapon for this class. If two kinds fit, you get the one you don't own yet, then the kind you're holding.

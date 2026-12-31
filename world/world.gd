@@ -506,7 +506,7 @@ func _gate_road() -> void:
 	harden(b)
 	add_child(b.node())
 
-static func tree_mesh(kind: String) -> ArrayMesh:
+static func tree_mesh(kind: String, tint := "") -> ArrayMesh:
 	var b := Shapes.Batch.new()
 	# Shared by the scenery and fellable oaks. Keep the base at the chopping pivot.
 	b.add("bark", Shapes.cyl(0.47, 0.28, 0.68, 7), 0, -0.23, 0)
@@ -531,7 +531,7 @@ static func tree_mesh(kind: String) -> ArrayMesh:
 			b.add(kind, Shapes.blob(0.51, 0.74, 0), cos(a + 0.31) * 1.49, y - 0.12, -sin(a + 0.31) * 1.49, a)
 		b.add(kind, Shapes.blob(1.41, 0.81), 0, 2.97, 0)
 		b.add(kind, Shapes.blob(0.86, 0.8), -0.28, 3.63, 0.13)
-	return b.mesh()
+	return b.mesh({kind: Shapes.tinted(kind, Color(tint))}) if tint else b.mesh()
 
 func _many(m: Mesh, at: Array, shadows := true) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
@@ -565,6 +565,7 @@ func _scatter() -> void:
 			continue
 		grove.plant(kinds["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")], Transform3D(b, Vector3(x, y, z)), pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 	# Second pass: the outer wilds, and Duskwood's crowded pines
+	var arena := WorldMap.region("moonhowl")
 	var trunks := {} # occupied 3.4 m cells, so trees keep their distance
 	for i in 2600:
 		var x := r(-150, 150)
@@ -572,6 +573,7 @@ func _scatter() -> void:
 		var id := WorldMap.tile_at(x, z)
 		var deep := id == "deepwood" or (z < -88 and id in ["grass", "forest"])
 		if not deep and (maxf(absf(x), absf(z)) < 111 or not id in ["grass", "forest", "rock", "meadow"]): continue
+		if arena and Vector2(x - arena.x, z - arena.z).length() < arena.r + 1.5: continue # room to fight
 		if WorldMap.path_dist(x, z) < 3.6 or WorldMap.slope(x, z) > 1.2 or WorldMap.near_cave(x, z): continue
 		if r() > (0.8 if deep else 0.4) or WorldMap.STONES.any(func(q): return Vector2(x - q.x, z - q.z).length() < 4): continue
 		var cell := Vector2i(floori(x / 3.4), floori(z / 3.4))
@@ -648,11 +650,12 @@ func _plant() -> void:
 		if not at[k].is_empty():
 			_foliage.append(_many(plant_mesh(k, PLANTS[k]), at[k], false))
 
-static func plant_mesh(kind: String, size: float) -> ArrayMesh:
+static func plant_mesh(kind: String, size: float, tint := "") -> ArrayMesh:
 	var m := card_mesh(size)
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://world/plant.gdshader")
 	sm.set_shader_parameter("tex", load("res://assets/tiles/%s.png" % kind))
+	if tint: sm.set_shader_parameter("tint", Color(tint))
 	sm.set_shader_parameter("sway", {"caps": 0.0, "agave": 0.01, "sage": 0.04, "reed": 0.1}.get(kind, 0.075))
 	m.surface_set_material(0, sm)
 	return m
@@ -676,11 +679,12 @@ static func card_mesh(size: float) -> ArrayMesh:
 # ---------- Things to find ----------
 ## Call once physics has seen the props, so nothing spawns inside a wall.
 func populate() -> void:
+	var put: Array[Vector3] = [] # shared, so different kinds don't grow into each other
 	for g in WorldMap.GATHER:
 		var skill: String = Life.NODES[g.kind].skill
-		var put: Array[Vector3] = []
+		var planted := 0
 		for n in 900:
-			if put.size() >= g.count: break
+			if planted >= g.count: break
 			var a := randf() * TAU
 			var d: float = sqrt(randf()) * g.r
 			var pos := Vector3(g.x + cos(a) * d, 0, g.z + sin(a) * d)
@@ -690,15 +694,17 @@ func populate() -> void:
 			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)
 			if not ok or crowded or WorldMap.near_cave(pos.x, pos.z) or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
 			put.append(pos)
+			planted += 1
 			_place(GatherNode.new(g.kind), pos)
 	for c in WorldMap.CHESTS: _place(Chest.new(c), Vector3(c.x, h(c.x, c.z) + c.get("y", 0.0), c.z))
 	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
 	for q in WorldMap.PORTALS: _place(Portal.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	for q in WorldMap.HOARDS: _place(Hoard.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	_place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	brush = Brush.new()
 	add_child(brush)
-	for i in WorldMap.DIG.count: _place(DigSpot.new(WorldMap.DIG.kind), Vector3.ZERO)
+	for kind in WorldMap.DIG: for i in WorldMap.DIG[kind]: _place(DigSpot.new(kind), Vector3.ZERO)
 
 func _place(n: Node3D, pos: Vector3) -> void:
 	n.position = pos

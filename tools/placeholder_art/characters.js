@@ -1,3 +1,4 @@
+import { spare, spares } from './spares.js';
 import { desert, sunTrim, sunRelic } from './sunscar.js';
 import { armor, trim, relic } from "./warren.js";
 import { heroDetails } from './details.js';
@@ -278,7 +279,7 @@ export function gearFrame([k,...c],w,a,f,id) {
   if(desert.has(id)) parts.push(...sunTrim(id,g));
   return mark(body(DUMMY,g),tucked(g,k,parts));
 }
-export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g))); };
+export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(spares.has(named) ? spare(named, g, { rod, ball }) : named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g))); };
 export const toolFrame = (a, f) => { const g = rig(pose('sword', a, f)); return mark(body(DUMMY, g), fitReach(g.up(tool(a, g.R.hand, g.p.w * D)), a === "dig")); };
 
 // Foreshorten only the extended end of a held item. Preserve the hand anchor

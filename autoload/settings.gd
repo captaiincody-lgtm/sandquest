@@ -2,7 +2,7 @@ extends Node
 ## Player options, saved to user://settings.cfg. Also defines the graphics choices.
 signal changed(key: String)
 const PATH := "user://settings.cfg"
-var values := {"music": 50, "sfx": 70, "pixel": 2, "shadows": true, "view": 110, "foliage": 14000, "fov": 50, "sens": 1.0, "shake": true, "fullscreen": false}
+var values := {"music": 50, "sfx": 70, "pixel": 2, "shadows": true, "view": 110, "foliage": 14000, "fov": 50, "sens": 1.0, "shake": true, "run_toggle": false, "crawl_toggle": true, "fullscreen": false}
 
 func _ready() -> void:
 	var f := ConfigFile.new()

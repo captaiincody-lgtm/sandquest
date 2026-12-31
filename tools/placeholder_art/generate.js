@@ -25,8 +25,11 @@ function png(w, h, rgba) {
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, '../../assets'), manifest = join(here, 'generated.json'), known = existsSync(manifest) ? JSON.parse(readFileSync(manifest)) : {}, sum = (b) => createHash('md5').update(b).digest('hex');
 let wrote = 0, kept = 0;
 function save(name, w, h, data) { const f = join(out, name + '.png'), b = png(w, h, data); if (existsSync(f) && known[name] !== sum(readFileSync(f))) { kept++; return; } mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, b); known[name] = sum(b); wrote++; }
+// --only=id,id draws just those pieces of gear or weapons
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const canvas = (name, c) => save(name, c.width, c.height, c.data());
 function sheet(name, cols, frame, layered = false, seam = false) {
+  if (only && !only.includes(name.split("/")[3])) return;
   if (process.argv.includes("--water") && cols !== C.WATER) return;
   if (process.argv.includes("--icons") || process.argv.includes("--cave")) return;
   if (process.argv.includes('--creatures') && !name.startsWith('sprites/creatures/')) return;
@@ -57,7 +60,7 @@ for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`
 for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => C.weaponFrame(it.held[0], a, f, id), false, 0);
 for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weaponFrame(w, a, f), false, 0);
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
-if (!process.argv.includes("--water") && !process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
+if (!only && !process.argv.includes("--water") && !process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
   if (!process.argv.includes("--icons")) drawFoes(save, process.argv.includes('--desert') ? [DESERT] : [FOES, DESERT]);
   if (!process.argv.includes('--creatures')) {

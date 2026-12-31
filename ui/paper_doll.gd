@@ -22,6 +22,14 @@ static func beast(id: String, facing: int, size_px: float) -> PaperDoll:
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	material = ink(0.0)
+static var _inks := {}
+static func ink(hue: float) -> ShaderMaterial:
+	if not _inks.has(hue):
+		_inks[hue] = ShaderMaterial.new()
+		_inks[hue].shader = preload("res://ui/paper_doll.gdshader")
+		_inks[hue].set_shader_parameter("hue", hue)
+	return _inks[hue]
 func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
 func area() -> Rect2:
 	var s := minf(size.x, size.y)
@@ -33,9 +41,8 @@ func _draw() -> void:
 	var a: Array = (Doll.anims_for(creature) if creature else Doll.PLAYER_ANIMS)[anim]
 	var f: int = a[1] + (0 if still else int(now * a[3]) % a[2])
 	if frame_override >= 0: f = a[1] + frame_override
-	var tex: Array[Texture2D] = []
-	if creature: tex.append(Doll.creature_sheet(creature))
-	else: tex = Doll.textures(who, anim, r)
-	for t in tex:
+	var tex := [[Doll.creature_sheet(creature), 0.0]] if creature else Doll.stack(who, anim, r)
+	for q in tex:
+		var t: Texture2D = q[0]
 		var n := t.get_height() / 8.0
-		draw_texture_rect_region(t, area(), Rect2(f * n + crop.position.x * n, r * n + crop.position.y * n, n * crop.size.x, n * crop.size.y))
+		draw_texture_rect_region(t, area(), Rect2(f * n + crop.position.x * n, r * n + crop.position.y * n, n * crop.size.x, n * crop.size.y), Color(1.0 + q[1], 1, 1) if q[1] else Color.WHITE)

@@ -39,6 +39,14 @@ static func blob(r: float, sy := 1.0, detail := 1) -> PackedVector3Array:
 static func _up(f: PackedVector3Array, y: float) -> PackedVector3Array: return Transform3D(Basis(), Vector3(0, y, 0)) * f
 
 static var _mats := {}
+## A tile in another color.
+static func tinted(id: String, c: Color) -> StandardMaterial3D:
+	var k := id + c.to_html()
+	if not _mats.has(k):
+		_mats[k] = surface(id).duplicate()
+		_mats[k].albedo_color = c
+	return _mats[k]
+
 static func surface(id: String, vertex_color := false) -> StandardMaterial3D:
 	var k := id + str(vertex_color)
 	if _mats.has(k): return _mats[k]

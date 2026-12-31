@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+uniform vec3 tint : source_color = vec3(1.0);
 uniform sampler2D tex : source_color, filter_nearest, repeat_disable;
 uniform float sway = 0.08;
 void vertex() {
@@ -13,6 +14,6 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < 0.5) discard;
-	ALBEDO = c.rgb * mix(vec3(0.63, 0.73, 0.78), vec3(1.0), smoothstep(0.0, 0.38, 1.0 - UV.y));
+	ALBEDO = (c.rgb * mix(vec3(0.63, 0.73, 0.78), vec3(1.0), smoothstep(0.0, 0.38, 1.0 - UV.y))) * tint;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }

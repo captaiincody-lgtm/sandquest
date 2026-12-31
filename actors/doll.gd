@@ -89,14 +89,16 @@ static func shadow_material() -> StandardMaterial3D:
 
 # ---------- Layers ----------
 ## Folders to draw, bottom first. `back` is true for the three facings that look away, where a cape covers everything.
+## A "#2" on the end is a dye for the shader. Your class's own clothes have dyed sheets instead, marked with "@".
 static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[String]:
 	var e: Dictionary = p.equip
+	var dyes: Dictionary = p.get("dyes", {})
 	var out: Array[String] = []
-	var dye: String = "@" + p.dye if p.get("dye", "") else ""
-	var worn := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id)
-	var or_clothes := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id) else: out.append("clothes/%s_%s%s" % [p.cls, slot, dye])
+	var tint := func(part: String) -> String: return "#%d" % Items.DYES[dyes[part]] if dyes.get(part, "") else ""
+	var worn := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id + tint.call(slot))
+	var or_clothes := func(slot: String): if e.get(slot): worn.call(slot) else: out.append("clothes/%s_%s%s" % [p.cls, slot, "@" + dyes[slot] if dyes.get(slot, "") else ""])
 	var suffix := "_female" if p.get("variant") == "female" else ""
-	out.append("body/" + p.cls + suffix + dye)
+	out.append("body/" + p.cls + suffix + ("@" + dyes.outfit if dyes.get("outfit", "") else ""))
 	if not back: worn.call("cape")
 	worn.call("feet")
 	or_clothes.call("legs")
@@ -111,8 +113,8 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	if sheet_name == "tools": out.append("tool")
 	else:
 		var gun: bool = e.get("off") and Items.ALL[e.off.id].has("weapon") and Items.ALL[e.off.id].slot == "off"
-		if e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id))
-		if gun and sheet_name in ["base", "attack_pistol"]: out.append(_held(e.off.id))
+		if e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id) + tint.call("main"))
+		if gun and sheet_name in ["base", "attack_pistol"]: out.append(_held(e.off.id) + tint.call("off"))
 	return out
 
 ## Named weapons can have their own look.
@@ -130,14 +132,20 @@ static func texture(layer: String, sheet_name: String) -> Texture2D:
 
 static func sheet_for(a: String, p: Dictionary) -> String:
 	if a != "attack" and a != "heavy": return PLAYER_ANIMS[a][0]
-	return "attack_" + Hero.weapon_type(a == "heavy", p)
+	var w := Hero.weapon_type(a == "heavy", p)
+	return "attack_" + Classes.WEAPONS[w].get("sheet", w)
 
-static func textures(p: Dictionary, a: String, row: int) -> Array[Texture2D]:
-	var out: Array[Texture2D] = []
+## Every layer that has something to draw, as [texture, dye number].
+static func stack(p: Dictionary, a: String, row: int) -> Array:
+	var out := []
 	var s := sheet_for(a, p)
 	for l in layers(p, row in [3, 4, 5], s):
-		var x := texture(l, s)
-		if x: out.append(x)
+		var x := texture(l.get_slice("#", 0), s)
+		if x: out.append([x, float(l.get_slice("#", 1)) if "#" in l else 0.0])
+	return out
+static func textures(p: Dictionary, a: String, row: int) -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	for q in stack(p, a, row): out.append(q[0])
 	return out
 
 func refresh() -> void: _key = ""
@@ -185,9 +193,14 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 				appearance.equip = me.equip.duplicate()
 				appearance.equip.main = null
 				appearance.equip.off = {"id": "wooden_shield"}
-			var tex := textures(appearance, anim, row)
+			var tex := stack(appearance, anim, row)
+			var dyes := PackedFloat32Array()
+			dyes.resize(12)
 			_mat.set_shader_parameter("count", tex.size())
-			for i in tex.size(): _mat.set_shader_parameter("l%d" % i, tex[i])
+			for i in tex.size():
+				_mat.set_shader_parameter("l%d" % i, tex[i][0])
+				dyes[i] = tex[i][1]
+			_mat.set_shader_parameter("dyes", dyes)
 	var c := Vector2i(a[1] + f, row)
 	if c != _cell:
 		_cell = c
@@ -210,6 +223,9 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 	else: _shadow.rotation = Vector3.ZERO
 
 func show_body(v: bool) -> void: _quad.visible = v
+
+## Shifts every color. Superior monsters use it.
+func turn_hue(a: float) -> void: _mat.set_shader_parameter("hue", a)
 
 func dissolve(progress: float) -> void:
 	_mat.set_shader_parameter("dissolve", progress)

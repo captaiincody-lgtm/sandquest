@@ -133,6 +133,8 @@ func _draw() -> void:
 	_aiming()
 	_vitals()
 	_skill_bar()
+	_weapons()
+	_effects()
 	_minimap()
 	_messages()
 
@@ -150,7 +152,12 @@ func _world_labels() -> void:
 		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow + m.air))
 		if s == null: continue
 		var d: int = m.def.level - Game.p.level
-		_txt("Lv%d %s" % [m.def.level, m.def.name], s, 19, Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER)
+		_txt("Lv%d %s" % [m.def.level, m.def.name], s, 19, Color("#ffd23d") if m.superior else (Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE)), HORIZONTAL_ALIGNMENT_CENTER)
+		if Game.player.sneaking and m.noticing > 0.02: # how close it is to spotting you
+			var q := Rect2((s + Vector2(-20, -30)).round(), Vector2(40, 7))
+			draw_rect(q.grow(2), Kit.DARK)
+			draw_rect(Rect2(q.position, Vector2(roundf(40 * m.noticing), 7)), Color("#ffe08a").lerp(Color("#ff4a3c"), m.noticing))
+			_txt("?", s + Vector2(0, -34), 22, Color("#ffe08a").lerp(Color("#ff4a3c"), m.noticing), HORIZONTAL_ALIGNMENT_CENTER)
 		if fight:
 			var r := Rect2((s + Vector2(-29, 5)).round(), Vector2(58, 5))
 			draw_rect(r.grow(2), Kit.DARK)
@@ -160,6 +167,11 @@ func _world_labels() -> void:
 		if n is Portal and Combat.flat_dist(n.global_position, pp) < 24:
 			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
 			if s != null: _txt(n.data.text, Vector2(s.x, maxf(s.y, 90)), 23, Color("#e2c4ff"), HORIZONTAL_ALIGNMENT_CENTER)
+		if n is Keeper and Combat.flat_dist(n.global_position, pp) < 18:
+			var s: Variant = screen(n.global_position + Vector3.UP * 3.15)
+			if s != null:
+				_txt(n.who.name, s, 21, Color("#ffd9a0"), HORIZONTAL_ALIGNMENT_CENTER)
+				_txt(n.who.trade, s + Vector2(0, 16), 16, Kit.DIM, HORIZONTAL_ALIGNMENT_CENTER)
 		if n is Smith and Combat.flat_dist(n.global_position, pp) < 18:
 			var s: Variant = screen(n.global_position + Vector3.UP * 2.45)
 			if s != null:
@@ -348,6 +360,54 @@ func _skill_bar() -> void:
 		_keycap(r.position,"R" if j == 0 else "T")
 		_txt(str(count),r.position+Vector2(50,50),20,Kit.INK if count else Kit.DIM,HORIZONTAL_ALIGNMENT_RIGHT)
 
+## Both weapons, next to the skill bar: the one in your hands, and the one X brings out.
+var _swapped := 0.0
+var _held := ""
+func _weapons() -> void:
+	var p := Game.p
+	var e: Dictionary = p.equip
+	var other: Variant = p.spare.get("main") if p.spare else null
+	var now: String = e.main.id if e.get("main") else ""
+	if now != _held:
+		_held = now
+		_swapped = Game.time
+	var at := Vector2(roundf(size.x / 2) + 272, size.y - 87)
+	if p.cls == "pirate": # both at once, one for each button
+		draw_style_box(_tray, Rect2(at, Vector2(134, 76)))
+		for i in 2:
+			var it: Variant = e.get("main" if i == 0 else "off")
+			var r := Rect2(at + Vector2(10 + i * 60, 9), Vector2(54, 54))
+			_frame(r)
+			if it: _icon(it.id, r.grow(-7))
+			_txt("Left" if i == 0 else "Right", r.position + Vector2(27, 62), 15, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	draw_style_box(_tray, Rect2(at, Vector2(134, 76)))
+	var r := Rect2(at + Vector2(10, 9), Vector2(58, 58))
+	_frame(r)
+	if now: _icon(now, r.grow(-6))
+	var glow := clampf(1.0 - (Game.time - _swapped) * 2.0, 0, 1)
+	if glow > 0: draw_rect(r.grow(-1), Color(Kit.HOT, glow), false, 3)
+	var q := Rect2(at + Vector2(78, 21), Vector2(46, 46))
+	draw_rect(q, Kit.BG)
+	draw_rect(q, Kit.BG3, false, 2)
+	if other: _icon(other.id, q.grow(-6), Color(1, 1, 1, 0.75))
+	else: _txt("+", q.get_center() + Vector2(0, 8), 26, Kit.LINE, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
+	_keycap(q.position, "X")
+
+## Potions and meals still working, with the time left.
+func _effects() -> void:
+	var x := 18.0
+	for k in Game.p.buffs:
+		var b: Dictionary = Game.p.buffs[k]
+		var r := Rect2(x, size.y - 66, 44, 44)
+		_frame(r)
+		_icon(b.id, r.grow(-6))
+		if b.plus: draw_rect(r.grow(-2), Kit.HOT, false, 2)
+		draw_rect(Rect2(r.position + Vector2(0, 46), Vector2(44, 5)), Kit.DARK)
+		draw_rect(Rect2(r.position + Vector2(1, 47), Vector2(roundf(42 * b.left / b.full), 3)), Kit.JADE if b.left > 60 else Kit.BAD)
+		_txt("%dm" % ceili(b.left / 60) if b.left > 60 else "%ds" % ceili(b.left), r.position + Vector2(22, -4), 16, Kit.INK if b.left > 60 else Kit.BAD, HORIZONTAL_ALIGNMENT_CENTER)
+		x += 52
+
 func _heal_icon(bag: Array) -> String: return _first(bag, Player.HEALS)
 
 ## The first of these in bag order, which is the one the key uses.
@@ -364,6 +424,8 @@ func _keycap(at: Vector2, key: String) -> void:
 # One pixel per cell with a dark contour, cached once for each kind of marker.
 const PINS := {
 	"smith": ["1111111","0111110","0001000","0011100","0111110"],
+	"shop": ["0111110","1010101","1111111","0100010","0111110"],
+	"flask": ["0011100","0001000","0011100","0112110","0111110"],
 	"stone": ["0001000","0011100","0112110","0011100","0001000","0111110"],
 	"chest": ["0111110","1111111","2221222","1122211","1111111"],
 	"dig": ["10001","01010","00100","01010","10001"],
@@ -393,6 +455,7 @@ static func pin(kind: String, color: Color) -> Texture2D:
 func _kind(t: Thing) -> String:
 	if t is GatherNode: return t.skill
 	if t is Smith: return "smith"
+	if t is Keeper: return "shop" if t.who.trade == "General Merchant" else "flask"
 	if t is Waystone: return "stone"
 	if t is DigSpot: return "dig"
 	if t is Portal: return "portal"
@@ -479,9 +542,15 @@ func _messages() -> void:
 	if Game.player.air < Player.LUNGS:
 		var k: float = Game.player.air / Player.LUNGS
 		_bar(Rect2(size.x / 2 - 90, size.y - 172, 180, 22), k, Color("#6fd0e6") if k > 0.3 else Color("#e5533f"), "Air")
+	if Game.p.played > 4 and Game.p.played < 26 and Game.p.level == 1: # say it once, plainly
+		var at := Vector2(size.x / 2, size.y - 206) # clear of the controls box
+		var line := "You carry two weapons. Left click punches, right click fires the pistol" if Game.p.cls == "pirate" else ("You carry two weapons. Press X to switch to your %s" % Items.ALL[Game.p.spare.main.id].name.to_lower() if Game.p.spare.get("main") else "")
+		if line: _txt(line, at, 23, Color(Kit.HOT, clampf(26 - Game.p.played, 0, 1)), HORIZONTAL_ALIGNMENT_CENTER)
+	if Game.player.sneaking:
+		_txt("Crawling", Vector2(size.x / 2, size.y - 100), 19, Kit.JADE, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.player.swimming:
 		_txt("Space up, C dive", Vector2(size.x / 2, size.y - 184), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.p.played < 16:
-		var lines := ["WASD move, Shift sprint, mouse look", "Left click attack, right click heavy", "C roll, Space jump, F interact, Tab menu"]
-		draw_style_box(_tray, Rect2(18, size.y - 118, 318, 84))
-		for i in 3: _txt(lines[i], Vector2(30, size.y - 93 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+		var lines := ["WASD move, Shift sprint, mouse look", "Left click attack, right click heavy", "Ctrl roll, C crawl, Space jump, F interact, Tab menu"]
+		draw_style_box(_tray, Rect2(18, size.y - 178, 396, 84))
+		for i in 3: _txt(lines[i], Vector2(30, size.y - 153 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)

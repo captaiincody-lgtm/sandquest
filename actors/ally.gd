@@ -9,6 +9,7 @@ var facing := 0.0
 var velocity := Vector3.ZERO
 var dead := 0.0
 var swimming := false
+var sneaking := false
 var health := 1.0        ## share of full
 var res := 1.0
 var act := {}            ## only says whether they're rolling
@@ -44,6 +45,8 @@ func hear(q: Array) -> void:
 	doll.flip = q[6]
 	doll.bashing = q[7] & 1 != 0
 	swimming = q[7] & 2 != 0
+	sneaking = q[7] & 64 != 0
+	doll.position.y = Player.LYING if sneaking and q[3] == "glide" else 0.0
 	dead = 1.0 if q[7] & 4 else 0.0
 	act = {"type": "roll"} if q[7] & 8 else {}
 	_hurt = q[7] & 16 != 0

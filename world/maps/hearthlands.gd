@@ -5,6 +5,8 @@ const SUB := "Levels 1 to 9"
 const START := Vector2(1, 10)
 const SMITH := Vector2(-9, -7)
 const SMITH_ID := "brannoc"
+## Everyone else with a stall. Who they are is in things/keeper.gd.
+const KEEPERS := [{"id": "tilly", "x": 9.5, "z": -3.5, "turn": -0.9}, {"id": "orrin", "x": -12.5, "z": 0, "turn": 1.57}]
 
 const REGIONS := [
 	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a loud blacksmith"},
@@ -18,6 +20,7 @@ const REGIONS := [
 	{"id": "duskwood", "name": "Duskwood", "x": -4, "z": -112, "r": 30, "tile": "deepwood", "sub": "Wolves, level 4"},
 	{"id": "hollow", "name": "Howling Hollow", "x": -72, "z": -112, "r": 24, "tile": "deepwood", "sub": "Direwolves, level 6"},
 	{"id": "rise", "name": "Bearclaw Rise", "x": 66, "z": -118, "r": 20, "tile": "deepwood", "sub": "Bears, level 8"},
+	{"id": "moonhowl", "name": "Moonhowl Clearing", "x": -37, "z": -82, "r": 14, "tile": "deepwood", "sub": "Field boss: the Alpha Wolf, level 9. Bring friends"},
 	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": "Nobody remembers who leaned them"},
 	{"id": "gate", "name": "Sunward Gate", "x": 132, "z": 12, "r": 13, "tile": "sand", "sub": "The road ends at a door. Beyond it: level 10 and up"},
 ]
@@ -31,6 +34,7 @@ const SPAWNS := [
 	{"mob": "coyote", "x": 94, "z": 34, "r": 9, "count": 4},
 	{"mob": "wolf", "x": 118, "z": -4, "r": 9, "count": 4},
 	{"mob": "bear", "x": 66, "z": -119, "r": 15, "count": 5},
+	{"mob": "alpha_wolf", "x": -37, "z": -82, "r": 2, "count": 1, "respawn": 60, "clear": 24, "leash": 40},
 	# Grubtooth Warren. Goblins only come back after `respawn` seconds, and only once you're `clear` meters away (32 unless set).
 	{"mob": "goblin_warrior", "x": -103, "z": 22, "r": 4.5, "count": 2, "respawn": 150},
 	{"mob": "goblin_rogue", "x": -121, "z": 18, "r": 6.5, "count": 2, "respawn": 150},
@@ -49,6 +53,15 @@ const GATHER := [
 	{"kind": "mining", "x": 62, "z": 50, "r": 16, "count": 10},
 	{"kind": "fishing", "x": 0, "z": 68, "r": 20, "count": 7},
 	{"kind": "foraging", "x": 60, "z": -76, "r": 15, "count": 11},
+	{"kind": "tin", "x": 62, "z": 50, "r": 18, "count": 5},
+	{"kind": "iron", "x": 66, "z": -12, "r": 24, "count": 6},
+	{"kind": "silver", "x": 66, "z": -118, "r": 19, "count": 6},
+	{"kind": "perch", "x": 0, "z": 68, "r": 22, "count": 4},
+	{"kind": "pike", "x": 0, "z": 68, "r": 22, "count": 4},
+	{"kind": "sturgeon", "x": 0, "z": 68, "r": 22, "count": 3},
+	{"kind": "redcap", "x": -58, "z": 34, "r": 21, "count": 7},
+	{"kind": "moonpetal", "x": -4, "z": -112, "r": 27, "count": 8},
+	{"kind": "starroot", "x": 66, "z": -118, "r": 19, "count": 6},
 ]
 
 const STONES := [
@@ -83,6 +96,7 @@ const PATHS := [
 	[[58, -10], [54, -36], [58, -64]],
 	[[2, -54], [0, -82], [-4, -112]],
 	[[-4, -112], [-38, -108], [-70, -112]],
+	[[2, -54], [-16, -70], [-30, -80]],
 	[[-4, -112], [30, -112], [60, -117]],
 	[[-48, 30], [-66, 24], [-80, 22], [-92, 22]],
 	[[30, 2], [48, 18], [70, 22], [92, 16], [112, 20], [133, 12]],
@@ -97,7 +111,7 @@ const TOWN := {"x": 0, "z": 0, "r": 27}
 const LAKE := Vector2(0, 68) # middle of the 64 x 60 sheet of water
 ## Tall grass that falls to any attack. It grows in patches on these tiles.
 const BRUSH := {"look": "tallgrass", "patches": 130, "on": ["grass", "meadow", "forest", "deepwood", "moss"], "chips": ["#86c261", "#5f9a47", "#b6e07a"]}
-const DIG := {"kind": "digging", "count": 24}
+const DIG := {"digging": 16, "mossy_mound": 7, "old_grave": 6, "lost_strongbox": 5}
 const SKY := {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}
 const STORMS := false
 

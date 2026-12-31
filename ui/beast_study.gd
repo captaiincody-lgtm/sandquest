@@ -123,6 +123,8 @@ func field_note() -> String:
 		return "At half health he stops to drink. Hit him while he does. After that he is twice the size, twice the damage and half again as fast."
 	if spec.has("boss") and spec.boss.has("storm"):
 		return "The red circle is where it will land. At half health it calls a sandstorm, so stay close enough to see it."
+	if spec.has("boss") and spec.boss.has("helpers"):
+		return "Red ground is where it will hit. Cleave is a cone, Rush is a lane, and Moonfall chases your feet, so keep moving. When it Howls, run in close: the ring only hurts at a distance. Two wolves join at 70% and 35%."
 	if spec.has("burrow"):
 		return "Leave the ring before the gold bar ends. It stays above ground through the long green section, and that is your chance."
 	if spec.has("burst"):

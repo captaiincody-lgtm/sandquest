@@ -9,24 +9,25 @@ var _chest: ChestBox
 func _init(k := "digging") -> void:
 	kind = k
 	spec = Life.NODES[k]
-	dot = Color("#ffe9b0")
+	dot = Color(spec.get("dot", "#ffe9b0"))
 	dot_range = 22
 func label() -> String: return Life.prompt(kind)
 func label_height() -> float: return 1.3
 func interact() -> void: if Life.allowed(kind): Game.player.gather(self, kind)
 
 func _ready() -> void:
-	var earth := "redsand" if spec.need > 1 else "soil"
+	var earth := "redsand" if spec.need >= 10 else "soil"
 	var b := Shapes.Batch.new().add(earth, Shapes.blob(0.85, 0.28, 1), 0, 0.02, 0).add(earth, Shapes.blob(0.3, 0.6, 0), 0.5, 0.1, 0.35, 1).add(earth, Shapes.blob(0.24, 0.7, 0), -0.55, 0.1, 0.2, 2)
 	# two crossed sticks mark the spot
 	b.add("planks", Shapes.box(0.11, 0.95, 0.11), -0.34, 0.12, 0, 0, 0, -0.75).add("planks", Shapes.box(0.11, 0.95, 0.11), 0.34, 0.12, 0.05, 0, 0, 0.75)
 	# A binding and a short pennant keep the X visible among the flowers.
 	b.add("darkwood", Shapes.box(0.23, 0.13, 0.21), 0, 0.42, 0.03)
-	b.add("roof", Shapes.box(0.31, 0.13, 0.09), 0.4, 0.71, 0.01)
-	b.add("roof", Shapes.box(0.12, 0.08, 0.09), 0.51, 0.65, 0.01)
-	if spec.need > 1: # richer spots are marked by a half-buried urn
+	b.add("flag", Shapes.box(0.31, 0.13, 0.09), 0.4, 0.71, 0.01)
+	b.add("flag", Shapes.box(0.12, 0.08, 0.09), 0.51, 0.65, 0.01)
+	if spec.need >= 10: # desert spots are marked by a half-buried urn
 		b.add("gold", Shapes.cyl(0.2, 0.3, 0.34, 8), 0.62, 0.02, -0.2, 0, 0.5).add("gold", Shapes.cyl(0.26, 0.17, 0.2, 8), 0.62, 0.3, -0.06, 0, 0.5)
-	_mound = b.node()
+	_mound = MeshInstance3D.new()
+	_mound.mesh = b.mesh({"flag": Shapes.tinted("plaster", Color(spec.get("tint", "#d2483f")))})
 	add_child(_mound)
 	var h := Shapes.Batch.new()
 	for i in 9: h.add(earth, Shapes.blob(0.28, 0.6, 0), cos(i * 0.7) * 0.95, 0.05, sin(i * 0.7) * 0.8, i)
@@ -47,7 +48,7 @@ func reset() -> void:
 		var q: Variant = Game.world.free_spot(0, 0, 152, 0.45, 1.0, 2.6)
 		if q == null or Vector2(q.x - WorldMap.TOWN.x, q.z - WorldMap.TOWN.z).length() < WorldMap.TOWN.r or WorldMap.near_cave(q.x, q.z): continue
 		if Game.player and Combat.flat_dist(q, Game.player.global_position) < 25: continue
-		if Game.things.any(func(t): return t != self and Combat.flat_dist(t.global_position, q) < (20.0 if t is DigSpot else 3.0)): continue
+		if Game.things.any(func(t): return t != self and Combat.flat_dist(t.global_position, q) < (13.0 if t is DigSpot else 3.0)): continue
 		position = q
 		return
 

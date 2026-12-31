@@ -20,6 +20,7 @@ func warp(x: float, z: float) -> void:
 	Game.player.velocity = Vector3.ZERO
 	await frames(3)
 func start(cls: String) -> void:
+	Mob.superior_rate = 0.0 # they have a check of their own
 	if Game.playing: end()
 	await frames(2)
 	while main.crossing or WorldMap.id != "hearthlands": await frames(1)
@@ -65,7 +66,7 @@ func _ready() -> void:
 		await _finish()
 		return
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
-		for f in [_moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
+		for f in [_sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes, _moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
 		await _finish()
@@ -93,6 +94,7 @@ func _ready() -> void:
 	await _grass()
 	await _falling()
 	await _no_falling_out()
+	for f in [_sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
 	await _fights()
 	await _cave()
 	await _gathering()
@@ -160,7 +162,7 @@ func _classes() -> void:
 	for cls in Classes.ALL:
 		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons: # a pirate fights with both at once
 			await start(cls)
-			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
+			if Hero.weapon_type() != w: Hero.swap()
 			var acts := ["attack", "heavy_attack", "skill_1", "skill_2"]
 			for id in Classes.ALL[cls].skills: Game.p.skills[id] = 1
 			var n := 0
@@ -574,6 +576,337 @@ func _falling() -> void:
 	check(lost[1] >= 200 and lost[1] <= 400 and Game.p.coins == 10000 - lost[1] and Game.p.level == 5, "and %d of 10,000 copper, but never a level" % lost[1])
 	await frames(200)
 
+func _sneaking() -> void:
+	print("Sneaking")
+	await start("thief")
+	quiet()
+	var p := Game.player
+	var stage := world().block(0, 0, 60, 60, 58, 60)
+	var guard := Mob.spawn("coyote", {"x": 0, "z": 0, "r": 2, "leash": 200.0})
+	var put := func(z: float, facing: float):
+		guard.place()
+		guard.global_position = Vector3(0, 60, 0)
+		guard._home = guard.global_position
+		guard.facing = facing
+		guard.state = "idle"
+		guard._t = 999.0
+		p.global_position = Vector3(0, 60.05, z)
+		p.velocity = Vector3.ZERO
+		p.invuln = 1e6
+	put.call(9.0, 0.0)
+	await frames(6)
+	check(guard.state == "chase", "standing 9 m in front of a coyote gets you seen")
+	put.call(29.0, 0.0)
+	await tap("sneak")
+	check(p.sneaking, "C drops you into a crawl")
+	put.call(9.0, 0.0)
+	await frames(120)
+	check(guard.unaware() and guard.noticing == 0.0 and guard._senses.visible, "crawling there doesn't, and its awareness shows on the ground")
+	put.call(4.0, PI)
+	await frames(120)
+	check(guard.unaware(), "nor does crawling up 4 m behind it")
+	put.call(5.5, 0.0)
+	await frames(20)
+	var early := guard.unaware() and guard.noticing > 0.05
+	await frames(150)
+	check(early and guard.state != "idle", "crawling right in front of it does, after a moment")
+	put.call(1.9, PI)
+	p.sneaking = true
+	Game.cam_yaw = 0.0
+	Game.stats.crit = 0.0
+	guard.def = guard.def.duplicate()
+	guard.def.hp = 1e5
+	guard.hp = 1e5
+	await frames(4)
+	await tap("attack")
+	await frames(20)
+	var ambush := 1e5 - guard.hp
+	await frames(90) # past the surprise
+	put.call(1.9, PI)
+	p.sneaking = false
+	guard.hp = 1e5
+	await frames(4)
+	Game.stats.crit = 0.0
+	p._combo = 0
+	await tap("attack")
+	await frames(20)
+	check(not p.sneaking and guard.hp < 1e5 and ambush > 1.35 * (1e5 - guard.hp), "striking from a crawl hits harder (%d, then %d)" % [ambush, 1e5 - guard.hp])
+	put.call(3.0, 0.0)
+	guard.state = "chase"
+	p.sneaking = true
+	guard._seen = -99.0
+	var wall := world().block(0, 5, 8, 0.4, 60, 64)
+	p.global_position = Vector3(0, 60.05, 7.5)
+	guard.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 300:
+		guard.global_position = Vector3(0, 60, 2)
+		await frames(1)
+		if guard.state == "home": break
+	check(guard.state in ["home", "idle"], "crawl out of sight and it gives up")
+	p.sneaking = false
+	Settings.values.run_toggle = true
+	p.global_position = Vector3(-30, 60.05, 20)
+	await tap("sprint")
+	await hold_dir("move_up", 40)
+	var fast := Vector2(p.velocity.x, p.velocity.z).length()
+	check(p._running and fast > Player.RUN * 1.3, "Shift can be a toggle (%.1f m/s without holding it)" % fast)
+	Settings.values.run_toggle = false
+	Input.action_release("move_up")
+	await frames(10)
+	for e in [["roll", KEY_CTRL], ["sneak", KEY_C], ["swap", KEY_X]]: check(InputMap.action_get_events(e[0])[0].physical_keycode == e[1], "%s is on %s" % [e[0], OS.get_keycode_string(e[1])])
+	wall.queue_free()
+	stage.queue_free()
+func hold_dir(a: String, n: int) -> void:
+	Input.action_press(a)
+	await frames(n)
+
+func _arms() -> void:
+	print("Two weapons each")
+	for cls in Classes.ALL:
+		await start(cls)
+		quiet()
+		var first := Hero.weapon_type()
+		if cls == "pirate":
+			check(Hero.weapon_type(true) == "pistol" and not Hero.swap(), "pirates already hold both")
+			continue
+		var def: float = Game.stats.def
+		await tap("swap")
+		var second := Hero.weapon_type()
+		var tex := Doll.stack(Game.p, "attack", 0).size()
+		await tap("swap")
+		check(second != first and Hero.weapon_type() == first and Game.stats.def == def and tex > 1, "%s swaps between %s and %s" % [cls, first, second])
+	await start("fighter")
+	Hero.swap()
+	check(not Game.p.equip.get("off") and Game.p.spare.off.id == "wooden_shield", "a greatsword takes both hands")
+	Hero.add_item("wooden_shield")
+	Hero.equip({"id": "wooden_shield"})
+	check(not Game.p.equip.get("off") and Hero.count("wooden_shield") == 1, "so a shield won't go on with it")
+	var old := Game.new_character("magician")
+	for k in ["spare", "dyes", "buffs", "elixirs", "fish"]: old.erase(k)
+	old.dye = "dye_frost"
+	old.bag.append({"id": "willow_wand", "n": 1, "plus": 4})
+	Game.upgrade(old)
+	check(old.spare.main.id == "willow_wand" and old.spare.main.plus == 4 and not old.bag.any(func(b): return b.id == "willow_wand") and old.dyes.outfit == "dye_frost", "old saves keep their own second weapon, and their dye")
+	check(Classes.SKILLS.fireball.cd < 2.5 and Classes.SKILLS.fireball.cost > 25, "skills come back sooner and cost more")
+
+func _cooking_games() -> void:
+	print("Brewing and cooking by hand")
+	await start("fighter")
+	quiet()
+	Game.p.life.cooking.lv = 5
+	Hero.add_item("sageleaf", 30)
+	Hero.add_item("moon_trout", 4)
+	Hero.add_item("oak_log", 9)
+	var menu: Menu = main.menu
+	menu.open()
+	menu.go("life")
+	for perfect in [true, false]:
+		menu._trade = "alchemy"
+		menu._choose_brew(menu._first_recipe("alchemy"))
+		menu._set_batch(2)
+		menu.render()
+		menu._play(Life.RECIPES[menu._recipe])
+		var g: CraftGame = menu._game
+		g.set_process(false)
+		for i in 5:
+			g.needle = g.goal + (0.0 if perfect or i else 0.2)
+			g.press()
+		await get_tree().create_timer(1.2).timeout
+	check(Hero.find({"id": "health_potion", "plus": 1}).n == 2 and Hero.find({"id": "health_potion"}).n == 5, "five perfect stops make it Potent, and one slip doesn't")
+	menu._trade = "cooking"
+	menu._choose_brew(menu._first_recipe("cooking"))
+	for rare in [false, true]:
+		for perfect in ([true] if not rare else [false, true]):
+			menu._rare = rare
+			if not rare: Hero.add_item("lake_trout", 2)
+			menu.render()
+			menu._play(Life.RECIPES[menu._recipe])
+			var g: CraftGame = menu._game
+			g.set_process(false)
+			while not g.over:
+				g.step(1.0 / 60, false)
+				g.heat = clampf(g.target(), 0, 1) if perfect else 0.0
+			await get_tree().create_timer(1.2).timeout
+	menu.close()
+	var got := []
+	for q in 4: if Hero.find({"id": "grilled_trout", "plus": q}): got.append(Items.title({"id": "grilled_trout", "plus": q}))
+	check(got == ["Perfect Grilled Trout", "Superior Grilled Trout", "Extravagant Grilled Trout"], "a perfect cook, a rare fish, or both: " + ", ".join(got))
+	# somebody with human hands: aims with a delay and a wobble
+	var wins := 0
+	for n in 300:
+		var g := CraftGame.new("alchemy", 0)
+		while not g.over:
+			var due := absf(angle_difference(g.needle, g.goal))
+			g.set_block_signals(true)
+			g.needle = g.goal + randfn(0.0, 0.032) * g.pace() # 32 ms of error
+			g.marks.append(2 if absf(angle_difference(g.needle, g.goal)) <= g.sweet() else 1)
+			g.over = g.marks.size() >= CraftGame.ROUNDS
+			if due < 0: break
+		wins += int(g.marks.all(func(m): return m == 2))
+		g.free()
+	print("        a steady hand gets a perfect brew %d%% of the time" % (wins / 3))
+
+func _potions() -> void:
+	print("Potions, meals, purses and elixirs")
+	await start("fighter")
+	quiet()
+	Game.p.level = 20
+	Hero.recalc()
+	var atk: float = Game.stats.atk
+	Hero.add_item("warriors_draught", 1)
+	Hero.add_item("warriors_draught", 1, 1)
+	Hero.use_item({"id": "warriors_draught"})
+	var plain: float = Game.stats.atk
+	var time: float = Game.p.buffs.warriors_draught.left
+	Hero.use_item({"id": "warriors_draught", "plus": 1})
+	check(plain > atk and Game.stats.atk > plain and Game.p.buffs.warriors_draught.left > time and Game.p.buffs.size() == 1, "a potion lasts %d minutes, and a Potent one is stronger and lasts %d" % [time / 60, Game.p.buffs.warriors_draught.left / 60])
+	Game.p.buffs.warriors_draught.left = 0.05
+	await frames(10)
+	check(Game.stats.atk == atk and Game.p.buffs.is_empty(), "then it wears off")
+	var p := Game.player
+	var top := func() -> float:
+		var y := p.global_position.y
+		var best := 0.0
+		await tap("jump")
+		for i in 60:
+			await frames(1)
+			best = maxf(best, p.global_position.y - y)
+		return best
+	Game.p.skills.erase("leap")
+	await warp(8, 16)
+	await frames(30)
+	var low: float = await top.call()
+	Hero.add_item("featherstep")
+	Hero.use_item({"id": "featherstep"})
+	var high: float = await top.call()
+	check(high > low * 1.2, "Featherstep jumps higher (%.1f m, then %.1f)" % [low, high])
+	for r in Life.RECIPES: if Items.ALL[r.out].has("brew") and not Items.ALL[r.out].get("food", false) and (Items.ALL[r.out].minutes < 10 or Items.ALL[r.out].minutes > 30): check(false, r.out + " lasts the wrong time")
+	Hero.add_item("purse_tiny")
+	var coins: int = Game.p.coins
+	Hero.use_item({"id": "purse_tiny"})
+	check(Game.p.coins > coins and Hero.count("purse_tiny") == 0, "a purse opens for %d copper" % (Game.p.coins - coins))
+	var wrong := []
+	for id in Treasure.elixirs():
+		var k: String = Items.ALL[id].elixir.keys()[0]
+		var was: float = Game.stats[k]
+		Hero.add_item(id)
+		Hero.use_item({"id": id})
+		if Game.stats[k] <= was: wrong.append(id)
+	check(wrong.is_empty() and Treasure.elixirs().size() == Stats.ALL.values().filter(func(s): return not s.get("hidden", false)).size(), "%d elixirs, one for every stat, each for good" % Treasure.elixirs().size())
+
+func _treasure() -> void:
+	print("Rare drop table")
+	var n := 400000
+	var tally := {}
+	for i in n: for id in Treasure.roll(): tally[id] = tally.get(id, 0) + 1
+	for q in Treasure.TABLE: print("        %s 1 in %d, meant to be 1 in %d" % [q[0], n / maxi(1, tally.get(q[0], 0)), Treasure.odds(q[0])])
+	var el: int = Treasure.elixirs().reduce(func(t, k): return t + tally.get(k, 0), 0)
+	check(absf(el - n / 5000.0) < 40, "elixirs drop 1 in %d" % (n / maxi(1, el)))
+	check(absf(n / float(tally.sapphire) / Treasure.odds("sapphire") - 1) < 0.1, "sapphires match the bestiary's odds")
+
+func _superior() -> void:
+	print("Superior monsters")
+	await start("fighter")
+	quiet()
+	Mob.superior_rate = Monsters.SUPERIOR_RATE
+	var up := 0
+	var m := Mob.spawn("wolf", {"x": 0, "z": -60, "r": 5})
+	for i in 5000:
+		m.dress(false)
+		m.place()
+		up += int(m.superior)
+	check(up > 60 and up < 145, "%d of 5000 spawns were Superior" % up)
+	m.dress(true)
+	check(m.def.name == "Superior Wolf" and m.def.level == Monsters.ALL.wolf.level + 1 and m.def.exp == Monsters.ALL.wolf.exp * 3, "%s, level %d, %d EXP" % [m.def.name, m.def.level, m.def.exp])
+	Game.p.exp = 0
+	Game.p.level = 40
+	Hero.recalc()
+	m.hp = 1
+	m.damage(50, 0, 0, 0, 0)
+	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
+	Mob.superior_rate = 0.0
+
+func _alpha() -> void:
+	print("The Alpha Wolf")
+	await start("fighter")
+	quiet()
+	var p := Game.player
+	Game.p.level = 9
+	Hero.recalc()
+	_sturdy()
+	var a := boss_of("alpha_wolf")
+	check(a.def.level == 9 and a.def.size > Monsters.ALL.bear.size, "level 9 and bigger than a bear")
+	a.process_mode = Node.PROCESS_MODE_INHERIT
+	await warp(-37, -77)
+	var seen := {}
+	var hurt_by := {}
+	for i in 60 * 70:
+		await frames(1)
+		_sturdy()
+		if a.state == "windup": seen[a._move] = 1
+		if p._hurt > 0.2 and a.state == "strike": hurt_by[a._move] = 1
+		if a.state == "chase" and a._cd < 0.1 and a._moves > 5 and a._fars < 4 and Combat.flat_dist(p.global_position, a.global_position) < 6: await warp(-37 + (9 if a.global_position.x < -37 else -9), -82)
+		if i == 1500: a.hp = a.def.hp * 0.68
+	check(["swing", "cleave", "howl", "rush", "moonfall", "pounce"].all(func(k): return seen.has(k)), "it uses every attack: " + ", ".join(seen.keys()))
+	print("        hurt by ", hurt_by.keys())
+	check(Game.mobs.filter(func(m): return m.zone.has("called") and m.id == "wolf").size() == 2, "two wolves answer it")
+	# the red ground tells the truth
+	var at := Vector3(0, 60, 0)
+	var stage := world().block(0, 0, 40, 40, 58, 60)
+	for q in [["cone", 7.5, Vector3(0, 60, 5), true], ["cone", 7.5, Vector3(0, 60, -5), false], ["cone", 7.5, Vector3(0, 60, 8.5), false], ["lane", 16.0, Vector3(1.2, 60, 14), true], ["lane", 16.0, Vector3(2.4, 60, 8), false], ["donut", 11.0, Vector3(0, 60, 3), false], ["donut", 11.0, Vector3(0, 60, 8), true]]:
+		p.global_position = q[2]
+		p.invuln = 0
+		p.dead = 0
+		Game.p.hp = 1e6
+		Mob.zone_hits(q[0], at, q[1], 10, 9, 0.0)
+		check((Game.p.hp < 1e6) == q[3], "%s at (%.1f, %.1f): %s" % [q[0], q[2].x, q[2].z, "hit" if q[3] else "safe"])
+	stage.queue_free()
+
+func _stalls() -> void:
+	print("Merchants and alchemists")
+	await start("ranger")
+	quiet()
+	var p := Game.player
+	var menu: Menu = main.menu
+	var keepers: Array = Game.things.filter(func(t): return t is Keeper)
+	check(keepers.size() == 2, "%d stalls in Hearthmere" % keepers.size())
+	for k in keepers:
+		var found := false
+		for i in 12:
+			await warp(k.global_position.x + sin(i * TAU / 12) * 2.6, k.global_position.z + cos(i * TAU / 12) * 2.6)
+			await frames(6)
+			if p.target == k: found = true; break
+		await tap("interact")
+		check(found and menu.visible and Game.keeper == k.id, "%s, %s, opens shop" % [k.who.name, k.who.trade])
+		for tab in Menu.STALL: menu.go(tab); await get_tree().process_frame
+		menu.close()
+	Game.keeper = "tilly"
+	Game.p.coins = 100
+	Hero.add_item("wolf_pelt", 3)
+	menu.open("shop")
+	menu._buy_stock("vigor_tonic", 2, 30)
+	menu._sell_some({"id": "wolf_pelt", "plus": 0}, 3)
+	menu.close()
+	check(Hero.count("vigor_tonic") == 4 and Game.p.coins == 100 - 60 + 48, "sells potions and buys pelts")
+	for w in Keeper.WHO: for q in Keeper.WHO[w].stock: if q[1] <= Items.sell_price({"id": q[0]}): check(false, "%s could be bought and sold back for profit" % q[0])
+	Game.keeper = ""
+
+func _dyes() -> void:
+	print("Dyes")
+	await start("magician")
+	for id in ["iron_cuirass", "leather_boots"]: Hero.add_item(id)
+	Game.p.level = 5
+	for id in ["iron_cuirass", "leather_boots"]: Hero.equip({"id": id})
+	check(not Hero.paint("chest", "dye_frost"), "no dye, no color")
+	Hero.add_item("dye_frost")
+	Hero.add_item("dye_ember")
+	Hero.paint("chest", "dye_frost")
+	Hero.paint("feet", "dye_ember")
+	Hero.paint("head", "dye_ember")
+	var l := Doll.layers(Game.p, false, "base")
+	check(l.has("worn/iron_cuirass#2") and l.has("worn/leather_boots#1") and l.has("clothes/magician_head@dye_ember") and l.has("body/magician"), "each piece takes its own dye")
+	check(Hero.count("dye_frost") == 1, "and the dye isn't used up")
+
 func _fights() -> void:
 	print("Difficulty")
 	for cls in ["fighter", "ranger", "magician"]:
@@ -605,15 +938,15 @@ func _cave() -> void:
 	check(WorldMap.CAVE.rooms.size() >= 5, "%d rooms" % WorldMap.CAVE.rooms.size())
 	check(Game.things.filter(func(t): return t is Chest and WorldMap.roofed(t.global_position.x, t.global_position.z)).size() == 2, "two treasure chests")
 	for k in ["rogue", "warrior", "tank", "ranger", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "goblin_" + k and WorldMap.roofed(m.global_position.x, m.global_position.z)), "goblin %s lives there" % k)
-	for m in Game.mobs: if m.zone.has("respawn"): check(m.global_position.y < 3 and m.global_position.y > 0.5, "%s stands on the cave floor" % m.id)
+	for m in Game.mobs: if m.zone.has("respawn") and m.id != "alpha_wolf": check(m.global_position.y < 3 and m.global_position.y > 0.5, "%s stands on the cave floor" % m.id)
 	check(Game.things.all(func(t): return t is Chest or t is Hoard or t is Portal or not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "nothing else spawned in the mountain")
 	print("The Chieftain")
 	for cls in Classes.ALL:
 		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons: # a pirate fights with both at once
 			await start(cls)
-			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
+			if Hero.weapon_type() != w: Hero.swap()
 			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
-			var boss: Mob = Game.mobs.filter(func(m): return m.def.has("boss"))[0]
+			var boss: Mob = boss_of("goblin_chieftain")
 			check(not hoard.visible and not hoard.ready_to_use, "hoard hidden at first") if cls == "fighter" else null
 			await warp(-143, 30)
 			Game.player.invuln = 999
@@ -639,35 +972,39 @@ func _gathering() -> void:
 	print("Gathering")
 	await start("thief")
 	quiet()
-	for s in WorldMap.GATHER:
-		var skill: String = Life.NODES[s.kind].skill
-		var ns: Array = Game.things.filter(func(t): return t is GatherNode and t.kind == s.kind)
-		check(ns.size() >= s.count - 2, "%d %s nodes" % [ns.size(), skill])
-		var done := false
-		for n in ns:
-			for k in 10:
-				var r := 3.4 if skill == "fishing" else 1.6
-				await warp(n.global_position.x + sin(k * 0.63) * r, n.global_position.z + cos(k * 0.63) * r)
-				await frames(8)
-				if Game.player.target != n: continue
-				await tap("interact")
-				if not Game.player.act: continue
-				await frames(40)
-				check(Game.player.doll.anim == Life.ALL[skill].anim, "%s shows its tool (%s)" % [skill, Game.player.doll.anim])
-				await frames(260)
-				done = Game.p.life[skill].exp > 0 and Hero.count(Life.ALL[skill].item) > 0
-				check(done, "%s gives %s" % [skill, Life.ALL[skill].item])
-				check(not n.ready_to_use, "node used up")
+	for k in Game.p.life: Game.p.life[k].lv = 20
+	for s in WorldMap.GATHER: await _gather_one(s)
+
+func _gather_one(s: Dictionary) -> void:
+	var spec: Dictionary = Life.NODES[s.kind]
+	var skill: String = spec.skill
+	var ns: Array = Game.things.filter(func(t): return t is GatherNode and t.kind == s.kind and t.dot_range > 1)
+	check(ns.size() >= s.count - 1, "%d %s nodes" % [ns.size(), s.kind])
+	for n in ns:
+		for k in 10:
+			var r := 3.4 if skill == "fishing" else 1.6
+			await warp(n.global_position.x + sin(k * 0.63) * r, n.global_position.z + cos(k * 0.63) * r)
+			await frames(8)
+			if Game.player.target != n: continue
+			await tap("interact")
+			if not Game.player.act: continue
+			await frames(20)
+			var tool_ok: bool = Game.player.doll.anim == Life.ALL[skill].anim
+			var xp: int = Game.p.life[skill].exp
+			await frames(280)
+			var got: int = Hero.count(spec.item) + (Hero.count(spec.rare) if spec.has("rare") else 0)
+			check(tool_ok and Game.p.life[skill].exp > xp and got > 0 and not n.ready_to_use, "%s gives %d %s" % [s.kind, got, spec.item])
+			if s.kind in Life.ALL:
 				await frames(60 * 13)
 				check(n.ready_to_use, "node grew back")
-				break
-			if done: break
-		if not done: check(false, "could not use any %s node" % skill)
+			return
+	check(false, "could not use any %s node" % s.kind)
 
 func _digging() -> void:
 	print("Digging")
 	var spots: Array = Game.things.filter(func(t): return t is DigSpot)
-	check(spots.size() == WorldMap.DIG.count, "%d dig spots" % spots.size())
+	for k in Game.p.life: Game.p.life[k].lv = 20
+	check(spots.size() == WorldMap.DIG.values().reduce(func(a, b): return a + b, 0), "%d dig spots" % spots.size())
 	var dry := spots.all(func(s): return s.global_position.y > WorldMap.WATER)
 	check(dry, "all on dry land")
 	var ok := 0
@@ -880,7 +1217,7 @@ func _pyramid() -> void:
 	Game.player.global_position.y = 29
 	await frames(60)
 	check(Game.player.global_position.y > 28 and not WorldMap.inside(Game.player.global_position), "the summit is solid over the rooms below")
-	for k in ["rogue", "ranger", "tank", "mage", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "sandgoblin_" + k and WorldMap.near_cave(m.global_position.x, m.global_position.z)), "SandGoblin %s lives there" % k)
+	for k in ["rogue", "ranger", "tank", "mage", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "sandgoblin_" + k and WorldMap.near_cave(m.global_position.x, m.global_position.z)), "Sand Goblin %s lives there" % k)
 	for m in Game.mobs: if m.zone.has("respawn") and m.id != "sphinx" and absf(m.global_position.y - WorldMap.ground(m.global_position.x, m.global_position.z)) > 0.6: check(false, "%s stands on the floor" % m.id)
 	check(Game.things.all(func(t): return t is Chest or t is Hoard or not WorldMap.near_cave(t.global_position.x, t.global_position.z) or t is Waystone), "nothing else spawned on the pyramid")
 
@@ -892,11 +1229,11 @@ func _sturdy() -> void:
 func boss_of(id: String) -> Mob: return Game.mobs.filter(func(m): return m.id == id)[0]
 
 func _warlord() -> void:
-	print("The SandGoblin Chieftain")
+	print("The Sand Goblin Chieftain")
 	for cls in Classes.ALL:
 		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons:
 			await veteran(cls, 14)
-			if Hero.weapon_type() != w: for b in Game.p.bag.duplicate(): if Items.ALL[b.id].get("weapon", "") == w: Hero.equip(b)
+			if Hero.weapon_type() != w: Hero.swap()
 			await cross("sunscar")
 			var boss := boss_of("sandgoblin_chieftain")
 			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
@@ -988,7 +1325,7 @@ func _desert_tricks() -> void:
 		g._spry = 0
 		g.state = "chase"
 		if g.evades(0): dodged += 1
-	check(dodged > 5 and dodged < 28, "SandGoblin rogues flip away from %d of 40 hits" % dodged)
+	check(dodged > 5 and dodged < 28, "Sand Goblin rogues flip away from %d of 40 hits" % dodged)
 	var m: Mob = alone.call("sandgoblin_mage")
 	p.invuln = 999
 	await warp(m.global_position.x + 3, m.global_position.z)
@@ -1105,21 +1442,21 @@ func _desert_tricks() -> void:
 				await warp(n.global_position.x + sin(k * 0.52) * r, n.global_position.z + cos(k * 0.52) * r)
 				await frames(8)
 				if p.target != n: continue
-				Game.p.life[spec.skill].lv = 9
+				Game.p.life[spec.skill].lv = spec.need - 1
 				await tap("interact")
 				var refused := p.act.is_empty()
-				Game.p.life[spec.skill].lv = 10
+				Game.p.life[spec.skill].lv = spec.need
 				await tap("interact")
 				if not p.act: continue
 				await frames(330)
-				done = Hero.count(spec.item) > 0
-				check(refused and done, "%s needs %s 10, then gives %s" % [spec.node, spec.skill, spec.item])
+				done = Hero.count(spec.item) + Hero.count(spec.get("rare", "none")) > 0
+				check(refused and done, "%s needs %s %d, then gives %s" % [spec.node, spec.skill, spec.need, spec.item])
 				break
 			if done: break
 		if not done: check(false, "could not use any " + q.kind)
 	Game.p.life.digging.lv = 10
 	var spots: Array = Game.things.filter(func(t): return t is DigSpot)
-	check(spots.size() == WorldMap.DIG.count and spots.all(func(t): return t.kind == "buried_cache" and t.global_position.y > WorldMap.WATER and not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "%d buried caches on open ground" % spots.size())
+	check(spots.size() == WorldMap.DIG.values().reduce(func(a, b): return a + b, 0) and spots.all(func(t): return WorldMap.DIG.has(t.kind) and t.global_position.y > WorldMap.WATER and not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "%d buried caches on open ground" % spots.size())
 	var coins: int = Game.p.coins
 	await warp(spots[0].global_position.x, spots[0].global_position.z + 1.4)
 	await frames(10)

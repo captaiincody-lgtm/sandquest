@@ -73,4 +73,7 @@ static func cannonball(p: Player, m: float) -> void:
 static func anchor_slam(p: Player, m: float) -> void:
 	p.velocity.y = 6
 	Sfx.play("jump")
-	Game.after(0.38, func(): if p.dead <= 0: Combat.blast(p.global_position, 4.4, {"mult": m, "knock": 3.0, "stun": 1.2}, "#8fd0e0"))
+	var at := p.global_position + Combat.dir(p.facing) * 1.6
+	at.y = Game.world.floor_at(at + Vector3.UP * 0.5)
+	Game.fx.anchor(at, p.facing, 0.38)
+	Game.after(0.38, func(): if p.dead <= 0: Combat.blast(at, 4.4, {"mult": m, "knock": 3.0, "stun": 1.2}, "#8fd0e0"))

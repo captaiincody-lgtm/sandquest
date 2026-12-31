@@ -5,6 +5,7 @@ const SUB := "Level 10 and up"
 const START := Vector2(-131, 10)
 const SMITH := Vector2(-93, 1)
 const SMITH_ID := "zahra"
+const KEEPERS := [{"id": "dov", "x": -79, "z": 5, "turn": -0.8}, {"id": "nefra", "x": -95, "z": 21, "turn": 2.4}]
 
 const REGIONS := [
 	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Last shade before the deep sand"},
@@ -27,7 +28,7 @@ const SPAWNS := [
 	{"mob": "sand_worm", "x": 32, "z": -94, "r": 29, "count": 7},
 	{"mob": "golden_beetle", "x": 24, "z": 104, "r": 20, "count": 8},
 	{"mob": "sphinx", "x": 84, "z": 74, "r": 2, "count": 1, "respawn": 60, "clear": 30, "leash": 90},
-	# The pyramid. Same rules as the Warren: SandGoblins return after `respawn` seconds, once you're `clear` meters away.
+	# The pyramid. Same rules as the Warren: Sand Goblins return after `respawn` seconds, once you're `clear` meters away.
 	{"mob": "sandgoblin_tank", "x": 86, "z": -8, "r": 4, "count": 1, "respawn": 150},
 	{"mob": "sandgoblin_rogue", "x": 86, "z": -8, "r": 4, "count": 1, "respawn": 150},
 	{"mob": "sandgoblin_mage", "x": 86, "z": -34, "r": 4, "count": 2, "respawn": 150},
@@ -51,6 +52,18 @@ const GATHER := [
 	{"kind": "gilded_carp", "x": 10, "z": 10, "r": 19, "count": 6},
 	{"kind": "sunsteel", "x": 112, "z": -100, "r": 15, "count": 10},
 	{"kind": "sunbloom", "x": -112, "z": -72, "r": 14, "count": 10},
+	{"kind": "acacia", "x": -52, "z": 80, "r": 25, "count": 7},
+	{"kind": "bloodwood", "x": -112, "z": -72, "r": 17, "count": 5},
+	{"kind": "petrified", "x": 84, "z": 72, "r": 26, "count": 6},
+	{"kind": "turquoise", "x": 112, "z": -100, "r": 18, "count": 6},
+	{"kind": "obsidian", "x": -44, "z": -62, "r": 26, "count": 6},
+	{"kind": "sunstone", "x": 24, "z": 104, "r": 23, "count": 6},
+	{"kind": "sandfin", "x": 10, "z": 10, "r": 20, "count": 4},
+	{"kind": "eel", "x": 10, "z": 10, "r": 20, "count": 3},
+	{"kind": "koi", "x": 10, "z": 10, "r": 20, "count": 3},
+	{"kind": "ember_aloe", "x": -44, "z": -62, "r": 26, "count": 7},
+	{"kind": "ghost_orchid", "x": -118, "z": 92, "r": 20, "count": 6},
+	{"kind": "sun_lotus", "x": 10, "z": 10, "r": 28, "count": 6},
 ]
 
 const STONES := [
@@ -90,7 +103,7 @@ const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 120, "z": -8, "turn": -PI
 const TOWN := {"x": -86, "z": 12, "r": 30}
 const LAKE := Vector2(10, 10)
 const BRUSH := {"look": "drygrass", "patches": 80, "on": ["dune", "redsand", "sand", "grass"], "chips": ["#e2c078", "#c9a25a", "#f4dfa0"]}
-const DIG := {"kind": "buried_cache", "count": 20}
+const DIG := {"buried_cache": 12, "caravan_wreck": 6, "priests_cache": 5, "royal_cache": 4}
 const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
 const STORMS := true
 
@@ -101,7 +114,7 @@ const BASE := 36.0
 const SUMMIT := 28.5
 ## Rooms are [x, z, half width, ceiling height, floor]. Halls are [from, to, floor at the start, floor at the end].
 const CAVE := {
-	"id": "pyramid", "name": "Pyramid of the Sunken King", "sub": "You have entered a dungeon. SandGoblins, levels 12 to 15", "floor": 1.0, "mouth": 77, "side": -1, "hall": 2.7, "square": true,
+	"id": "pyramid", "name": "Pyramid of the Sunken King", "sub": "You have entered a dungeon. Sand Goblins, levels 12 to 15", "floor": 1.0, "mouth": 77, "side": -1, "hall": 2.7, "square": true,
 	"box": Rect2(76, -45, 74, 75), "keep": Rect2(62, -58, 100, 100), "tiles": ["tombfloor", "tombwall"], "hill": ["paving", "sandstone"], "fog": "#241509", "glow": "#e0c8a8", "ambient": "#a88a68",
 	"rooms": [[86, -8, 6, 6, 1.0], [86, -34, 6, 6, 3.5], [112, -34, 6, 6.4, 6.0], [138, -34, 6, 6, 7.6], [138, -8, 6, 5.4, 8.4], [138, 16, 5.5, 5.2, 8.4], [127, -8, 3.4, 5.2, 8.4], [127, 8, 3.4, 5.2, 10.4], [112, 12, 7, 5.6, 11.6], [97, 8, 3.4, 5.2, 12.8], [97, -22, 3.4, 5.2, 18.2]],
 	"halls": [[[70, -8], [82, -8], 1.0, 1.0], [[86, -14], [86, -28], 1.0, 3.5], [[92, -34], [106, -34], 3.5, 6.0], [[118, -34], [132, -34], 6.0, 7.6], [[138, -28], [138, -14], 7.6, 8.4], [[138, -2], [138, 10.5], 8.4, 8.4], [[132, -8], [130.4, -8], 8.4, 8.4], [[127, -4.6], [127, 4.6], 8.4, 10.4], [[123.6, 9], [119, 9], 10.4, 11.6], [[105, 9], [100.4, 9], 11.6, 12.8], [[97, 4.6], [97, -18.6], 12.8, 18.2]],

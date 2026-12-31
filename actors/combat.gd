@@ -1,5 +1,6 @@
 class_name Combat
 ## Hit detection and damage from the player's side.
+const AMBUSH := 1.75 ## for striking out of a crawl at something that never saw you
 static func angle_to(a: Vector3, b: Vector3) -> float: return atan2(b.x - a.x, b.z - a.z)
 static func flat_dist(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
 static func dir(a: float) -> Vector3: return Vector3(sin(a), 0, cos(a))
@@ -29,6 +30,10 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var dmg: float = s.atk * opt.get("mult", 1.0) * randf_range(0.92, 1.08) - m.def.def * 0.6
 	if crit: dmg *= 1.0 + s.critDmg / 100.0
 	if cos(m.facing - a) > 0.35: dmg *= 1.0 + s.backstab / 100.0
+	var ambushed: bool = m.off_guard() and Game.player.ambush > Game.time
+	if ambushed:
+		dmg *= AMBUSH
+		Game.pop(m.global_position + Vector3.UP * (2.2 * m.girth() + m.air), "Ambush", Color("#8fe0ff"), 1.05)
 	var guarded := m.guards(a, opt.get("knock", 2.0))
 	if guarded: dmg *= 1.0 - m.def.guard
 	dmg *= Monsters.shrugs(m.def.level)

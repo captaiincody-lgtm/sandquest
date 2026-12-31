@@ -62,7 +62,7 @@ func _starting_stats(c: Dictionary) -> Control:
 		var value := Kit.label(Stats.value(k, values[k]), 22, Kit.JADE)
 		value.name = "Start_" + k
 		var cell := Kit.row([Kit.label(caption, 19, Kit.DIM), Kit.gap(), value], 4)
-		cell.custom_minimum_size.x = 146
+		cell.custom_minimum_size.x = 118
 		cells.append(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 8, 3)))
 	return Kit.col([Kit.heading("Starting stats"), Kit.grid(cells, 3, 5)], 5)
 
@@ -217,14 +217,54 @@ func _new_game() -> Control:
 		t.name = "Class_" + k
 		cards.append(t)
 	var c: Dictionary = Classes.ALL[_pick]
-	var about := Kit.col([Kit.title(c.name, 30), Kit.label(c.blurb, 20, Kit.INK, true), Kit.row([Kit.label(c.weaponText + ", powered by", 20), Kit.label(c.resource, 21, Color(Classes.RESOURCES[c.resource].color))], 6)], 2)
-	about.custom_minimum_size.x = 340
-	var style := Kit.frame(Color(Kit.BG, 0.98), Kit.BRASS, 20, 14)
-	var info := Kit.panel(Kit.row([about, Kit.grow(_starting_stats(c)), Kit.primary("Begin as " + c.name, func(): chosen.emit(Game.new_character(_pick, _variant_for(_pick))))], 24), style)
+	var about := Kit.col([Kit.title(c.name, 28, Kit.HOT), Kit.label(c.blurb, 20, Kit.INK, true), Kit.row([Kit.label(c.weaponText + ", powered by", 19), Kit.label(c.resource, 20, Color(Classes.RESOURCES[c.resource].color))], 6), _starting_stats(c)], 7)
+	var begin := func() -> void:
+		var called := _name.strip_edges()
+		if called == "": return
+		var p := Game.new_character(_pick, _variant_for(_pick))
+		p.name = called
+		_name = ""
+		chosen.emit(p)
+	var go_ := Kit.primary("Begin as " + c.name, begin, _name.strip_edges() == "")
+	go_.name = "Begin"
+	go_.tooltip_text = "Give your character a name first"
+	var box := LineEdit.new()
+	box.name = "NameBox"
+	box.text = _name
+	box.placeholder_text = "Name your " + c.name.to_lower()
+	box.max_length = 16
+	box.custom_minimum_size = Vector2(220, 44)
+	box.text_changed.connect(func(t: String):
+		_name = t
+		go_.disabled = t.strip_edges() == "")
+	box.text_submitted.connect(func(_t): begin.call())
+	var start := Kit.col([Kit.label("Name", 20, Kit.JADE), box, go_], 8)
+	start.alignment = BoxContainer.ALIGNMENT_CENTER
+	start.custom_minimum_size.x = 220
+	var info := Kit.panel(Kit.row([_clip(_pick), Kit.grow(about), start], 20), Kit.frame(Color(Kit.BG, 0.98), Kit.BRASS, 16, 13))
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	var class_row := Kit.col([Kit.heading("Choose your class"), Kit.row(cards, 8)], 4)
 	return Kit.col([_header("New Game"), space, class_row, info], 8)
+
+var _name := ""
+## A few seconds of the class in a real fight, on a loop. tools/clips.sh records these again after the art changes.
+func _clip(cls: String) -> Control:
+	var screen_ := Control.new()
+	screen_.custom_minimum_size = Vector2(384, 216)
+	screen_.size_flags_vertical = SIZE_SHRINK_CENTER
+	var file := "res://assets/clips/%s.ogv" % cls
+	if ResourceLoader.exists(file):
+		var v := VideoStreamPlayer.new()
+		v.name = "Clip"
+		v.stream = load(file)
+		v.expand = true
+		v.loop = true
+		v.volume_db = -80
+		v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		screen_.add_child(v)
+		v.play.call_deferred()
+	return Kit.panel(screen_, Kit.frame(Kit.DARK, Color(Classes.ALL[cls].color), 5, 5))
 
 # The draw signal fires before PaperDoll draws its layers.
 func _stage(d: PaperDoll, tint: Color, selected: bool) -> void:

@@ -68,7 +68,7 @@ func _ready() -> void:
 		await wait(1.4)
 		await snap(q[0])
 	Game.player.invuln = 99
-	Game.mobs.filter(func(m): return m.def.has("boss"))[0].damage(99999, 0, 0, 0, 0)
+	Game.mobs.filter(func(m): return m.id == "goblin_chieftain")[0].damage(99999, 0, 0, 0, 0)
 	await warp(-142.5, 33, PI / 2, 8)
 	await wait(2.6)
 	await snap("hoard")

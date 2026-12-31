@@ -43,7 +43,7 @@ func _ready() -> void:
 		for variant in ["male","female"]:
 			var hero := Game.new_character(cls, variant)
 			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
-				hero.dye = dye
+				hero.dyes = {"outfit": dye} if dye else {}
 				var layers := Doll.layers(hero, false, "water")
 				check(layers[0].begins_with("body/"), "Missing swimmer")
 				for layer in layers:

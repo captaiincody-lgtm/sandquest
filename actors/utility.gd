@@ -45,8 +45,9 @@ static func ready(p: Player) -> void:
 	Game.fx.ring(p.global_position, 1.1, Color("#ffd98a"), 0.3)
 
 static func leap(p: Player) -> void:
-	_kick(p, LEAP_UP, LEAP_ON)
+	_kick(p, Player.leap_height(LEAP_UP), LEAP_ON)
 	p._coyote = 0
+	p.sneaking = false
 	Sfx.play("jump")
 	Sfx.play("swing")
 	Game.fx.ring(p.global_position, 2.2, Color("#ffd98a"), 0.35)
@@ -55,7 +56,7 @@ static func leap(p: Player) -> void:
 
 # ---------- Ranger ----------
 static func cartwheel(p: Player) -> void:
-	_kick(p, Player.JUMP, WHEEL_ON)
+	_kick(p, Player.leap_height(Player.JUMP), WHEEL_ON)
 	p.zip = ZIP_TIME
 	p.wheel = 1.0
 	Sfx.play("roll")
@@ -63,7 +64,7 @@ static func cartwheel(p: Player) -> void:
 
 # ---------- Thief ----------
 static func flash_step(p: Player) -> void:
-	_kick(p, Player.JUMP, FLASH_ON)
+	_kick(p, Player.leap_height(Player.JUMP), FLASH_ON)
 	var at := p.global_position
 	var back := Combat.dir(p.facing + PI)
 	Sfx.play("step")
@@ -74,7 +75,7 @@ static func flash_step(p: Player) -> void:
 
 # ---------- Pirate ----------
 static func recoil(p: Player) -> void:
-	_kick(p, Player.JUMP, RECOIL_ON)
+	_kick(p, Player.leap_height(Player.JUMP), RECOIL_ON)
 	p.tumble = true
 	var at := p.global_position
 	Sfx.play("boom")

@@ -3,6 +3,8 @@ class_name Player extends CharacterBody3D
 const RUN := 6.2
 const SPRINT := 1.45
 const JUMP := 8.6
+const CRAWL := 0.36         ## share of a run
+const LYING := -0.5        ## how far the crawling picture sits below standing height
 const STEP := 0.45         ## ledges you walk straight up
 const GRAVITY := 24.0
 const LUNGS := 18.0        ## seconds of air
@@ -31,6 +33,10 @@ var _wheel_sign := 1.0
 var _aimed: Mob
 var _squared := 0.0        ## keeps you turned toward your aim between attacks
 var swimming := false
+var sneaking := false      ## flat on the ground, crawling
+var ambush := -9.0         ## until this time, hits on anyone who hasn't noticed you land harder
+var _running := false      ## sprint is toggled on
+var _crawl := 0.0
 var air := LUNGS
 var _gasp := 0.0
 var _stroke := 0.0
@@ -98,6 +104,7 @@ func dash(speed: float, sec: float) -> void:
 
 # ---------- Actions ----------
 func attack(heavy: bool) -> void:
+	_spring()
 	var weapon := Hero.weapon_type(heavy)
 	var w: Dictionary = Classes.WEAPONS[weapon].duplicate()
 	if heavy: w.merge(w.heavy, true)
@@ -123,8 +130,15 @@ func attack(heavy: bool) -> void:
 		Sfx.play(w.proj)}
 	_last_attack = Game.time + w.time
 
+## Comes up out of a crawl to strike.
+func _spring() -> void:
+	if not sneaking: return
+	sneaking = false
+	ambush = Game.time + 1.2
+
 func roll() -> void:
 	if Game.time < _roll_ready or dead > 0: return
+	sneaking = false
 	var w: Variant = wish()
 	if w != null: facing = w
 	act = {"type": "roll", "t": 0.0, "dur": 0.44}
@@ -145,6 +159,7 @@ func cast(i: int) -> void:
 	if s.type == "utility":
 		Utility.use(id, self)
 		return
+	_spring()
 	Game.p.res -= s.cost
 	cooldowns[id] = Game.time + s.cd
 	_aim(16)
@@ -159,6 +174,10 @@ func gather(node: Node3D, kind: String) -> void:
 	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv), "beat": 0}
 
 func quick_use(ids: Array, stat: String) -> void:
+	if Game.p[stat] >= Game.stats[stat]:
+		Sfx.play("deny")
+		Game.toast.emit("Already at full health" if stat == "hp" else "Already full")
+		return
 	for b in Game.p.bag:
 		if not ids.has(b.id): continue
 		var before: float = Game.p[stat]
@@ -172,7 +191,7 @@ func quick_use(ids: Array, stat: String) -> void:
 
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:
-	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5
+	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5 | int(sneaking) << 6
 	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
 
 ## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
@@ -183,6 +202,7 @@ func hurt(dmg: float, from: Vector3, level := 0) -> bool:
 	Game.p.hp -= n
 	invuln = 0.5
 	_hurt = 0.22
+	sneaking = false
 	_push = Combat.dir(Combat.angle_to(from, global_position)) * 6
 	if act and act.type == "gather": act = {}
 	Game.add_shake(0.35)
@@ -215,6 +235,7 @@ func respawn() -> void:
 	Game.player_respawned.emit()
 
 func revive() -> void:
+	sneaking = false
 	swimming = false
 	air = LUNGS
 	dead = 0.0
@@ -236,21 +257,27 @@ func _nearest() -> Node3D:
 	return best
 
 # Used in bag order. The HUD shows whichever comes first.
-const HEALS := ["herb_wrap", "grilled_trout", "health_potion", "trout_skewers", "maple_trout", "anglers_stew", "greater_potion", "roast_carp", "kings_feast"]
-const TONICS := ["vigor_tonic", "greater_tonic"]
+static var HEALS := _restores("hp")
+static var TONICS := _restores("res")
+static func _restores(what: String) -> Array: return Items.ALL.keys().filter(func(k): return Items.ALL[k].get("use", {}).has(what))
 
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)
 	target = _nearest()
 	if _tap("interact") and target and not busy() and act.get("node") != target: target.interact()
+	if _tap("swap") and not busy(): Hero.swap()
 	if swimming: # hands are full
+		sneaking = false
 		_queue = []
 		surge = Vector3.ZERO
 		tumble = false
 		if _tap("heal"): quick_use(HEALS, "hp")
 		return
 	if _tap("roll"): roll()
-	if _tap("attack"): _queue = ["attack", Game.time]
+	if Settings.at("crawl_toggle"):
+		if _tap("sneak") and not busy(): sneaking = not sneaking
+	else: sneaking = _hold("sneak") and not busy()
+	if _tap("attack") and not (act.get("type") == "attack" and act.t < 0.05): _queue = ["attack", Game.time] # one click, one swing
 	elif _tap("heavy_attack"): _queue = ["heavy", Game.time]
 	for i in 6: if _tap("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
 	if _tap("heal"): quick_use(HEALS, "hp")
@@ -273,6 +300,8 @@ func _live(delta: float) -> void:
 	_landing -= delta
 	spin -= delta
 	Game.p.played += delta
+	Hero.wear_off(delta)
+	s = Game.stats
 	_swim_check()
 	if not swimming: velocity.y -= GRAVITY * delta
 	if dead > 0:
@@ -296,7 +325,12 @@ func _live(delta: float) -> void:
 	if Game.first_person() and not act: facing = look()
 	if zip > 0: speed *= Utility.ZIP
 	if coil > 0: speed *= 0.75
-	if _hold("sprint") and not act and not swimming: speed *= SPRINT
+	if Settings.at("run_toggle"):
+		if _tap("sprint"): _running = not _running
+	else: _running = _hold("sprint")
+	if _tap("sprint"): sneaking = false
+	if sneaking: speed *= CRAWL
+	elif _running and not act and not swimming: speed *= SPRINT
 	var flat := Vector3.ZERO
 	if act:
 		act.t += delta
@@ -356,8 +390,12 @@ func _jumping(delta: float) -> void:
 			else: _jump()
 		elif skill in Utility.AIR and not _air_used: _air_used = Utility.use(skill, self) and skill != "blink"
 
+## What potions do to a takeoff speed. Height goes with its square.
+static func leap_height(speed: float) -> float: return speed * sqrt(1.0 + Game.stats.get("jump", 0.0) / 100.0)
+
 func _jump() -> void:
-	velocity.y = JUMP
+	velocity.y = leap_height(JUMP)
+	sneaking = false
 	_coyote = 0
 	Sfx.play("jump")
 
@@ -410,7 +448,7 @@ func _swim(delta: float, flat: Vector3) -> Vector3:
 	var top := WorldMap.WATER - FLOAT
 	var to_top := top - global_position.y
 	var want := 0.0
-	if _hold("roll"): want = -4.2
+	if _hold("sneak") or _hold("roll"): want = -4.2
 	elif _hold("jump"): want = 4.4 if to_top > 0.15 else 0.0
 	elif to_top < 0.9: want = clampf(to_top * 3.0, -1.5, 1.5)
 	else: want = 0.45 # you drift up slowly
@@ -500,6 +538,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	doll.flip = wheel * TAU * _wheel_sign
 	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0
 	doll.bashing = act.get("id") == "shield_bash"
+	doll.position.y = 0.0
 	if act:
 		var k: float = act.t / act.dur
 		match act.type:
@@ -515,6 +554,10 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: _water_motion(delta)
+	elif sneaking and is_on_floor():
+		_crawl = fposmod(_crawl + delta * 8.0 * (Doll.stride(get_real_velocity(), RUN * CRAWL, facing) if moving else 0.0), 8.0)
+		doll.play("glide", floori(_crawl))
+		doll.position.y = LYING
 	elif coil > 0.1: doll.play("jump", 3) # crouched and ready
 	elif wheel > 0: doll.play("jump", 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):

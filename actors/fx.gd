@@ -259,6 +259,74 @@ func _critical(at: Vector3) -> void:
 	var m := _effect(st,at,Game.cam_yaw,.29)
 	m.create_tween().tween_property(m,"scale",Vector3.ONE*1.28,.29).from(Vector3.ONE*.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
+## A ship's anchor on a length of chain. It drops out of the sky, bites into the ground, stands there, and is hauled back up.
+static var _anchor: ArrayMesh
+func anchor(at: Vector3, facing: float, fall: float) -> void:
+	Net.tell("anchor", [at, facing, fall], true)
+	if not _anchor:
+		var b := Shapes.Batch.new()
+		b.add("iron", Shapes.box(0.26, 2.3, 0.26), 0, 0.35).add("trim", Shapes.box(0.3, 0.16, 0.3), 0, 1.0)
+		b.add("trim", Shapes.box(1.5, 0.2, 0.2), 0, 2.2)
+		for s in [-1, 1]:
+			b.add("trim", Shapes.blob(0.17, 1, 0), s * 0.78, 2.3)
+			for i in 5: # the curved arms
+				var a := i * 0.27
+				b.add("iron", Shapes.box(0.36, 0.27, 0.26), s * sin(a) * 1.05, 1.12 - cos(a) * 1.05, 0, 0, 0, s * a)
+			b.add("trim", Shapes.cyl(0.26, 0, 0.56, 4), s * 0.98, 0.7, 0, PI / 4, 0, s * -0.35)
+		for i in 10: b.add("iron", Shapes.cyl(0.24, 0.24, 0.09, 8), cos(i * TAU / 10) * 0.24, 2.86 + sin(i * TAU / 10) * 0.24, 0, 0, PI / 2)
+		for i in 14: b.add("chain", Shapes.box(0.2 if i % 2 else 0.09, 0.34, 0.09 if i % 2 else 0.2), 0, 3.1 + i * 0.32)
+		_anchor = b.mesh({"iron": flat(Color("#4d5c78")), "trim": flat(Color("#e0a94e")), "chain": flat(Color("#8494ad"))})
+	var m := MeshInstance3D.new()
+	m.mesh = _anchor
+	m.scale = Vector3.ONE * 1.25
+	m.rotation.y = facing
+	m.position = at + Vector3.UP * 12
+	add_child(m)
+	arc(at + Vector3.UP * 0.2, 0, 4.4, 360, Color("#8fd0e0"), fall, 0.6)
+	var t := m.create_tween()
+	t.tween_property(m, "position", at + Vector3.DOWN * 0.45, fall).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func():
+		burst(at + Vector3.UP * 0.2, ["#8a8078", "#d8c8a8", "#5a4a52"], 34, {"speed": 7.0, "up": 7.0, "size": 0.22, "life": 0.8}))
+	t.tween_property(m, "rotation:z", 0.09, 0.05)
+	t.tween_property(m, "rotation:z", 0.0, 0.18)
+	t.tween_interval(0.75)
+	t.tween_property(m, "position", at + Vector3.UP * 14, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(m.queue_free)
+
+## Red ground that is about to hurt: "cone", "lane" or "donut" (safe in the middle). Follows the lie of the land.
+const CONE := 1.0     ## half its width, in radians
+const LANE := 1.7     ## half its width, in meters
+const HOLLOW := 0.42  ## share of a donut that is safe
+func warn(shape: String, at: Vector3, facing: float, reach: float, sec: float) -> void:
+	Net.tell("warn", [shape, at, facing, reach, sec], true)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spot := func(u: float, v: float) -> Vector3: # u across, v outward, both 0 to 1
+		var q: Vector3
+		match shape:
+			"cone": q = Combat.dir(facing + (u - 0.5) * 2 * CONE) * reach * v
+			"lane": q = Combat.dir(facing) * reach * v + Combat.dir(facing + PI / 2) * (u - 0.5) * 2 * LANE
+			_: q = Combat.dir(u * TAU) * reach * lerpf(HOLLOW, 1.0, v)
+		var g := WorldMap.height(at.x + q.x, at.z + q.z)
+		return Vector3(q.x, (g if absf(g - at.y) < 3.0 else at.y) - at.y + 0.16, q.z)
+	var across := 40 if shape == "donut" else 12
+	var out := 7
+	for i in across: for j in out:
+		var edge: bool = j == out - 1 or (shape == "donut" and j == 0) or (shape != "donut" and i in [0, across - 1])
+		for c in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
+			st.set_color(Color("#ff4a3c", 0.85 if edge else 0.34))
+			st.add_vertex(spot.call(float(i + c[0]) / across, float(j + c[1]) / out))
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mat := flat(Color(1, 1, 1, 0.98), true)
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = at
+	add_child(m)
+	var tw := m.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.98, sec).from(0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(m.queue_free)
+
 func motes(at: Vector3, tint: Color, size: float) -> void:
 	Net.tell("motes", [at, tint, size])
 	for i in 24:

@@ -88,6 +88,7 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 		var t := Hud.pin(kind, c)
 		draw_texture_rect(t, Rect2(at - t.get_size() * (1.5 if full else 1.0), t.get_size() * (3.0 if full else 2.0)), false)
 	pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
+	for k in m.KEEPERS: pin.call("shop" if Keeper.WHO[k.id].trade == "General Merchant" else "flask", k.x, k.z, Color("#ffe08a") if Keeper.WHO[k.id].trade == "General Merchant" else Color("#d3a4ff"))
 	for q in m.PORTALS: pin.call("portal", q.x, q.z, Color("#d3a4ff"))
 	for s in m.STONES:
 		var known: bool = s.id in Game.p.stones

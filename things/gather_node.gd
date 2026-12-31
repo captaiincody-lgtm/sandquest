@@ -41,7 +41,7 @@ func _ready() -> void:
 				var a := TAU * i / 5
 				spent.add("bark", Shapes.cyl(0.13, 0.16, 0.44, 5), cos(a) * 0.55, -0.06, -sin(a) * 0.55, a, 0, 0.87)
 		"mining":
-			var ore := "sunsteel" if kind == "sunsteel" else "copper"
+			var ore := "metal" if spec.has("tint") else ("sunsteel" if kind == "sunsteel" else "copper")
 			var vein := Shapes.Batch.new()
 			vein.add("rock", Shapes.blob(0.94, 0.84, 0), 0, 0.4, 0, _seed)
 			vein.add("rock", Shapes.blob(0.51, 0.9, 0), 0.7, 0.21, 0.3, _seed * 2)
@@ -50,12 +50,13 @@ func _ready() -> void:
 				var radius := 0.18 + 0.05 * (i % 2)
 				vein.add(ore, Shapes.cyl(radius, radius * 0.72, 0.56, 5), cos(a) * 0.5, 0.63, -sin(a) * 0.5, a, 0, -0.52)
 			vein.add(ore, Shapes.cyl(0.29, 0.2, 0.48, 5), 0, 0.92, 0, _seed)
-			_live = vein.node()
+			_live = MeshInstance3D.new()
+			_live.mesh = vein.mesh({"metal": Shapes.tinted("metal", Color(spec.tint)), "rock": Shapes.tinted("rock", Color("#8f86a8"))} if spec.has("tint") else {})
 			spent.add("rock", Shapes.blob(0.7, 0.4, 0), 0, 0.05, 0, _seed).add("rock", Shapes.blob(0.35, 0.5, 0), 0.7, 0.05, 0.3)
 			_shape = Game.world.pillar(position.x, position.z, 0.8, y - 1, y + 1.3)
 		"foraging":
 			_live = MeshInstance3D.new()
-			_live.mesh = World.plant_mesh("sunbloom" if kind == "sunbloom" else "sage", 1.38)
+			_live.mesh = World.plant_mesh(spec.get("plant", "sage"), 1.38, spec.get("tint", ""))
 			_live.rotation.y = _seed
 			for i in 5:
 				var a := TAU * i / 5
@@ -81,7 +82,7 @@ func _ready() -> void:
 			fish.add("water", Shapes.blob(0.13, 0.77, 0), 0, 0, -0.07)
 			fish.add("water", Shapes.cyl(0.12, 0.036, 0.18, 4), 0, 0, -0.33, 0, PI / 2)
 			_fish.mesh = fish.mesh()
-			_fish.material_override = Fx.flat(Color("#f0b640" if kind == "gilded_carp" else "#7fb2c9"))
+			_fish.material_override = Fx.flat(Color(spec.get("tint", "#7fb2c9")))
 			_live.add_child(_fish)
 	_spent = spent.node()
 	_spent.visible = false
@@ -136,7 +137,7 @@ func finish() -> void:
 	var p := Game.player
 	var n := 2 if randf() < Life.double(Game.p.life[skill].lv) else 1
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
-	Loot.drop(l.item, n, at, true)
+	Loot.drop(_catch(n, at) if skill == "fishing" else l.item, _haul if skill == "fishing" else n, at, true)
 	Hero.gain_life(skill, l.exp)
 	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)
 	Sfx.play("gather")
@@ -147,6 +148,27 @@ func finish() -> void:
 	else: _live.visible = false
 	if skill == "mining": _shape.set_deferred("disabled", true)
 	Game.after(l.respawn * randf_range(0.9, 1.2), _regrow)
+
+var _haul := 1
+## Lands a fish: which kind, how long it is, and how many meals it makes. Returns its item.
+func _catch(n: int, at: Vector3) -> String:
+	var rare: bool = randf() < Life.RARE_CATCH * (1.0 + Game.stats.find / 100.0)
+	var item: String = spec.rare if rare else spec.item
+	var k := (randf() + randf()) / 2.0 # most are middling
+	if randf() < 0.05: k = randf_range(1.0, 1.25) # a monster
+	var cm := roundi(lerpf(spec.cm[0], spec.cm[1], k))
+	_haul = n + int(k > 0.7) + int(k > 1.0)
+	var log_: Dictionary = Game.p.fish
+	if not log_.has(item): log_[item] = {"n": 0, "best": 0}
+	var record: bool = cm > log_[item].best and log_[item].n > 0
+	log_[item].n += 1
+	log_[item].best = maxi(log_[item].best, cm)
+	var fish := Items.ALL[item].name.trim_prefix("Raw ") as String
+	Game.pop(at + Vector3.UP * 2.6, "%d cm %s%s" % [cm, fish, ", your biggest" if record else ""], Items.color(item) if rare else (Color("#ffe08a") if record or k > 1.0 else Color.WHITE), 0.95)
+	if rare or k > 1.0:
+		Sfx.play("rare")
+		Game.banner.emit(("A giant %s" if k > 1.0 else "%s") % fish, "%d cm. Cook it for something special" % cm if rare else "%d cm, enough for %d meals" % [cm, _haul], Items.color(item) if rare else Color("#ffe08a"))
+	return item
 
 func _regrow() -> void:
 	if skill in ["mining", "lumberjacking"] and Combat.flat_dist(Game.player.global_position, global_position) < 1.4:

@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 1               ## raise this when a change would confuse an older copy of the game
+const VERSION := 2               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
@@ -286,7 +286,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dye": p.dye}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -294,9 +294,11 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var equip := {}
 	var worn: Variant = c.get("worn")
 	if worn is Dictionary: for s in worn: if Items.SLOTS.has(s) and worn[s] is String and Items.ALL.has(worn[s]) and Items.ALL[worn[s]].tab == "equipment": equip[s] = {"id": worn[s], "plus": 0}
-	var dye: Variant = c.get("dye")
+	var dyes := {}
+	var given: Variant = c.get("dyes")
+	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dye": dye if dye is String and dye in ["dye_ember", "dye_frost", "dye_midnight"] else ""}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes}
 
 func share_card() -> void: if on() and Game.p: _card.rpc(card())
 
@@ -324,7 +326,7 @@ func _hello(version: int, c: Dictionary) -> void:
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dye": c.dye}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -442,8 +444,10 @@ func _send_mobs(id: int) -> void:
 		b.put_u8(clampi(int(m.doll.position.y * 40), 0, 255))
 		b.put_u8(clampi(int(m.grow * 80), 0, 255))
 		b.put_u8(int(clampf(m.doll.flip / TAU, 0, 1) * 255))
-		b.put_u8(int(m.buried()) | int(m.dormant()) << 1 | int(m.stun > 0) << 2 | int(m.warded > 0) << 3 | int(m.spurred > 0) << 4 | int(m.slow > 0) << 5 | int(m._hurt > 0) << 6)
-		b.put_u32(0) # room to grow without breaking the layout
+		b.put_u8(int(m.buried()) | int(m.dormant()) << 1 | int(m.stun > 0) << 2 | int(m.warded > 0) << 3 | int(m.spurred > 0) << 4 | int(m.slow > 0) << 5 | int(m._hurt > 0) << 6 | int(m.superior) << 7)
+		b.put_u8(int(clampf(m.noticing, 0, 1) * 255))
+		b.put_u8(0) # room to grow without breaking the layout
+		b.put_u16(0)
 		if b.get_size() > 1150: # one packet's worth
 			_mobs.rpc_id(id, b.data_array)
 			b.clear()
@@ -462,8 +466,9 @@ func _mobs(data: PackedByteArray) -> void:
 		var nid := b.get_u16()
 		var kind := b.get_u8()
 		var at := Vector3(b.get_float(), b.get_float(), b.get_float())
-		var q := {"hp": b.get_u16() / 65535.0, "facing": b.get_u8() / 255.0 * TAU, "state": STATES[mini(b.get_u8(), STATES.size() - 1)], "pose": POSES[mini(b.get_u8(), POSES.size() - 1)], "frame": b.get_8(), "rate": b.get_u8() / 40.0, "air": b.get_u8() / 40.0, "grow": b.get_u8() / 80.0, "flip": b.get_u8() / 255.0 * TAU, "flags": b.get_u8()}
-		b.get_u32()
+		var q := {"hp": b.get_u16() / 65535.0, "facing": b.get_u8() / 255.0 * TAU, "state": STATES[mini(b.get_u8(), STATES.size() - 1)], "pose": POSES[mini(b.get_u8(), POSES.size() - 1)], "frame": b.get_8(), "rate": b.get_u8() / 40.0, "air": b.get_u8() / 40.0, "grow": b.get_u8() / 80.0, "flip": b.get_u8() / 255.0 * TAU, "flags": b.get_u8(), "noticing": b.get_u8() / 255.0}
+		b.get_u8()
+		b.get_u16()
 		if kind >= kinds.size() or not at.is_finite(): continue
 		if Time.get_ticks_msec() - _fallen.get(nid, -9999) < 1500: continue
 		var m := mob(nid)
@@ -502,14 +507,14 @@ func speak(who: String, at: Vector3, fn: Callable) -> void:
 	mouth = there
 
 var _fallen := {}                ## monster number -> when it fell, so a late packet can't raise it
-func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position)
+func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior)
 @rpc("authority", "call_remote", "reliable")
-func _slain(nid: int, id: String, at: Vector3) -> void:
+func _slain(nid: int, id: String, at: Vector3, superior: bool) -> void:
 	if not guest() or not Monsters.ALL.has(id) or not Game.player: return
 	_fallen[nid] = Time.get_ticks_msec()
 	var m := mob(nid)
 	if m: m.drop_dead()
-	if Combat.flat_dist(Game.player.global_position, at) < NEAR and not main.crossing: Mob.spoils(id, at)
+	if Combat.flat_dist(Game.player.global_position, at) < NEAR and not main.crossing: Mob.spoils(id, at, superior)
 	if Monsters.ALL[id].has("boss"): Game.boss_slain.emit(id)
 
 func returned(id: String) -> void: if hosting(): _returned.rpc(id)
@@ -558,7 +563,7 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 				if id != 1: args[3].erase("foe")
 				if not args[3].has("foe"): args[3].ghost = true
 				Shot.fire(args[0], args[1], args[2], args[3])
-		"burst", "arc", "swing", "eruption", "impact", "motes": Game.fx.callv(what, args)
+		"anchor", "warn", "burst", "arc", "swing", "eruption", "impact", "motes": Game.fx.callv(what, args)
 
 # ---------- Weather ----------
 func tell_storm(id := 0) -> void:

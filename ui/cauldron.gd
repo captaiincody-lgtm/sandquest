@@ -11,14 +11,17 @@ var poured: bool
 func _init(id: String, finished: bool) -> void:
 	name = "Cauldron"
 	texture_filter = TEXTURE_FILTER_NEAREST
-	custom_minimum_size = Vector2(624,258)
+	custom_minimum_size = Vector2(416,172)
 	size_flags_horizontal = SIZE_SHRINK_CENTER
-	dye = Color("#ed4162") if id == "health_potion" else Color("#f6a031")
+	dye = {"health_potion": Color("#ed4162"), "vigor_tonic": Color("#f6a031")}.get(id, _tint(id))
 	poured = finished
 	_room()
 	backdrop = canvas.duplicate()
 	texture = ImageTexture.create_from_image(canvas)
 	sample(0)
+
+## The color of the bottle on the item's icon.
+func _tint(id: String) -> Color: return (load("res://assets/icons/%s.png" % id) as Texture2D).get_image().get_pixel(16, 21)
 
 func _box(x: int,y: int,w: int,h: int,c: Color) -> void:
 	canvas.fill_rect(Rect2i(x,y,w,h),c)

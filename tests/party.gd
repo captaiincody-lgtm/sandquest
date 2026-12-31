@@ -76,6 +76,16 @@ func _host() -> void:
 	await until(func(): return pet.hp < 1e5 - 1, "her arrows hurt it here")
 	await until(func(): return seen("ann_bitten"), "it bites her", 60)
 	await until(func(): return is_instance_valid(pet.foe) and pet.foe is Ally and Net.crew[pet.foe.peer].name == "Bob", "then it turns on Bob, who hit it last")
+	# what you wear, how you move, and a rare find
+	Hero.add_item("dye_frost")
+	Hero.paint("outfit", "dye_frost")
+	Settings.values.crawl_toggle = true
+	Game.player.sneaking = true
+	Mob.superior_rate = 1.0
+	Mob.spawn("slime", {"x": 22, "z": 14, "r": 1})
+	Mob.superior_rate = 0.0
+	await meet("dressed")
+	Game.player.sneaking = false
 	await meet("fought")
 	pet.def.hp = 40
 	pet.hp = 1
@@ -142,6 +152,10 @@ func _guest() -> void:
 		while Time.get_ticks_msec() < end_at:
 			aim_at.call()
 			await tap("attack")
+	await until(func(): return Net.crew[1].dyes.get("outfit") == "dye_frost" and Net.allies[1].doll.who.dyes.get("outfit") == "dye_frost", "sees the host's new dye")
+	await until(func(): return Net.allies[1].sneaking, "sees the host crawl")
+	await until(func(): return Game.mobs.any(func(m): return m.id == "slime" and m.superior and m.def.level == 2), "sees a Superior slime as one")
+	await meet("dressed")
 	await meet("fought")
 	await until(func(): return Game.p.best.coyote.kills > kills, "shares the kill")
 	await until(func(): return get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot) or Game.p.coins > 0, "and has loot of their own")

@@ -21,7 +21,9 @@ func _ready() -> void:
 	Game.world.pillar(position.x, position.z, 0.45, position.y, position.y + 1.8)
 func label() -> String: return "Talk to " + who.name
 func label_height() -> float: return 0.2
-func interact() -> void: Game.shop_opened.emit()
+func interact() -> void:
+	Game.keeper = ""
+	Game.shop_opened.emit()
 func _process(delta: float) -> void:
 	var p := Game.player
 	if p and Combat.flat_dist(p.global_position, global_position) < 5:

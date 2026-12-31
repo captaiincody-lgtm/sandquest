@@ -16,7 +16,9 @@ The earlier browser version is on the `web-prototype` branch.
 | Mouse, Q E, arrows | Look and aim. Attacks go where you look |
 | Left / right click | Attack / heavy attack |
 | Wheel | Zoom. All the way in is first person |
-| C | Dodge roll. Dive while swimming |
+| Left Ctrl | Dodge roll |
+| C | Crawl, to sneak. Dive while swimming |
+| X | Swap weapons |
 | Shift | Sprint |
 | Space | Jump. Swim up. Your class's movement skill, once learned |
 | 1 to 6 | Skills |
@@ -26,7 +28,7 @@ The earlier browser version is on the `web-prototype` branch.
 
 Rebind them in Project Settings, Input Map.
 
-Open **Settings** on the title screen or through **Tab** while playing. The lake scene illustrates pixel size, view distance, foliage and shadows. Changes save automatically. Choose **Controls** to see the default keys.
+Open **Settings** on the title screen or through **Tab** while playing. The lake scene illustrates pixel size, view distance, foliage and shadows. Sprint and Crawl can each be held or toggled. Changes save automatically. Choose **Controls** to see the default keys.
 
 **Movement skills** cost one point each. They cover about the same ground over a few seconds.
 
@@ -42,7 +44,27 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **The pirate** punches with light attacks and fires the off-hand pistol with heavy ones. A thief's two daggers both add to every hit. The forge shows your total attack before and after an upgrade.
 
-**Every tree** can be chopped: oak from level 1, elm 3, redmaple 5, duskpine 7 and ironpalm 10. Raw fish has to be cooked, on **Tab → Life → Cooking**, with a log for the fire.
+**Every tree** can be chopped: oak from level 1, elm 3, redmaple 6 and duskpine 9, then ironpalm 10, sun acacia 13, bloodwood 16 and petrified trees 19 in the desert. Raw fish has to be cooked, on **Tab → Life → Cooking**, with a log for the fire.
+
+**Life skills** all follow that ladder: something new at levels 1, 3, 6 and 9 in the Hearthlands, and at 10, 13, 16 and 19 in the Sunscar. **Tab → Life** lists where everything is.
+
+**Fish** come in a random size. The longest third feed more people, 1 in 20 is a giant, and 6% are a rare cousin worth eight times as much. Your best sizes are kept on the Fishing page.
+
+**Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
+
+**Two weapons.** Every class carries two, shown beside the skill bar. **X** swaps them: greatsword, crossbow, throwing knives or wand. A pirate holds both at once.
+
+**Sneaking.** Crawl, and every monster nearby shows the ground it's aware of: farther in front, barely at all behind. Step inside and a meter fills over its head. Striking out of a crawl at something that hasn't seen you does 75% more damage. Crawl out of sight for three seconds and whatever is chasing you gives up.
+
+**Dyes** color one piece at a time, armor and weapons included, under **Tab → Inventory → Cosmetics**. A dye never runs out.
+
+**Superior monsters** are 1 in 50: another color, a level higher, tougher, and worth three times the EXP, coins and drops.
+
+**The rare drop table** is shared by every monster that isn't a boss: gems, coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
+
+**The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit.
+
+**Merchants and alchemists** have stalls in both towns. Merchants buy anything and sell health and energy potions. Alchemists sell some of the potions you can brew.
 
 **Higher-level monsters** hit 18% harder and take 9% less damage for each level they have on you. They keep their wounds when they give up, until you leave the map. Desert monsters jump, use skills, surround you and take turns.
 
@@ -52,7 +74,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
 
-The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
+The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a stall at a merchant, a flask at an alchemist, a turquoise stone at a waystone, crossed sticks over buried loot a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
 In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark.
 
 ## Playing with friends
@@ -121,6 +143,12 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Playing together: codes, joining, what gets shared | `autoload/net.gd` (raise `VERSION` when older copies would no longer match) |
 | How friends are drawn | `actors/ally.gd` |
 | Title screen | `ui/title.gd` |
+| Rare drop table and its odds | `data/treasure.gd` |
+| Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
+| Merchants and alchemists: looks, words, stock, prices | `things/keeper.gd`, placed by `KEEPERS` in each map |
+| Brewing and cooking minigames | `ui/craft_game.gd` |
+| What a dye does to armor | `actors/dye.gdshaderinc` |
+| Class clips on the New Game screen | `assets/clips/`, filmed by `tools/clips.sh` |
 | Map page | `ui/map_view.gd`, `ui/map_art.gd`, and `PLACES` in `world/world_map.gd` |
 | Tall grass | `world/brush.gd`, and `BRUSH` in the map |
 | What you bump into | `World.harden` in `world/world.gd` |

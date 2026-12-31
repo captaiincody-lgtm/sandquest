@@ -34,8 +34,16 @@ func _ready() -> void:
 			await get_tree().process_frame
 			check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, "Creation UI overflow")
 			picked = {}
-			for button in title._root.find_children("*", "Button", true, false):
-				if button.text.begins_with("Begin as "): button.pressed.emit()
+			var begin := title._root.find_child("Begin", true, false) as Button
+			var box := title._root.find_child("NameBox", true, false) as LineEdit
+			check(begin.disabled, "Could begin without a name")
+			begin.pressed.emit()
+			check(picked.is_empty(), "Began without a name")
+			box.text = "  Rook "
+			box.text_changed.emit(box.text)
+			check(not begin.disabled, "Name not accepted")
+			begin.pressed.emit()
+			check(picked.get("name") == "Rook", "Wrong name")
 			check(picked.get("cls") == cls and picked.get("variant") == style, "Wrong character selected")
 			if picked.is_empty(): continue
 			Game.p = picked.duplicate(true)
@@ -47,12 +55,12 @@ func _ready() -> void:
 			check(loaded.variant == style, "Save round trip changed appearance")
 			var folder: String = "body/" + cls + ("_female" if style == "female" else "")
 			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
-				loaded.dye = dye
+				loaded.dyes = {"outfit": dye} if dye else {}
 				var layer: String = folder + ("@" + dye if dye else "")
 				for back in [true, false]:
 					check(Doll.layers(loaded, back, "base")[0] == layer, "Missing body layer " + layer)
 				var sheets := ["base", "tools"]
-				for weapon in Classes.ALL[cls].weapons: sheets.append("attack_" + weapon)
+				for weapon in Classes.ALL[cls].weapons: sheets.append("attack_" + Classes.WEAPONS[weapon].get("sheet", weapon))
 				for sheet in sheets:
 					var path: String = Doll.DIR + layer + "/" + sheet + ".png"
 					check(ResourceLoader.exists(path), path)
@@ -63,7 +71,7 @@ func _ready() -> void:
 	var selection := title._pick
 	title.go("settings")
 	for i in 5: await get_tree().process_frame
-	check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, "Settings overflow")
+	check(title._root.size.x <= title.size.x and title._root.size.y <= title.size.y, "Settings overflow %s" % title._root.size)
 	title._root.find_child("ControlsGuide", true, false).pressed.emit()
 	for i in 4: await get_tree().process_frame
 	check(not title._root.find_child("Outlook", true, false).is_visible_in_tree(), "Controls page")

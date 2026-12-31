@@ -22,6 +22,7 @@ func _init(id: String, used: bool) -> void:
 	restored = used
 	potion = Items.ALL[id].tab == "consumables"
 	hue = {"health_potion":Color("#ff638a"),"vigor_tonic":Kit.HOT,"lake_trout":Kit.JADE}.get(id,Items.color(id))
+	if Items.ALL[id].has("brew") and not Items.ALL[id].get("food", false): hue = (load("res://assets/icons/%s.png" % id) as Texture2D).get_image().get_pixel(16, 21)
 	_case()
 	base = canvas.duplicate()
 	texture = ImageTexture.create_from_image(canvas)

@@ -140,7 +140,10 @@ static func scroll(kid: Control, key := "") -> ScrollContainer:
 	s.set_meta("key", key)
 	grow(s, true)
 	grow(kid)
-	s.add_child(kid)
+	var pad := MarginContainer.new() # keeps words out from under the bar
+	pad.add_theme_constant_override("margin_right", 8)
+	pad.add_child(kid)
+	s.add_child(grow(pad))
 	return s
 static func coins(n: int, size := 21) -> HBoxContainer:
 	var kids := []

@@ -8,6 +8,7 @@ signal player_hurt
 signal player_died(exp: int, coins: int)
 signal player_respawned
 signal shop_opened
+var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
 signal boss_returned(id: String)
 ## Asks main to move you to another map: its id, where on it, and which way to face.
@@ -103,10 +104,12 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 	var bag := []
 	for id in c.start.bag: bag.append({"id": id, "n": 1, "plus": 0})
 	bag.append({"id": "health_potion", "n": 3, "plus": 0})
+	bag.append({"id": "vigor_tonic", "n": 2, "plus": 0})
 	return upgrade({
 		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
 		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""],
-		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "dye": "", "saved": 0.0,
+		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "saved": 0.0,
+		"spare": {"main": {"id": c.start.spare, "plus": 0}, "off": null} if c.start.has("spare") else {},
 	})
 
 ## Moves an old compass out of the off hand: round your neck, or into the bag.
@@ -138,6 +141,23 @@ func upgrade(d: Dictionary) -> Dictionary:
 				d.equip.off = {"id": guns[0].id, "plus": guns[0].plus}
 				guns[0].n -= 1
 				if guns[0].n <= 0: d.bag.erase(guns[0])
+	if not d.has("spare") and d.has("equip"): # everyone carries a second weapon now. Use one they own, or hand them the starter
+		d.spare = {}
+		var first: String = Classes.ALL[d.cls].start.get("spare", "")
+		if first:
+			var held: String = Items.ALL[d.equip.main.id].weapon if d.equip.get("main") else ""
+			var other: Array = d.bag.filter(func(b): return Items.ALL[b.id].has("weapon") and Items.ALL[b.id].slot == "main" and Items.ALL[b.id].weapon != held and Items.ALL[b.id].classes.has(d.cls))
+			if other:
+				d.spare = {"main": {"id": other[0].id, "plus": other[0].plus}, "off": null}
+				other[0].n -= 1
+				if other[0].n <= 0: d.bag.erase(other[0])
+			elif held == Items.ALL[first].weapon: d.spare = {"main": {"id": Classes.ALL[d.cls].start.equip.main, "plus": 0}, "off": null}
+			else: d.spare = {"main": {"id": first, "plus": 0}, "off": null}
+	if not d.has("dyes"): # one dye used to color all your own clothes
+		d.dyes = {}
+		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
+		d.erase("dye")
+	for k in ["buffs", "elixirs", "fish"]: if not d.has(k): d[k] = {}
 	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
 	if not d.has("name"): d.name = ""
 	if not d.has("life"): d.life = {}

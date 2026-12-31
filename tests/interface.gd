@@ -335,7 +335,7 @@ func check_wardrobe() -> void:
 	for id in ["dye_ember", "dye_midnight", "dye_frost"]:
 		menu._root.find_child("Dye_" + id, true, false).pressed.emit()
 		await layout(id)
-		check(menu._original.who.dye == "" and menu._doll.who.dye == id, "Preview " + id)
+		check(menu._original.who.dyes.is_empty() and menu._doll.who.dyes.outfit == id, "Preview " + id)
 		if id != "dye_frost":
 			menu._apply_dye()
 			check(Game.p == before, "Cannot apply missing dye")
@@ -348,7 +348,7 @@ func check_wardrobe() -> void:
 	check(not menu._doll.who.equip.has("chest") and not menu._original.who.equip.has("chest"), "Only hide armor in preview")
 	check(before == Game.p and stats == Game.stats, "No preview mutations")
 	press_button("Apply dye")
-	check(Game.p.dye == "dye_frost" and Hero.count("dye_frost") == 1, "Apply reusable dye")
+	check(Game.p.dyes == {"outfit": "dye_frost"} and Hero.count("dye_frost") == 1, "Apply reusable dye")
 	press_button("Show armor")
 	check(menu._original.who.equip == Game.p.equip, "Restore worn layers")
 	menu._root.find_child("Dye_", true, false).pressed.emit()
@@ -475,13 +475,14 @@ func check_cauldron() -> void:
 	menu.go("life")
 	menu._root.find_child("Trade_alchemy", true, false).pressed.emit()
 	await layout("cauldron")
-	var tonic: Dictionary = Life.RECIPES[1]
+	var tonic: Dictionary = Life.RECIPES.filter(func(r): return r.out == "vigor_tonic")[0]
 	var before := Game.p.duplicate(true)
 	menu._root.find_child("Recipe_vigor_tonic", true, false).pressed.emit()
 	menu._brew(tonic)
 	await layout("locked recipe")
 	check(Game.p == before, "Locked recipe consumed materials")
 	Hero.gain_life("alchemy", Life.need(1))
+	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "vigor_tonic")
 	for i in Hero.BAG_SLOTS: Hero.add_item("grilled_trout", 1, i + 1) # odd stacks, just to fill the tab
 	check(Hero.used("consumables") == Hero.BAG_SLOTS, "Fill the consumables tab")
 	menu.render()
@@ -493,7 +494,7 @@ func check_cauldron() -> void:
 	menu.render()
 	press_button("Max")
 	check(menu._batch == 3, "Batch must use limiting ingredient")
-	press_button("Brew")
+	press_button("Quick brew")
 	await layout("batch complete")
 	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch uses up its ingredients")
 	check(Game.p.life.alchemy.exp == 27 and menu._batch == 1, "Batch XP and reset")
@@ -501,7 +502,7 @@ func check_cauldron() -> void:
 	menu._brew(tonic)
 	check(Game.p == before, "Missing ingredient consumed remaining sage")
 	menu._root.find_child("Recipe_health_potion", true, false).pressed.emit()
-	press_button("Brew")
+	press_button("Quick brew")
 	check(Game.p.life.foraging == {"lv":2,"exp":9} and Game.p.life.alchemy.exp == 33, "Separate XP tracks")
 	check(Hero.count("health_potion") == 4 and Hero.count("sageleaf") == 0, "Stack single potion")
 	menu._root.find_child("Trade_foraging", true, false).pressed.emit()

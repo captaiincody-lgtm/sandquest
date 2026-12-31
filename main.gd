@@ -9,6 +9,7 @@ var title: TitleScreen
 var _view := SubViewportContainer.new()
 var _port := SubViewport.new()
 var _zoom := 9.0
+var _low := 0.0          ## how far the view has sunk with a crawl
 var _focus := 0.0
 var _autosave := 0.0
 var _cover := ColorRect.new()
@@ -60,7 +61,7 @@ func _ready() -> void:
 	Game.travel.connect(func(map, at, facing): if Net.on(): Net.ask_travel(map, at, facing) else: travel(map, at, facing))
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
-	for t in ["playtest", "screenshots", "balance", "party"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance", "party", "clips"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -247,10 +248,11 @@ func _process(delta: float) -> void:
 		Game.save()
 	var p := Game.player.get_global_transform_interpolated().origin
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
-	var at := Vector3(p.x, _focus + 1.35, p.z)
+	_low = lerpf(_low, 0.75 if Game.player.sneaking else 0.0, minf(1, delta * 7))
+	var at := Vector3(p.x, _focus + 1.35 - _low, p.z)
 	if Game.first_person():
 		_sink(Game.player.diving(), delta)
-		camera.position = Vector3(p.x, p.y + (0.75 if Game.player.act.get("type") == "roll" else EYES), p.z)
+		camera.position = Vector3(p.x, p.y + (0.75 if Game.player.act.get("type") == "roll" else EYES - _low * 1.3), p.z)
 		camera.rotation = Vector3(-Game.cam_pitch, Game.cam_yaw, 0)
 		_jolt(delta)
 		return

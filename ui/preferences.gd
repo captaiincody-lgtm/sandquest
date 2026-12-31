@@ -23,16 +23,17 @@ func _init(exit_label: String, exit_action: Callable) -> void:
 		Kit.title("Sound", 23, Kit.HOT),
 		_slider("music", "Music volume", 0, 100, 5, "%"),
 		_slider("sfx", "Sound effects", 0, 100, 5, "%"),
-	], 16)
+	], 7)
 	var camera := Kit.col([
 		Kit.title("Camera", 23, Kit.HOT),
 		_slider("sens", "Mouse sensitivity", .3, 2.5, .1, "x"),
 		_slider("fov", "Field of view", 40, 75, 1, "°"),
 		_choice("shake", "Screen shake", yes),
-		Kit.label("A wider field of view shows more of your surroundings.", 19, Kit.DIM, true),
-	], 16)
-	var right := Kit.col([Kit.panel(audio, _style()), Kit.grow(Kit.panel(camera, _style()), true)], 14)
+	], 7)
+	var right := Kit.col([Kit.panel(audio, Kit.frame(Kit.BG2, Kit.LINE, 18, 9)), Kit.grow(Kit.panel(camera, Kit.frame(Kit.BG2, Kit.LINE, 18, 9)), true)], 8)
 	_options = Kit.row([Kit.grow(Kit.panel(display, _style())), Kit.grow(right)], 14)
+	var moving := Kit.col([Kit.title("Movement", 23, Kit.HOT), _choice("run_toggle", "Sprint (Shift)", [[false, "Hold"], [true, "Toggle"]]), _choice("crawl_toggle", "Crawl (C)", [[false, "Hold"], [true, "Toggle"]])], 10)
+	right.add_child(Kit.panel(moving, Kit.frame(Kit.BG2, Kit.LINE, 18, 10)))
 	_book = _controls()
 	_book.hide()
 	add_child(Kit.grow(_options, true))
@@ -89,8 +90,8 @@ func _choice(k: String, caption: String, opts: Array) -> Control:
 	return Kit.row([label, Kit.grow(Kit.row(choices, 5))])
 
 func _controls() -> Control:
-	var left := [["WASD", "Move"], ["Shift", "Sprint"], ["Space", "Jump, swim up, movement skill"], ["C", "Dodge roll or dive"], ["F", "Interact or gather"], ["Mouse / arrows", "Look and aim"], ["Q / E", "Turn camera"], ["Wheel", "Zoom, right in for first person"]]
-	var right := [["Left click", "Attack"], ["Right click", "Heavy attack"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["Q / E", "Switch menu tabs"]]
+	var left := [["WASD", "Move"], ["Shift", "Sprint"], ["Space", "Jump, swim up, movement skill"], ["Left Ctrl", "Dodge roll"], ["C", "Crawl to sneak, dive in water"], ["F", "Interact or gather"], ["Mouse / arrows", "Look and aim"], ["Q / E", "Turn camera"], ["Wheel", "Zoom, right in for first person"]]
+	var right := [["Left click", "Attack"], ["Right click", "Heavy attack"], ["X", "Swap weapons"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["Q / E", "Switch menu tabs"]]
 	return Kit.row([_guide("Exploration", left), _guide("Combat and menus", right)], 14)
 
 func _guide(caption: String, entries: Array) -> Control:

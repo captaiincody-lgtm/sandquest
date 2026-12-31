@@ -85,7 +85,7 @@ Run `node tools/placeholder_art/generate.js --warren` to include the 14 northern
 
 All of this is placeholder art waiting for a proper pass. Run `node tools/placeholder_art/generate.js --desert` to rebuild the new sprites and gear. Like every other mode, it leaves hand-painted files alone.
 
-- **Monsters** (`desert.js`): cactoid, vulture, sand_worm, golden_beetle, sphinx, four SandGoblins and their chieftain. Cells are 88, 120, 152 (chieftain), 176 (worm) or 188 (Sphinx) pixels. If you change a cell size, change `frame` in `monsters.gd` in proportion.
+- **Monsters** (`desert.js`): cactoid, vulture, sand_worm, golden_beetle, sphinx, four Sand Goblins and their chieftain. Cells are 88, 120, 152 (chieftain), 176 (worm) or 188 (Sphinx) pixels. If you change a cell size, change `frame` in `monsters.gd` in proportion.
 - `cactoid` idle frame 0 is its disguise. It should match the harmless cactus in `Desert.cactus_mesh()`. Idle frames 1 to 7 have the face showing.
 - `sand_worm` movement and attack frames 0 to 3 show only disturbed sand, because it is underground then.
 - `sandgoblin_chieftain` has 8 extra columns at the end for drinking his potion (29 to 36). He is drawn at double size afterwards.
@@ -126,3 +126,16 @@ Nothing here blocks play. These use plain shapes or borrowed art for now:
 - The card backs for open spots, which are darkened heroes.
 - A friend marker for the minimap and map, now a colored dot.
 - A downed pose. Friends who fall show the first hurt frame, darkened.
+
+## New in the trades and treasure update
+Everything below works now with placeholder or borrowed art.
+- **Crawling** uses the underwater `glide` frames, drawn lower. A real prone crawl (8 facings, 8 frames, with a still frame) would go in the `water` sheet or one of its own.
+- **Second weapons**: `training_greatsword`, `hunting_crossbow`, `throwing_knives` and their boss versions have generated sprites (`tools/placeholder_art/spares.js`). They use the sword, bow and dagger attack sheets, so a greatsword swings one-handed.
+- **Alpha Wolf**: the direwolf sheet recolored by `tools/placeholder_art/alpha.py`.
+- **Superior monsters** are recolored in the shader. No art needed, unless some look wrong.
+- **Dyed armor and weapons** are recolored in `actors/dye.gdshaderinc`. A class's own clothes still use the `@dye_*` sheets.
+- **Merchants and alchemists** are player sprites in dyed clothes behind a stall built from boxes.
+- **New trees, ores, plants and dig flags** are tints of existing models and pictures. Fishing spots only differ by the color of the fish.
+- **Icons**: about 80 generated ones for ores, logs, herbs, fish, meals, potions, gems, purses and elixirs. All fish share one shape.
+- **Anchor**: a model built in `actors/fx.gd`.
+- **Class clips** on the New Game screen are filmed from the game. After art changes, run `tools/clips.sh path/to/godot`.

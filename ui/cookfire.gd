@@ -12,13 +12,13 @@ func _init(id: String, finished: bool) -> void:
 	name = "Cookfire"
 	served = finished
 	texture_filter = TEXTURE_FILTER_NEAREST
-	custom_minimum_size = Vector2(W, H) * 3
+	custom_minimum_size = Vector2(W, H) * 2
 	size_flags_horizontal = SIZE_SHRINK_CENTER
 	_camp()
 	backdrop = canvas.duplicate()
 	texture = ImageTexture.create_from_image(canvas)
-	meal = Kit.icon(id, 96)
-	meal.size = Vector2(96, 96)
+	meal = Kit.icon(id, 64)
+	meal.size = Vector2(64, 64)
 	add_child(meal)
 	sample(0)
 
@@ -70,4 +70,4 @@ func sample(t: float) -> void:
 			_box(int(c.x) - 2, int(c.y), 5, 1, Kit.HOT)
 			_box(int(c.x), int(c.y) - 2, 1, 5, Color.WHITE)
 	texture.update(canvas)
-	meal.position = Vector2(105 * 3 - 48, 34 * 3 - 48 + sin(t * 2.2) * 3)
+	meal.position = Vector2(105 * 2 - 32, 34 * 2 - 32 + sin(t * 2.2) * 2)

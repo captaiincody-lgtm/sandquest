@@ -28,6 +28,7 @@ static var HOARDS := []
 static var CAVE := {}
 static var TOWN := {}
 static var LAKE := Vector2.ZERO
+static var KEEPERS := []
 static var DIG := {}
 static var BRUSH := {}
 static var SKY := {}
@@ -66,6 +67,7 @@ static func use(which: String) -> void:
 	CAVE = all.CAVE
 	TOWN = all.TOWN
 	LAKE = all.LAKE
+	KEEPERS = all.KEEPERS
 	DIG = all.DIG
 	BRUSH = all.BRUSH
 	SKY = all.SKY

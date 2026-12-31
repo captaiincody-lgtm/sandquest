@@ -14,6 +14,8 @@ func stats_for(p: Dictionary) -> Dictionary:
 	add.call(c.grow, p.level - 1)
 	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
+	add.call(p.get("elixirs", {}), 1.0)
+	for b in p.get("buffs", {}).values(): add.call(b.stats, 1.0)
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
 	return s
 
@@ -91,7 +93,7 @@ func remove_item(inst: Dictionary, n := 1) -> bool:
 	if b.n <= 0: Game.p.bag.erase(b)
 	return true
 
-func owns(id: String) -> bool: return count(id) > 0 or Game.p.equip.values().any(func(e): return e and e.id == id)
+func owns(id: String) -> bool: return count(id) > 0 or (Game.p.equip.values() + Game.p.get("spare", {}).values()).any(func(e): return e and e.id == id)
 
 func count(id: String) -> int:
 	var t := 0
@@ -125,7 +127,17 @@ func equip(inst: Dictionary, slot := "") -> void:
 		slot = opts[0]
 		for o in opts: if not e.get(o): slot = o; break
 	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
+	if slot == "off" and e.get("main") and Classes.two_handed(e.main.id):
+		Sfx.play("deny")
+		Game.toast.emit("%s takes both hands. Press X to swap weapons first" % Items.ALL[e.main.id].name)
+		return
 	var old: Variant = e.get(slot)
+	if slot == "main" and Classes.two_handed(it.id) and e.get("off"): # free the other hand
+		if not add_item(e.off.id, 1, e.off.plus):
+			Sfx.play("deny")
+			Game.toast.emit("Your equipment tab is full")
+			return
+		e.erase("off")
 	if not remove_item(it): return
 	if old and not add_item(old.id, 1, old.plus):
 		# Taking one from a stack can leave every bag slot occupied.
@@ -148,24 +160,100 @@ func unequip(slot: String) -> void:
 	Sfx.play("equip")
 	changed()
 
+## Uses up one of something. Returns false, and keeps it, if it would do nothing.
 func use_item(inst: Dictionary) -> bool:
 	var d: Dictionary = Items.ALL[inst.id]
 	var p := Game.p
-	if d.get("dye", false):
-		p.dye = "" if p.dye == inst.id else inst.id
-		Sfx.play("equip")
-		changed()
+	var held: Variant = find(inst)
+	if held == null: return false
+	if d.has("purse"):
+		var n := roundi(randi_range(d.purse[0], d.purse[1]) * purse_scale(p.level))
+		remove_item(inst)
+		p.coins += n
+		Sfx.play("coin")
+		Game.coins_gained.emit(n)
+		Game.toast.emit("%s: %s" % [d.name, Coins.text(n)])
 		return true
-	if not d.has("use"): return false
-	var k: String = d.use.keys()[0]
-	if p[k] >= Game.stats[k]:
+	if d.has("elixir"):
+		remove_item(inst)
+		for k in d.elixir: p.elixirs[k] = p.elixirs.get(k, 0.0) + d.elixir[k]
+		changed()
+		Sfx.play("level")
+		Game.banner.emit(d.name, Stats.summary(d.elixir) + ", for good", Items.color(inst.id))
+		return true
+	if not d.has("use") and not d.has("brew"): return false
+	var e := Items.effect(inst)
+	var restored := false
+	for k in ["hp", "res"]: if e.has(k) and p[k] < Game.stats[k]: restored = true
+	if not restored and not e.has("stats"):
 		Sfx.play("deny")
-		Game.toast.emit("Already at full health" if k == "hp" else "Already full")
+		Game.toast.emit("Already at full health" if e.has("hp") else "Already full")
 		return false
-	p[k] = minf(Game.stats[k], p[k] + d.use[k])
 	remove_item(inst)
+	if e.has("stats"): # one meal at a time, and one of each potion
+		p.buffs["meal" if d.get("food", false) else inst.id] = {"id": inst.id, "plus": inst.get("plus", 0), "stats": e.stats, "left": e.minutes * 60.0, "full": e.minutes * 60.0}
+		changed()
+	for k in ["hp", "res"]: if e.has(k): p[k] = minf(Game.stats[k], p[k] + e[k])
 	Sfx.play("drink")
 	return true
+
+## Purses keep up with you, so a small one still matters in the desert.
+func purse_scale(lv: int) -> float: return 1.0 + lv * lv / 20.0
+
+## Counts potions and meals down.
+func wear_off(delta: float) -> void:
+	var gone := []
+	for k in Game.p.buffs:
+		Game.p.buffs[k].left -= delta
+		if Game.p.buffs[k].left <= 0: gone.append(k)
+	for k in gone:
+		Game.toast.emit(Items.title(Game.p.buffs[k]) + " has worn off")
+		Game.p.buffs.erase(k)
+	if gone: changed()
+
+## Dyes one piece, or gives it back its own color with "". You need the dye, but it never runs out.
+func paint(part: String, dye: String) -> bool:
+	if dye and not count(dye): return false
+	if dye: Game.p.dyes[part] = dye
+	else: Game.p.dyes.erase(part)
+	Sfx.play("equip")
+	changed()
+	return true
+
+# ---------- Second weapon ----------
+## Swaps the weapon in your hands with the spare on your back. A shield or tome goes with whichever weapon it was used with.
+func swap() -> bool:
+	var p := Game.p
+	if not p.spare.get("main"):
+		Sfx.play("deny")
+		Game.toast.emit("No second weapon. Pick one under Equipment, Main hand" if p.cls != "pirate" else "Your fists and pistol are both ready. Right click fires")
+		return false
+	var e: Dictionary = p.equip
+	var next: Dictionary = p.spare.main
+	var old := {"main": e.get("main"), "off": null}
+	if Classes.two_handed(next.id):
+		old.off = e.get("off")
+		e.erase("off")
+	elif p.spare.get("off"):
+		old.off = e.get("off")
+		e.off = p.spare.off
+	e.main = next
+	p.spare = old
+	Sfx.play("equip")
+	changed()
+	return true
+
+## Puts a weapon from the bag on your back.
+func set_spare(inst: Dictionary) -> void:
+	var p := Game.p
+	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
+	if not can_wear(it.id) or not Items.ALL[it.id].has("weapon") or Items.ALL[it.id].slot != "main" or not remove_item(it): return
+	for k in ["main", "off"]:
+		var old: Variant = p.spare.get(k)
+		if old: add_item(old.id, 1, old.plus)
+	p.spare = {"main": it, "off": null}
+	Sfx.play("equip")
+	changed()
 
 # ---------- Skills ----------
 func learn(id: String) -> void:
@@ -197,8 +285,9 @@ func rank_of(id: String) -> int:
 
 func coin_bonus(id: String) -> int: return rank_of(id) * Monsters.COIN_PER_RANK
 
-func record_kill(id: String) -> void:
+func record_kill(id: String, was_superior := false) -> void:
 	var b: Dictionary = Game.p.best[id]
+	if was_superior: b.superior = b.get("superior", 0) + 1
 	var was := rank_of(id)
 	b.kills += 1
 	b.exp += 1

@@ -446,6 +446,7 @@ func _ready() -> void:
 	await check_sales()
 	await check_wardrobe()
 	await check_skillbook()
+	await check_tier_2()
 	await check_cauldron()
 	await check_supplies()
 	Sfx._music.stop()
@@ -577,3 +578,34 @@ func check_supplies() -> void:
 			if id == "slime_gel": check(labels.any(func(l): return l.text == "Weapon +4 to +6"), "Gel upgrade range")
 	check(Game.p == before, "Inspecting materials changes inventory")
 	menu.close()
+
+func check_tier_2() -> void:
+	for cls in Classes.ALL:
+		for job in Jobs.of(cls):
+			Game.p = Game.new_character(cls)
+			Game.p.level = 20
+			Hero.recalc()
+			menu.open("advance")
+			await layout(cls + " quest")
+			menu._root.find_child("AcceptQuest", true, false).pressed.emit()
+			menu._root.find_child("Path_" + job, true, false).pressed.emit()
+			await layout(job + " path")
+			menu._root.find_child("ChoosePath", true, false).pressed.emit()
+			await layout(job + " sure")
+			menu._root.find_child("ConfirmPath", true, false).pressed.emit()
+			check(Game.p.job == job, "Became a " + job)
+			menu.open()
+			menu.go("equipment")
+			menu.slot = "main"
+			menu.render()
+			await layout(job + " weapon")
+			menu.go("skills")
+			menu._advanced = true
+			menu.render()
+			for id in Jobs.ALL[job].skills:
+				menu._root.find_child("Kind_" + Classes.SKILLS[id].type, true, false).pressed.emit()
+				menu._root.find_child("Skill_" + id, true, false).pressed.emit()
+				await layout(id)
+				var study := menu._root.find_child("SkillStudy", true, false)
+				for i in 48: study.sample(i * 0.05)
+			menu.close()

@@ -113,7 +113,8 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	if sheet_name == "tools": out.append("tool")
 	else:
 		var gun: bool = e.get("off") and Items.ALL[e.off.id].has("weapon") and Items.ALL[e.off.id].slot == "off"
-		if e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id) + tint.call("main"))
+		if e.get("main") and Items.ALL[e.main.id].weapon == "pistol": out.append("weapon/other_pistol" + tint.call("main")) # one in each hand
+		elif e.get("main") and sheet_name != "attack_pistol": out.append(_held(e.main.id) + tint.call("main"))
 		if gun and sheet_name in ["base", "attack_pistol"]: out.append(_held(e.off.id) + tint.call("off"))
 	return out
 

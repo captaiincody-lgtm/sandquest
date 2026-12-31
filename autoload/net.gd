@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 3               ## raise this when a change would confuse an older copy of the game
+const VERSION := 4               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
@@ -286,7 +286,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -298,7 +298,7 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else ""}
 
 func share_card() -> void: if on() and Game.p: _card.rpc(card())
 
@@ -326,7 +326,7 @@ func _hello(version: int, c: Dictionary) -> void:
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -492,7 +492,7 @@ func _hit(nid: int, n: int, a: float, knock: float, stun: float, slow: float, ma
 	var m := mob(nid)
 	if not hosting() or not allies.has(id) or m == null or not m.hittable() or n < 1 or not is_finite(a + knock + stun + slow): return
 	var left := {}
-	for e in marks: if (Gems.ELEMENTS.has(e) or e in ["expose", "spread", "ripen"]) and marks[e] is float and is_finite(marks[e]): left[e] = clampf(marks[e], 0, n)
+	for e in marks: if (Gems.ELEMENTS.has(e) or e in ["expose", "spread", "ripen", "wound"]) and marks[e] is float and is_finite(marks[e]): left[e] = clampf(marks[e], 0, n * 2)
 	speak("mob", m.global_position, func():
 		if m.evades(a): return
 		m.blame(allies[id])
@@ -522,6 +522,37 @@ func _slain(nid: int, id: String, at: Vector3, superior: bool) -> void:
 func returned(id: String) -> void: if hosting(): _returned.rpc(id)
 @rpc("authority", "call_remote", "reliable")
 func _returned(id: String) -> void: if Monsters.ALL.has(id): Game.boss_returned.emit(id)
+
+## A Cleric's help, for you and every friend close enough. heal: `n` is a share of the caster's health `of`. blessing: `n` is seconds.
+func aid(what: String, at: Vector3, reach: float, n: float, of: float) -> void:
+	_receive(what, at, reach, n, of)
+	if on(): _aid.rpc(what, at, reach, n, of)
+@rpc("any_peer", "call_remote", "reliable")
+func _aid(what: String, at: Vector3, reach: float, n: float, of: float) -> void:
+	if crew.has(multiplayer.get_remote_sender_id()) and at.is_finite() and is_finite(reach + n + of) and not main.crossing: _receive(what, at, minf(reach, 20), n, of)
+func _receive(what: String, at: Vector3, reach: float, n: float, of: float) -> void:
+	var p := Game.player
+	if not Game.playing or not p or p.dead > 0 or Combat.flat_dist(p.global_position, at) > reach: return
+	match what:
+		"heal":
+			var was: float = Game.p.hp
+			p.mend(clampf(n, 0, 1.5) * maxf(minf(of, Game.stats.hp), Game.stats.hp * 0.6))
+			Game.pop(p.global_position + Vector3.UP * 2.1, "+%d" % roundi(Game.p.hp - was), Color("#7ee08a"), 1.1)
+		"blessing": p.grant("blessing", clampf(n, 0, 60))
+	speak("hero", p.global_position, func(): Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#fff0a8", "#9aff9a"], 14, {"grav": -3.0, "speed": 1.4, "up": 2.5}))
+
+## Monsters nearby lose track of this hero.
+func forget(who: Node3D) -> void:
+	if guest(): return _forget.rpc_id(1)
+	for m in Game.mobs:
+		if m.foe != who or not m.fighting() or m.def.has("boss"): continue
+		m._blamed = null
+		m._seen = -99.0
+		m.calm()
+@rpc("any_peer", "call_remote", "reliable")
+func _forget() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting() and allies.has(id): forget(allies[id])
 
 ## A blast on the ground. Everyone checks their own feet, so what you see is what hits you.
 func zone(kind: String, at: Vector3, size: float, dmg: float, level: int, facing := 0.0, elem := "") -> void:
@@ -565,7 +596,7 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 				if id != 1: args[3].erase("foe")
 				if not args[3].has("foe"): args[3].ghost = true
 				Shot.fire(args[0], args[1], args[2], args[3])
-		"weave": if args.size() == 4 and args[0] is String and Synergies.FORMS.has(args[0]) and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[3] is Array: Weave.show_friend(args[0], args[1], args[2], args[3], allies[id])
+		"weave": if args.size() == 5 and args[0] is String and Weave.KINDS.has(args[0]) and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[3] is Array and args[4] is Dictionary: Weave.show_friend(args[0], args[1], args[2], args[3], allies[id], args[4])
 		"anchor", "warn", "bolt", "burst", "arc", "swing", "eruption", "impact", "motes": Game.fx.callv(what, args)
 
 # ---------- Weather ----------

@@ -244,6 +244,7 @@ func _process(delta: float) -> void:
 		_autosave = 0
 		Game.save()
 	var p := Game.player.get_global_transform_interpolated().origin
+	_offer(delta)
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
 	_low = lerpf(_low, 0.75 if Game.player.sneaking else 0.0, minf(1, delta * 7))
 	var at := Vector3(p.x, _focus + 1.35 - _low, p.z)
@@ -270,6 +271,17 @@ func _process(delta: float) -> void:
 	camera.look_at_from_position(eye, at)
 	if Game.cam_pitch < ORBIT_LOW: camera.rotate_object_local(Vector3.RIGHT, ORBIT_LOW - Game.cam_pitch)
 	_jolt(delta)
+
+## Brings up the Class Advancement Quest once, at the first quiet moment after level 20. J opens it again.
+var _calm := 0.0
+func _offer(delta: float) -> void:
+	if not Jobs.ready(Game.p) or Game.menu_open: return
+	if Input.is_action_just_pressed("quest"): return menu.open("advance")
+	var safe: bool = Game.player.dead <= 0 and not Game.player.act and not Game.mobs.any(func(m): return m.fighting() and Combat.flat_dist(m.global_position, Game.player.global_position) < 26)
+	_calm = _calm + delta if safe else 0.0
+	if _calm > 2.0 and not Game.p.asked:
+		Game.p.asked = true
+		menu.open("advance")
 
 func _jolt(delta: float) -> void:
 	if Game.shake > 0:

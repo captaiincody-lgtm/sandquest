@@ -147,3 +147,13 @@ Everything works now with placeholder art.
 - **Elemental hits** are small colored bursts. Weapons don't glow yet when they hold gems.
 - **Ailments** are colored squares under a monster's health bar, and small name plates under yours. Icons for the ten elements would help in both places. The menus borrow the cut gems.
 - **Elemental monster attacks** reuse the ordinary shots and rings, with colored trails.
+
+## New in the tier 2 classes update
+Everything works now with placeholder art. The fifteen classes are in `data/jobs.gd`.
+- **Outfits**: a tier 2 class still wears its first class's clothes. New bodies would go in `body/<job>` and need a line in `Doll.layers`.
+- **Attack poses** are borrowed, because every body and every piece of gear needs a sheet per pose. The spear uses the sword's swings, so it never really thrusts. The scepter uses the staff's, the tanto and short sword use the daggers' (the empty hand still moves), and the bomb barrel uses the fists'.
+- **Weapons**: 15 generated ones (`tools/placeholder_art/spares.js`). `weapon/other_pistol` is the Gunslinger's second gun, whichever pistol it really is.
+- **Icons**: 75 skills and 15 weapons, generated.
+- **Skill diagrams** on the Skills page: the new skills share four simple ones (line, spot, circle, self).
+- **The hawk** is a few boxes in `actors/hawk.gd`. **Clouds, kegs, mines and bombs** are plain shapes in `actors/weave.gd` and `actors/shot.gd`.
+- **Clips**: all fifteen are filmed by `tools/clips.sh`. Give it names to film just some: `tools/clips.sh path/to/godot "knight ninja"`.

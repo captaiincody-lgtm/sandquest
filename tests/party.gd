@@ -84,6 +84,10 @@ func _host() -> void:
 	Mob.superior_rate = 1.0
 	Mob.spawn("slime", {"x": 22, "z": 14, "r": 1})
 	Mob.superior_rate = 0.0
+	await until(func(): return Net.crew.values().any(func(c): return c.job == "cleric"), "knows a friend is a Cleric")
+	Game.p.hp = 10.0
+	note("hurt")
+	await until(func(): return Game.p.hp > Game.stats.hp * 0.15, "and is healed by them", 20)
 	await meet("dressed")
 	Game.player.sneaking = false
 	await until(func(): return pet.ails.has("poison") and pet.ails.has("ice"), "a friend's gems leave their mark here")
@@ -156,6 +160,17 @@ func _guest() -> void:
 	await until(func(): return Net.crew[1].dyes.get("outfit") == "dye_frost" and Net.allies[1].doll.who.dyes.get("outfit") == "dye_frost", "sees the host's new dye")
 	await until(func(): return Net.allies[1].sneaking, "sees the host crawl")
 	await until(func(): return Game.mobs.any(func(m): return m.id == "slime" and m.superior and m.def.level == 2), "sees a Superior slime as one")
+	if me == "bob": # a Cleric looks after the host
+		Game.p.level = 22
+		Hero.advance("cleric")
+		Game.p.skills.mending_light = 5
+		Game.p.binds[0] = "mending_light"
+		await until(func(): return seen("hurt"), "sees the host is hurt")
+		await warp(20, 17)
+		Game.p.res = 300.0
+		await frames(5)
+		await tap("skill_1")
+	else: await until(func(): return Net.crew.values().any(func(c): return c.job == "cleric"), "knows who's a Cleric")
 	await meet("dressed")
 	if me == "bob": # poison and ice in his weapon
 		Game.p.equip.main.gems = [{"id": "cut_emerald", "plus": 3}, {"id": "cut_aquamarine", "plus": 3}]
@@ -163,7 +178,7 @@ func _guest() -> void:
 		var end_at := Time.get_ticks_msec() + 7000
 		while Time.get_ticks_msec() < end_at:
 			aim_at.call()
-			await tap("heavy_attack")
+			await tap("attack")
 	else:
 		await until(func(): return target_mob() and target_mob().ailing("poison"), "sees it poisoned", 30)
 	await meet("fought")

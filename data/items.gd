@@ -281,6 +281,22 @@ const ALL := {
 	"elixir_exp": {"name": "Elixir of Memory", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"exp": 0.5}},
 	"elixir_find": {"name": "Elixir of Fortune", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"find": 1}},
 	"elixir_jump": {"name": "Elixir of Lightness", "tab": "consumables", "value": 25000, "rarity": "legendary", "elixir": {"jump": 1}},
+	# What you are handed when you take a tier 2 class
+	"oathkeeper": {"name": "Oathkeeper", "tab": "equipment", "slot": "main", "stats": {"atk": 58, "def": 14, "hp": 60}, "value": 4000, "rarity": "epic", "desc": "It has never been drawn first.", "weapon": "sword", "classes": ["fighter"], "tier": 2, "level": 20},
+	"vanguard_spear": {"name": "Vanguard Spear", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "critDmg": 15}, "value": 4000, "rarity": "epic", "desc": "Nine feet of keeping them over there.", "weapon": "spear", "classes": ["fighter"], "tier": 2, "level": 20},
+	"ravager": {"name": "Ravager", "tab": "equipment", "slot": "main", "stats": {"atk": 76, "heavy": 15}, "value": 4000, "rarity": "epic", "desc": "The notch is where the last owner tried to parry.", "weapon": "greatsword", "classes": ["fighter"], "tier": 2, "level": 20},
+	"siegebreaker": {"name": "Siegebreaker", "tab": "equipment", "slot": "main", "stats": {"atk": 70, "heavy": 12}, "value": 4000, "rarity": "epic", "desc": "Built for gates. Works on everything softer.", "weapon": "crossbow", "classes": ["ranger"], "tier": 2, "level": 20},
+	"falconers_bow": {"name": "Falconer's Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 60, "atkSpeed": 6, "speed": 3}, "value": 4000, "rarity": "epic", "desc": "There are talon marks on the grip.", "weapon": "bow", "classes": ["ranger"], "tier": 2, "level": 20},
+	"stormreach": {"name": "Stormreach", "tab": "equipment", "slot": "main", "stats": {"atk": 68, "critDmg": 20}, "value": 4000, "rarity": "epic", "desc": "Taller than you. It would like you to notice.", "weapon": "longbow", "classes": ["ranger"], "tier": 2, "level": 20},
+	"twinfang": {"name": "Twinfang", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "crit": 5}, "value": 4000, "rarity": "epic", "desc": "Sold in pairs, stolen in pairs.", "weapon": "daggers", "classes": ["thief"], "tier": 2, "level": 20, "offhand": true},
+	"moonlit_tanto": {"name": "Moonlit Tanto", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "crit": 5}, "value": 4000, "rarity": "epic", "desc": "Comes with a pouch of shurikens and no instructions.", "weapon": "tanto", "classes": ["thief"], "tier": 2, "level": 20},
+	"hushblade": {"name": "Hushblade", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "crit": 4, "speed": 2}, "value": 4000, "rarity": "epic", "desc": "It makes no sound leaving the sheath. Or arriving.", "weapon": "shortsword", "classes": ["thief"], "tier": 2, "level": 20},
+	"cinderstaff": {"name": "Cinderstaff", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "res": 60, "resRegen": 2}, "value": 4000, "rarity": "epic", "desc": "Do not lean it against anything.", "weapon": "staff", "classes": ["magician"], "tier": 2, "level": 20},
+	"stormwand": {"name": "Stormwand", "tab": "equipment", "slot": "main", "stats": {"atk": 60, "atkSpeed": 8, "resRegen": 3}, "value": 4000, "rarity": "epic", "desc": "Your hair will settle down eventually.", "weapon": "wand", "classes": ["magician"], "tier": 2, "level": 20},
+	"dawn_scepter": {"name": "Dawn Scepter", "tab": "equipment", "slot": "main", "stats": {"atk": 62, "hp": 80, "resRegen": 3}, "value": 4000, "rarity": "epic", "desc": "Warm at one end, heavy at the other.", "weapon": "scepter", "classes": ["magician"], "tier": 2, "level": 20},
+	"titan_wraps": {"name": "Titan Wraps", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "hp": 80, "atkSpeed": 4}, "value": 4000, "rarity": "epic", "desc": "The knuckles are sewn over with iron.", "weapon": "gloves", "classes": ["pirate"], "tier": 2, "level": 20},
+	"twin_revolver": {"name": "Twin Revolver", "tab": "equipment", "slot": "off", "stats": {"atk": 34, "crit": 4}, "value": 4000, "rarity": "epic", "desc": "One of two. The other one is louder.", "weapon": "pistol", "classes": ["pirate"], "tier": 2, "level": 20},
+	"powder_barrel": {"name": "Powder Barrel", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "heavy": 10}, "value": 4000, "rarity": "epic", "desc": "Strap it on your back and try not to think about it.", "weapon": "barrel", "classes": ["pirate"], "tier": 2, "level": 20},
 	"alphafang_ring": {"name": "Alphafang Ring", "tab": "equipment", "slot": "ring", "stats": {"atk": 13, "crit": 5, "speed": 4}, "value": 160000, "rarity": "epic", "desc": "It was pulled out of something that got away."},
 	"first_howl_collar": {"name": "Collar of the First Howl", "tab": "equipment", "slot": "neck", "stats": {"atk": 22, "crit": 10, "critDmg": 25, "speed": 6}, "value": 600000, "rarity": "legendary", "desc": "When you speak, dogs three valleys over sit down."},
 	"alpha_pelt": {"name": "Alpha Pelt", "tab": "valuables", "value": 320, "rarity": "uncommon", "desc": "Black, silver, and heavy as a drowned rug."},
@@ -369,6 +385,9 @@ static func title(inst: Dictionary) -> String:
 ## The boss chest weapon for this class. If two kinds fit, you get the one you don't own yet, then the kind you're holding.
 static func hoard_weapon(cls: String, holding: String, boss := "goblin_chieftain") -> String:
 	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", "") == boss and ALL[k].classes.has(cls))
+	if Game.p.get("job", "") and Game.p.cls == cls: # something an advanced class can hold. If the hoard has nothing, a second of what they started with
+		var good := fits.filter(func(k): return Jobs.ALL[Game.p.job].weapons.has(ALL[k].weapon))
+		fits = good if good else [Jobs.ALL[Game.p.job].gift[0]]
 	fits.sort_custom(func(a, b): return ALL[a].weapon == holding and ALL[b].weapon != holding)
 	for k in fits: if Game.p.has("bag") and not Hero.owns(k): return k
 	return fits[0]

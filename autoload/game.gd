@@ -109,7 +109,7 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 	bag.append({"id": "vigor_tonic", "n": 2, "plus": 0})
 	return upgrade({
 		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
-		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""],
+		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""], "job": "", "asked": false,
 		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "saved": 0.0,
 		"spare": {"main": {"id": c.start.spare, "plus": 0}, "off": null} if c.start.has("spare") else {},
 	})
@@ -160,6 +160,10 @@ func upgrade(d: Dictionary) -> Dictionary:
 		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
 		d.erase("dye")
 	for k in ["buffs", "elixirs", "fish"]: if not d.has(k): d[k] = {}
+	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
+		d.job = ""
+		d.asked = false
+		d.sp = d.get("sp", 0) + Jobs.points(d.get("level", 1)) - d.get("level", 1)
 	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
 	if not d.has("name"): d.name = ""
 	if not d.has("life"): d.life = {}

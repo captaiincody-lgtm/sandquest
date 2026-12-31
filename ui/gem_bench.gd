@@ -76,7 +76,7 @@ func _planner() -> Control:
 			Sfx.play("click")), on, Kit.BG3 if on else Kit.BG2, Color.TRANSPARENT, 5)
 		b.name = "Plan_" + e
 		picks.append(b)
-	var body := [Kit.label("Put gems of two or three elements in one weapon and they combine. It goes off on heavy attacks, skills and every third light hit.", 19, Kit.DIM, true), Kit.grid(picks, 5, 5)]
+	var body := [Kit.label("Put gems of two or three elements in one weapon and they combine. It goes off on heavy attacks, skills and the last hit of a combo.", 19, Kit.DIM, true), Kit.grid(picks, 5, 5)]
 	var s := Synergies.of(plan)
 	if s:
 		body.append(Kit.panel(Kit.col([Kit.row([Kit.title(s.name, 26, Kit.HOT), Kit.gap()] + s.elements.map(func(e): return Kit.icon("cut_" + Gems.ELEMENTS[e].gem, 28))), Kit.label(Synergies.describe(s), 20, Kit.INK, true),

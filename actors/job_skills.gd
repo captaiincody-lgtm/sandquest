@@ -1,0 +1,325 @@
+class_name JobSkills
+## What each tier 2 skill does. `m` is the damage multiplier at its rank, `rank` the rank itself, and `t` whoever you were aiming at.
+## Most are built from Weave.cast, which also shows them to friends.
+static func cast(id: String, p: Player, m: float) -> void:
+	var rank: int = Game.p.skills.get(id, 1)
+	var t: Mob = p._aimed if is_instance_valid(p._aimed) and p._aimed.hittable() else null
+	Callable(JobSkills, id).call(p, m, rank, t)
+
+static func _o(id: String, m: float, more := {}) -> Dictionary: return {"skill": id, "mult": m}.merged(more, true)
+static func _hand(p: Player, up := 0.95) -> Vector3: return p.global_position + Combat.dir(p.facing) * 0.5 + Vector3.UP * up
+## Where a spell goes: your target, or a spot ahead.
+static func _spot(p: Player, t: Mob, ahead := 6.0) -> Vector3:
+	var at := t.global_position if t else p.global_position + Combat.dir(p.facing) * ahead
+	at.y = Game.world.floor_at(at + Vector3.UP)
+	return at
+## `n` times, `gap` seconds apart, while you're standing.
+static func _beats(p: Player, n: int, gap: float, fn: Callable, first := 0.01) -> void:
+	for i in n: Game.after(first + i * gap, func(): if p.dead <= 0: fn.call(i))
+static func _slash(p: Player, reach: float, degrees: float, ink: String, opt: Dictionary) -> void:
+	Game.fx.arc(p.global_position + Vector3.UP * 0.8, p.facing, reach, degrees, Color(ink), 0.2, 0.45)
+	Combat.melee(p.global_position, p.facing, reach, degrees, opt)
+## Damages whatever you pass through on a dash.
+static func _through(p: Player, sec: float, r: float, opt: Dictionary) -> void:
+	var hit := []
+	_beats(p, int(sec / 0.03), 0.03, func(_i):
+		for q: Mob in Game.mobs.duplicate():
+			if q in hit or not q.hittable() or Combat.flat_dist(q.global_position, p.global_position) > r + 0.4 * q.girth(): continue
+			hit.append(q)
+			Combat.strike(q, opt, p.global_position - Combat.dir(p.facing)))
+static func _shake(v := 0.3) -> void: Game.add_shake(v)
+
+# ---------- Knight ----------
+static func shield_wall(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.grant("wall", 6)
+	Game.fx.ring(p.global_position, 9, Color("#8fb0d8"), 0.6)
+	Game.pop(p.global_position + Vector3.UP * 2.6, "Come on, then!", Color("#ffe08a"), 1.1)
+	Sfx.play("guard")
+	Combat.melee(p.global_position, 0, 9, 360, _o("shield_wall", m, {"knock": 0.0, "light": true}))
+static func shield_charge(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.dash(30, 0.3)
+	p.invuln = maxf(p.invuln, 0.35)
+	Sfx.play("heavy")
+	_through(p, 0.33, 1.7, _o("shield_charge", m, {"knock": 8.0, "stun": 1.4}))
+	_beats(p, 6, 0.05, func(_i): Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 1.7, 130, Color("#8fb0d8"), 0.16, 0.5))
+static func bulwark_slam(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Weave.cast("nova", p.global_position, p.facing, ["#8fb0d8", "#ffe08a"], _o("bulwark_slam", m, {"knock": 5.0, "slow": 3.0, "stun": 0.6}), {"big": 5.0 / 3.6})
+
+# ---------- Spearman ----------
+static func piercing_lunge(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.dash(33, 0.28)
+	p.invuln = maxf(p.invuln, 0.32)
+	Sfx.play("swing")
+	_through(p, 0.31, 1.5, _o("piercing_lunge", m, {"knock": 2.0}))
+	Game.fx.bolt(_hand(p), p.global_position + Combat.dir(p.facing) * 9 + Vector3.UP * 0.9, Color("#c8fff0"))
+static func thousand_thrusts(p: Player, m: float, _r: int, _t: Mob) -> void:
+	_beats(p, 8, 0.11, func(i):
+		var a := p.facing + (randf() - 0.5) * 0.5
+		Game.fx.bolt(_hand(p), p.global_position + Combat.dir(a) * 4.6 + Vector3.UP * randf_range(0.5, 1.4), Color("#fff2b0" if i % 2 else "#8fe8d0"))
+		Combat.melee(p.global_position, p.facing, 4.6, 62, _o("thousand_thrusts", m, {"knock": 0.8, "light": i < 7}))
+		Sfx.play("swing"))
+static func skyfall(p: Player, m: float, _r: int, t: Mob) -> void:
+	var at := _spot(p, t, 5)
+	var d := minf(12, Combat.flat_dist(p.global_position, at))
+	p.velocity.y = 10.5
+	p.invuln = maxf(p.invuln, 0.8)
+	p.dash(d / 0.62, 0.62)
+	Sfx.play("jump")
+	Game.after(0.66, func():
+		if p.dead > 0: return
+		p.velocity.y = minf(p.velocity.y, -20)
+		Weave.cast("nova", Vector3(p.global_position.x, Game.world.floor_at(p.global_position), p.global_position.z), p.facing, ["#ff4a6e", "#ffe08a"], _o("skyfall", m, {"knock": 6.0, "stun": 0.5}), {"big": 1.15}))
+
+# ---------- Berserker ----------
+static func blood_frenzy(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Game.p.hp = maxf(1, Game.p.hp - Game.stats.hp * 0.1)
+	p.grant("frenzy", 7.0 + r)
+	Game.fx.burst(p.global_position + Vector3.UP, ["#ff3a3a", "#8a1020"], 40, {"speed": 5.0, "up": 6.0})
+	Game.fx.ring(p.global_position, 3, Color("#ff3a3a"), 0.5)
+	Sfx.play("roar")
+	_shake()
+static func earthsplitter(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Weave.cast("spikes", p.global_position, p.facing, ["#d8432a", "#ffb14a"], _o("earthsplitter", m, {"knock": 5.0, "stun": 0.4}), {"big": 1.2})
+	Sfx.play("boom")
+	_shake(0.45)
+static func rampage(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.spin = 2.0
+	_beats(p, 7, 0.28, func(_i): 
+		_slash(p, 3.9, 360, "#ffb0a0", _o("rampage", m, {"knock": 2.0, "light": true}))
+		Sfx.play("heavy"))
+
+# ---------- Crossbowman ----------
+static func ballista_shot(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Shot.fire("arrow", _hand(p), p.facing, {"speed": 60.0, "range": 32.0, "pierce": 99, "scale": 3.4, "opt": _o("ballista_shot", m, {"knock": 24.0})})
+	p.shove(p.facing + PI, 9)
+	Sfx.play("boom")
+	_shake(0.45)
+static func explosive_bolt(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Shot.fire("arrow", _hand(p), p.facing, {"speed": 48.0, "range": 24.0, "splash": 4.0, "scale": 1.8, "tint": "#ff8a2e", "opt": _o("explosive_bolt", m, {"knock": 9.0})})
+	Sfx.play("arrow")
+static func repeater(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.reload(true)
+	_beats(p, 10, 0.15, func(_i):
+		p._aim(20)
+		Shot.fire("arrow", _hand(p), p.facing + randf_range(-0.05, 0.05), {"speed": 52.0, "range": 20.0, "pierce": 1, "scale": 1.2, "opt": _o("repeater", m, {"knock": 4.0, "light": true})})
+		Sfx.play("arrow"))
+
+# ---------- Bowman ----------
+static func arrow_fan(p: Player, m: float, _r: int, _t: Mob) -> void:
+	for i in 9: Shot.fire("arrow", _hand(p), p.facing + (i - 4) * 0.14, {"speed": 36.0, "range": 18.0, "pierce": 1, "opt": _o("arrow_fan", m, {"knock": 3.0, "light": i % 3 > 0})})
+	Sfx.play("arrow")
+static func hawk_strike(p: Player, m: float, _r: int, t: Mob) -> void:
+	Sfx.play("rare")
+	if is_instance_valid(p.hawk): p.hawk.strike(_spot(p, t, 8), 3.5, _o("hawk_strike", m * (1.0 + Game.stats.get("hawk", 0.0) / 200.0), {"knock": 5.0, "stun": 1.2}))
+static func evasive_volley(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.velocity.y = 6.5
+	p.shove(p.facing + PI, 26)
+	p.invuln = maxf(p.invuln, 0.45)
+	p.wheel = 1.0
+	p.zip = Utility.ZIP_TIME
+	Sfx.play("jump")
+	for i in 5: Shot.fire("arrow", _hand(p, 1.2), p.facing + (i - 2) * 0.1, {"speed": 38.0, "range": 18.0, "opt": _o("evasive_volley", m, {"knock": 4.0, "light": i > 0})})
+
+# ---------- Longbowman ----------
+static func skypiercer(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Shot.fire("arrow", _hand(p), p.facing, {"speed": 80.0, "range": 48.0, "pierce": 99, "scale": 2.6, "tint": "#c8d8ff", "opt": _o("skypiercer", m, {"knock": 6.0})})
+	Game.fx.ring(p.global_position + Vector3.UP * 0.6, 2, Color("#c8d8ff"), 0.3)
+	Sfx.play("arrow")
+	_shake()
+static func rain_of_ruin(p: Player, m: float, _r: int, t: Mob) -> void:
+	Weave.cast("rain", _spot(p, t, 14), p.facing, ["#c8d8ff", "#ffe08a"], _o("rain_of_ruin", m, {"knock": 1.0, "slow": 0.8, "light": true}), {"big": 1.5})
+	Sfx.play("arrow")
+static func pinning_shot(p: Player, m: float, _r: int, t: Mob) -> void:
+	Shot.fire("arrow", _hand(p), p.facing, {"speed": 64.0, "range": 38.0, "splash": 3.0, "scale": 1.6, "tint": "#8fe9ff", "opt": _o("pinning_shot", m, {"knock": 0.0, "stun": 2.0, "slow": 5.0})})
+	Sfx.play("arrow")
+
+# ---------- Rogue ----------
+static func _close_in(p: Player, t: Mob, within := 12.0) -> void:
+	if not t or Combat.flat_dist(p.global_position, t.global_position) > within: return
+	var d := Combat.flat_dist(p.global_position, t.global_position) - 1.3
+	if d > 0: p.dash(d / 0.12, 0.12)
+static func flurry(p: Player, m: float, _r: int, t: Mob) -> void:
+	_close_in(p, t)
+	_beats(p, 8, 0.075, func(i):
+		if is_instance_valid(t): p.facing = Combat.angle_to(p.global_position, t.global_position)
+		_slash(p, 2.6, 70 + i % 2 * 50, "#ffb0c0" if i % 2 else "#ffffff", _o("flurry", m, {"knock": 0.3, "light": i < 7}))
+		Sfx.play("swing"), 0.13)
+static func open_wounds(p: Player, m: float, _r: int, t: Mob) -> void:
+	_close_in(p, t)
+	Game.after(0.13, func():
+		var near := t if is_instance_valid(t) and t.hittable() else Combat.aim(p.global_position, p.facing, 3.5)
+		Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 3, 100, Color("#ff2a4a"), 0.3, 0.3)
+		if near == null or Combat.flat_dist(near.global_position, p.global_position) > 4.5: return
+		Combat.strike(near, _o("open_wounds", m * (1.0 + 0.15 * near.wounds()), {"knock": 2.0}), p.global_position)
+		Sfx.play("crit")
+		_shake())
+static func blade_dance(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.spin = 0.7
+	_beats(p, 4, 0.16, func(_i):
+		_slash(p, 3.6, 360, "#9ad06a", _o("blade_dance", m, {"knock": 0.8, "light": true}))
+		Sfx.play("swing"))
+
+# ---------- Ninja ----------
+static func shuriken_spray(p: Player, m: float, _r: int, _t: Mob) -> void:
+	for i in 11: Shot.fire("star", _hand(p), p.facing + (i - 5) * 0.17, {"speed": 32.0, "range": 13.0, "pierce": 1, "opt": _o("shuriken_spray", m, {"knock": 1.5, "light": i % 4 > 0})})
+	Sfx.play("swing")
+static func windmill(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Shot.fire("star", _hand(p), p.facing, {"speed": 22.0, "range": 13.0, "pierce": 999, "scale": 4.0, "back": true, "opt": _o("windmill", m, {"knock": 2.0})})
+	Sfx.play("heavy")
+static func smoke_bomb(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Combat.melee(p.global_position, 0, 4.5, 360, _o("smoke_bomb", m, {"knock": 1.0, "stun": 2.0}))
+	Weave.cast("cloud", p.global_position, 0, ["#4a4458", "#6a6480"], {}, {"big": 1.0, "life": 4.0})
+	p.grant("smoke", 4)
+	Net.forget(p)
+	Sfx.play("boom")
+
+# ---------- Stalker ----------
+static func black_mist(p: Player, _m: float, r: int, _t: Mob) -> void:
+	p.grant("mist", 7.0 + r)
+	Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#1a1426", "#4a3468", "#0c0a14"], 50, {"speed": 3.0, "up": 3.0, "grav": -1.0, "life": 1.0, "size": 0.24})
+	Sfx.play("step")
+static func assassinate(p: Player, m: float, _r: int, t: Mob) -> void:
+	var puff := func(): Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#1a1426", "#7d55a8"], 20, {"grav": -2.0, "speed": 2.0})
+	puff.call()
+	Sfx.play("step")
+	if t == null or Combat.flat_dist(t.global_position, p.global_position) > 14: return p.dash(26, 0.2)
+	var unseen := t.unaware()
+	var to := t.global_position - Combat.dir(t.facing) * (1.2 + 0.3 * t.girth()) + Vector3.UP * 0.3
+	if not Utility.fits(to): to = t.global_position + Vector3.UP * 0.3
+	if Utility.fits(to): p.global_position = to
+	p.facing = Combat.angle_to(p.global_position, t.global_position)
+	p.invuln = maxf(p.invuln, 0.4)
+	puff.call()
+	_slashless(p)
+	Combat.strike(t, _o("assassinate", m, {"knock": 1.0, "stun": 0.8}), p.global_position)
+	if unseen: p.cooldowns["assassinate"] = Game.time + 0.4
+static func _slashless(p: Player) -> void: Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 2.8, 120, Color("#b98aff"), 0.28, 0.25)
+static func night_bloom(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Weave.cast("nova", p.global_position, p.facing, ["#7d55a8", "#1d1628"], _o("night_bloom", m, {"knock": 3.0}), {"big": 1.25})
+	for i in 12: Game.fx.bolt(p.global_position + Vector3.UP * 0.4, p.global_position + Combat.dir(i * TAU / 12) * 4.5 + Vector3.UP * 1.2, Color("#a56bff"))
+
+# ---------- Blaze Mage ----------
+static func wildfire(p: Player, m: float, _r: int, t: Mob) -> void:
+	Weave.cast("pool", _spot(p, t, 7), p.facing, ["#ff5a1a", "#ffb03a", "#ff8a2e"], _o("wildfire", m, {"knock": 0.0, "light": true}), {"big": 1.3, "life": 8.0})
+	Sfx.play("boom")
+static func toxic_cloud(p: Player, m: float, _r: int, t: Mob) -> void:
+	Weave.cast("cloud", _spot(p, t, 7), p.facing, ["#5fae3a", "#9ae05a", "#3f7a3a"], _o("toxic_cloud", m, {"knock": 0.0, "slow": 0.8, "light": true}), {"big": 1.0, "life": 10.0})
+	Sfx.play("splash")
+static func cinder_cyclone(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Weave.cast("vortex", p.global_position + Combat.dir(p.facing) * 3, p.facing, ["#ff7a3a", "#e4fff4", "#ffc84a"], _o("cinder_cyclone", m, {"knock": 3.0, "light": true}), {"big": 0.85, "life": 6.0, "roll": 2.6})
+	Sfx.play("swing")
+
+# ---------- Blitz Mage ----------
+static func chain_lightning(p: Player, m: float, _r: int, t: Mob) -> void:
+	Weave.cast("chain", p.global_position, p.facing, ["#ffe14a", "#ffffff"], _o("chain_lightning", m, {"knock": 1.0, "stun": 0.3, "light": true}), {"target": t, "hops": 8, "beat": 0.05})
+	Sfx.play("bolt")
+static func glacial_lances(p: Player, m: float, _r: int, t: Mob) -> void:
+	var taken := []
+	for i in 6:
+		var to: Mob = t if i == 0 and t else Combat.near(p.global_position, 18, taken)
+		if to == null: to = t if t else Combat.near(p.global_position, 18)
+		if to: taken.append(to)
+		var a := Combat.angle_to(p.global_position, to.global_position) if to else p.facing + (i - 2.5) * 0.14
+		Shot.fire("lance", _hand(p, 1.3), a, {"speed": 58.0, "range": 20.0, "pierce": 1, "opt": _o("glacial_lances", m, {"knock": 1.0, "slow": 2.5, "stun": 1.0 if randf() < 0.25 else 0.0, "light": i > 0})})
+	Sfx.play("frost")
+static func tidal_burst(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Weave.cast("nova", p.global_position, p.facing, ["#4f9dff", "#c8f0ff"], _o("tidal_burst", m, {"knock": 9.0}), {"big": 6.0 / 3.6})
+	Game.fx.ring(p.global_position, 6, Color("#4f9dff"), 0.6)
+	Sfx.play("splash")
+
+# ---------- Cleric ----------
+static func mending_light(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Net.aid("heal", p.global_position, 14, (0.19 + 0.05 * r) * (1.0 + Game.stats.get("mend", 0.0) / 100.0), Game.stats.hp)
+	Game.fx.ring(p.global_position, 14, Color("#fff0a8"), 0.7)
+	Game.fx.burst(p.global_position + Vector3.UP, ["#fff0a8", "#9aff9a"], 40, {"speed": 6.0, "up": 6.0, "grav": -2.0, "life": 0.9})
+	Sfx.play("rare")
+static func blessing(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Net.aid("blessing", p.global_position, 14, 16.0 + 4 * r, 0.0)
+	Game.fx.ring(p.global_position, 14, Color("#ffd23d"), 0.7)
+	Sfx.play("level")
+static func condemn(p: Player, m: float, _r: int, t: Mob) -> void:
+	var at := _spot(p, t)
+	Game.fx.ring(at, 5, Color("#a56bff"), 0.5)
+	Game.fx.ring(at, 3, Color("#fff0a8"), 0.5)
+	for q: Mob in Game.mobs.duplicate(): if q.hittable() and Combat.flat_dist(q.global_position, at) < 5 + 0.4 * q.girth(): Combat.strike(q, _o("condemn", m, {"knock": 0.5, "slow": 5.0, "light": true, "marks": {"expose": 1.0, "holy": 0.01}}), p.global_position)
+	Sfx.play("frost")
+static func radiant_burst(p: Player, m: float, _r: int, t: Mob) -> void:
+	var at := _spot(p, t)
+	for i in 3: Game.fx.bolt(at + Vector3(randf_range(-0.6, 0.6), 8, randf_range(-0.6, 0.6)), at, Color("#fff6cf"))
+	Weave.cast("nova", at, p.facing, ["#fff0a8", "#ffffff"], _o("radiant_burst", m, {"knock": 4.0}), {"big": 1.25})
+
+# ---------- Brawler ----------
+static func rushing_barrage(p: Player, m: float, _r: int, t: Mob) -> void:
+	_beats(p, 8, 0.095, func(i):
+		if is_instance_valid(t): p.facing = Combat.angle_to(p.global_position, t.global_position)
+		var last: bool = i == 7
+		p.dash(9, 0.08)
+		_slash(p, 2.9 if last else 2.4, 120, "#ffb14a", _o("rushing_barrage", m * (3.0 if last else 1.0), {"knock": 11.0 if last else 0.6, "stun": 0.8 if last else 0.0, "light": not last}))
+		Sfx.play("heavy" if last else "hit"))
+static func ground_pound(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.velocity.y = 7
+	Sfx.play("jump")
+	Game.after(0.42, func():
+		if p.dead > 0: return
+		p.velocity.y = -16
+		Weave.cast("nova", Vector3(p.global_position.x, Game.world.floor_at(p.global_position), p.global_position.z), p.facing, ["#d39a4a", "#ffe0a8"], _o("ground_pound", m, {"knock": 4.0, "stun": 1.5}), {"big": 5.0 / 3.6})
+		_shake(0.6))
+static func cyclone_kick(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.spin = 0.8
+	p.invuln = maxf(p.invuln, 0.25)
+	_beats(p, 5, 0.16, func(_i):
+		var w: Variant = p.wish()
+		p._dash = Combat.dir(w if w != null else p.look()) * 7.5
+		p._dash_t = 0.16
+		_slash(p, 3.1, 360, "#e4fff4", _o("cyclone_kick", m, {"knock": 2.5, "light": true}))
+		Sfx.play("swing"))
+
+# ---------- Gunslinger ----------
+static func muzzle(p: Player, side := 0.0) -> void:
+	Game.fx.burst(_hand(p, 1.05) + Combat.dir(p.facing) * 0.4 + Combat.dir(p.facing + PI / 2) * side, ["#fff2b0", "#ffb03a"], 7, {"speed": 3.5, "up": 1.2, "size": 0.15, "life": 0.14, "grav": 0.0, "spread": 0.05})
+static func fan_the_hammer(p: Player, m: float, _r: int, _t: Mob) -> void:
+	_beats(p, 12, 0.065, func(i):
+		p._aim(20)
+		muzzle(p, 0.22 if i % 2 else -0.22)
+		Shot.fire("bullet", _hand(p), p.facing + randf_range(-0.07, 0.07), {"speed": 56.0, "range": 20.0, "opt": _o("fan_the_hammer", m, {"knock": 2.5, "light": i % 3 > 0})})
+		_shake(0.16)
+		Sfx.play("bullet"))
+static func bullet_storm(p: Player, m: float, _r: int, _t: Mob) -> void:
+	p.spin = 1.0
+	_beats(p, 16, 0.06, func(i):
+		for s in 2:
+			var a: float = i * TAU / 8.0 + s * PI + i * 0.1
+			Shot.fire("bullet", p.global_position + Combat.dir(a) * 0.5 + Vector3.UP * 0.95, a, {"speed": 44.0, "range": 12.0, "pierce": 1, "opt": _o("bullet_storm", m, {"knock": 3.0, "light": true})})
+		if i % 2 == 0: Sfx.play("bullet")
+		_shake(0.14))
+static func dead_eye(p: Player, m: float, _r: int, t: Mob) -> void:
+	_beats(p, 6, 0.12, func(i):
+		var seen := Game.mobs.filter(func(q): return q.hittable() and not q.dormant() and Combat.flat_dist(q.global_position, p.global_position) < 22 and q._sees(p))
+		if seen.is_empty(): return
+		seen.sort_custom(func(a, b): return Combat.flat_dist(a.global_position, p.global_position) < Combat.flat_dist(b.global_position, p.global_position))
+		var q: Mob = t if i == 0 and is_instance_valid(t) and t in seen else seen[i % seen.size()]
+		p.facing = Combat.angle_to(p.global_position, q.global_position)
+		muzzle(p, 0.22 if i % 2 else -0.22)
+		Game.fx.bolt(_hand(p), q.global_position + Vector3.UP * (0.8 + q.air), Color("#ffd98a"))
+		Combat.strike(q, _o("dead_eye", m, {"knock": 4.0}), p.global_position)
+		_shake(0.25)
+		Sfx.play("bullet"), 0.1)
+
+# ---------- Bomber ----------
+static func carpet_bomb(p: Player, m: float, _r: int, _t: Mob) -> void:
+	var from := p.global_position
+	var a := p.facing
+	_beats(p, 6, 0.13, func(i):
+		var at: Vector3 = from + Combat.dir(a) * (3.0 + i * 2.6)
+		at.y = Game.world.floor_at(at + Vector3.UP * 1.5)
+		Combat.blast(at, 2.7, _o("carpet_bomb", m, {"knock": 6.0, "light": i > 0}), "#ff9a3d"), 0.15)
+	Sfx.play("swing")
+static func powder_keg(p: Player, m: float, _r: int, t: Mob) -> void:
+	Weave.cast("keg", _spot(p, t, 5), p.facing, ["#ff9a3d", "#8a5534"], _o("powder_keg", m, {"knock": 12.0, "stun": 0.8}), {"big": 1.0, "life": 2.0})
+	Sfx.play("thud")
+static func minefield(p: Player, m: float, _r: int, _t: Mob) -> void:
+	for i in 6:
+		var at := p.global_position + Combat.dir(p.facing + i * TAU / 6) * (3.4 if i % 2 else 2.2)
+		at.y = Game.world.floor_at(at + Vector3.UP)
+		Weave.cast("mine", at, 0, ["#ff5a3a", "#3b3f4a"], _o("minefield", m, {"knock": 7.0}), {"big": 1.0, "life": 12.0})
+	Sfx.play("thud")

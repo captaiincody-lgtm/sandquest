@@ -99,7 +99,7 @@ func _aim(reach: float) -> Mob:
 
 ## What an attack right now would go for.
 func mark() -> Mob:
-	var w: Dictionary = Classes.WEAPONS[Hero.weapon_type()]
+	var w := Classes.weapon(Game.p, Hero.weapon_type())
 	var reach: float = w.range * (1 + Game.stats.range / 100)
 	return Combat.aim(global_position, look(), reach + 2 if w.kind == "melee" else reach)
 
@@ -109,40 +109,110 @@ func dash(speed: float, sec: float) -> void:
 
 # ---------- Actions ----------
 func attack(heavy: bool) -> void:
-	_spring()
 	var weapon := Hero.weapon_type(heavy)
-	var w: Dictionary = Classes.WEAPONS[weapon].duplicate()
-	if heavy: w.merge(w.heavy, true)
+	var w := Classes.weapon(Game.p, weapon, heavy)
+	var steps := Classes.combo(Game.p, weapon)
+	if _needs_reload(): return
+	_spring()
+	_combo = (_combo + 1) % steps.size() if Game.time - _last_attack < 0.5 and not heavy else 0
+	var last: bool = not heavy and _combo == steps.size() - 1
+	var pace := 1.0
+	if not heavy:
+		w.merge(steps[_combo], true)
+		w.mult *= w.get("x", 1.0)
+		pace = w.get("pace", 1.0)
 	var s := Game.stats
-	var speed: float = 1 + s.atkSpeed / 100
+	var speed: float = (1 + s.atkSpeed / 100) * _tempo("quick") / pace
 	var reach: float = w.range * (1 + s.range / 100)
 	var melee: bool = w.kind == "melee"
 	var hand := Hero.hand(heavy)
 	var glow := Hero.elements(hand).keys().map(Gems.ink_name)
 	var t := _aim(reach + 2 if melee else reach)
-	_combo = (_combo + 1) % 3 if Game.time - _last_attack < 0.5 else 0
-	if melee and t and Combat.flat_dist(global_position, t.global_position) > 1.4: dash(9 if heavy else 6, 0.12)
-	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else (1.25 if _combo == 2 else 1.0)), "knock": float(w.knock), "hand": hand}
-	var weaves := heavy or _combo == 2 # synergies answer heavy attacks and every third light one
+	if w.has("dash") and melee: dash(w.dash, 0.12)
+	elif melee and t and Combat.flat_dist(global_position, t.global_position) > 1.4: dash(9 if heavy else 6, 0.12)
+	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else 1.0), "knock": float(w.knock), "stun": float(w.get("stun", 0.0)), "hand": hand}
+	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
+	var guns: bool = Game.p.job == "gunslinger"
+	var side := 0.22 if _combo % 2 else -0.22
 	act = {"type": "heavy" if heavy else "attack", "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if weaves: Weave.trigger(self, hand)
 		if melee:
 			if glow: Game.fx.burst(global_position + Vector3.UP * 0.9 + Combat.dir(facing) * reach * 0.6, glow, 8, {"speed": 3.0, "up": 1.5, "size": 0.14, "life": 0.4, "spread": reach * 0.35, "grav": 2.0})
-			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, weapon, heavy, _combo % 2 == 1)
+			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, "sword" if weapon == "scepter" else w.get("sheet", weapon), heavy or last, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
-			Sfx.play("heavy" if heavy else "swing")
-			if heavy: Game.add_shake(0.18)
+			Sfx.play("heavy" if heavy or last else "swing")
+			if heavy or last: Game.add_shake(0.18)
 			return
 		if is_instance_valid(_aimed) and _aimed.alive(): facing = Combat.angle_to(global_position, _aimed.global_position)
 		else: facing = look()
 		var n: int = w.get("count", 1)
-		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt}.merged({"tint": glow[i % glow.size()]} if glow else {}))
-		Sfx.play(w.proj)}
-	_last_attack = Game.time + w.time
+		var shot := {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt}
+		if w.has("fuse"): shot.fuse = float(w.fuse)
+		if w.get("lob", false): # an arc that comes down on the target
+			var far := clampf(Combat.flat_dist(global_position, _aimed.global_position) if is_instance_valid(_aimed) else reach * 0.7, 2.0, reach)
+			var air_time := 0.4 + far * 0.03
+			shot.merge({"speed": far / air_time, "grav": 20.0, "rise": 10.0 * air_time - 0.95 / air_time, "range": far + 4.0}, true)
+		if guns: # a kick you can feel
+			JobSkills.muzzle(self, side)
+			Game.add_shake(0.2 if heavy else 0.12)
+		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + (Combat.dir(facing + PI / 2) * side if guns else Vector3.ZERO) + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), shot.merged({"tint": glow[i % glow.size()]} if glow else {}))
+		_spend(2 if heavy else 1)
+		Sfx.play({"star": "swing", "holy": "spark", "cluster": "swing", "bomb": "swing"}.get(w.proj, w.proj))}
+	_last_attack = Game.time + w.time * pace
+
+## How far through its combo the next light attack is, for the HUD: [steps landed, steps in all].
+func combo_now() -> Array:
+	var n := Classes.combo(Game.p, Hero.weapon_type()).size()
+	return [_combo + 1 if Game.time - _last_attack < 0.5 else 0, n]
+
+# ---------- Reloading ----------
+var clip := 0             ## bolts left
+var loading := 0.0        ## seconds of reloading left
+func clip_size() -> int: return Jobs.ALL[Game.p.job].get("clip", 0) if Game.p.job else 0
+func reload_time() -> float: return Jobs.ALL[Game.p.job].get("reload", 1.0) / (1.0 + Game.stats.reload / 100.0)
+func reload(at_once := false) -> void:
+	if at_once:
+		clip = clip_size()
+		loading = 0.0
+	elif loading <= 0 and clip < clip_size():
+		loading = reload_time()
+		Sfx.play("click")
+func _needs_reload() -> bool:
+	if not clip_size(): return false
+	if clip <= 0: reload()
+	return loading > 0
+func _spend(n: int) -> void:
+	if clip_size(): clip = maxi(0, clip - n)
+	if clip_size() and clip == 0: reload()
+func _load(delta: float) -> void:
+	if not clip_size(): return
+	if loading > 0:
+		loading -= delta
+		if loading <= 0:
+			clip = clip_size()
+			Sfx.play("equip")
+	elif clip < clip_size() and not act and Game.time - _last_attack > 1.0: reload() # tops up when you pause
+
+# ---------- Boons ----------
+var hawk: Hawk
+## A temporary boost from Jobs.BOONS.
+func grant(boon: String, sec: float) -> void:
+	boons[boon] = maxf(boons.get(boon, 0.0), Game.time + sec)
+	boon_lasts[boon] = sec
+var boon_lasts := {}
+func _tempo(what: String) -> float:
+	var k := 1.0
+	for b in boons: if boosted(b): k *= Jobs.BOONS[b].get(what, 1.0)
+	return k
+## Whether enemies have to work to notice you: crawling, or wrapped in mist.
+func hidden() -> bool: return sneaking or boosted("mist")
+func unseen() -> bool: return boosted("smoke")
+## Share of the usual distance at which they notice you.
+func hush() -> float: return 1.0 - Game.stats.get("quiet", 0.0) / 100.0
 
 ## Comes up out of a crawl to strike.
 func _spring() -> void:
-	if not sneaking: return
+	if not hidden(): return
 	sneaking = false
 	ambush = Game.time + 1.2
 
@@ -172,7 +242,7 @@ func cast(i: int) -> void:
 	_spring()
 	Game.p.res -= s.cost
 	cooldowns[id] = Game.time + s.cd
-	_aim(16)
+	_aim(maxf(16, Classes.weapon(Game.p, Hero.weapon_type()).range if Game.p.job == "longbowman" else 16.0))
 	var power := Classes.skill_power(id, Game.p.skills[id])
 	act = {"type": "skill", "id": id, "t": 0.0, "dur": 0.46, "hit": 0.18, "done": false, "fire": func(): Skills.cast(id, self, power)}
 
@@ -201,14 +271,14 @@ func quick_use(ids: Array, stat: String) -> void:
 
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:
-	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5 | int(sneaking) << 6
+	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(invuln > 0 and _hurt <= 0 and act.get("type") != "roll") << 5 | int(sneaking) << 6 | int(boosted("mist")) << 7 | int(boosted("smoke")) << 8
 	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
 
 ## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
 func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	if invuln > 0 or dead > 0: return false
 	if level: dmg *= Monsters.hurts(level)
-	if boosted("guard"): dmg *= 0.85
+	dmg *= _tempo("guards")
 	dmg *= 60 / (60 + Game.stats.def * (0.8 if ails.has("earth") else 1.0) * 2)
 	var part := 0.0 # the element's share, less what your gems keep out
 	if elem:
@@ -248,7 +318,7 @@ func mend(n: float) -> void:
 	if n > 0 and dead <= 0: Game.p.hp = minf(Game.stats.hp, Game.p.hp + n * (0.5 if ails.has("dark") else 1.0))
 func boosted(boon: String) -> bool: return boons.get(boon, 0.0) > Game.time
 ## What a synergy or a monster's judgment does to your damage.
-func zeal() -> float: return (1.12 if boosted("fury") else 1.0) * (0.85 if ails.has("holy") else 1.0)
+func zeal() -> float: return _tempo("hurts") * (0.85 if ails.has("holy") else 1.0)
 
 const LASTS := {"ice": 2.5, "poison": 6.0, "fire": 4.0, "dragon": 4.0, "water": 4.0, "earth": 5.0, "dark": 5.0, "holy": 5.0, "air": 0.6, "lightning": 0.6}
 const ACHES := {"poison": 0.08, "fire": 0.1, "dragon": 0.1} ## share of the element's damage, every second
@@ -296,6 +366,7 @@ func respawn() -> void:
 func revive() -> void:
 	ails = {}
 	shield = 0.0
+	reload(true)
 	sneaking = false
 	swimming = false
 	air = LUNGS
@@ -387,7 +458,11 @@ func _live(delta: float) -> void:
 	if Game.first_person() and not act: facing = look()
 	if zip > 0: speed *= Utility.ZIP
 	if ails.has("ice"): speed *= 0.75
-	if boosted("haste"): speed *= 1.15
+	speed *= _tempo("speed")
+	_load(delta)
+	if Game.p.job == "bowman" and not is_instance_valid(hawk):
+		hawk = Hawk.new(self)
+		Game.world.add_child(hawk)
 	if coil > 0: speed *= 0.75
 	if Settings.at("run_toggle"):
 		if _tap("sprint"): _running = not _running
@@ -402,7 +477,7 @@ func _live(delta: float) -> void:
 			"roll": flat = Combat.dir(facing) * act.get("speed", 12.0) * (1 - act.t / act.dur * act.get("fade", 0.45))
 			"gather": _work()
 			_:
-				speed *= 0.25 if act.type == "heavy" else 0.45
+				if spin <= 0: speed *= (0.25 if act.type == "heavy" else 0.45) if not Jobs.ALL.get(Game.p.job, {}).get("nimble", false) else 0.85
 				if not act.done and act.t >= act.hit:
 					act.done = true
 					act.fire.call()

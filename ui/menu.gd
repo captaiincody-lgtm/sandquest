@@ -19,6 +19,7 @@ var beast := "slime"
 var picked := {}
 var _tip := PanelContainer.new()
 var gems := GemBench.new(self)
+var path := Advancement.new(self)
 var _root: Control
 var _doll: PaperDoll
 var _lines: Control
@@ -42,6 +43,7 @@ func open(m := "menu") -> void:
 	_recovered = 0
 	_choose_brew(_first_recipe(_trade))
 	mode = m
+	path.step = "offer"
 	if m == "shop": shop = _counters().keys()[0] if not _counters().has(shop) or Game.keeper else shop
 	_game = null
 	_part = "outfit"
@@ -86,6 +88,7 @@ func _input(e: InputEvent) -> void:
 	elif e.is_action("camera_left") and e.physical_keycode == KEY_Q or e.is_action("camera_right") and e.physical_keycode == KEY_E:
 		get_viewport().set_input_as_handled()
 		var d := 1 if e.physical_keycode == KEY_E else -1
+		if mode == "advance": return
 		if mode == "menu": go(PAGES.keys()[posmod(PAGES.keys().find(page) + d, PAGES.size())])
 		else: go(_counters().keys()[posmod(_counters().keys().find(shop) + d, _counters().size())])
 
@@ -124,8 +127,8 @@ func render() -> void:
 		_remember(_root)
 		_root.queue_free()
 		remove_child(_root)
-	var tabs := PAGES if mode == "menu" else _counters()
-	var on := page if mode == "menu" else shop
+	var tabs := PAGES if mode == "menu" else (_counters() if mode == "shop" else {})
+	var on := page if mode == "menu" else (shop if mode == "shop" else mode)
 	var nav := Kit.row([], 3)
 	var side_pad := 8 if mode == "menu" else 13
 	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
@@ -139,15 +142,16 @@ func render() -> void:
 		if mode == "menu": b.add_theme_font_size_override("font_size", 20)
 		b.add_theme_color_override("font_color", Kit.HOT if k == on else Kit.DIM)
 		nav.add_child(b)
+	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
 	Kit.grow(pad, true)
 	var win := Kit.panel(Kit.col([Kit.panel(nav, Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 5, 5)), pad], 0), Kit.frame(Kit.BG, Kit.BRASS, 7, 7))
-	win.custom_minimum_size = Vector2(1120, 690) if mode == "menu" else Vector2(1010, 628)
+	win.custom_minimum_size = Vector2(1120, 690) if mode != "shop" else Vector2(1010, 628)
 	if on == "map": win.custom_minimum_size = win.custom_minimum_size.max(size - Vector2(16, 16)) # as big as the screen allows
 	var shade := ColorRect.new()
 	shade.color = Color(Kit.DARK, 0.62)
@@ -430,7 +434,7 @@ func _draw_lines() -> void:
 		_lines.draw_rect(Rect2(p1 - Vector2(4, 4), Vector2(8, 8)), Kit.INK)
 
 func _stat_side() -> Control:
-	var c: Dictionary = Classes.ALL[Game.p.cls]
+	var c := Classes.of(Game.p)
 	var kids := [Kit.heading("%s   Lv. %d" % [c.name, Game.p.level]), Kit.meter(float(Game.p.exp) / Hero.exp_need(Game.p.level), Kit.PURPLE, "%d / %d EXP" % [Game.p.exp, Hero.exp_need(Game.p.level)]), _arms(), Kit.label("Attributes", 22, Kit.JADE)]
 	for k in Stats.ALL:
 		if Stats.ALL[k].get("hidden", false) or (not Game.stats[k] and not k in ["hp", "res", "atk", "def", "crit"]): continue
@@ -459,7 +463,7 @@ func _arms() -> Control:
 		var name_ := _middle(Kit.label(Items.title(it) if it else "None", 17, Items.color(it.id) if it else Kit.DIM, true))
 		var cell := Kit.panel(Kit.col([top, name_, _middle(Kit.label(note, 16, Kit.HOT if lit else Kit.DIM))], 0), Kit.frame(Kit.BG3 if lit else Kit.BG, Kit.HOT if lit else Kit.LINE, 6, 5))
 		return Kit.grow(tipped(cell, it, true) if it else cell)
-	if p.cls == "pirate": return Kit.col([Kit.label("Your two weapons", 19, Kit.JADE), Kit.row([hand.call(p.equip.get("main"), "Left click", true), hand.call(p.equip.get("off"), "Right click", true)], 6)], 3)
+	if p.cls == "pirate" and p.equip.get("off") and Items.ALL[p.equip.off.id].has("weapon"): return Kit.col([Kit.label("Your two weapons", 19, Kit.JADE), Kit.row([hand.call(p.equip.get("main"), "Left click", true), hand.call(p.equip.get("off"), "Right click", true)], 6)], 3)
 	var swap := Kit.button("X", act(Hero.swap), not p.spare.get("main"))
 	swap.name = "SwapWeapons"
 	swap.tooltip_text = "Swap weapons. X does this anywhere"
@@ -518,6 +522,8 @@ func _hands_note() -> String:
 	var e: Dictionary = Game.p.equip
 	var atk := func(s: String) -> int: return Items.stats_of(e[s]).get("atk", 0) if e.get(s) else 0
 	var sums := "Main hand +%d, off hand +%d attack. " % [atk.call("main"), atk.call("off")]
+	if not e.get("off") or not Items.ALL[e.off.id].has("weapon"): return ""
+	if Game.p.job == "gunslinger": return sums + "Light attacks fire the main hand and heavy attacks the off hand. Both count toward every shot."
 	match Game.p.cls:
 		"thief": return sums + "Both daggers count toward every hit, so upgrading either one makes all your attacks stronger."
 		"pirate": return sums + "Light attacks punch and heavy attacks shoot. Both weapons count toward either."
@@ -549,7 +555,7 @@ func _slot_side() -> Control:
 		tipped(t, i)
 		if Hero.can_wear(i.id):
 			var side := [Kit.button("Try", _try_item.bind(i))]
-			if slot == "main" and Items.ALL[i.id].slot == "main" and Game.p.cls != "pirate":
+			if slot == "main" and Items.ALL[i.id].slot == "main" and (Game.p.cls != "pirate" or Game.p.job in ["brawler", "bomber"]):
 				var back := Kit.button("Back", act(Hero.set_spare.bind(i)))
 				back.tooltip_text = "Carry this as your second weapon"
 				side.append(back)
@@ -837,6 +843,7 @@ func _inventory() -> Control:
 
 # ---------- Skills ----------
 var _skill_id := ""
+var _advanced := true     ## showing the tier 2 class's skills
 var _skill_type := "active"
 const TYPE_ICONS := {"active": "spell_power", "passive": "iron_skin", "utility": "fleet_foot"}
 
@@ -848,12 +855,28 @@ func _skill_pick(kind: String, id: String) -> void:
 
 ## Three columns: kinds of skill, the skills of that kind, and the one you picked.
 func _skills() -> Control:
-	var c: Dictionary = Classes.ALL[Game.p.cls]
+	var c: Dictionary = Classes.ALL[Game.p.cls].duplicate()
+	var job: String = Game.p.job
+	if job == "": _advanced = false
+	if _advanced: c.skills = Jobs.ALL[job].skills
+	var types := Classes.TYPES.keys().filter(func(kind): return c.skills.any(func(id): return Classes.SKILLS[id].type == kind))
+	if _skill_type not in types: _skill_type = types[0]
 	var of := func(kind: String) -> Array: return c.skills.filter(func(id): return Classes.SKILLS[id].type == kind)
 	if _skill_id not in c.skills or Classes.SKILLS[_skill_id].type != _skill_type: _skill_id = of.call(_skill_type)[0]
 	var n: int = Game.p.sp
 	var kinds := []
-	for kind in Classes.TYPES:
+	if job:
+		for deep in [true, false]:
+			var b := Kit.toggle(Jobs.ALL[job].name if deep else Classes.ALL[Game.p.cls].name, _advanced == deep, act(func():
+				_advanced = deep
+				Sfx.play("click")))
+			b.name = "Tier_2" if deep else "Tier_1"
+			kinds.append(b)
+	elif Jobs.ready(Game.p):
+		var b := Kit.primary("Advance", func(): open("advance"))
+		b.name = "Advance"
+		kinds.append(b)
+	for kind in types:
 		var mine: Array = of.call(kind)
 		var on: bool = kind == _skill_type
 		var learned: int = mine.filter(func(id): return Game.p.skills.get(id, 0) > 0).size()
@@ -884,8 +907,9 @@ func _skill_card(id: String, res: String) -> Control:
 	var r: int = Game.p.skills.get(id, 0)
 	var effect := func(k: int) -> String:
 		if k == 0: return "Unlearned"
+		if s.has("effect") and s.type == "active": return s.effect
 		if s.type == "active":
-			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, 1)
+			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, s.get("times", 1))
 			var power := "%d%% attack" % roundi(Classes.skill_power(id, k) * 100)
 			return power if hits == 1 else "%d × %s" % [hits, power]
 		if s.type == "utility": return s.effect
@@ -1229,7 +1253,7 @@ var _typed := ""         ## a code half entered
 func _party() -> Control:
 	_stale = false
 	var p := Game.p
-	var c: Dictionary = Classes.ALL[p.cls]
+	var c := Classes.of(p)
 	var friends := Net.crew.keys()
 	var cards := []
 	for i in Net.PARTY:
@@ -1255,7 +1279,7 @@ func _party() -> Control:
 		elif here:
 			var id: int = friends[i - 1]
 			var f: Dictionary = Net.crew[id]
-			for k in [_member(f), _middle(Kit.title(f.name, 22, Hud.friend_color(id))), _middle(Kit.label("%s, level %d" % [Classes.ALL[f.cls].name, f.level], 21, Kit.HOT)), _middle(Kit.label("Host" if id == 1 else "", 19, Kit.JADE))]: inside.add_child(k)
+			for k in [_member(f), _middle(Kit.title(f.name, 22, Hud.friend_color(id))), _middle(Kit.label("%s, level %d" % [Classes.title(f), f.level], 21, Kit.HOT)), _middle(Kit.label("Host" if id == 1 else "", 19, Kit.JADE))]: inside.add_child(k)
 		else:
 			var ghost := _member(Game.new_character(["ranger", "thief", "magician"][i - 1], ["female", "male", "female"][i - 1]))
 			ghost.still = true

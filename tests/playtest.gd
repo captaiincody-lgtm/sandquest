@@ -76,7 +76,7 @@ func _ready() -> void:
 		await _finish()
 		return
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
-		for f in [_gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes, _moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
+		for f in [_combos, _advancement, _jobs, _job_tricks, _gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes, _moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
 		await _finish()
@@ -104,7 +104,7 @@ func _ready() -> void:
 	await _grass()
 	await _falling()
 	await _no_falling_out()
-	for f in [_gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
+	for f in [_combos, _advancement, _jobs, _job_tricks, _gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
 	await _fights()
 	await _cave()
 	await _gathering()
@@ -1047,6 +1047,306 @@ func _synergies() -> void:
 	await tap("heavy_attack")
 	await frames(50)
 	check(p.woven > 0, "so does a heavy")
+	stage.queue_free()
+
+## A tier 2 character with every skill at rank 1.
+func advanced(job: String, level := 22) -> void:
+	await start(Jobs.ALL[job].from)
+	quiet()
+	Game.p.level = level
+	check(Hero.advance(job), "%s: advances" % Jobs.ALL[job].name) if Game.p.job != job else null
+	for id in Jobs.ALL[job].skills: Game.p.skills[id] = 1
+	Hero.changed()
+
+func _combos() -> void:
+	print("Combos")
+	for q in [["fighter", 3], ["ranger", 3], ["thief", 5], ["magician", 3], ["pirate", 3]]:
+		await start(q[0])
+		quiet()
+		for m in Game.mobs: m.queue_free()
+		Game.mobs.clear()
+		var stage := world().block(0, 0, 60, 60, 58, 60)
+		var p := Game.player
+		p.global_position = Vector3(0, 60.05, 0)
+		p.invuln = 1e6
+		for w in Classes.ALL[q[0]].weapons:
+			if w == "pistol": continue
+			if Hero.weapon_type() != w: Hero.swap()
+			var m := dummy("coyote", Vector3(0, 60.1, -1.8))
+			m.def.weight = 1.0
+			Game.cam_yaw = 0.0
+			Game.stats.crit = 0
+			await frames(50)
+			var seen := []
+			var was: int = -1
+			Input.action_press("attack")
+			for i in 260:
+				await get_tree().physics_frame
+				Game.stats.crit = 0
+				m.global_position = Vector3(0, 60.1, p.global_position.z - 1.8)
+				m.stun = 0
+				if p.act.get("type") == "attack" and p.act.t < 0.02: seen.append(p._combo)
+			Input.action_release("attack")
+			check(seen.slice(0, q[1] + 1) == range(q[1]) + [0] and m.hp < 1e6, "%s, %s: %d hits, then round again" % [q[0], w, q[1]])
+			Game.mobs.erase(m)
+			m.queue_free()
+		stage.queue_free()
+
+func _advancement() -> void:
+	print("Class Advancement")
+	for cls in Classes.ALL:
+		await start(cls)
+		quiet()
+		while Game.p.level < 20: Hero.gain_exp(Hero.exp_need(Game.p.level))
+		for id in Classes.ALL[cls].skills: while Game.p.skills.get(id, 0) < Classes.SKILLS[id].max and Game.p.sp > 0: Hero.learn(id)
+		check(Classes.ALL[cls].skills.all(func(id): return Game.p.skills.get(id, 0) == Classes.SKILLS[id].max) and Game.p.sp == 0, "a level 20 %s has every skill at its best, and no points over" % cls)
+	var menu: Menu = main.menu
+	check(not Jobs.ready({"level": 19, "job": ""}), "nothing at 19")
+	await frames(200)
+	check(menu.visible and menu.mode == "advance" and Game.p.asked, "the quest comes up by itself")
+	menu.close()
+	await frames(200)
+	check(not menu.visible, "and only once")
+	await tap("quest")
+	await get_tree().process_frame
+	check(menu.visible and menu.mode == "advance", "J brings it back")
+	var press := func(n: String):
+		menu._root.find_child(n, true, false).pressed.emit()
+	press.call("AcceptQuest")
+	for k in Jobs.of("pirate"):
+		press.call("Path_" + k)
+		check(menu.path.pick == k, "%s can be looked at" % Jobs.ALL[k].name)
+	press.call("ChoosePath")
+	check(Game.p.job == "", "it asks before it's final")
+	press.call("ConfirmPath")
+	check(Game.p.job == "bomber" and not menu.visible and Hero.weapon_type() == "barrel" and Game.p.skills.carpet_bomb == 1, "and then you're a Bomber")
+	check(Hero.count("brawler_wraps") == 1 and Hero.count("flintlock") == 1 and Hero.why_not("brawler_wraps") != "", "with the old weapons in your bag, no longer for you")
+	check(not Hero.advance("brawler"), "once only")
+	check(Game.p.spare.main.id == "powder_barrel" and Hero.swap(), "and a second barrel to swap to")
+	menu.open()
+	for k in Menu.PAGES: menu.go(k); await get_tree().process_frame
+	menu.page = "skills"
+	for deep in [true, false]:
+		menu._advanced = deep
+		for kind in ["active", "passive"]:
+			menu._skill_type = kind
+			menu.render()
+			await get_tree().process_frame
+	menu.close()
+	var old := Game.new_character("ranger")
+	old.level = 14
+	old.sp = 2
+	old.erase("job")
+	check(Game.upgrade(old).sp == 5 and old.job == "", "a level 14 save is owed 3 more points")
+
+func _jobs() -> void:
+	print("Tier 2 classes")
+	for job in Jobs.ALL:
+		await advanced(job)
+		var q: Dictionary = Jobs.ALL[job]
+		for m in Game.mobs: m.queue_free()
+		Game.mobs.clear()
+		var stage := world().block(0, 0, 90, 90, 58, 60)
+		var p := Game.player
+		check(Hero.weapon_type() in q.weapons and Game.p.equip.main.id == q.gift[0], "%s holds %s" % [q.name, Items.ALL[q.gift[0]].name])
+		var place := func() -> Array:
+			for m in Game.mobs: m.queue_free()
+			Game.mobs.clear()
+			p.global_position = Vector3(0, 60.05, 0)
+			p.velocity = Vector3.ZERO
+			p._push = Vector3.ZERO
+			Game.cam_yaw = 0.0
+			Game.p.res = Game.stats.res
+			Game.p.hp = Game.stats.hp * 0.5
+			p.cooldowns.clear()
+			p.boons.clear()
+			p.act = {}
+			p.invuln = 1e6
+			p.reload(true)
+			var out := []
+			for i in 4: out.append(dummy("coyote", Vector3([0, 1.5, -1.5, 0.4][i], 60.1, [-2.6, -3.6, -3.8, -5.0][i])))
+			return out
+		var lost := func(foes: Array) -> float: return foes.reduce(func(t, m): return t + 1e6 - m.hp, 0.0)
+		for how in [["attack", 1], ["heavy_attack", 1]]:
+			var foes: Array = place.call()
+			await frames(4)
+			await tap(how[0])
+			await frames(130)
+			check(lost.call(foes) > 0, "%s %s: %d" % [q.name, how[0], lost.call(foes)])
+		for id in q.skills:
+			var s: Dictionary = Classes.SKILLS[id]
+			if s.type != "active": continue
+			var foes: Array = place.call()
+			Game.p.binds = [id, "", "", "", "", ""]
+			var hp: float = Game.p.hp
+			await frames(8)
+			await tap("skill_1")
+			var most := 0
+			var last_at := 0
+			var had := 0.0
+			for i in 720:
+				await get_tree().physics_frame
+				var now: float = lost.call(foes)
+				if now > had + 0.5:
+					had = now
+					last_at = i
+				most = maxi(most, foes.filter(func(m): return m.hp < 1e6).size())
+				if i > 200 and get_tree().get_nodes_in_group("temporary").is_empty(): break
+			var good: bool = had > 0 and most >= (1 if id in ["evasive_volley", "open_wounds", "assassinate", "flurry"] else 2)
+			if s.power[0] == 0: good = p.boons.size() > 0 or Game.p.hp > hp + 5
+			check(good, "    %s: %d damage to %d, over %.1f s%s" % [s.name, had, most, last_at / 60.0, ", " + ", ".join(p.boons.keys()) if p.boons else ""])
+		stage.queue_free()
+
+func _platform(job: String) -> Node3D:
+	await advanced(job)
+	for m in Game.mobs: m.queue_free()
+	Game.mobs.clear()
+	var stage: Node3D = world().block(0, 0, 120, 120, 58, 60)
+	Game.player.global_position = Vector3(0, 60.05, 0)
+	Game.player.invuln = 1e6
+	Game.cam_yaw = 0.0
+	return stage
+
+func _job_tricks() -> void:
+	print("What sets them apart")
+	var p: Player
+	var stage: Node3D
+	# Crossbowman: the clip
+	stage = await _platform("crossbowman")
+	p = Game.player
+	var m := dummy("coyote", Vector3(0, 60.1, -6))
+	m.def.weight = 0.0
+	await frames(4)
+	Input.action_press("attack")
+	await frames(75)
+	check(m.global_position.z < -7, "a bolt knocks it back (%.1f m away)" % -m.global_position.z)
+	var empty := false
+	for i in 400:
+		await get_tree().physics_frame
+		if p.loading > 0: empty = true; break
+	Input.action_release("attack")
+	check(empty and p.clip == 0, "four bolts, then a reload")
+	await frames(160)
+	check(p.clip == 4, "and it's loaded again")
+	# Bowman: the hawk
+	stage.queue_free()
+	stage = await _platform("bowman")
+	p = Game.player
+	m = dummy("coyote", Vector3(0, 60.1, -9))
+	m.foe = p
+	await frames(240)
+	check(is_instance_valid(p.hawk) and m.hp < 1e6, "the hawk goes for what's after you (%d)" % (1e6 - m.hp))
+	# Longbowman: reach and distance
+	stage.queue_free()
+	stage = await _platform("longbowman")
+	p = Game.player
+	m = dummy("coyote", Vector3(0, 60.1, -31))
+	await frames(4)
+	check(p.mark() == m, "a longbow finds a target 31 m off")
+	var hit := func(m: Mob, from: float) -> float:
+		var sum := 0.0
+		m.ails.clear()
+		for i in 25:
+			m.global_position = Vector3(0, 60.1, -from)
+			var was := m.hp
+			Game.stats.crit = 0
+			Combat.strike(m, {"mult": 1.0, "light": true}, Game.player.global_position)
+			sum += was - m.hp
+		return sum / 25
+	var near_: float = hit.call(m, 5)
+	var far_: float = hit.call(m, 32)
+	check(far_ > near_ * 1.3, "and hits harder from there (%d up close, %d far off)" % [near_, far_])
+	# Rogue: wounds, and tough enemies
+	stage.queue_free()
+	stage = await _platform("rogue")
+	p = Game.player
+	m = dummy("coyote", Vector3(0, 60.1, -2))
+	m.def.weight = 1.0
+	for i in 12: hit.call(m, 2)
+	check(m.wounds() == 10, "ten wounds is the most")
+	var hp0 := m.hp
+	await frames(125)
+	check(m.hp < hp0, "and they keep bleeding (%d in 2 s)" % (hp0 - m.hp))
+	var big: float = hit.call(m, 2)
+	m.def.hp = 50
+	m.hp = 1e5
+	m.def.erase("boss")
+	check(big > 1.12 * hit.call(m, 2), "more damage to anything tougher")
+	# Ninja: shurikens fly faster than the blade swings
+	stage.queue_free()
+	stage = await _platform("ninja")
+	p = Game.player
+	var blade := Classes.weapon(Game.p, "tanto")
+	var stars := Classes.weapon(Game.p, "tanto", true)
+	check(stars.kind == "ranged" and stars.time < blade.time and Classes.combo(Game.p, "tanto").size() < Classes.COMBOS.daggers.size() and blade.time > Classes.WEAPONS.daggers.time and blade.mult > Classes.WEAPONS.daggers.mult, "tanto: slower and harder than daggers, shorter combo, quick shurikens")
+	# Stalker: hard to notice, and worse when unseen
+	stage.queue_free()
+	stage = await _platform("stalker")
+	p = Game.player
+	m = dummy("coyote", Vector3(0, 60.1, -5))
+	m.state = "idle"
+	m._t = 1e9
+	m.facing = 0.0
+	p.global_position = Vector3(0, 60.05, 0)
+	await frames(60)
+	check(m.unaware(), "a Stalker can stand 5 m in front of a coyote")
+	m.global_position = Vector3(0, 60.1, -2.4)
+	await frames(30)
+	check(not m.unaware(), "but not 2.4 m")
+	var seen_: float = hit.call(m, 2)
+	m.state = "idle"
+	m._t = 1e9
+	var was_ := m.hp
+	m._alerted = -9.0
+	Game.stats.crit = 0
+	Combat.strike(m, {"mult": 1.0, "light": true}, p.global_position)
+	check(was_ - m.hp > 1.6 * seen_, "unseen, it hurts twice as much (%d, then %d)" % [seen_, was_ - m.hp])
+	Game.p.binds[0] = "black_mist"
+	Game.p.res = 200.0
+	await frames(30)
+	await tap("skill_1")
+	await frames(40)
+	check(p.hidden() and not p.sneaking, "mist hides you like crawling does")
+	m.global_position = Vector3(0, 60.1, -9)
+	m.state = "idle"
+	m._t = 1e9
+	await frames(20)
+	check(m._senses and m._senses.visible, "and shows you what they can see")
+	Input.action_press("move_down")
+	await frames(40)
+	var pace := Vector2(p.velocity.x, p.velocity.z).length()
+	Input.action_release("move_down")
+	check(pace > Player.RUN * (1 + Game.stats.speed / 100) * 1.12, "without slowing you down (%.1f m/s)" % pace)
+	# Knight: the wall
+	stage.queue_free()
+	stage = await _platform("knight")
+	p = Game.player
+	var hurt := func(p: Player) -> float:
+		p.revive()
+		p.invuln = 0
+		p.hurt(300, Vector3(0, 60, 3))
+		return Game.stats.hp - Game.p.hp
+	var bare: float = hurt.call(p)
+	p.grant("wall", 5)
+	check(hurt.call(p) < bare * 0.6, "Shield Wall takes the edge off (%d)" % bare)
+	check(Game.p.equip.get("off") and Game.p.equip.off.id == "wooden_shield", "and the shield stays on")
+	# Bomber: a fuse
+	stage.queue_free()
+	stage = await _platform("bomber")
+	p = Game.player
+	m = dummy("coyote", Vector3(0, 60.1, -8))
+	m.def.weight = 1.0
+	await frames(4)
+	await tap("heavy_attack")
+	await frames(76)
+	var lit := get_tree().get_nodes_in_group("temporary").any(func(n): return n is Shot and n._down >= 0)
+	check(lit and m.hp == 1e6, "a heavy bomb lies there first")
+	await frames(80)
+	check(m.hp < 1e6, "then goes off (%d)" % (1e6 - m.hp))
+	m.hp = 1e6
+	await tap("attack")
+	await frames(60)
+	check(m.hp < 1e6, "a cluster bomb bursts on contact (%d)" % (1e6 - m.hp))
 	stage.queue_free()
 
 func _treasure() -> void:

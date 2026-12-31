@@ -114,7 +114,7 @@ func _logo(px: int) -> TextureRect:
 	return mark
 
 static func who(s: Dictionary) -> String:
-	var kind := "%s, level %d" % [Classes.ALL[s.cls].name, s.level]
+	var kind := "%s, level %d" % [Classes.title(s), s.level]
 	return "%s, %s" % [s.name, kind.to_lower()] if s.get("name", "") else kind
 
 static func ago(when: float) -> String:

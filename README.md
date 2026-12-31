@@ -19,6 +19,7 @@ The earlier browser version is on the `web-prototype` branch.
 | Left Ctrl | Dodge roll |
 | C | Crawl, to sneak. Dive while swimming |
 | X | Swap weapons |
+| J | Class Advancement Quest, from level 20 |
 | Shift | Sprint |
 | Space | Jump. Swim up. Your class's movement skill, once learned |
 | 1 to 6 | Skills |
@@ -51,6 +52,18 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 **Fish** come in a random size. The longest third feed more people, 1 in 20 is a giant, and 6% are a rare cousin worth eight times as much. Your best sizes are kept on the Fishing page.
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
+
+**Combos.** Light attacks chain: three hits for every class and five for a thief, ending in a bigger one. The marks above your weapon count them. Pause for half a second and it starts over.
+
+**Level 20.** By then you've had exactly enough skill points to finish your first class, and the **Class Advancement Quest** comes up at the next quiet moment. Accept it, look at the three classes (each has a clip), and choose one for good. **J** or the Skills page brings the quest back. You keep your first class's skills, and get a level 20 weapon and a new set of skills.
+
+| From | Classes | In short |
+| --- | --- | --- |
+| Fighter | Knight, Spearman, Berserker | A wall with a shield. Long reach. Greatswords and no defense |
+| Ranger | Crossbowman, Bowman, Longbowman | Four heavy bolts, then a reload. A hawk, and shooting on the move. Twice the range, and more damage from far away |
+| Thief | Rogue, Ninja, Stalker | Wounds that stack up on one target. A tanto, with shurikens on the heavy attack. Hard to notice, and deadly while unnoticed |
+| Magician | Blaze Mage, Blitz Mage, Cleric | Ground that burns for 6 to 10 seconds. Instant bursts and chains. Heals and blessings for the whole party |
+| Pirate | Brawler, Gunslinger, Bomber | Fists and a five-hit combo. A pistol in each hand. Bombs on contact, and bombs on a fuse |
 
 **Two weapons.** Every class carries two, shown beside the skill bar. **X** swaps them: greatsword, crossbow, throwing knives or wand. A pirate holds both at once.
 
@@ -87,7 +100,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 | Onyx | Dark | Cursed: everything hurts it 12% more |
 | Opal | Holy | Judged: it hits softer, and you heal a little |
 
-**Synergies.** Two or three different elements in one weapon combine: 45 pairs and 120 trios, each with its own name, shape and side effect. They go off on heavy attacks, skills and every third light hit. **Life → Gemcutting → Synergies** shows them all. Pirates and thieves hold two weapons: light attacks and skills use the main hand's gems, heavy attacks the other hand's.
+**Synergies.** Two or three different elements in one weapon combine: 45 pairs and 120 trios, each with its own name, shape and side effect. They go off on heavy attacks, skills and the last hit of a combo. **Life → Gemcutting → Synergies** shows them all. Pirates and thieves hold two weapons: light attacks and skills use the main hand's gems, heavy attacks the other hand's.
 
 **Skills have an element too.** A Fireball from a staff holding a ruby is 25% stronger, and 10% more for each ruby after that.
 
@@ -167,6 +180,10 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | How friends are drawn | `actors/ally.gd` |
 | Title screen | `ui/title.gd` for menu layout, `ui/title_art.gd` for lettering and animation, `assets/title/valley.webp` for scenery |
 | Rare drop table and its odds | `data/treasure.gd` |
+| Tier 2 classes: weapons, traits, skills, numbers | `data/jobs.gd` |
+| What their skills do | `actors/job_skills.gd`, `actors/weave.gd`, `actors/hawk.gd` |
+| Combos | `COMBOS` in `data/classes.gd` |
+| Class Advancement Quest | `ui/advancement.gd` |
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
 | Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |
 | Synergies: names, shapes, side effects, strength | `data/synergies.gd` |
@@ -178,7 +195,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Stall models, stock displays, swinging signs, scales and brews | `things/stall.gd` |
 | Brewing and cooking minigames | `ui/craft_game.gd` |
 | What a dye does to armor | `actors/dye.gdshaderinc` |
-| Class clips on the New Game screen | `assets/clips/`, filmed by `tools/clips.sh` |
+| Class clips on the New Game and quest screens | `assets/clips/`, filmed by `tools/clips.sh` |
 | Map page | `ui/map_view.gd`, `ui/map_art.gd`, and `PLACES` in `world/world_map.gd` |
 | Tall grass | `world/brush.gd`, and `BRUSH` in the map |
 | What you bump into | `World.harden` in `world/world.gd` |

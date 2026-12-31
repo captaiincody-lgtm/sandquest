@@ -12,6 +12,7 @@ func stats_for(p: Dictionary) -> Dictionary:
 	var add := func(d: Dictionary, k: float): for n in d: s[n] += d[n] * k
 	add.call(c.base, 1.0)
 	add.call(c.grow, p.level - 1)
+	if p.get("job", ""): add.call(Jobs.ALL[p.job].mods, 1.0)
 	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
 	add.call(p.get("elixirs", {}), 1.0)
@@ -47,16 +48,18 @@ func weapon_type(heavy := false, who := {}) -> String:
 	var w: Variant = p.equip.get("main")
 	var o: Variant = p.equip.get("off")
 	if heavy and o and Items.ALL[o.id].get("weapon", "") == "pistol": w = o
-	return Items.ALL[w.id].weapon if w else Classes.ALL[p.cls].weapons[0]
+	return Items.ALL[w.id].weapon if w else Classes.of(p).weapons[0]
 
 func gain_exp(n: int) -> void:
 	var p := Game.p
 	p.exp += n
 	var up := false
+	var gained := 0
 	while p.exp >= exp_need(p.level):
 		p.exp -= exp_need(p.level)
 		p.level += 1
-		p.sp += 1
+		p.sp += Jobs.points_at(p.level)
+		gained += Jobs.points_at(p.level)
 		up = true
 	if up:
 		recalc()
@@ -64,7 +67,7 @@ func gain_exp(n: int) -> void:
 		p.res = Game.stats.res
 		improved.emit()
 		Sfx.play("level")
-		Game.banner.emit("Level %d" % p.level, "+1 skill point. Health and energy restored", Color("#ffe08a"))
+		Game.banner.emit("Level %d" % p.level, "+%d skill point%s. Health and energy restored" % [gained, "" if gained == 1 else "s"], Color("#ffe08a"))
 
 # ---------- Bag ----------
 func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("plus", 0) == b.get("plus", 0) and a.get("gems", []) == b.get("gems", [])
@@ -112,11 +115,13 @@ func take_mats(m: Dictionary) -> void: for id in m: remove_item({"id": id, "plus
 func slots_for(id: String) -> Array:
 	var d: Dictionary = Items.ALL[id]
 	if d.slot == "ring": return ["ring1", "ring2", "ring3", "ring4"]
+	if Game.p.get("job", "") == "gunslinger" and d.get("weapon", "") == "pistol": return ["main", "off"]
 	return ["main", "off"] if d.get("offhand", false) else [d.slot]
 
 func why_not(id: String) -> String:
 	var d: Dictionary = Items.ALL[id]
 	if d.has("classes") and not d.classes.has(Game.p.cls): return Classes.ALL[d.classes[0]].name + " only"
+	if d.has("weapon") and not d.weapon in Classes.of(Game.p).weapons: return "%ss don't use a %s" % [Classes.title(Game.p), Classes.WEAPONS[d.weapon].label.to_lower()]
 	return "Needs level %d" % d.level if d.get("level", 1) > Game.p.level else ""
 
 func can_wear(id: String) -> bool: return Items.ALL[id].tab == "equipment" and why_not(id) == ""
@@ -231,7 +236,7 @@ func swap() -> bool:
 	var p := Game.p
 	if not p.spare.get("main"):
 		Sfx.play("deny")
-		Game.toast.emit("No second weapon. Pick one under Equipment, Main hand" if p.cls != "pirate" else "Your fists and pistol are both ready. Right click fires")
+		Game.toast.emit("No second weapon. Pick one under Equipment, Main hand" if p.cls != "pirate" or p.job else "Your fists and pistol are both ready. Right click fires")
 		return false
 	var e: Dictionary = p.equip
 	var next: Dictionary = p.spare.main
@@ -385,6 +390,43 @@ func bind(id: String, i: int) -> void:
 		if was >= 0: b[was] = b[i]
 		b[i] = id
 	Sfx.play("click")
+
+# ---------- Advancement ----------
+## Takes a tier 2 class, for good. Hands over its weapon and first skill, and puts away anything it can't hold.
+func advance(job: String) -> bool:
+	var p := Game.p
+	if not Jobs.ready(p) or not Jobs.ALL.has(job) or Jobs.ALL[job].from != p.cls: return false
+	var q: Dictionary = Jobs.ALL[job]
+	p.job = job
+	var old := []
+	for rack in [p.equip, p.spare]:
+		for s in ["main", "off"]:
+			var it: Variant = rack.get(s)
+			if not it or (rack == p.equip and s == "off" and not Items.ALL[it.id].has("weapon") and not Classes.two_handed(q.gift[0])): continue
+			old.append(it)
+			rack.erase(s)
+	p.equip.main = {"id": q.gift[0], "plus": 0}
+	if q.gift.size() > 1: p.equip.off = {"id": q.gift[1], "plus": 0}
+	p.spare = {}
+	for it in old: # the first one that still suits goes on your back
+		if job != "gunslinger" and not p.spare and Items.ALL[it.id].get("weapon", "") in q.weapons: p.spare = {"main": it, "off": null}
+		else: # nothing is ever lost, even with a full bag
+			var stack: Variant = find(it)
+			if stack: stack.n += 1
+			else: p.bag.append(Items.one(it).merged({"n": 1}))
+	if not p.spare and job != "gunslinger": p.spare = {"main": {"id": q.gift[0], "plus": 0}, "off": null} # everybody carries a second one, for other gems
+	var first: String = q.skills[0]
+	p.skills[first] = 1
+	if p.binds.has(""): p.binds[p.binds.find("")] = first
+	changed()
+	p.hp = Game.stats.hp
+	p.res = Game.stats.res
+	if Game.player: Game.player.reload(true)
+	Net.share_card()
+	Sfx.play("level")
+	Game.banner.emit("You are a %s" % q.name, "%s, and a new skill: %s" % [Items.ALL[q.gift[0]].name, Classes.SKILLS[first].name], Color(q.color))
+	Game.save()
+	return true
 
 # ---------- Bestiary mastery ----------
 func rank_of(id: String) -> int:

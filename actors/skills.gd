@@ -2,7 +2,8 @@ class_name Skills
 ## What each active skill does. `m` is the damage multiplier at its current rank.
 ## Add one by adding an entry in Classes.SKILLS and a function here with the same name.
 static func cast(id: String, p: Player, m: float) -> void:
-	Callable(Skills, id).call(p, m)
+	if Jobs.SKILLS.has(id): JobSkills.cast(id, p, m)
+	else: Callable(Skills, id).call(p, m)
 	Weave.trigger(p, "main")
 
 static func _muzzle(p: Player) -> Vector3: return p.global_position + Combat.dir(p.facing) * 0.5 + Vector3.UP * 0.95

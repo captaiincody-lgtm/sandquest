@@ -30,6 +30,13 @@ func dress(c: Dictionary) -> void:
 	doll.who = c
 	doll.refresh()
 
+func hidden() -> bool: return sneaking or _misted
+func unseen() -> bool: return _smoked
+func hush() -> float: return 1.0 - Jobs.ALL[who.job].mods.get("quiet", 0) / 100.0 if who.get("job", "") else 1.0
+var _misted := false
+var _smoked := false
+var hawk: Hawk
+
 ## The latest from their computer. See Player.portrait for the order.
 func hear(q: Array) -> void:
 	if not (q[0] is Vector3 and q[1] is float and q[2] is Vector3 and q[3] is String and q[4] is int and q[5] is float and q[6] is float and q[7] is int and q[8] is String and q[9] is float and q[10] is float): return
@@ -47,7 +54,12 @@ func hear(q: Array) -> void:
 	swimming = q[7] & 2 != 0
 	sneaking = q[7] & 64 != 0
 	doll.position.y = Player.LYING if sneaking and q[3] == "glide" else 0.0
+	_misted = q[7] & 128 != 0
+	_smoked = q[7] & 256 != 0
 	dead = 1.0 if q[7] & 4 else 0.0
+	if who.get("job", "") == "bowman" and here and not is_instance_valid(hawk):
+		hawk = Hawk.new(self, false)
+		Game.world.add_child(hawk)
 	act = {"type": "roll"} if q[7] & 8 else {}
 	_hurt = q[7] & 16 != 0
 	_hidden = q[7] & 32 != 0

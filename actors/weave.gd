@@ -2,6 +2,14 @@ class_name Weave extends Node3D
 ## A synergy at work. One of these per form: see Synergies.FORMS. A friend's copy (`ghost`) only looks the part.
 const SOFT := 0.42      ## how see-through ground shapes are
 
+const KINDS := ["wave", "pool", "nova", "chain", "rain", "spikes", "vortex", "orbit", "brand", "beam", "aura", "seekers", "cloud", "keg", "mine"]
+
+var opt := {}           ## for a skill: what each strike is, as Combat.strike takes it. Synergies use `parts`
+var big := 1.0          ## how large, against its usual size
+var life := 0.0         ## how long it lasts, if not as long as usual
+var roll := 0.0         ## how fast it travels ahead
+var hops := 5           ## enemies a chain can reach
+var beat := 0.0         ## seconds between hops
 var form := ""
 var facing := 0.0
 var parts := {}         ## element -> damage of one strike
@@ -39,25 +47,46 @@ static func bless(p: Player, boon: String) -> void:
 		"heal": p.mend(Game.stats.hp * 0.04)
 		"shield": p.shield = maxf(p.shield, Game.stats.hp * 0.1)
 		"surge": Game.p.res = minf(Game.stats.res, Game.p.res + Game.stats.res * 0.1)
-		"haste", "fury", "guard": p.boons[boon] = Game.time + 4.0
+		"haste", "fury", "guard": p.grant(boon, 4.0)
 
 static func _begin(kind: String, p: Player, m: Mob, strength: Dictionary, gift: String) -> void:
 	var at := p.global_position
 	if kind in ["pool", "nova", "rain", "vortex", "brand"]: at = m.global_position if m else p.global_position + Combat.dir(p.facing) * 5.0
 	at.y = Game.world.floor_at(at + Vector3.UP) if kind != "wave" else at.y
 	var ink := strength.keys().map(Gems.ink_name)
-	Net.speak("hero", at, func(): Net.tell("weave", [kind, at, p.facing, ink], true))
+	Net.speak("hero", at, func(): Net.tell("weave", [kind, at, p.facing, ink, {}], true))
 	var w := _make(kind, at, p.facing, ink, p)
 	w.target = m
 	w.boon = gift
 	for e in strength: w.parts[e] = strength[e] * Synergies.POWER[kind]
 	Game.world.add_child(w)
 
-static func show_friend(kind: String, at: Vector3, angle: float, ink: Array, who: Node3D) -> void:
+## A skill in one of these shapes. more: big, life, roll, hops, beat, target
+static func cast(kind: String, at: Vector3, angle: float, ink: Array, strike: Dictionary, more := {}) -> Weave:
+	at.y = maxf(at.y, Game.world.floor_at(at + Vector3.UP)) if kind != "wave" else at.y
+	var seen := more.duplicate()
+	seen.erase("target")
+	Net.speak("hero", at, func(): Net.tell("weave", [kind, at, angle, ink, seen], true))
+	var w := _make(kind, at, angle, ink, Game.player)
+	w.opt = strike
+	w.target = more.get("target")
+	w._shape(more)
+	Game.world.add_child(w)
+	return w
+func _shape(more: Dictionary) -> void:
+	big = clampf(more.get("big", 1.0), 0.2, 3.0)
+	life = clampf(more.get("life", 0.0), 0.0, 15.0)
+	roll = clampf(more.get("roll", 0.0), 0.0, 12.0)
+	hops = more.get("hops", 5)
+	beat = more.get("beat", 0.0)
+
+static func show_friend(kind: String, at: Vector3, angle: float, ink: Array, who: Node3D, more := {}) -> void:
 	var good := ink.filter(func(c): return c is String and Color.html_is_valid(c)).slice(0, 3)
 	if good.is_empty(): return
 	var w := _make(kind, at, angle, good, who)
 	w.ghost = true
+	for k in more: if not (more[k] is float or more[k] is int): return w.free()
+	w._shape(more)
 	Game.world.add_child(w)
 
 static func _make(kind: String, at: Vector3, angle: float, ink: Array, who: Node3D) -> Weave:
@@ -140,12 +169,12 @@ func _open() -> void:
 			for i in inks.size(): _mesh(_crescent(2.1 - i * 0.28), ink(i), Vector3(0, 0.75 + i * 0.12, -1.4 - i * 0.3), 0.85)
 			Sfx.play("swing")
 		"pool":
-			for i in inks.size(): _mesh(_plate(3.2 - i * 0.75), ink(i), Vector3.UP * (0.07 + 0.02 * i), SOFT)
-			_mesh(_plate(3.2, 3.0), ink(0).lightened(0.3), Vector3.UP * 0.12, 0.8)
+			for i in inks.size(): _mesh(_plate((3.2 - i * 0.75) * big), ink(i), Vector3.UP * (0.07 + 0.02 * i), SOFT)
+			_mesh(_plate(3.2 * big, 3.0 * big), ink(0).lightened(0.3), Vector3.UP * 0.12, 0.8)
 			_puff(global_position + Vector3.UP * 0.3, 26, {"speed": 6.0})
 			Sfx.play("splash")
 		"vortex":
-			for i in 3: _mesh(_plate(4.2 - i * 1.2, 3.7 - i * 1.2), ink(i), Vector3.UP * (0.15 + 0.55 * i), 0.6)
+			for i in 3: _mesh(_plate((4.2 - i * 1.2) * big, (3.7 - i * 1.2) * big), ink(i), Vector3.UP * (0.15 + 0.55 * i), 0.6)
 			Sfx.play("swing")
 		"orbit": for i in 3: _mesh(_ball(0.34), ink(i))
 		"aura":
@@ -162,6 +191,26 @@ func _open() -> void:
 			_mesh(_plate(0.9, 0.7), ink(0), Vector3.UP * 0.3, 0.9)
 			_mesh(_plate(0.5, 0.36), ink(1), Vector3.UP * 0.32, 0.9)
 			Sfx.play("spark")
+		"cloud":
+			for i in 11: _mesh(_ball(randf_range(0.8, 1.5) * big), ink(i), Combat.dir(i * 2.4) * (0.4 + i * 0.32) * big + Vector3.UP * randf_range(0.4, 1.5), 0.26)
+			_mesh(_plate(4.5 * big, 4.25 * big), ink(0), Vector3.UP * 0.1, 0.6)
+		"keg":
+			var k := CylinderMesh.new()
+			k.top_radius = 0.42
+			k.bottom_radius = 0.42
+			k.height = 1.0
+			k.radial_segments = 9
+			_mesh(k, ink(1), Vector3.UP * 0.55)
+			for y in [0.25, 0.85]:
+				var hoop := CylinderMesh.new()
+				hoop.top_radius = 0.46
+				hoop.bottom_radius = 0.46
+				hoop.height = 0.09
+				hoop.radial_segments = 9
+				_mesh(hoop, Color("#3b3f4a"), Vector3.UP * y)
+		"mine":
+			_mesh(_ball(0.3), ink(1), Vector3.UP * 0.1)
+			_mesh(_ball(0.1), ink(0), Vector3.UP * 0.4)
 		"beam": _beam()
 		"chain": Sfx.play("spark")
 
@@ -177,7 +226,12 @@ func _beam() -> void:
 
 # ---------- What it does ----------
 func _sear(m: Mob, o := {}) -> void:
-	if ghost: return
+	if ghost or (opt.is_empty() and parts.is_empty()): return
+	if opt:
+		var hit := opt.duplicate()
+		var a: float = o.get("a", facing)
+		if o.has("pull"): hit.knock = o.knock
+		return Combat.strike(m, hit, m.global_position - Combat.dir(a) * 2.0 - Vector3.UP * 0.1)
 	o.boon = boon
 	Combat.sear(m, parts, o)
 ## Everything within `r` of a spot. `rest` is how long before the same one can be struck again.
@@ -212,20 +266,20 @@ func _step(delta: float) -> void:
 			if _every(0.04, delta): _puff(next + Vector3.UP * 0.7, 3, {"speed": 1.5, "up": 1.5, "spread": 1.2, "size": 0.14, "grav": 0.0})
 		"pool":
 			if _every(0.5, delta):
-				_strike(global_position, 3.2, {"slow": 0.8, "knock": 0.0}, 0.0)
-				for i in 3: _puff(global_position + Combat.dir(randf() * TAU) * randf_range(0.4, 2.8) + Vector3.UP * 0.15, 3, {"speed": 0.8, "up": 3.0})
-			if t > 5: _fade()
+				_strike(global_position, 3.2 * big, {"slow": 0.8, "knock": 0.0}, 0.0)
+				for i in 3: _puff(global_position + Combat.dir(randf() * TAU) * randf_range(0.4, 2.8) * big + Vector3.UP * 0.15, 3, {"speed": 0.8, "up": 3.0})
+			if t > (life if life else 5.0): _fade()
 		"nova":
-			Game.fx.ring(global_position, 3.6, ink(0), 0.4)
-			Game.fx.ring(global_position + Vector3.UP * 0.4, 2.6, ink(1), 0.35)
+			Game.fx.ring(global_position, 3.6 * big, ink(0), 0.4)
+			Game.fx.ring(global_position + Vector3.UP * 0.4, 2.6 * big, ink(1), 0.35)
 			_puff(global_position + Vector3.UP * 0.7, 36, {"speed": 9.0, "up": 7.0, "size": 0.2})
 			Sfx.play("boom")
 			Game.add_shake(0.3)
-			_strike(global_position, 3.6, {"knock": 4.0})
+			_strike(global_position, 3.6 * big, {"knock": 4.0})
 			queue_free()
 		"chain":
-			if not _every(0.09, delta): return
-			if ghost or _n >= 5: return _end()
+			if not _every(beat if beat else 0.09, delta): return
+			if ghost or _n >= hops: return _end()
 			var from: Vector3 = owner_.global_position + Vector3.UP if _n == 0 else _aims[-1]
 			var m: Mob = target if _n == 0 and is_instance_valid(target) and target.hittable() else Combat.near(from, 15.0 if _n == 0 else 7.0, _hit.keys().filter(func(q): return is_instance_valid(q)))
 			if m == null: return _end()
@@ -240,12 +294,12 @@ func _step(delta: float) -> void:
 				if t > 1.9: queue_free()
 				return
 			if not _every(0.19, delta): return
-			var at := global_position + (Vector3.ZERO if _n == 0 else Combat.dir(_n * 2.4) * randf_range(0.8, 3.4))
+			var at := global_position + (Vector3.ZERO if _n == 0 else Combat.dir(_n * 2.4) * randf_range(0.8, 3.4) * big)
 			at.y = Game.world.floor_at(at + Vector3.UP)
 			Game.fx.bolt(at + Vector3(randf_range(-1, 1), 7, randf_range(-1, 1)), at, ink(_n))
-			_spike(at, 1.7)
+			_spike(at, 1.7 * big)
 			Sfx.play("hit")
-			_strike(at, 1.7, {}, 0.0)
+			_strike(at, 1.7 * big, {}, 0.0)
 		"spikes":
 			if _n >= 7:
 				if t > 1.1: queue_free()
@@ -253,16 +307,38 @@ func _step(delta: float) -> void:
 			if not _every(0.07, delta): return
 			var at := global_position + Combat.dir(facing) * (1.6 + _n * 1.9)
 			at.y = Game.world.floor_at(at + Vector3.UP * 1.5)
-			_spike(at, 1.6)
+			_spike(at, 1.6 * big)
 			if _n % 2: Sfx.play("thud")
-			_strike(at, 1.6, {"knock": 2.0})
+			_strike(at, 1.6 * big, {"knock": 2.0})
 		"vortex":
 			for i in 3: _bits[i].rotation.y += delta * (7 + i * 2)
-			if _every(0.4, delta): _strike(global_position, 4.4, {"pull": true, "knock": 3.2}, 0.0)
+			if roll:
+				var next := global_position + Combat.dir(facing) * roll * delta
+				var g := WorldMap.height(next.x, next.z)
+				if absf(g - next.y) < 1.2 and Game.world.ray(global_position + Vector3.UP * 0.9, next + Combat.dir(facing) * 0.6 + Vector3.UP * 0.9).is_empty(): global_position = Vector3(next.x, lerpf(next.y, g, 0.3), next.z)
+			if _every(0.4, delta): _strike(global_position, 4.4 * big, {"pull": true, "knock": 3.2}, 0.0)
 			for i in 2:
 				var a := t * 9 + i * PI
 				_puff(global_position + Combat.dir(a) * (1.2 + fmod(t * 3 + i, 3.0)) + Vector3.UP * (0.3 + fmod(t * 2, 1.6)), 1, {"speed": 0.4, "up": 2.0, "grav": -1.0, "spread": 0.1})
-			if t > 2.5: _fade()
+			if t > (life if life else 2.5): _fade()
+		"cloud":
+			for i in _bits.size():
+				_bits[i].position.y += sin(t * 1.3 + i * 2) * delta * 0.2
+				_bits[i].rotation.y += delta * 0.3
+			if _every(0.5, delta):
+				_strike(global_position, 4.5 * big, {"knock": 0.0}, 0.0)
+				for i in 2: _puff(global_position + Combat.dir(randf() * TAU) * randf_range(0.5, 4.0) * big + Vector3.UP * randf_range(0.3, 1.6), 3, {"speed": 0.5, "up": 1.0, "grav": -0.6, "life": 1.2})
+			if t > (life if life else 8.0): _fade()
+		"keg":
+			_bits[0].scale = Vector3.ONE * (1.0 + 0.12 * absf(sin(t * t * 6.0)))
+			if _every(0.3, delta):
+				Game.fx.ring(global_position, 6.0 * big, ink(0), 0.28)
+				if not ghost: for m: Mob in Game.mobs: if m.hittable() and not m.mirrored and not m.def.has("boss") and Combat.flat_dist(m.global_position, global_position) < 6 and Combat.flat_dist(m.global_position, global_position) > 1.4: m._push += Combat.dir(Combat.angle_to(m.global_position, global_position)) * 5
+			if t > life: _go_off(6.0)
+		"mine":
+			_bits[1].visible = fmod(t, 0.8) < 0.2
+			if t > 0.5 and not ghost and Combat.near(global_position, 1.5) != null: return _go_off(2.8)
+			if t > life or (ghost and t > 1.0 and Combat.near(global_position, 1.3) != null): _end()
 		"orbit":
 			if not _follow(): return
 			for i in 3:
@@ -324,6 +400,9 @@ func _step(delta: float) -> void:
 			if t > 2.6 or not _bits.any(func(b): return b.visible): queue_free()
 
 func _end() -> void: queue_free()
+func _go_off(r: float) -> void:
+	Net.speak("" if ghost else "hero", global_position, func(): Combat.blast(global_position, r * big, opt, inks[0], ghost))
+	_end()
 func _follow() -> bool:
 	if not is_instance_valid(owner_) or owner_.dead > 0:
 		queue_free()

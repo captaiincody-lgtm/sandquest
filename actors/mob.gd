@@ -122,11 +122,11 @@ func _look_about(delta: float) -> Node3D:
 	for h in Net.heroes():
 		if h.dead > 0 or absf(h.global_position.y - at.y) >= 3.5: continue
 		var d := Combat.flat_dist(at, h.global_position)
-		if d >= def.aggro: continue
-		if not h.sneaking:
+		if h.unseen() or d >= def.aggro * h.hush(): continue
+		if not h.hidden():
 			if _sees(h): return h
 			continue
-		var r := hearing(Combat.angle_to(at, h.global_position))
+		var r: float = hearing(Combat.angle_to(at, h.global_position)) * h.hush()
 		if d < r and _sees(h):
 			unsure = true
 			noticing += delta * lerpf(2.4, 0.65, d / r)
@@ -137,7 +137,7 @@ func _look_about(delta: float) -> Node3D:
 ## Draws the area it's aware of on the ground, while you are crawling nearby.
 func _show_senses(delta: float) -> void:
 	var p := Game.player
-	var on := p != null and p.sneaking and unaware() and visible and Combat.flat_dist(p.global_position, global_position) < 32 and absf(p.global_position.y - global_position.y) < 7
+	var on := p != null and p.hidden() and unaware() and visible and Combat.flat_dist(p.global_position, global_position) < 32 and absf(p.global_position.y - global_position.y) < 7
 	if not on:
 		if _senses: _senses.visible = false
 		return
@@ -160,7 +160,7 @@ func _show_senses(delta: float) -> void:
 	var rim: Array = []
 	for i in 41:
 		var a := i * TAU / 40
-		var r := hearing(a)
+		var r := hearing(a) * p.hush()
 		var row := []
 		for k in [0.0, 0.5, 0.9, 0.98, 1.0]:
 			var q = at + Combat.dir(a) * r * k
@@ -328,7 +328,10 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float, ma
 	if hp <= 0: _die()
 
 # ---------- Ailments ----------
-static var AILS := Gems.order() + ["expose"]
+static var AILS := Gems.order() + ["expose", "wound"]
+const ACHING := {"poison": "", "fire": "", "dragon": "", "wound": "#ff2a4a"} ## the ones that keep hurting
+## Cuts still open, up to 10. Only the computer that runs this monster knows the exact number.
+func wounds() -> int: return (4 if ailing("wound") else 0) if mirrored else ails.get("wound", {}).get("n", 0)
 func ailing(e: String) -> bool: return (_mask >> AILS.find(e)) & 1 != 0 if mirrored else ails.has(e)
 func ail_mask() -> int:
 	var out := 0
@@ -365,6 +368,9 @@ func afflict(marks: Dictionary) -> void:
 					q.n = 0
 					stun = maxf(stun, 1.2 * (0.25 if def.has("boss") else 1.0))
 					Game.fx.eruption(global_position, "frost", 1.3 * girth())
+			"wound":
+				var q := _mark_with(e, 6.0, d * 0.2)
+				q.n = mini(q.n, 10)
 			"air": _mark_with(e, 4.0)
 			"lightning": _mark_with(e, 0.8)
 			"water", "earth", "dark", "holy", "expose": _mark_with(e, 5.0)
@@ -375,7 +381,7 @@ func afflict(marks: Dictionary) -> void:
 						if m.ails.has(k) and m.ails[k].left >= ails[k].left: continue
 						m.ails[k] = ails[k].duplicate()
 					if m.unaware(): m.join()
-func _per(e: String) -> float: return ails[e].per * (ails[e].n if e == "poison" else 1)
+func _per(e: String) -> float: return ails[e].per * (ails[e].n if e in ["poison", "wound"] else 1)
 
 ## Counts them down, and takes what burning, poison and bleeding cost once a second.
 func _suffer(delta: float) -> void:
@@ -387,11 +393,11 @@ func _suffer(delta: float) -> void:
 		_ache = 0.0
 		var lines := []
 		var sum := 0
-		for e in ["poison", "fire", "dragon"]:
+		for e in ACHING:
 			if not ails.has(e): continue
 			var n := maxi(1, roundi(_per(e) * (2.0 if e == "dragon" and moving else 1.0)))
 			sum += n
-			lines.append("%s%d" % [Gems.ink_name(e), n])
+			lines.append("%s%d" % [ACHING[e] if ACHING[e] else Gems.ink_name(e), n])
 		if sum:
 			hp -= sum / Net.toughness()
 			Game.pop(global_position + Vector3.UP * (1.3 * girth() + air), "\n".join(lines), Color.WHITE, 0.72)
@@ -847,7 +853,7 @@ func _live(delta: float) -> void:
 			"chase":
 				# Hitting it keeps it coming, wherever you lead it. Otherwise it gives up in time.
 				var angry := Game.time - _seen < GRUDGE
-				if p.sneaking and Game.time - _seen > 3.0 and far > 3.0 and not _sees(p): _gone += delta # crawl out of sight and it loses you
+				if p.hidden() and Game.time - _seen > 3.0 and far > 3.0 and not _sees(p): _gone += delta # crawl out of sight and it loses you
 				else: _gone = 0.0
 				if _gone > 3.0:
 					state = "home"

@@ -32,9 +32,12 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var all := _weight(m) # everything that scales the whole hit, elements included
 	if crit: all *= 1.0 + s.critDmg / 100.0
 	if cos(m.facing - a) > 0.35: all *= 1.0 + s.backstab / 100.0
-	var ambushed: bool = m.off_guard() and Game.player.ambush > Game.time
+	if s.far > 0: all *= 1.0 + s.far / 100.0 * smoothstep(8.0, 32.0, flat_dist(Game.player.global_position, m.global_position))
+	if s.giant > 0 and (m.def.has("boss") or m.def.hp > s.hp): all *= 1.0 + s.giant / 100.0
+	var hid: bool = m.off_guard() and Game.player.ambush > Game.time
+	var ambushed: bool = hid or (s.ambush > 0 and m.off_guard()) # a Stalker needn't even hide
 	if ambushed:
-		all *= AMBUSH
+		all *= (AMBUSH if hid else 1.0) + s.ambush / 100.0
 		Game.pop(m.global_position + Vector3.UP * (2.2 * m.girth() + m.air), "Ambush", Color("#8fe0ff"), 1.05)
 	var guarded := m.guards(a, opt.get("knock", 2.0))
 	if guarded: all *= 1.0 - m.def.guard
@@ -49,6 +52,8 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 			all *= Gems.resonance(Gems.tally(Hero.arm(hand), e)) * lerpf(1.0, feels(m, e), Monsters.ELEMENTAL)
 			marks[e] = marks.get(e, 0.0) + maxf(1.0, dmg * all * 0.25)
 	if m.ailing("earth"): all *= 1.15
+	marks.merge(opt.get("marks", {}), true)
+	if s.bleed > 0: marks.wound = maxf(1.0, dmg * all * s.bleed / 100.0)
 	_land(m, maxi(1, roundi(dmg * all)), parts, marks, a, opt, crit, guarded)
 	if not opt.get("light", false):
 		Game.hitstop(0.06 if crit else 0.035)
@@ -97,6 +102,7 @@ static func _land(m: Mob, n: int, parts: Dictionary, marks: Dictionary, a: float
 	var knock: float = opt.get("knock", 2.0)
 	if marks.has("lightning") and randf() < 0.12: stun = maxf(stun, 0.35)
 	if marks.has("air") and knock < 5: knock += 2.0
+	if Game.stats.dot > 0: for e in ["fire", "poison", "dragon", "wound"]: if marks.has(e): marks[e] *= 1.0 + Game.stats.dot / 100.0
 	m.blame(Game.player)
 	m.damage(sum, a, knock, stun, opt.get("slow", 0.0), marks)
 	Game.pop(at + Vector3.UP * (1.5 * m.girth() + m.air), "\n".join(lines), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else (1.0 if n else 0.85))
@@ -138,6 +144,7 @@ static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt:
 
 ## `ghost` blasts belong to a friend, whose own computer works out what they hit.
 static func blast(at: Vector3, radius: float, opt: Dictionary, color := "#ff9a3d", ghost := false) -> void:
+	if not ghost: radius *= 1.0 + Game.stats.blast / 100.0
 	Game.fx.ring(at, radius, Color(color), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.6, [color, "#fff2b0", "#5a4a52"], 26, {"speed": 8.0, "up": 7.0, "size": 0.2, "life": 0.6})
 	Sfx.play("boom")

@@ -282,13 +282,52 @@ func _travel(t: float) -> void:
 	if y > 4: _box(int(x)-7,82,14,2,Color("#171729"))
 	hero.position = Vector2(x*2-56,66-y*1.6)
 
+## The newer skills share one simple diagram each for a line, a spot, a circle and yourself, in the color of their element.
+func _plain(show: String, u: float) -> void:
+	var ink := Gems.ink(Classes.SKILLS[skill].get("element", "holy"))
+	var times: int = mini(8, Classes.SKILLS[skill].get("times", 1))
+	var gap := 0.62 / times
+	match show:
+		"line":
+			for at in [150, 204]: _target(at)
+			for i in times:
+				var v := u - i * gap
+				if v < 0 or v > 0.5: continue
+				var a := roundi(84 + v * 330)
+				var y := 54 + (i * 7) % 15 - 7
+				_box(a - 26, y, 26, 2, Color(ink, 0.7))
+				for j in 5: _box(a + j, y - 4 + j, 1, 9 - j * 2, Color.WHITE)
+				for at in [150, 204]: _burst(at, 54, v - (at - 84) / 330.0, ink)
+		"target":
+			_target(202)
+			for i in times:
+				var v := u - i * gap
+				_burst(202, 54, v, ink)
+				if v >= 0 and v < 0.3: _ring(202, 82, 10 + v * 110, ink)
+		"around":
+			for at in [78, 210]: _target(at)
+			for i in times:
+				var v := u - i * gap
+				if v < 0 or v > 0.4: continue
+				_ring(144, 78, 20 + v * 190, ink)
+				_ring(144, 75, 16 + v * 190, Color.WHITE)
+				for at in [78, 210]: _burst(at, 54, v - 0.12, ink)
+		"self":
+			if u < 0: return
+			for i in 22:
+				var k := fmod(u * 0.9 + i * 0.137, 1.0)
+				_box(144 + roundi(34 * cos(i * 2.4)), 84 - roundi(66 * k), 2, 2, ink if i % 2 else Color.WHITE)
+			_ring(144, 81, 34 + sin(u * 7) * 3, ink)
+
 func sample(t: float) -> void:
 	canvas.fill(Color.TRANSPARENT)
 	if utility:
 		_travel(t)
 		effects.update(canvas)
 		return
-	var radial := skill in ["frost_nova","whirlwind","anchor_slam","fan_of_knives"]
+	var show: String = Classes.SKILLS[skill].get("show", "")
+	var own := show == "around" or show == "self"
+	var radial := own or skill in ["frost_nova","whirlwind","anchor_slam","fan_of_knives"]
 	var x := 144 if radial or passive else 63
 	var u := t-.58
 	var ice := Color("#89eaff")
@@ -302,6 +341,7 @@ func sample(t: float) -> void:
 		for i in 16:
 			var p := fmod(t/2.4+i*.13,1.0)
 			_box(x+roundi(36*cos(i*2.4+p)),81-roundi(60*p),2,2,Kit.HOT if i%2 else Kit.JADE)
+	elif show: _plain(show, u)
 	elif radial:
 		for at in [78,210]: _target(at)
 		if skill == "anchor_slam":

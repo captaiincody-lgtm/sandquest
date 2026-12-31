@@ -2,6 +2,7 @@ class_name Shot extends Node3D
 ## Anything that flies: arrows, bolts, bullets, fireballs, knives, cannonballs.
 const LOOKS := {
 	"arrow": [Vector3(0.07, 0.07, 0.9), "#ffe7b8", "#fff2cf"], "bolt": [Vector3(0.34, 0.34, 0.34), "#7cc4ff", "#7cc4ff"], "spark": [Vector3(0.22, 0.22, 0.22), "#e2a6ff", "#e2a6ff"],
+	"star": [Vector3(0.3, 0.05, 0.3), "#cfd8e8", "#a9b8e0"], "holy": [Vector3(0.34, 0.34, 0.34), "#fff0a8", "#fff0a8"], "lance": [Vector3(0.1, 0.1, 1.0), "#8fe9ff", "#c8f8ff"], "cluster": [Vector3(0.3, 0.3, 0.3), "#3b3f4a", "#ff9a3d"], "bomb": [Vector3(0.4, 0.4, 0.4), "#2a2c36", "#ff5a3a"],
 	"bullet": [Vector3(0.13, 0.13, 0.34), "#ffd98a", "#c9c2bb"], "fire": [Vector3(0.5, 0.5, 0.5), "#ff8a2e", "#ffc84a"], "knife": [Vector3(0.08, 0.05, 0.55), "#eaf2f5", "#b79ad6"], "needle": [Vector3(0.05, 0.05, 0.6), "#f4ffd0", "#cfe89a"], "ball": [Vector3(0.5, 0.5, 0.5), "#3b3f4a", "#8a8078"],
 }
 var v := Vector3.ZERO
@@ -15,6 +16,10 @@ var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through
 var elem := ""  ## element of an enemy shot
 var level := 0  ## of whoever fired it, for enemy shots
 var ghost := false ## a friend's. It looks real, but only their computer decides what it hits
+var fuse := 0.0    ## seconds a bomb waits on the ground
+var back := false  ## comes back to you, and hits again on the way
+var _down := -1.0  ## how long it has been lying there
+var _full := 0.0
 var _kind := ""
 var trail := "#ffffff"
 var _hit := []
@@ -29,14 +34,15 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
 	s.v = Combat.dir(angle) * o.get("speed", 20.0) + Vector3.UP * o.get("rise", 0.0)
-	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "elem", "ghost"]: if o.has(k): s.set(k, o[k])
+	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "elem", "ghost", "fuse", "back"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
+	s._full = s.left
 	s.fat = o.get("scale", 1.0)
 	s._kind = kind
 	s.trail = o.get("tint", Gems.ink_name(s.elem) if s.elem else LOOKS[kind][2])
 	s._model = model(kind)
 	s._model.scale = Vector3.ONE * s.fat
-	s._spin = kind in ["fire", "bolt", "spark", "ball"]
+	s._spin = kind in ["fire", "bolt", "spark", "ball", "holy", "cluster", "bomb"]
 	s.add_child(s._model)
 	s.position = from
 	s.rotation.y = angle
@@ -44,8 +50,10 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	Game.world.add_child(s)
 
 func _physics_process(delta: float) -> void:
+	if _down >= 0: return _burn(delta)
+	if _kind == "star": _model.rotation.y += delta * 26
 	if _spin: _model.rotation.z += delta * 8
-	_model.rotation.x = -atan2(v.y, Vector2(v.x, v.z).length())
+	if _kind != "star": _model.rotation.x = -atan2(v.y, Vector2(v.x, v.z).length())
 	var ground := Vector2(v.x, v.z).length()
 	var n := maxi(1, ceili(ground * delta / 0.4))
 	for k in n:
@@ -58,7 +66,20 @@ func _physics_process(delta: float) -> void:
 			position = was
 			return _end()
 		if grav == 0.0 and position.y < gy + 0.45: position.y = gy + 0.45 # straight shots hug rising ground
-		if left <= 0 or position.y < gy + 0.1 or Game.world.ray(was, position): return _end()
+		var stop: bool = left <= 0 or position.y < gy + 0.1 or not Game.world.ray(was, position).is_empty()
+		if stop and back:
+			back = false
+			position = was
+			var home := Game.player.global_position + Vector3.UP * 0.9 if not ghost else position - v.normalized() * _full
+			v = (home - position).normalized() * v.length()
+			left = position.distance_to(home)
+			_hit.clear()
+			return
+		if stop and fuse > 0:
+			position = Vector3(was.x, maxf(was.y, Game.world.floor_at(was) + 0.3), was.z)
+			_down = 0.0
+			return
+		if stop: return _end()
 		if foe > 0:
 			var p := Game.player
 			if p and Combat.flat_dist(p.global_position, position) < 0.55 and absf(p.global_position.y + 0.8 - position.y) < 1.1 and p.dead <= 0 and p.act.get("type") != "roll":
@@ -67,6 +88,7 @@ func _physics_process(delta: float) -> void:
 			for a in Net.allies.values(): if a.here and a.dead <= 0 and not a.act and Combat.flat_dist(a.global_position, position) < 0.55 and absf(a.global_position.y + 0.8 - position.y) < 1.1: return _end()
 			continue
 		if not ghost: Game.world.brush.cut(position, 0.3)
+		if fuse > 0: continue # a bomb on a timer lands first, whoever is in the way
 		for m: Mob in Game.mobs:
 			var q := m.global_position
 			if not m.hittable() or _hit.has(m) or Combat.flat_dist(q, position) > 0.6 * m.girth() + 0.15 * fat or position.y < q.y - 0.3 or position.y > q.y + 1.9 * maxf(1.0, m.girth()): continue
@@ -79,6 +101,17 @@ func _physics_process(delta: float) -> void:
 	if _tt <= 0:
 		_tt = 0.03
 		Game.fx.burst(position, [trail], 1, {"speed": 0.3, "up": 0.3, "size": 0.12 * fat, "life": 0.25, "grav": 0.0, "spread": 0.05})
+
+## A bomb on the ground, about to go off.
+func _burn(delta: float) -> void:
+	_down += delta
+	position.y = maxf(Game.world.floor_at(position + Vector3.UP * 0.3) + 0.3, position.y - delta * 9)
+	_model.scale = Vector3.ONE * fat * (1.0 + 0.16 * absf(sin(_down * _down * 9 + _down * 7)))
+	_tt -= delta
+	if _tt <= 0:
+		_tt = 0.06
+		Net.speak("", position, func(): Game.fx.burst(position + Vector3.UP * 0.35, ["#fff2b0", "#ff8a2e"], 2, {"speed": 1.2, "up": 2.4, "size": 0.09, "life": 0.25}))
+	if _down >= fuse: _end()
 
 func _end() -> void:
 	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))
@@ -109,6 +142,17 @@ static func model(kind: String) -> MeshInstance3D:
 		else: b.add("gold", Shapes.box(0.29, 0.065, 0.06), 0, -0.033, -0.068)
 	elif kind == "bullet":
 		b.add("gold", Shapes.cyl(0.056, 0.025, 0.36, 6), 0, 0, -0.18, 0, PI / 2)
+	elif kind == "star":
+		for i in 4: b.add("metal", Shapes.cyl(0.075, 0, 0.26, 3), 0, 0, 0, i * PI / 2, PI / 2)
+		b.add("slate", Shapes.box(0.12, 0.05, 0.12), 0, -0.025)
+	elif kind == "lance":
+		b.add("core", Shapes.cyl(0.09, 0, 0.75, 5), 0, 0, 0.1, 0, PI / 2).add("flame", Shapes.cyl(0.09, 0.02, 0.4, 5), 0, 0, 0.1, 0, -PI / 2)
+		m.mesh = b.mesh({"core": Fx.flat(Color("#c8f8ff")), "flame": Fx.flat(Color("#5fc8f0"))})
+	elif kind in ["cluster", "bomb"]:
+		var r := 0.19 if kind == "cluster" else 0.27
+		b.add("slate", Shapes.blob(r)).add("darkwood", Shapes.cyl(0.04, 0.03, 0.16, 5), 0, r * 0.8)
+		b.add("fuse", Shapes.blob(0.06, 1.0, 0), 0, r * 0.8 + 0.18)
+		m.mesh = b.mesh({"fuse": Fx.flat(Color("#ffb03a"))})
 	elif kind == "ball":
 		b.add("slate", Shapes.blob(0.26))
 		b.add("ember", Shapes.cyl(0.27, 0.27, 0.05, 8), 0, -0.025)

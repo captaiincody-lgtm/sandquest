@@ -228,7 +228,7 @@ func _conditions() -> void:
 	var x := 14.0
 	var show := []
 	for e in p.ails: show.append([Gems.ELEMENTS[e].ail, Gems.ink(e), p.ails[e].left / p.ails[e].full])
-	for b in p.boons: if p.boosted(b): show.append([{"haste": "Swift", "fury": "Fury", "guard": "Guarded"}[b], Kit.JADE, (p.boons[b] - Game.time) / 4.0])
+	for b in p.boons: if p.boosted(b): show.append([Jobs.BOONS[b].name, Kit.JADE, (p.boons[b] - Game.time) / p.boon_lasts.get(b, 4.0)])
 	if p.shield >= 1: show.append(["Shield %d" % p.shield, Kit.HOT, 1.0])
 	for q in show:
 		var w := _f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18
@@ -412,7 +412,8 @@ func _weapons() -> void:
 		_held = now
 		_swapped = Game.time
 	var at := Vector2(roundf(size.x / 2) + 272, size.y - 87)
-	if p.cls == "pirate": # both at once, one for each button
+	_combo_pips(at)
+	if e.get("off") and Items.ALL[e.off.id].has("weapon") and Items.ALL[e.off.id].weapon == "pistol": # both at once, one for each button
 		draw_style_box(_tray, Rect2(at, Vector2(134, 76)))
 		for i in 2:
 			var it: Variant = e.get("main" if i == 0 else "off")
@@ -433,6 +434,26 @@ func _weapons() -> void:
 	if other: _icon(other.id, q.grow(-6), Color(1, 1, 1, 0.75))
 	else: _txt("+", q.get_center() + Vector2(0, 8), 26, Kit.LINE, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 	_keycap(q.position, "X")
+
+## The combo so far, and a crossbow's bolts.
+func _combo_pips(at: Vector2) -> void:
+	var pl := Game.player
+	var now := pl.combo_now()
+	for i in now[1]:
+		var r := Rect2(at + Vector2(10 + i * 17, -16), Vector2(14, 8))
+		draw_rect(r, Kit.DARK)
+		draw_rect(r.grow(-2), (Kit.HOT if i == now[1] - 1 else Kit.JADE) if i < now[0] else Kit.BG3)
+	var bolts := pl.clip_size()
+	if not bolts: return
+	for i in bolts:
+		var r := Rect2(at + Vector2(144 + i * 11, 26), Vector2(8, 34))
+		draw_rect(r, Kit.DARK)
+		draw_rect(r.grow(-2), Color("#ffe0a0") if i < pl.clip and pl.loading <= 0 else Kit.BG3)
+	if pl.loading > 0:
+		var k := 1.0 - pl.loading / pl.reload_time()
+		draw_rect(Rect2(at + Vector2(144, 62), Vector2(bolts * 11 - 3, 6)), Kit.DARK)
+		draw_rect(Rect2(at + Vector2(145, 63), Vector2((bolts * 11 - 5) * k, 4)), Kit.HOT)
+		_txt("Reloading", at + Vector2(144, 20), 17, Kit.HOT)
 
 ## Potions and meals still working, with the time left.
 func _effects() -> void:
@@ -587,8 +608,10 @@ func _messages() -> void:
 		_bar(Rect2(size.x / 2 - 90, size.y - 172, 180, 22), k, Color("#6fd0e6") if k > 0.3 else Color("#e5533f"), "Air")
 	if Game.p.played > 4 and Game.p.played < 26 and Game.p.level == 1: # say it once, plainly
 		var at := Vector2(size.x / 2, size.y - 206) # clear of the controls box
-		var line := "You carry two weapons. Left click punches, right click fires the pistol" if Game.p.cls == "pirate" else ("You carry two weapons. Press X to switch to your %s" % Items.ALL[Game.p.spare.main.id].name.to_lower() if Game.p.spare.get("main") else "")
+		var line := "You carry two weapons. Left click punches, right click fires the pistol" if Game.p.cls == "pirate" and not Game.p.job else ("You carry two weapons. Press X to switch to your %s" % Items.ALL[Game.p.spare.main.id].name.to_lower() if Game.p.spare.get("main") else "")
 		if line: _txt(line, at, 23, Color(Kit.HOT, clampf(26 - Game.p.played, 0, 1)), HORIZONTAL_ALIGNMENT_CENTER)
+	if Jobs.ready(Game.p) and not Game.menu_open:
+		_txt("Class Advancement Quest: press J", Vector2(size.x / 2, size.y - 154), 21, Kit.HOT, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.player.sneaking:
 		_txt("Crawling", Vector2(size.x / 2, size.y - 100), 19, Kit.JADE, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.player.swimming:

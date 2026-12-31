@@ -27,6 +27,7 @@ A folder can hold several kinds of sheet. **Rows** are facings, **columns** are 
 | `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
 | `water.png` (40) | tread 0–7, crawl 8–15, dive 16–23, glide 24–31, rise 32–39 |
 | `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
+| `archery.png` (40) | Bowman snap shot 0–7 and triple shot 8–15, Longbowman 16–23, Crossbowman shot 24–31 and stationary reload 32–39. Rebuild with `node tools/placeholder_art/generate.js --archery`. |
 | `thrust.png` (24) | Spearman jab 0–7, high jab 8–15, heavy thrust 16–23. Rebuild with `node tools/placeholder_art/generate.js --thrust`. |
 | `sweep.png` (10) | Spearman sweep, contact on frame 6. |
 | `swing.png` (40) | Berserker cuts 0–9 and 10–19, cleave 20–29, heavy 30–39. Rebuild both sheets with `node tools/placeholder_art/generate.js --swing`. |

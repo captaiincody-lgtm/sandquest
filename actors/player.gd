@@ -108,7 +108,17 @@ func dash(speed: float, sec: float) -> void:
 	_dash_t = sec
 
 # ---------- Actions ----------
-# Animation names travel through the existing swing message. Damage still uses the weapon spec.
+static func ranger_move(job: String, count: int) -> String:
+	match job:
+		"bowman": return "triple_shot" if count == 3 else "snap_shot"
+		"longbowman": return "full_draw"
+		"crossbowman": return "bolt_shot"
+	return ""
+
+static func reload_frame(remaining: float, duration: float) -> int:
+	return clampi(floori(8*(1.0-remaining/maxf(duration,.001))),0,7)
+
+# Melee animation names travel through the existing swing message.
 static func fighter_move(job: String, heavy: bool, last: bool, reverse: bool) -> String:
 	match job:
 		"spearman":
@@ -127,6 +137,14 @@ static func fighter_move(job: String, heavy: bool, last: bool, reverse: bool) ->
 
 # The spear carries through the target. Greatswords pause low after impact.
 static func weapon_frame(move: String, elapsed: float, hit: float, duration: float) -> int:
+	if move in ["snap_shot","triple_shot","full_draw","bolt_shot"]:
+		if elapsed < hit:
+			var draw := elapsed / maxf(hit,.001)
+			# The crossbow starts cocked. The longbow holds at full extension.
+			var ready := .35 if move == "bolt_shot" else (.68 if move == "full_draw" else .86)
+			return mini(3,int(3*draw/ready))
+		var recovery := (elapsed-hit)/maxf(duration-hit,.001)
+		return mini(7,4+int(sqrt(recovery)*4.0)) if move != "bolt_shot" else mini(7,4+int(recovery*4.6))
 	if move not in ["reap","hew","backswing","cleave","rupture"]:
 		return strike_frame(elapsed,hit,duration)
 	if elapsed < hit:
@@ -161,6 +179,7 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
 	match move:
 		"riposte": return ["attack", [7,6,5,5,4,3,2,1][frame]]
+		"snap_shot", "triple_shot", "full_draw", "bolt_shot": return [move,frame]
 		"jab", "jab_high", "lance", "reap", "hew", "backswing", "cleave", "rupture": return [move, frame]
 		"sundering": return ["heavy", [0,1,2,2,4,5,6,7][frame]]
 	return ["heavy" if heavy else "attack", frame]
@@ -191,7 +210,7 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	var move := fighter_move(Game.p.get("job",""), heavy, last, _combo % 2 == 1)
+	var move := fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
 	var trail: String = move if move else ("sword" if weapon == "scepter" else w.get("sheet", weapon))
 	act = {"type": "heavy" if heavy else "attack", "move": move, "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if weaves: Weave.trigger(self, hand)
@@ -768,6 +787,8 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
 		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
 	elif _landing > 0: doll.play("jump", 3)
+	elif loading > 0 and Game.p.job == "crossbowman" and not moving:
+		doll.play("span_crossbow",reload_frame(loading,reload_time()))
 	elif pace != 0.0:
 		doll.play("run", -1, pace)
 		var half_cycle := Doll.cycle_frame(doll.t + delta * pace, Doll.PLAYER_ANIMS.run[3], 10) / 5

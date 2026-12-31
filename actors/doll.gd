@@ -10,6 +10,9 @@ const PLAYER_ANIMS := {
 	"dive": ["water", 16, 8, 9.0], "glide": ["water", 24, 8, 8.0], "rise": ["water", 32, 8, 9.0],
 	"chop": ["tools", 0, 8, 0.0], "mine": ["tools", 8, 8, 0.0],
 	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
+	"snap_shot": ["archery", 0, 8, 0.0], "triple_shot": ["archery", 8, 8, 0.0],
+	"full_draw": ["archery", 16, 8, 0.0], "bolt_shot": ["archery", 24, 8, 0.0],
+	"span_crossbow": ["archery", 32, 8, 0.0],
 	"reap": ["sweep", 0, 10, 0.0],
 	"hew": ["swing", 0, 10, 0.0], "backswing": ["swing", 10, 10, 0.0],
 	"cleave": ["swing", 20, 10, 0.0], "rupture": ["swing", 30, 10, 0.0],
@@ -21,7 +24,7 @@ const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
 const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
-const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40}
+const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 

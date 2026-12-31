@@ -58,7 +58,30 @@ func check_fighter_moves() -> void:
 	check(fx.get_child_count() == 1, "Fighter trails retired")
 	fx.queue_free()
 
+func check_ranger_moves() -> void:
+	for job in ["bowman","longbowman","crossbowman"]:
+		var kind: String = Jobs.ALL[job].weapons[0]
+		for variant in ["male","female"]:
+			var hero := Game.new_character("ranger",variant)
+			hero.job = job
+			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			for i in 4:
+				var spec := Classes.weapon(hero,kind,i == 3)
+				if i < 3: spec.merge(Classes.combo(hero,kind)[i],true)
+				var move := Player.ranger_move(job,spec.get("count",1))
+				check((move == "triple_shot") == (job == "bowman" and i == 2),job+" arrow count")
+				check(Doll.textures(hero,move,2).size() >= 3,job+" outfit and weapon")
+				for speed in [.75,1.0,2.0]:
+					var hit: float = spec.hit/speed
+					check(Player.weapon_frame(move,hit-.0001,hit,spec.time/speed) == 3,move+" ready")
+					check(Player.weapon_frame(move,hit,hit,spec.time/speed) == 4,move+" release")
+					check(Player.strike_pose(move,4,i == 3) == [move,4],move+" pose")
+	for f in 8:
+		check(Player.reload_frame(1.7*(1-(f+.5)/8),1.7) == f,"Crossbow reload")
+	check(Player.ranger_move("",1) == "","Base Ranger unchanged")
+
 func _ready() -> void:
+	check_ranger_moves()
 	await check_fighter_moves()
 	for sheet in Doll.COLUMNS:
 		var end := 0

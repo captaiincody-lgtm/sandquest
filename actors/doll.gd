@@ -10,6 +10,7 @@ const PLAYER_ANIMS := {
 	"dive": ["water", 16, 8, 9.0], "glide": ["water", 24, 8, 8.0], "rise": ["water", 32, 8, 9.0],
 	"chop": ["tools", 0, 8, 0.0], "mine": ["tools", 8, 8, 0.0],
 	"fish": ["tools", 16, 8, 0.0], "forage": ["tools", 24, 8, 0.0], "dig": ["tools", 32, 8, 0.0],
+	"siege": ["salvo",0,8,0.0], "hawk_call": ["salvo",8,8,0.0], "loft": ["salvo",16,8,0.0],
 	"brace": ["martial",0,6,0.0], "shield_drop": ["martial",6,8,0.0],
 	"plunge": ["martial",14,10,0.0], "maul": ["martial",24,8,0.0],
 	"lead": ["fists",0,6,0.0], "cross": ["fists",6,6,0.0],
@@ -38,7 +39,7 @@ const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
 const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
-const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40, "martial": 32}
+const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40, "martial": 32, "salvo": 24}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 

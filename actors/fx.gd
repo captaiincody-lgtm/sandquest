@@ -428,3 +428,12 @@ func fighter(kind: String, at: Vector3, facing: float, beat := 0, source: Node3D
 	art.beat = beat
 	if kind in ["shield_wall","blood_frenzy"]: art.follow = source
 	art.impact(at,FighterArt.LIFE[kind])
+
+const RangerArt := preload("res://actors/ranger_art.gd")
+
+func ranger(kind: String, at: Vector3, facing: float) -> void:
+	if kind not in ["hawk_strike","launch","rain_of_ruin"]: return
+	Net.tell("ranger",[kind,at,facing])
+	var art := RangerArt.new(kind,[])
+	art.rotation.y = facing
+	art.impact(at,RangerArt.LIFE[kind])

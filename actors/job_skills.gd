@@ -33,13 +33,34 @@ static func _through(p: Player, sec: float, r: float, opt: Dictionary) -> void:
 static func _shake(v := 0.3) -> void: Game.add_shake(v)
 
 # Seconds from the gameplay event. Long sequences can outlive the input lock.
-const FIGHTER_SKILLS := {
+const SKILL_TIMES := {
+	"ballista_shot":.34, "explosive_bolt":.28, "repeater":1.52,
+	"arrow_fan":.28, "hawk_strike":.42, "evasive_volley":.5,
+	"skypiercer":.36, "rain_of_ruin":.41, "pinning_shot":.28,
 	"shield_wall":.28, "shield_charge":.36, "bulwark_slam":.28,
 	"piercing_lunge":.36, "thousand_thrusts":.91, "skyfall":.91,
 	"blood_frenzy":.28, "earthsplitter":.28, "rampage":2.0
 }
 const THRUST_GAP := .11
 const RAMPAGE_GAP := .28
+
+const REPEATER_GAP := .15
+const RANGER_POSES := {
+	"ballista_shot":"siege", "explosive_bolt":"bolt_shot", "repeater":"bolt_shot",
+	"arrow_fan":"triple_shot", "hawk_strike":"hawk_call", "evasive_volley":"snap_shot",
+	"skypiercer":"full_draw", "rain_of_ruin":"loft", "pinning_shot":"full_draw"
+}
+
+static func skill_pose(id: String,t: float) -> Array:
+	if not RANGER_POSES.has(id): return fighter_pose(id,t)
+	var pose: String = RANGER_POSES[id]
+	if id == "repeater" and t>=.01:
+		var cycle := (t-.01)/REPEATER_GAP
+		if cycle>=9: return [pose,4+mini(3,int((cycle-9)*4))]
+		return [pose,[4,5,6,2,3][int(fposmod(cycle,1.0)*5)]]
+	var frame := Player.strike_frame(t+.18,.18,SKILL_TIMES[id]+.18)
+	if id=="repeater": frame=mini(3,frame)
+	return [pose,frame]
 
 static func fighter_pose(id: String, t: float) -> Array:
 	var lead := clampf(1.0+t/.18,0,1)
@@ -154,7 +175,7 @@ static func explosive_bolt(p: Player, m: float, _r: int, _t: Mob) -> void:
 	Sfx.play("arrow")
 static func repeater(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.reload(true)
-	_beats(p, 10, 0.15, func(_i):
+	_beats(p, 10, REPEATER_GAP, func(_i):
 		p._aim(20)
 		Shot.fire("arrow", _hand(p), p.facing + randf_range(-0.05, 0.05), {"speed": 52.0, "range": 20.0, "pierce": 1, "scale": 1.2, "opt": _o("repeater", m, {"knock": 4.0, "light": true})})
 		Sfx.play("arrow"))
@@ -182,6 +203,7 @@ static func skypiercer(p: Player, m: float, _r: int, _t: Mob) -> void:
 	Sfx.play("arrow")
 	_shake()
 static func rain_of_ruin(p: Player, m: float, _r: int, t: Mob) -> void:
+	Game.fx.ranger("launch",_hand(p),p.facing)
 	Weave.cast("rain", _spot(p, t, 14), p.facing, ["#c8d8ff", "#ffe08a"], _o("rain_of_ruin", m, {"knock": 1.0, "slow": 0.8, "light": true}), {"big": 1.5})
 	Sfx.play("arrow")
 static func pinning_shot(p: Player, m: float, _r: int, t: Mob) -> void:

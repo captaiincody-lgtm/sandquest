@@ -33,6 +33,7 @@ function sheet(name, cols, frame, layered = false, seam = false) {
   if (process.argv.includes("--pirates") && ![C.FISTS,C.POWDER].includes(cols)) return;
   if (process.argv.includes("--casting") && cols !== C.CASTS) return;
   if (process.argv.includes("--blades") && cols !== C.BLADES) return;
+  if (process.argv.includes("--salvo") && cols !== C.SALVO) return;
   if (process.argv.includes("--archery") && cols !== C.ARCHERY) return;
   if (process.argv.includes("--fury") && cols !== C.FURY) return;
   if (process.argv.includes("--swing") && cols !== C.REAP && cols !== C.FURY) return;
@@ -63,6 +64,8 @@ const set = (dir, weapons, fn, tools, seam) => {
       ['sword','dagger'].includes(ITEMS[dir.split('/').pop()]?.icon?.[0])))
     sheet(dir+'/blades', C.BLADES, (a,f) => fn('blades',a,f), !!seam || seam === 0, !!seam);
   if (weapons.includes('bow') && (!dir.includes('/body/') || dir.includes('/body/ranger')))
+    sheet(dir+'/salvo', C.SALVO, (a,f) => fn('salvo',a,f), !!seam || seam === 0, !!seam);
+  if (weapons.includes('bow') && (!dir.includes('/body/') || dir.includes('/body/ranger')))
     sheet(dir+'/archery', C.ARCHERY, (a,f) => fn('archery',a,f), !!seam || seam === 0, !!seam);
   const spearLayer = /\/body\/fighter/.test(dir) || dir.endsWith('/weapon/vanguard_spear') ||
       (dir.includes('/worn/') && weapons.includes('sword'));
@@ -89,7 +92,7 @@ for (const [id, it] of Object.entries(ITEMS)) if (it.worn) set(`${P}/worn/${id}`
 for (const [id, it] of Object.entries(ITEMS)) if (it.held) set(`${P}/weapon/${id}`, [it.held[0]], (q, a, f) => C.weaponFrame(q, a, f, id), false, 0);
 for (const w of C.ALL_WEAPONS) set(`${P}/weapon/${w}`, [w], (q, a, f) => C.weaponFrame(q, a, f, q === 'casting' ? (w === 'staff' ? 'gnarled_staff' : 'willow_wand') : false), false, 0);
 sheet(`${P}/tool/tools`, C.TOOLS, C.toolFrame, true);
-if (!only && !process.argv.includes("--martial") && !process.argv.includes("--pirates") && !process.argv.includes("--casting") && !process.argv.includes("--blades") && !process.argv.includes("--archery") && !process.argv.includes("--fury") && !process.argv.includes("--swing") && !process.argv.includes("--thrust") && !process.argv.includes("--water") && !process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
+if (!only && !process.argv.includes("--salvo") && !process.argv.includes("--martial") && !process.argv.includes("--pirates") && !process.argv.includes("--casting") && !process.argv.includes("--blades") && !process.argv.includes("--archery") && !process.argv.includes("--fury") && !process.argv.includes("--swing") && !process.argv.includes("--thrust") && !process.argv.includes("--water") && !process.argv.includes("--cave") && !process.argv.includes("--warren") && !process.argv.includes("--player") && !process.argv.includes("--heroes")) {
   for (const [id, c] of Object.entries(C.CREATURES)) sheet('sprites/creatures/' + id, c.cols, c.frame);
   if (!process.argv.includes("--icons")) drawFoes(save, process.argv.includes('--desert') ? [DESERT] : [FOES, DESERT]);
   if (!process.argv.includes('--creatures')) {

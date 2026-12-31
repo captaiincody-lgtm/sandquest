@@ -77,6 +77,7 @@ func _land(at: Vector3) -> void:
 	Net.speak("hero", at, func():
 		Game.fx.burst(at, ["#f4e4c4", "#7a4a2c"], 10, {"speed": 3.0, "up": 3.0})
 		if _call:
+			Game.fx.ranger("hawk_strike",at,keeper.facing)
 			Game.fx.ring(at, _call.radius, Color("#fff0c8"), 0.4)
 			Sfx.play("boom"))
 	if real:

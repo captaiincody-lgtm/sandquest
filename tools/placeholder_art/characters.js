@@ -1,12 +1,12 @@
 import { MARTIAL, martialPose, shield } from './fighter_skills.js';
-export { MARTIAL };
+export { MARTIAL, SALVO };
 import { FISTS, POWDER, piratePose, pirateWeapon } from './pirates.js';
 export { FISTS, POWDER };
 import { castPose, castArms, castWeapon, CASTS } from './casting.js';
 export { CASTS };
 import { bladePose, bladeArms, bladeWeapon, BLADES } from './blades.js';
 export { BLADES };
-import { archeryPose, archeryArms, archeryWeapon, ARCHERY } from './archery.js';
+import { SALVO, salvoPose, archeryPose, archeryArms, archeryWeapon, ARCHERY } from './archery.js';
 export { ARCHERY };
 import { swingPose } from './two_handed.js';
 export { REAP, FURY } from './two_handed.js';
@@ -263,6 +263,7 @@ function pose(w, anim, f) {
   if (w === 'martial') return {...base,...martialPose(anim,f)};
   if (w === 'casting') return { ...base, ...castPose(anim,f) };
   if (w === 'blades') return { ...base, ...bladePose(anim,f) };
+  if (w === 'salvo') return {...base,...salvoPose(anim,f)};
   if (w === 'archery') return { ...base, ...archeryPose(anim,f) };
   if (w === 'swing') return { ...base, ...swingPose(anim,f) };
   if (w === 'thrust') {
@@ -348,7 +349,7 @@ export const weaponFrame = (w, a, f, named = false) => {
   if (w === 'martial' && (!g.p.swing || g.p.swing.pole !== (named==='vanguard_spear'))) return [];
   if (w === 'casting') return mark(body(DUMMY,g),castWeapon(g,named));
   if (w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));
-  if (w === 'archery') return mark(body(DUMMY,g),archeryWeapon(g,named));
+  if (w === 'archery'||w === 'salvo') return mark(body(DUMMY,g),archeryWeapon(g,named));
   const parts = spares.has(named) ? spare(named, g, { rod, ball }) :
     named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g);
   // The thrust fits its cell at full length. Radial clamping bends the tip off axis.

@@ -411,7 +411,7 @@ func quick_use(ids: Array, stat: String) -> void:
 
 # These invulnerable moves have readable silhouettes throughout the dash.
 func _blink() -> bool:
-	return invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and doll.anim not in ["brace","plunge","lance"]
+	return invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and wheel <= 0 and doll.anim not in ["brace","plunge","lance"]
 
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:
@@ -579,7 +579,7 @@ func _live(delta: float) -> void:
 	spin -= delta
 	if _skill_tail:
 		_skill_age += delta
-		if dead > 0 or _skill_age >= JobSkills.FIGHTER_SKILLS[_skill_tail]: _skill_tail = ""
+		if dead > 0 or _skill_age >= JobSkills.SKILL_TIMES[_skill_tail]: _skill_tail = ""
 	Game.p.played += delta
 	Hero.wear_off(delta)
 	s = Game.stats
@@ -830,11 +830,11 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0
 	# Recovery and repeated strikes are cosmetic. New inputs take priority.
 	if act or swimming or _hurt > 0: _skill_tail = ""
-	if act.get("type") == "skill" and act.done and JobSkills.FIGHTER_SKILLS.has(act.id):
+	if act.get("type") == "skill" and act.done and JobSkills.SKILL_TIMES.has(act.id):
 		_skill_tail = act.id
 		_skill_age = act.t-act.hit
 	var skill: String = act.id if act.get("type") == "skill" else _skill_tail
-	var special := JobSkills.fighter_pose(skill,act.t-act.hit if act else _skill_age) if skill else []
+	var special := JobSkills.skill_pose(skill,act.t-act.hit if act else _skill_age) if skill else []
 	doll.bashing = skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"]
 	doll.position.y = 0.0
 	if special:

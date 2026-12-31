@@ -293,6 +293,8 @@ func _step(delta: float) -> void:
 			if not _every(0.19, delta): return
 			var at := global_position + (Vector3.ZERO if _n == 0 else Combat.dir(_n * 2.4) * randf_range(0.8, 3.4) * big)
 			at.y = Game.world.floor_at(at + Vector3.UP)
+			if opt.get("skill") == "rain_of_ruin":
+				Net.speak("hero",at,Game.fx.ranger.bind("rain_of_ruin",at,facing))
 			_spike(at, 1.7 * big)
 			Sfx.play("hit")
 			_strike(at, 1.7 * big, {}, 0.0)

@@ -1,4 +1,4 @@
-import { ball, rod } from './raster.js';
+import { ball, rod, rotX, turn } from './raster.js';
 import { ITEMS } from './catalog.js';
 
 // First four frames draw the string. Frame four is the instant the projectile leaves.
@@ -25,6 +25,15 @@ export function archeryPose(move,f) {
 }
 
 export function archeryArms(g,R,L) {
+  if(g.pitch!==undefined) {
+    const c=Math.cos(g.pitch),s=Math.sin(g.pitch);
+    const pitch=([x,y,z])=>[x,1+(y-1)*c+s*z,z*c-(y-1)*s];
+    g={...g,grip:pitch(g.grip),R:pitch(g.R)};
+    if(g.call) {
+      const [y,z]=[[.85,.2],[1.14,.28],[1.38,.16],[1.69,.06],[1.58,.43],[1.29,.58],[1.07,.51],[.87,.3]][g.signal];
+      g.R=[-.36,y,z];
+    }
+  }
   R.hand=g.R;
   L.hand=g.grip;
   L.sh=[.14,1.06,.18];
@@ -73,7 +82,27 @@ export function archeryWeapon(g,id) {
       }
       line(prev,nock,.026,'#ffeec3');
     }
-    if (f<4) for (const dy of fan ? [-.17,0,.17] : [0]) arrow(nock,long ? 1.13 : .97,dy);
+    if (f<4 && !g.p.archery.call) for (const dy of fan ? [-.17,0,.17] : [0]) arrow(nock,long ? 1.13 : .97,dy);
   }
-  return g.up(q);
+  const pitch=g.p.archery.pitch;
+  return g.up(pitch ? turn(q,rotX(-pitch),[0,1,0]) : q);
+}
+
+// Rotate the bow and the two grips together about the shoulder. The hawk
+// command instead frees the string hand and lowers the undrawn bow.
+export const SALVO=['siege','hawk_call','loft'].map(name=>[name,8]);
+export function salvoPose(move,f) {
+  const siege=move==='siege', call=move==='hawk_call';
+  const p=archeryPose(siege?'bolt_shot':call?'snap_shot':'full_draw',call?7:f);
+  const a=p.archery;
+  const degrees=(siege?[0,-9,-4,0,19,12,4,0]:call?[-16,-26,-34,-42,-45,-41,-30,-17]:
+    [4,16,36,57,64,56,32,12])[f];
+  a.pitch=degrees*Math.PI/180;
+  a.call=call;
+  a.signal=f;
+  p.legs=siege?[-50,38]:[-34,36];
+  p.crouch=(siege?[.12,.21,.24,.22,.16,.20,.18,.11]:call?[.09,.13,.12,.08,.02,.06,.11,.1]:
+    [.1,.14,.1,.06,.02,.04,.08,.1])[f];
+  p.drive=(siege?[0,.08,.14,.13,-.19,-.1,-.04,0]:[0,0,-.04,-.07,-.1,-.03,.03,0])[f];
+  return p;
 }

@@ -632,6 +632,9 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 				if not args[3].has("foe"): args[3].ghost = true
 				Shot.fire(args[0], args[1], args[2], args[3])
 		"weave": if args.size() == 5 and args[0] is String and Weave.KINDS.has(args[0]) and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[3] is Array and args[4] is Dictionary: Weave.show_friend(args[0], args[1], args[2], args[3], allies[id], args[4])
+		"ranger":
+			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
+				Game.fx.ranger(args[0],args[1],args[2])
 		"fighter":
 			if args.size() == 4 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is int:
 				Game.fx.fighter(args[0],args[1],args[2],clampi(args[3],0,7),allies[id])

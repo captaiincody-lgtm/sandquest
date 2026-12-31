@@ -65,6 +65,12 @@ func check_ranger_moves() -> void:
 			var hero := Game.new_character("ranger",variant)
 			hero.job = job
 			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			for id in Jobs.ALL[job].skills:
+				if Jobs.SKILLS[id].type != "active": continue
+				var pose := JobSkills.skill_pose(id,.011)
+				check(pose[1]==4 and JobSkills.skill_pose(id,-.001)[1]==3,id+" release")
+				for row in 8:
+					check(Doll.textures(hero,pose[0],row).size()>=3,id+" layers")
 			for i in 4:
 				var spec := Classes.weapon(hero,kind,i == 3)
 				if i < 3: spec.merge(Classes.combo(hero,kind)[i],true)
@@ -183,7 +189,7 @@ func check_fighter_skills() -> void:
 			var checked := {}
 			for id in Jobs.ALL[job].skills:
 				if Jobs.SKILLS[id].type != "active": continue
-				for tick in range(-18,ceili(100*JobSkills.FIGHTER_SKILLS[id])):
+				for tick in range(-18,ceili(100*JobSkills.SKILL_TIMES[id])):
 					var pose := JobSkills.fighter_pose(id,tick*.01)
 					var spec: Array = Doll.PLAYER_ANIMS[pose[0]]
 					check(pose[1]>=0 and pose[1]<spec[2],id+" frame")
@@ -212,7 +218,25 @@ func check_fighter_art() -> void:
 		check(art.is_queued_for_deletion(),kind+" cleanup")
 	fx.free()
 
+func check_ranger_art() -> void:
+	for i in 10:
+		var t := .011+i*JobSkills.REPEATER_GAP
+		check(JobSkills.skill_pose("repeater",t)==["bolt_shot",4],"Repeater bolt "+str(i))
+	var fx := Fx.new()
+	add_child(fx)
+	for kind in Fx.RangerArt.LIFE:
+		var art := Fx.RangerArt.new(kind,[])
+		art.impact(Vector3.ZERO,Fx.RangerArt.LIFE[kind],Vector3.BACK*5)
+		for phase in [.18,.50,.87]:
+			art.paint(phase*art._life)
+			check(art.mesh.get_surface_count()==1 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(art.vertices.size()%3==0 and Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" triangles")
+		art._physics_process(art._life+.01)
+		check(art.is_queued_for_deletion(),kind+" cleanup")
+	fx.free()
+
 func _ready() -> void:
+	check_ranger_art()
 	check_fighter_art()
 	check_fighter_skills()
 	check_pirates()

@@ -257,6 +257,8 @@ const ALL := {
 	"cut_opal": {"name": "Opal", "tab": "valuables", "value": 450, "rarity": "rare", "element": "holy"},
 	"cut_onyx": {"name": "Onyx", "tab": "valuables", "value": 450, "rarity": "rare", "element": "dark"},
 	"cut_dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 1200, "rarity": "epic", "element": "dragon"},
+	"warren_box": {"name": "Grubtooth Material Box", "tab": "consumables", "value": 900, "rarity": "rare", "box": "warren", "desc": "Nailed shut by goblins and packed by somebody with taste. Materials, something finer, and always a sticker."},
+	"tomb_box": {"name": "Sunken Material Box", "tab": "consumables", "value": 7000, "rarity": "epic", "box": "tomb", "desc": "Sealed with the Sunken King's own wax. Desert materials, something finer, and always a sticker."},
 	"purse_tiny": {"name": "Tiny Coin Purse", "tab": "consumables", "value": 40, "rarity": "common", "purse": [20, 60]},
 	"purse_small": {"name": "Small Coin Purse", "tab": "consumables", "value": 150, "rarity": "uncommon", "purse": [90, 220]},
 	"purse_moderate": {"name": "Moderate Coin Purse", "tab": "consumables", "value": 650, "rarity": "uncommon", "purse": [400, 900]},

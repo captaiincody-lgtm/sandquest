@@ -1,7 +1,7 @@
 class_name Menu extends Control
 ## The Tab menu and the blacksmith. Pages are rebuilt whenever something changes.
 signal quit_requested
-const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "map": "Map", "party": "Party", "settings": "Settings"}
+const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "stickers": "Stickers", "map": "Map", "party": "Party", "settings": "Settings"}
 const SHOP := {"upgrade": "Upgrade weapon", "sockets": "Sockets", "armor": "Buy armor", "sell": "Sell"}
 const STALL := {"stock": "Buy", "sell": "Sell"} ## merchants and alchemists
 const LEFT := ["eyes", "neck", "cape", "main", "gloves", "ring1", "ring2"]
@@ -37,6 +37,9 @@ func _ready() -> void:
 	add_child(_tip)
 	_tip.visible = false
 	Game.shop_opened.connect(func(): open("shop"))
+	Game.door_opened.connect(func(id):
+		_dungeon = id
+		open("dungeon"))
 	Net.changed.connect(func(): _stale = true)
 
 func open(m := "menu") -> void:
@@ -82,13 +85,13 @@ func close() -> void:
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
 	if get_viewport().gui_get_focus_owner() is LineEdit and not e.is_action("menu"): return
-	if e.is_action("menu") or e.is_action("ui_cancel") or (mode == "shop" and e.is_action("interact")):
+	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon"] and e.is_action("interact")):
 		get_viewport().set_input_as_handled()
 		close()
 	elif e.is_action("camera_left") and e.physical_keycode == KEY_Q or e.is_action("camera_right") and e.physical_keycode == KEY_E:
 		get_viewport().set_input_as_handled()
 		var d := 1 if e.physical_keycode == KEY_E else -1
-		if mode == "advance": return
+		if mode in ["advance", "box", "dungeon"]: return
 		if mode == "menu": go(PAGES.keys()[posmod(PAGES.keys().find(page) + d, PAGES.size())])
 		else: go(_counters().keys()[posmod(_counters().keys().find(shop) + d, _counters().size())])
 
@@ -131,7 +134,7 @@ func render() -> void:
 	var on := page if mode == "menu" else (shop if mode == "shop" else mode)
 	var nav := Kit.row([], 3)
 	var side_pad := 8 if mode == "menu" else 13
-	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
+	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "stickers":"sticker_book", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
 	for k in tabs:
 		var b := Kit.button(tabs[k] + ("  +%d" % Game.p.sp if k == "skills" and Game.p.sp else ""), go.bind(k))
 		b.icon = load("res://assets/icons/%s.png" % emblems[k])
@@ -143,15 +146,17 @@ func render() -> void:
 		b.add_theme_color_override("font_color", Kit.HOT if k == on else Kit.DIM)
 		nav.add_child(b)
 	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
+	if mode == "box": nav.add_child(Kit.title("  Material Box", 22, Kit.HOT))
+	if mode == "dungeon": nav.add_child(Kit.title("  Dungeon", 22, Kit.HOT))
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": _door, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
 	Kit.grow(pad, true)
 	var win := Kit.panel(Kit.col([Kit.panel(nav, Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 5, 5)), pad], 0), Kit.frame(Kit.BG, Kit.BRASS, 7, 7))
-	win.custom_minimum_size = Vector2(1120, 690) if mode != "shop" else Vector2(1010, 628)
+	win.custom_minimum_size = Vector2(1120, 690) if mode not in ["shop", "dungeon"] else Vector2(1010, 628)
 	if on == "map": win.custom_minimum_size = win.custom_minimum_size.max(size - Vector2(16, 16)) # as big as the screen allows
 	var shade := ColorRect.new()
 	shade.color = Color(Kit.DARK, 0.62)
@@ -746,6 +751,12 @@ func _supply_details(id: String, plus := 0) -> Control:
 		var action := "Eat" if item.get("food", false) else "Drink"
 		rows.append(Kit.row([Kit.label(effect,23,Kit.JADE),Kit.gap(),Kit.primary(action,act(_consume.bind(id, plus)),count == 0 or (gain<=0 and not fx.has("stats")))]))
 		if _recovered > 0: rows.append(Kit.label("Restored %s %s   •   %d left" % [Stats.num(_recovered),res,count],20,Kit.HOT))
+	elif item.has("box"):
+		rows.append(Kit.label(item.desc, 21, Kit.INK, true))
+		rows.append(Kit.label("It takes a good pull. Drag along the seal to tear it open.", 19, Kit.DIM, true))
+		var tear := Kit.primary("Open it", open_box.bind(id), count == 0)
+		tear.name = "OpenBox"
+		rows.append(Kit.row([Kit.gap(), tear]))
 	elif item.tab == "consumables":
 		rows.append(Kit.label(Items.describe(id, plus), 22, Kit.INK, true))
 		var on: Variant = Game.p.buffs.get(id)
@@ -1212,7 +1223,7 @@ var _view: MapView
 
 func _map() -> Control:
 	if _map_id == "" or not MapArt.visited(Game.p, _map_id): _map_id = WorldMap.id
-	_view = MapView.new(_map_id, _world_map, _map_zoom, _map_middle)
+	_view = MapView.new(_map_id, _world_map, maxf(_map_zoom, 3.4) if WorldMap.DUNGEONS.has(_map_id) and _map_middle == null else _map_zoom, _map_middle)
 	_view.picked.connect(func(id):
 		_map_id = id
 		_map_middle = null
@@ -1331,6 +1342,41 @@ func _lobby() -> Control:
 func _middle(l: Label) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
+
+# ---------- Dungeons ----------
+var _box := ""
+var _dungeon := "warren"
+func open_box(id: String) -> void:
+	_box = id
+	mode = "box"
+	Sfx.play("click")
+	render()
+
+## The door of a dungeon: what's in there, and how you've done.
+func _door() -> Control:
+	var d := WorldMap.info(_dungeon)
+	var mine: Dictionary = Game.p.delves.get(_dungeon, {"clears": 0, "best": 0.0})
+	var hard: bool = Game.p.level < d.LEVEL
+	var kin := {}
+	for q in d.MOBS: kin[q[1]] = kin.get(q[1], 0) + 1
+	var tips: Array = d.TIPS.map(func(t): return Kit.label("•  " + t, 19, Kit.JADE, true))
+	var left := Kit.col([Kit.title(d.NAME, 31, Kit.HOT), Kit.label(d.SUB + ("  •  you are level %d" % Game.p.level), 20, Kit.BAD if hard else Kit.DIM), Kit.label(d.BLURB, 21, Kit.INK, true)] + tips, 9)
+	var found := Stickers.from(_dungeon)
+	var row := []
+	for id in found: # the ones you have, and gaps for the rest
+		var pic := StickerBook.picture(id, 40)
+		if Stickers.owned(id) == 0: pic.modulate = Color(0, 0, 0, 0.55)
+		row.append(pic)
+	var stats := [_middle(Kit.title("%d monsters, %d rooms" % [d.MOBS.size(), d.ROOMS.size()], 20)), Kit.label("Cleared %d time%s" % [mine.clears, "" if mine.clears == 1 else "s"] if mine.clears else "Never cleared", 20), Kit.label("Best time %s" % Delve.clock_text(mine.best) if mine.clears else "No best time yet", 20)]
+	stats.append(Kit.label("Clearing it earns a %s. Finishing within %d minutes earns another, and so does beating every monster." % [Items.ALL[d.BOX].name, d.PAR / 60], 19, Kit.DIM, true))
+	var right := Kit.panel(Kit.col([_middle(Kit.title("Rewards", 21, Kit.HOT)), Kit.icon(d.BOX, 96)] + stats, 9), Kit.frame(Kit.BG2, Kit.BRASS, 16, 14))
+	right.custom_minimum_size.x = 330
+	var go_in := Kit.primary("Go in", func():
+		close()
+		Game.travel.emit(_dungeon, d.START, d.FACE))
+	go_in.name = "EnterDungeon"
+	var foot := Kit.row([Kit.label("The whole party goes together, and the dungeon starts fresh every time." if Net.on() else "It starts fresh every time. Leaving means starting over.", 19, Kit.DIM), Kit.gap(), Kit.button("Not now", close), go_in], 10)
+	return Kit.col([Kit.grow(Kit.row([Kit.grow(left), right], 18), true), Kit.panel(Kit.col([Kit.label("Stickers from its boxes", 18, Kit.DIM), Kit.grid(row, 12, 6)], 5), Kit.frame(Kit.BG2, Kit.LINE, 12, 8)), foot], 12)
 
 # ---------- Blacksmith ----------
 func _counter(says: String, inner: Control) -> Control:

@@ -1,0 +1,125 @@
+class_name Stickers
+## Stickers: what they're called, how rare they are, which dungeon's boxes hold them, and the effect each one can lend you.
+## They live in the character's sticker book, not the bag. Every copy can go on the backpack once. Art: assets/stickers/<id>.png.
+## "fx" is a list of parts for actors/flair.gd: "rise" and "fall" drift past you, "trail" stays behind as you move, "swirl" climbs
+## round you, "orbit" circles you, "ring" lies on the ground, "halo" floats overhead and "steps" are left where you walk.
+const ALL := {
+	"slime_pal": {"name": "Slime Pal", "rarity": "common", "from": "warren", "does": "Green bubbles", "fx": [{"kind": "rise", "art": "bubble", "colors": ["#8dff9a", "#c8ffd0"], "n": 7}]},
+	"rat_race": {"name": "Rat Race", "rarity": "common", "from": "warren", "does": "Paw prints where you walk", "fx": [{"kind": "steps", "art": "paw", "colors": ["#e8a8b8"]}]},
+	"this_side_up": {"name": "This Side Up", "rarity": "common", "from": "warren", "does": "Sparks, like a lit fuse", "fx": [{"kind": "rise", "art": "spark", "colors": ["#ffd25a", "#ff7a2e"], "n": 14, "quick": true}]},
+	"spore_loser": {"name": "Spore Loser", "rarity": "common", "from": "warren", "does": "Drifting spores", "fx": [{"kind": "rise", "art": "dot", "colors": ["#d8ff7a", "#ff9a8a"], "n": 12, "slow": true}]},
+	"camp_life": {"name": "Camp Life", "rarity": "common", "from": "warren", "does": "Embers off a warm fire", "fx": [{"kind": "rise", "art": "dot", "colors": ["#ff8a2e", "#ffc84a"], "n": 14}]},
+	"on_a_roll": {"name": "On a Roll", "rarity": "common", "from": "both", "does": "Pebbles that won't leave you alone", "fx": [{"kind": "orbit", "art": "pebble", "colors": ["#b8b0c4"], "n": 4}]},
+	"free_hugs": {"name": "Free Hugs", "rarity": "common", "from": "tomb", "does": "Falling pink petals", "fx": [{"kind": "fall", "art": "petal", "colors": ["#ff9ac8", "#ffd0e4"], "n": 9}]},
+	"nice_shot": {"name": "Nice Shot", "rarity": "common", "from": "warren", "does": "A target at your feet", "fx": [{"kind": "ring", "art": "target", "colors": ["#ff5a4a"]}]},
+	"bad_to_the_bone": {"name": "Bad to the Bone", "rarity": "common", "from": "both", "does": "Little circling skulls", "fx": [{"kind": "orbit", "art": "skull", "colors": ["#fff4e6"], "n": 3}]},
+	"small_change": {"name": "Small Change", "rarity": "common", "from": "both", "does": "Coins falling out of nowhere", "fx": [{"kind": "fall", "art": "coin", "colors": ["#ffd25a"], "n": 6}]},
+	"goblin_grin": {"name": "Goblin Grin", "rarity": "uncommon", "from": "warren", "does": "A trail of green smoke", "fx": [{"kind": "trail", "art": "puff", "colors": ["#8fd05a", "#5f9a3f"], "n": 26}]},
+	"door_duty": {"name": "Door Duty", "rarity": "uncommon", "from": "warren", "does": "Shields that circle you", "fx": [{"kind": "orbit", "art": "shield", "colors": ["#9fd0ff"], "n": 3}]},
+	"loud": {"name": "LOUD", "rarity": "uncommon", "from": "warren", "does": "Music notes", "fx": [{"kind": "rise", "art": "note", "colors": ["#ffcb73", "#7fe0ff", "#ff8ab4"], "n": 6, "slow": true}]},
+	"bald_and_proud": {"name": "Bald and Proud", "rarity": "uncommon", "from": "tomb", "does": "Drifting feathers", "fx": [{"kind": "fall", "art": "feather", "colors": ["#8a6a5a", "#e8dccc"], "n": 7}]},
+	"early_bird": {"name": "Early Bird Special", "rarity": "uncommon", "from": "tomb", "does": "Sand whirling round your boots", "fx": [{"kind": "swirl", "art": "dot", "colors": ["#e8c88a", "#c98f50"], "n": 22, "tall": 0.7}]},
+	"eye_see_you": {"name": "Eye See You", "rarity": "uncommon", "from": "tomb", "does": "A turquoise halo", "fx": [{"kind": "halo", "art": "ring", "colors": ["#5fe8d8"]}]},
+	"ankh_ore": {"name": "Ankh Ore", "rarity": "uncommon", "from": "tomb", "does": "Rising golden ankhs", "fx": [{"kind": "rise", "art": "ankh", "colors": ["#ffd25a"], "n": 5, "slow": true}]},
+	"boo": {"name": "Boo", "rarity": "uncommon", "from": "both", "does": "Wisps that follow you home", "fx": [{"kind": "orbit", "art": "wisp", "colors": ["#a8e8ff", "#e0d0ff"], "n": 3, "wide": 1.25}]},
+	"tiny_vizier": {"name": "Tiny Vizier", "rarity": "rare", "from": "tomb", "does": "A turning circle of signs", "fx": [{"kind": "ring", "art": "circle", "colors": ["#c79bff"]}, {"kind": "rise", "art": "spark", "colors": ["#c79bff"], "n": 5}]},
+	"golden_scarab": {"name": "Golden Scarab", "rarity": "rare", "from": "tomb", "does": "Golden sparkles all round you", "fx": [{"kind": "rise", "art": "sparkle", "colors": ["#ffe08a", "#fff6cf", "#ffb84a"], "n": 14, "slow": true}]},
+	"shock_value": {"name": "Shock Value", "rarity": "rare", "from": "both", "does": "Crackling lightning", "fx": [{"kind": "rise", "art": "bolt", "colors": ["#fff27a", "#9fe0ff"], "n": 7, "quick": true}]},
+	"night_owl": {"name": "Night Owl", "rarity": "rare", "from": "both", "does": "Stars wheeling overhead", "fx": [{"kind": "orbit", "art": "star", "colors": ["#fff2a8", "#bcd0ff"], "n": 6, "high": 2.0, "wide": 0.6}]},
+	"team_healer": {"name": "Team Healer", "rarity": "rare", "from": "both", "does": "Hearts", "fx": [{"kind": "rise", "art": "heart", "colors": ["#ff6a8a", "#ffb0c4"], "n": 7}]},
+	"wrong_climate": {"name": "Wrong Climate", "rarity": "rare", "from": "tomb", "does": "Your own small snowfall", "fx": [{"kind": "fall", "art": "snow", "colors": ["#e8f8ff", "#a8dcff"], "n": 16}]},
+	"over_the": {"name": "Over The", "rarity": "rare", "from": "warren", "does": "A rainbow behind you", "fx": [{"kind": "trail", "art": "dot", "colors": ["#ff5a5a", "#ffa04a", "#ffe25a", "#6adf6a", "#5ab4ff", "#b07aff"], "n": 168, "bands": true}]},
+	"employee_of_the_month": {"name": "Employee of the Month", "rarity": "epic", "from": "warren", "does": "Burning footprints, and embers to go with them", "fx": [{"kind": "steps", "art": "flame", "colors": ["#ff8a2e", "#ffd25a"]}, {"kind": "rise", "art": "dot", "colors": ["#ff6a2e", "#ffc84a"], "n": 10}]},
+	"gym_membership": {"name": "Gym Membership", "rarity": "epic", "from": "tomb", "does": "A column of hot sand and sparks", "fx": [{"kind": "swirl", "art": "dot", "colors": ["#ffb14a", "#ff6a3a", "#ffe0a0"], "n": 40, "tall": 2.0}]},
+	"riddle_me_this": {"name": "Riddle Me This", "rarity": "epic", "from": "tomb", "does": "A gold halo and questions", "fx": [{"kind": "halo", "art": "ring", "colors": ["#ffd25a"]}, {"kind": "rise", "art": "query", "colors": ["#ffe08a", "#7fe0ff"], "n": 5, "slow": true}]},
+	"dragon_drop": {"name": "Dragon Drop", "rarity": "epic", "from": "both", "does": "Violet dragonfire", "fx": [{"kind": "swirl", "art": "flame", "colors": ["#e26aff", "#8a5aff", "#ff8ae0"], "n": 22, "tall": 1.8}, {"kind": "ring", "art": "circle", "colors": ["#d06aff"]}]},
+	"crowning_glory": {"name": "Crowning Glory", "rarity": "legendary", "from": "both", "does": "A crown that floats above you, in a shower of gold", "fx": [{"kind": "halo", "art": "crown", "colors": ["#ffd25a"]}, {"kind": "fall", "art": "sparkle", "colors": ["#ffe08a", "#fff6cf"], "n": 14}]},
+	"make_a_wish": {"name": "Make a Wish", "rarity": "legendary", "from": "both", "does": "A comet round your shoulders, and stardust behind you", "fx": [{"kind": "orbit", "art": "comet", "colors": ["#ffffff"], "n": 1, "wide": 1.1, "fast": true}, {"kind": "trail", "art": "sparkle", "colors": ["#fff2a8", "#a8d8ff", "#ffc0f0"], "n": 26}]},
+}
+const WEIGHT := {"common": 52.0, "uncommon": 28.0, "rare": 14.0, "epic": 5.0, "legendary": 1.0}
+const SLOTS := 3       ## effects at once
+const ROOM := 80       ## stickers on one backpack
+
+static func from(dungeon: String) -> Array: return ALL.keys().filter(func(k): return ALL[k].from in [dungeon, "both"])
+## One sticker from a dungeon's boxes. The rarity is drawn first, then an even pick within it.
+static func pick(dungeon: String) -> String:
+	var r := randf() * 100.0
+	for tier in WEIGHT:
+		r -= WEIGHT[tier]
+		if r <= 0: return from(dungeon).filter(func(k): return ALL[k].rarity == tier).pick_random()
+	return from(dungeon)[0]
+static func ink(id: String) -> Color: return Color(Items.RARITY[ALL[id].rarity])
+static func art(id: String) -> Texture2D: return load("res://assets/stickers/%s.png" % id)
+
+static func owned(id: String) -> int: return Game.p.stickers.get(id, 0)
+static func used(id: String) -> int: return Game.p.pack.filter(func(q): return q.id == id).size()
+static func spare(id: String) -> int: return owned(id) - used(id)
+static func gain(id: String) -> void: Game.p.stickers[id] = owned(id) + 1
+
+## The effects you've turned on. Only stickers that are on the backpack count.
+static func active() -> Array: return Game.p.flair.filter(func(id): return used(id) > 0)
+## Turns a sticker's effect on or off. Returns false if three are on already.
+static func toggle(id: String) -> bool:
+	if id in Game.p.flair: Game.p.flair.erase(id)
+	elif active().size() >= SLOTS or used(id) == 0: return false
+	else:
+		Game.p.flair = active()
+		Game.p.flair.append(id)
+	changed()
+	return true
+static func changed() -> void:
+	Game.p.flair = active()
+	if Game.player: Game.player.flair.wear(Game.p.flair)
+	Net.share_card()
+
+# ---------- Material Boxes ----------
+## What a box can hold: "plenty" fills three places, "fine" fills one or two, and there's always a sticker. [item, weight, fewest, most]
+const BOXES := {
+	"warren_box": {"dungeon": "warren", "plenty": [["iron_ore", 10, 8, 16], ["silver_ore", 9, 6, 12], ["tin_ore", 6, 10, 20], ["maple_log", 8, 8, 14], ["pine_log", 9, 6, 12], ["moonpetal", 8, 6, 12], ["starroot", 8, 5, 10], ["dire_fang", 5, 2, 5], ["bear_claw", 5, 2, 4], ["goblin_trinket", 7, 6, 12], ["fiber", 4, 20, 40]],
+		"fine": [["health_potion", 14, 4, 8], ["warriors_draught", 7, 1, 2], ["keen_eye", 7, 1, 2], ["purse_small", 12, 1, 3], ["purse_moderate", 12, 1, 1], ["purse_big", 4, 1, 1], ["jeweled_brooch", 8, 1, 2], ["gem", 26, 1, 1], ["dye_ember", 2.5, 1, 1], ["dye_frost", 2.5, 1, 1], ["dye_midnight", 2.5, 1, 1], ["prismatic_core", 0.4, 1, 1], ["elixir", 0.3, 1, 1]]},
+	"tomb_box": {"dungeon": "tomb", "plenty": [["sunsteel_ore", 11, 10, 20], ["turquoise", 8, 8, 14], ["obsidian_shard", 8, 7, 12], ["sunstone", 8, 6, 10], ["ironpalm_log", 8, 10, 18], ["bloodwood_log", 7, 7, 12], ["petrified_log", 7, 6, 10], ["ember_aloe", 7, 8, 14], ["ghost_orchid", 7, 6, 10], ["sun_lotus", 7, 5, 9], ["worm_tooth", 5, 3, 6], ["gilded_shell", 5, 2, 4], ["sunbleached_charm", 6, 5, 10]],
+		"fine": [["greater_potion", 13, 3, 6], ["greater_tonic", 8, 3, 6], ["sunfire_tonic", 6, 1, 2], ["stoneblood", 6, 1, 2], ["purse_moderate", 11, 1, 3], ["purse_big", 11, 1, 1], ["purse_huge", 1.5, 1, 1], ["riddle_stone", 7, 2, 4], ["cracked_canopic", 7, 1, 3], ["lapis_scarab", 4, 1, 1], ["gem", 24, 1, 2], ["elixir", 0.5, 1, 1]]},
+}
+const SECOND := 0.25     ## chance of another "fine" place
+const TWIN := 0.12       ## chance of another sticker
+
+static func _draw(table: Array, but := []) -> Dictionary:
+	var left := table.filter(func(q): return q[0] not in but)
+	var r: float = randf() * left.reduce(func(t, q): return t + q[1], 0.0)
+	for q in left:
+		r -= q[1]
+		if r > 0: continue
+		var id: String = {"gem": Gems.pick(), "elixir": Treasure.elixirs().pick_random()}.get(q[0], q[0])
+		return {"id": id, "n": randi_range(q[2], q[3]), "of": q[0]}
+	return {"id": left[0][0], "n": left[0][2], "of": left[0][0]}
+
+## What's inside a box: [{"id", "n"}, ...], and {"sticker": id} for stickers, which come last.
+static func fill(box: String) -> Array:
+	var B: Dictionary = BOXES[box]
+	var out := []
+	for i in 3: out.append(_draw(B.plenty, out.map(func(q): return q.of)))
+	for i in 2 if randf() < SECOND else 1: out.append(_draw(B.fine, out.map(func(q): return q.of)))
+	for i in 2 if randf() < TWIN else 1: out.append({"sticker": pick(B.dungeon)})
+	return out
+## The contents of the next box of this kind. They're settled once and kept, so peeking at the glow and backing out changes nothing.
+static func sealed(box: String) -> Array:
+	if not Game.p.sealed.has(box): Game.p.sealed[box] = fill(box)
+	return Game.p.sealed[box]
+static func rarity(q: Dictionary) -> String: return ALL[q.sticker].rarity if q.has("sticker") else Items.ALL[q.id].rarity
+## The best thing in there, as a color. It leaks out while you tear.
+static func glow(prizes: Array) -> Color:
+	var order: Array = Items.RARITY.keys()
+	return Color(Items.RARITY[prizes.reduce(func(best, q): return rarity(q) if order.find(rarity(q)) > order.find(best) else best, "common")])
+## Opens one. Everything goes to your bag and sticker book, or on the ground if the bag is full. Returns what was in it.
+static func open(box: String) -> Array:
+	if not Hero.remove_item({"id": box, "plus": 0}): return []
+	var prizes := sealed(box)
+	Game.p.sealed.erase(box)
+	for q in prizes:
+		if q.has("sticker"):
+			q.first = owned(q.sticker) == 0
+			gain(q.sticker)
+		elif not Hero.add_item(q.id, q.n): Loot.drop(q.id, q.n, Game.player.global_position)
+	Game.p.opened = Game.p.get("opened", 0) + 1
+	Game.save()
+	return prizes

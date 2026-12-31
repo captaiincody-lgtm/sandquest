@@ -2,16 +2,16 @@ class_name MapArt
 ## Pictures of each map, for the minimap and the map page. One pixel per meter.
 static var _made := {}
 
-## [the land, the land with its dungeon opened up]. Works out the land first if you haven't been there since launch.
-static func of(id: String) -> Array:
+## The picture of one map. Works out the land first if you haven't been there since launch.
+static func of(id: String) -> Texture2D:
 	if not _made.has(id):
 		var here := WorldMap.id
 		if id != here: WorldMap.use(id)
-		_made[id] = _draw_map()
+		_made[id] = _draw_dungeon() if WorldMap.in_dungeon() else _draw_map()
 		if here and id != here: WorldMap.use(here)
 	return _made[id]
 
-static func info(id: String) -> Dictionary: return load(WorldMap.MAPS[id]).get_script_constant_map()
+static func info(id: String) -> Dictionary: return WorldMap.info(id)
 
 ## True if this character has set foot there.
 static func visited(p: Dictionary, id: String) -> bool:
@@ -56,7 +56,7 @@ static func _roads(img: Image) -> void:
 					var p := Vector2i(a.lerp(b,float(k)/steps).floor()) + Vector2i.ONE*HALF
 					img.fill_rect(Rect2i(p-Vector2i.ONE*(width/2),Vector2i.ONE*width), color)
 
-static func _draw_map() -> Array:
+static func _draw_map() -> Texture2D:
 	var desert := WorldMap.id == "sunscar"
 	var img := Image.create(SIZE,SIZE,false,Image.FORMAT_RGB8)
 	var palette := {}
@@ -69,8 +69,6 @@ static func _draw_map() -> Array:
 			var Z := y - HALF + .5
 			var h := WorldMap.height(X,Z)
 			var tile := WorldMap.tile_at(X,Z)
-			if tile in WorldMap.CAVE.tiles:
-				tile = "sandstone" if desert else "rock"
 			var c: Color = palette[tile]
 			var light := clampf((h-WorldMap.height(X-1,Z-1))*.34,-.34,.26)
 			if h < WorldMap.WATER:
@@ -133,25 +131,29 @@ static func _draw_map() -> Array:
 		img.fill_rect(Rect2i(apex-Vector2i(base,5),Vector2i(6,10)),Color("#673435"))
 		img.fill_rect(Rect2i(apex-Vector2i(base,3),Vector2i(5,6)),Color("#382438"))
 	_roads(img)
-	var cave := img.duplicate() as Image
-	var b: Rect2 = WorldMap.CAVE.box
-	for z in range(int(b.position.y),int(b.end.y)):
-		for x in range(int(b.position.x),int(b.end.x)):
-			var X := x+.5
-			var Z := z+.5
-			if WorldMap.roofed(X,Z):
-				var rim := not WorldMap.roofed(X-1,Z) or not WorldMap.roofed(X,Z-1)
-				cave.set_pixel(x+HALF,z+HALF,Color("#ffdc93") if rim else Color("#c99368"))
-			elif WorldMap.depth(X)>0:
-				cave.set_pixel(x+HALF,z+HALF,Color("#403049") if (x+z)%7 == 0 else Color("#2a2339"))
-	# Open stairs connect the last underground chamber to the summit.
-	for cut in WorldMap.CAVE.get("cuts", []):
-		for x in range(cut[0][0], cut[1][0]+1):
-			var stair := Rect2i(x+HALF,cut[0][1]+HALF-cut[2],1,cut[2]*2)
-			var step := Color("#ffe69b") if x%2 else Color("#95583a")
-			img.fill_rect(stair,step)
-			cave.fill_rect(stair,step)
-	return [ImageTexture.create_from_image(img), ImageTexture.create_from_image(cave)]
+	return ImageTexture.create_from_image(img)
+
+## A dungeon's plan: floors, lighter the higher they are, with the drops left black.
+static func _draw_dungeon() -> Texture2D:
+	var tomb: bool = WorldMap.CAVE.look == "tomb"
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
+	var info_ := info(WorldMap.id)
+	for z in range(-HALF, HALF):
+		for x in range(-HALF, HALF):
+			var X := x + 0.5
+			var Z := z + 0.5
+			var c := Color("#2a2339") if not tomb else Color("#33241c")
+			if (x + z) % 7 == 0: c = c.lightened(0.07)
+			var open: bool = WorldMap.roofed(X, Z) or (tomb and maxf(absf(X - info_.TOP.x), absf(Z - info_.TOP.y)) < 21)
+			if open:
+				var h := WorldMap.height(X, Z)
+				c = (Color("#d9a868") if tomb else Color("#a98a78")).lightened(clampf((h - 1.0) * 0.022, 0, 0.35))
+				if info_.PITS.any(func(q): return absf(X - q[0]) < q[2] and absf(Z - q[1]) < q[3]) and h < 2.0: c = Color("#0e0b16")
+				elif WorldMap.slope(X, Z) > 0.35: c = c.darkened(0.25 if x % 2 else 0.1)
+			elif WorldMap.roofed(X - 1, Z) or WorldMap.roofed(X + 1, Z) or WorldMap.roofed(X, Z - 1) or WorldMap.roofed(X, Z + 1): c = Color("#ffdc93")
+			img.set_pixel(x + HALF, z + HALF, c)
+	for g in info_.GADGETS: if g.kind == "bridge": img.fill_rect(Rect2i(int(g.x - g.hx) + HALF, int(g.z - g.hz) + HALF, maxi(2, int(g.hx * 2)), maxi(2, int(g.hz * 2))), Color("#c99368"))
+	return ImageTexture.create_from_image(img)
 
 static var _rose: ImageTexture
 static func compass() -> ImageTexture:

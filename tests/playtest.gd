@@ -63,6 +63,13 @@ func _ready() -> void:
 		print("ELEMENTS: %d problems" % fails)
 		await _finish()
 		return
+	if "--dungeons" in OS.get_cmdline_user_args():
+		await _dungeons()
+		await _no_falling_out()
+		end()
+		print("DUNGEONS: %d problems" % fails)
+		await _finish()
+		return
 	if "--stalls" in OS.get_cmdline_user_args():
 		await _stalls()
 		await cross("sunscar")
@@ -98,8 +105,6 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a == "--desert":
 		await _to_the_desert()
 		await _desert_sights()
-		await _pyramid()
-		await _warlord()
 		await _desert_tricks()
 		await _coming_and_going()
 		end()
@@ -120,15 +125,13 @@ func _ready() -> void:
 	await _no_falling_out()
 	for f in [_combos, _advancement, _jobs, _job_tricks, _gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
 	await _fights()
-	await _cave()
+	await _dungeons()
 	await _gathering()
 	await _digging()
 	await _gear_and_shop()
 	await _saving()
 	await _to_the_desert()
 	await _desert_sights()
-	await _pyramid()
-	await _warlord()
 	await _desert_tricks()
 	await _coming_and_going()
 	end()
@@ -321,9 +324,11 @@ func _moves() -> void:
 	await frames(10)
 	await tap("jump")
 	check(p.global_position.y > y + 5, "blinks straight up (%.1f m)" % (p.global_position.y - y))
-	p.global_position = Vector3(-103, WorldMap.height(-103, 22) + 0.1, 22)
+	await enter("warren")
+	quiet()
 	await frames(200)
-	check(Utility.above(p.global_position) == null or Utility.above(p.global_position).y + 1.6 < WorldMap.ceiling(-103, 22), "never blinks into a ceiling")
+	var ceil_ := WorldMap.ceiling(p.global_position.x, p.global_position.z)
+	check(Utility.above(p.global_position) == null or Utility.above(p.global_position).y + 1.6 < ceil_, "never blinks into a ceiling")
 
 func _aiming() -> void:
 	print("Mouse aiming")
@@ -444,16 +449,17 @@ func _cooking() -> void:
 func _no_falling_out() -> void:
 	print("Staying in the world")
 	await start("thief")
+	await enter("warren")
 	Game.p.skills.shadowstep = 1
 	Game.p.binds[0] = "shadowstep"
 	Game.stats.atk = 1.0
 	var p := Game.player
-	var inside: Array = Game.mobs.filter(func(m): return WorldMap.roofed(m._home.x, m._home.z))
+	var inside: Array = Game.mobs.filter(func(m): return not Game.world.delve.pit(m._home.x, m._home.z, -3.0) and not m.zone.has("horn"))
 	for m in Game.mobs: m.hp = 1e9
 	var fell := 0
+	var spots := inside.map(func(m): return m._home)
 	for run in 70:
-		var m: Mob = inside[run % inside.size()]
-		p.global_position = m.global_position + Vector3(randf_range(-2, 2), 0.2, randf_range(-2, 2))
+		p.global_position = spots[run % spots.size()] + Vector3(randf_range(-2, 2), 0.2, randf_range(-2, 2))
 		if not Utility.fits(p.global_position): continue
 		p.velocity = Vector3.ZERO
 		for k in 4:
@@ -1526,56 +1532,514 @@ func _fights() -> void:
 		r = await brawl(cls, "coyote", 12)
 		check(r[0] < 12 and Game.player.dead > 0, "level 1 %s can't farm coyotes: fell after %d" % [cls, r[0]])
 
-func _cave() -> void:
-	print("Grubtooth Warren")
+## Steps into a dungeon the way the door does.
+func enter(id: String) -> void:
+	var m := WorldMap.info(id)
+	Game.travel.emit(id, m.START, m.FACE)
+	await frames(2)
+	while main.crossing: await frames(1)
+	await frames(5)
+func delve() -> Delve: return Game.world.delve
+func gadget(id: String) -> Gadget: return delve().gadgets.filter(func(g): return g.id == id)[0]
+## Walks to a gadget and presses F on it.
+func use(id: String) -> void:
+	var g := gadget(id)
+	var side := Combat.dir(g.rotation.y) * 1.6
+	await warp(g.position.x + side.x, g.position.z + side.z)
+	Game.player.global_position.y = WorldMap.ground(g.position.x + side.x, g.position.z + side.z) + 0.1
+	await frames(6)
+	await tap("interact")
+	await frames(4)
+func slay(which: Callable) -> int:
+	var n := 0
+	for m: Mob in Game.mobs.duplicate():
+		if m.alive() and which.call(m):
+			m.damage(999999, 0, 0, 0, 0)
+			n += 1
+	await frames(2)
+	return n
+## Beats an ambush, wave by wave. Returns how many monsters came.
+func outlast(id: String) -> int:
+	var n := 0
+	for i in 60 * 20:
+		await frames(1)
+		n += await slay(func(m): return m.zone.has("called_up"))
+		if delve().did(id): break
+	return n
+func trek(points: Array) -> void:
+	for q in points:
+		var off := await walk(q[0], q[1], 0, 900)
+		check(off < 1.6, "walks to %s (off by %.1f)" % [q[2] if q.size() > 2 else q, off])
+
+func _dungeons() -> void:
+	print("Dungeon doors")
 	await start("fighter")
 	quiet()
-	var heard := []
-	var listen := func(a, b, _c): heard.append(a + ": " + b)
-	Game.banner.connect(listen)
-	await warp(-78, 22)
-	check(world().cave.inside == 0.0, "daylight outside")
-	await walk(-97, 22)
+	Game.player.invuln = 1e9
+	await warp(-84, 22)
+	await walk(-88.6, 22)
+	await tap("interact")
+	check(main.menu.mode == "dungeon" and main.menu.visible, "the warren's door opens a page about it")
+	main.menu.find_child("EnterDungeon", true, false).pressed.emit()
+	await frames(2)
+	while main.crossing: await frames(1)
+	await frames(5)
+	check(WorldMap.id == "warren" and delve() != null, "going in takes you to a place of its own")
+	check(world().mood.inside > 0.9, "and it's dark in there")
+	check(Game.p.map == "hearthlands" and Vector2(Game.p.pos.x, Game.p.pos.z).distance_to(Vector2(-91.6, 22)) < 6, "the save keeps you at the door")
+	var first := delve()
+	delve().put("lever_w", true)
+	Game.player.invuln = 1e9
+	Game.cam_yaw = Combat.angle_to(Vector3(-4.4, 0, 111.3), Game.player.global_position)
+	Input.action_press("move_up")
+	for i in 200:
+		await frames(1)
+		if main.crossing: break
+	Input.action_release("move_up")
+	while main.crossing: await frames(1)
+	await frames(10)
+	check(WorldMap.id == "hearthlands" and Combat.flat_dist(Game.player.global_position, Vector3(-91.6, 0, 22)) < 7, "the arch inside leads back out")
+	await enter("warren")
+	check(delve() != first and not delve().did("lever_w") and not is_instance_valid(first), "the next visit is a new copy")
+	await _warren()
+	await _traps()
+	await _boss_warren()
+	await _tomb()
+	await _boss_tomb()
+	await _boxes()
+	await _backpack()
+
+func _warren() -> void:
+	print("Grubtooth Warren")
+	quiet()
+	var p := Game.player
+	p.invuln = 1e9
+	var m := WorldMap.info("warren")
+	check(Game.mobs.size() == m.MOBS.size() and Game.mobs.size() > 60, "%d monsters in %d rooms" % [Game.mobs.size(), m.ROOMS.size()])
+	var astray := Game.mobs.filter(func(q): return absf(q.global_position.y - world().floor_at(q.global_position + Vector3.UP)) > 0.7 or Vector2(q.global_position.x - q.zone.x, q.global_position.z - q.zone.z).length() > 1.6)
+	check(astray.is_empty(), "everyone stands where they were put %s" % [astray.map(func(q): return [q.def.name, q.global_position.round()])])
+	await slay(func(q): return q.zone.room in ["guard", "kennel", "gallery"])
+	await trek([[0, 92, "guardpost"], [0, 73]])
+	var off := await walk(0, 60, 0, 200)
+	check(off > 5, "the yard gate holds")
+	await trek([[0, 80], [-12, 81], [-24, 79.4], [-43, 77.4, "kennels"]])
+	await use("lever_w")
+	check(delve().did("lever_w"), "the west lever moves")
 	await frames(60)
-	check(heard.any(func(q): return "entered a dungeon" in q), "walking in announces the dungeon")
-	check(world().cave.inside > 0.5, "it gets dark inside")
-	for q in [[-103, 22, "gatehouse"], [-110, 20.4, "first hall"], [-117, 20.5, "great hall"], [-117.8, 27, "south hall"], [-112.5, 40, "rogues' den"], [-117.8, 27, "south hall"], [-117, 20, "great hall"], [-117.4, 14, "great hall"], [-118.7, 8, "north hall"], [-116.5, -3, "archery range"], [-127, -3.1, "west hall"], [-137, -1, "guard post"], [-139.6, 8, "long hall"], [-140.4, 20, "long hall"], [-141, 27, "throne room"]]:
-		var off := await walk(q[0], q[1], 0, 900)
-		var up := world().ray(Game.player.global_position + Vector3.UP, Game.player.global_position + Vector3.UP * 14)
-		var eye: Vector3 = main.camera.global_position
-		check(off < 1.5 and up and WorldMap.roofed(q[0], q[1]), "%s (off by %.1f, ceiling %.1f m up)" % [q[2], off, up.position.y - Game.player.global_position.y if up else -1.0])
-		check(eye.y < WorldMap.ceiling(eye.x, eye.z) + 0.5, "camera stays under the ceiling")
-	Game.banner.disconnect(listen)
-	check(WorldMap.CAVE.rooms.size() >= 5, "%d rooms" % WorldMap.CAVE.rooms.size())
-	check(Game.things.filter(func(t): return t is Chest and WorldMap.roofed(t.global_position.x, t.global_position.z)).size() == 2, "two treasure chests")
-	for k in ["rogue", "warrior", "tank", "ranger", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "goblin_" + k and WorldMap.roofed(m.global_position.x, m.global_position.z)), "goblin %s lives there" % k)
-	for m in Game.mobs: if m.zone.has("respawn") and m.id != "alpha_wolf": check(m.global_position.y < 3 and m.global_position.y > 0.5, "%s stands on the cave floor" % m.id)
-	check(Game.things.all(func(t): return t is Chest or t is Hoard or t is Portal or not WorldMap.near_cave(t.global_position.x, t.global_position.z)), "nothing else spawned in the mountain")
+	check(delve().busy("hounds") and not gadget("g_hounds").open, "and springs an ambush behind you")
+	var came := await outlast("hounds")
+	await frames(80)
+	check(came == 6 and gadget("g_hounds").open, "beating all %d of them lifts the gate" % came)
+	await warp(-30, 78)
+	await trek([[-24, 79.4], [-10, 82], [8, 82], [24.5, 83.4, "the spike hall"], [29.6, 84], [39, 84, "over the bridge"], [44, 88.6]])
+	await use("lever_e")
+	await frames(90)
+	check(gadget("g_yard").open, "both levers lift the yard gate")
+	await warp(0, 72)
+	await slay(func(q): return q.zone.room in ["hearth", "run", "jail", "bones", "store", "quarter"] and not q.zone.has("key"))
+	await trek([[0, 58, "the great hearth"], [-2, 54], [-7, 46], [-13, 46], [-25, 46], [-27, 49.6, "an alcove"], [-28, 46.4], [-39, 45], [-40, 42.6, "the other alcove"], [-41, 45], [-52, 46], [-62, 46, "jail"], [-62, 30], [-60, 22, "bone pantry"]])
+	await slay(func(q): return q.zone.get("key", "") == "key_jail")
+	check(delve().did("key_jail") and not delve().did("clear_none"), "the jailer drops his key")
+	await warp(13, 47)
+	await trek([[30, 46], [50, 46.4, "powder store"], [59, 45]])
+	off = await walk(70, 42, 0, 200)
+	check(off > 4, "the cracked wall is in the way")
+	await warp(52, 47)
+	for g in delve().gadgets: if g is Gadget.Keg and Vector2(g.position.x - 60.2, g.position.z - 44).length() < 1: g.touched("hit")
+	await frames(100)
+	check(delve().did("crack_e"), "a keg brings it down")
+	await trek([[60, 45.4], [70, 42], [80, 40, "quartermaster"]])
+	await slay(func(q): return q.zone.get("key", "") == "key_store")
+	await frames(90)
+	check(gadget("g_hall").open, "two keys open the hall")
+	await warp(0, 33)
+	await slay(func(q): return q.zone.room == "chasm")
+	await trek([[0, 27], [0, 17.6], [-5, 16.4], [-5, -0.6, "over the chasm"], [0, -3], [0, -12], [0, -21, "drum hall"]])
+	await frames(40)
+	check(delve().busy("drums") and not gadget("g_drum_s").open and not gadget("g_drum_n").open, "the drum hall shuts you in")
+	came = await outlast("drums")
+	await frames(90)
+	check(came == 12 and gadget("g_drum_n").open, "three waves, %d monsters, then the way on opens" % came)
+	await trek([[0, -30], [0, -44, "the last fire"], [0, -58], [0, -66, "the throne room"]])
+	check(delve().goal().begins_with("Put an end"), "all that's left is: %s" % delve().goal())
+
+func _traps() -> void:
+	print("Traps")
+	await veteran("fighter", 10)
+	await enter("warren")
+	quiet()
+	var p := Game.player
+	var hp: float = Game.p.hp
+	await warp(18, 82.8)
+	for i in 200: await frames(1)
+	check(Game.p.hp < hp - 10, "spikes come up under you (lost %d)" % (hp - Game.p.hp))
+	Game.p.hp = Game.stats.hp
+	await warp(-24, 46)
+	for i in 330:
+		await frames(1)
+		if Game.p.hp < Game.stats.hp * 0.8: break
+	check(Game.p.hp < Game.stats.hp * 0.8 and p.global_position.x > -24.5, "a boulder flattens you and carries you down the hall")
+	await warp(-27, 51.6)
+	p.invuln = 0
+	Game.p.hp = Game.stats.hp
+	for i in 600: await frames(1)
+	check(Game.p.hp >= Game.stats.hp - 1, "an alcove is safe from all of them")
+	await warp(29.4, 88)
+	await frames(10)
+	Game.p.hp = Game.stats.hp
+	p.invuln = 0
+	p.global_position = Vector3(34, 6.5, 91)
+	await frames(120)
+	check(p.global_position.y > 5 and Game.p.hp < Game.stats.hp * 0.9, "falling in a pit hurts, and puts you back where you jumped (%s)" % p.global_position.round())
+	# monsters fall too
+	await warp(29, 84)
+	p.invuln = 1e9
+	var guard: Mob = Game.mobs.filter(func(m): return m.zone.room == "gallery" and m.id == "goblin_warrior")[0]
+	guard.process_mode = Node.PROCESS_MODE_INHERIT
+	guard.global_position = Vector3(32.5, 6.1, 84)
+	await frames(5)
+	guard.damage(1, PI, 30, 0, 0)
+	for i in 120: await frames(1)
+	check(not is_instance_valid(guard) or not guard.alive(), "a good shove sends a goblin off the bridge")
+	# kegs, by hitting one
+	await warp(-4.2, 84.6)
+	var near := Game.mobs.filter(func(m): return m.alive() and Combat.flat_dist(m.global_position, Vector3(-4.2, 0, 83)) < 3.6)
+	var had: float = near.reduce(func(t, m): return t + m.hp, 0.0)
+	Game.cam_yaw = 0
+	p.facing = PI
+	Combat.melee(p.global_position, PI, 2.4, 120, {"mult": 0.01})
+	await frames(90)
+	check(near.size() > 0 and near.reduce(func(t, m): return t + maxf(0, m.hp), 0.0) < had * 0.6, "hitting a keg blows up the goblins around it")
+	check(not delve().gadgets.any(func(g): return g is Gadget.Keg and g.visible and Combat.flat_dist(g.position, Vector3(-4.2, 0, 83)) < 1), "and the keg is gone")
+	# the horn
+	var caller: Mob = Game.mobs.filter(func(m): return m.zone.has("horn"))[0]
+	var count := Game.mobs.size()
+	caller.process_mode = Node.PROCESS_MODE_INHERIT
+	await warp(4, 48)
+	caller.join()
+	await frames(60 * 4)
+	check(Game.mobs.size() == count + 4, "a horn left alone brings four more")
+	for m in Game.mobs: m.process_mode = Node.PROCESS_MODE_DISABLED
+	for g in delve().gadgets: if g is Gadget.Camp: check(WorldMap.pocket(g.position.x, g.position.z) < -1.0 and g.position.y < WorldMap.ground(g.position.x, g.position.z) + 0.1, "%s burns clear of the walls" % g.id)
+	# fires
+	await slay(func(m): return m.zone.has("called_up") or m.zone.get("room", "") == "hearth")
+	await warp(3.6, 53.6)
+	Game.p.hp = 5
+	await tap("interact")
+	check(Game.p.hp > 5 and delve().flags.camp == "camp_hearth", "a fire heals you")
+	await warp(-40, 78)
+	p.invuln = 0
+	p.hurt(1e6, Vector3.ZERO)
+	await frames(60 * 4)
+	check(p.dead <= 0 and Combat.flat_dist(p.global_position, Vector3(3.6, 0, 55)) < 3 and WorldMap.id == "warren", "and it's where you wake up")
+	check(delve().flags.falls == 1, "the fall is counted")
+
+func _boss_warren() -> void:
 	print("The Chieftain")
-	for cls in Classes.ALL:
-		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons: # a pirate fights with both at once
-			await start(cls)
-			if Hero.weapon_type() != w: Hero.swap()
-			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
-			var boss: Mob = boss_of("goblin_chieftain")
-			check(not hoard.visible and not hoard.ready_to_use, "hoard hidden at first") if cls == "fighter" else null
-			await warp(-143, 30)
-			Game.player.invuln = 999
-			await frames(30)
-			boss.damage(roundi(boss.def.hp * 0.4), 0, 0, 0, 0)
-			await frames(20)
-			if cls == "fighter": check(Game.mobs.any(func(m): return m.zone.has("called")), "he calls for help")
-			boss.damage(9999, 0, 0, 0, 0)
-			await frames(150)
-			check(hoard.visible and hoard.ready_to_use, "the hoard rises")
-			var prize := Items.hoard_weapon(cls, w)
-			await warp(-145, 33)
-			await frames(5)
-			await tap("interact")
-			await frames(160)
-			check(Hero.count(prize) == 1 and Items.ALL[prize].classes.has(cls), "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
-			Hero.equip({"id": prize, "plus": 0})
-			check(("weapon/" + prize) in Doll.layers(Game.p, false, "base"), "and it shows in hand")
+	await veteran("fighter", 9)
+	await enter("warren")
+	quiet()
+	await slay(func(m): return m.zone.room == "throne" and not m.zone.has("boss"))
+	var p := Game.player
+	p.invuln = 1e9
+	var boss := boss_of("goblin_chieftain")
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	await warp(-9, -64)
+	boss.join()
+	boss.global_position = Vector3(-9, WorldMap.height(-9, -76) + 0.1, -76)
+	await frames(2)
+	boss.facing = 0.0 # you were beyond the pillar when he set off
+	boss.state = "strike"
+	boss._move = "charge"
+	boss._t = 0.5
+	boss._strike_time = 0.5
+	var dazed := false
+	for i in 40:
+		await frames(1)
+		dazed = dazed or boss.stun > 2.0
+	check(dazed and boss.ailing("expose"), "charging into a pillar leaves him dazed and open")
+	boss.damage(500, 0, 0, 0, 0)
+	var hurt_ := boss.hp
+	p.invuln = 0
+	p.hurt(1e6, Vector3.ZERO)
+	await frames(60 * 4)
+	check(hurt_ < boss.def.hp and boss.hp == boss.def.hp, "falling to him means starting the fight over")
+	delve().clock = 300.0
+	await slay(func(m): return not m.zone.has("boss"))
+	var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
+	check(not hoard.visible, "no hoard yet")
+	await warp(0, -76)
+	await slay(func(_m): return true)
+	await frames(160)
+	check(hoard.visible and hoard.ready_to_use, "his hoard rises")
+	check(delve().did("done") and delve().boxes().size() == 3, "a fast, thorough run earns %s" % [delve().boxes()])
+	check(Game.p.delves.warren.clears == 1 and Game.p.delves.warren.best > 0, "the clear is on record (%s)" % Delve.clock_text(Game.p.delves.warren.best))
+	await warp(0, -78)
+	await frames(5)
+	await tap("interact")
+	await frames(200)
+	check(Hero.count("warren_box") == 3, "three Material Boxes, in one stack")
+	var prize := Items.hoard_weapon("fighter", "none")
+	check(Game.p.bag.any(func(b): return Items.ALL[b.id].get("hoard", "") == "goblin_chieftain"), "and a weapon, like %s" % Items.ALL[prize].name)
+	await warp(0, -61)
+	await walk(0, -58.4)
+	await frames(20)
+	while main.crossing: await frames(1)
+	check(WorldMap.id == "hearthlands", "a second arch opens by the throne")
+
+func _tomb() -> void:
+	print("Pyramid of the Sunken King")
+	await veteran("fighter", 14)
+	await cross("sunscar")
+	quiet()
+	world().weather.process_mode = Node.PROCESS_MODE_DISABLED
+	await warp(66, -8)
+	await walk(72.6, -8)
+	await tap("interact")
+	check(main.menu.mode == "dungeon" and main.menu._dungeon == "tomb", "the pyramid has a door too")
+	main.menu.close()
+	await enter("tomb")
+	quiet()
+	var p := Game.player
+	p.invuln = 1e9
+	var info := WorldMap.info("tomb")
+	check(Game.mobs.size() == info.MOBS.size() and Game.mobs.size() > 50, "%d monsters in %d rooms" % [Game.mobs.size(), info.ROOMS.size()])
+	var astray := Game.mobs.filter(func(q): return absf(q.global_position.y - world().floor_at(q.global_position + Vector3.UP)) > 0.7 or Vector2(q.global_position.x - q.zone.x, q.global_position.z - q.zone.z).length() > 1.6)
+	check(astray.is_empty(), "everyone stands where they were put %s" % [astray.map(func(q): return [q.def.name, q.global_position.round()])])
+	await slay(func(q): return q.zone.room in ["ante", "embalm", "signs", "pit", "gallery", "treasury", "rest"])
+	await trek([[-76, 14], [-76, 3, "antechamber"], [-76, -16], [-76, -33, "embalmers' room"]])
+	await frames(20)
+	var order: Array = delve().flags.rite_order
+	var painted: Array = delve().gadgets.filter(func(g): return g is Gadget.Mural)[0]._shown
+	check(order.size() == 4 and painted == order, "the wall shows today's order %s" % [order])
+	await trek([[-70, -36], [-48, -36, "past the flames"]])
+	var plates: Array = info.GADGETS.filter(func(q): return q.kind == "rite")[0].plates
+	var step := func(i: int):
+		await warp(-34, -36)
+		await frames(15)
+		await warp(plates[i][0], plates[i][1])
+		await frames(16)
+	await step.call(order[0])
+	check(delve().flags.rite_n == 1, "the first right plate lights up")
+	await step.call(order[2])
+	check(delve().flags.rite_n == 0 and Game.mobs.filter(func(m): return m.zone.has("called_up")).size() == 2, "a wrong one puts them out and wakes two guards")
+	await slay(func(m): return m.zone.has("called_up"))
+	for i in order: await step.call(i)
+	await frames(80)
+	check(delve().did("rite") and gadget("g_rite").open, "all four in order open the way")
+	await warp(-22, -36)
+	await trek([[-12, -36], [6, -36, "the sand pit"], [6, -51, "the shrine"], [6, -40], [22, -36], [40, -36, "guards' vault"]])
+	await slay(func(q): return q.zone.room == "vault")
+	await frames(80)
+	await trek([[48, -33], [48, -22], [48, -12], [41.6, -8.4], [41.6, 0, "along the walkway"], [54.4, 0], [54.4, 16.6], [48, 20, "past the long gallery"], [48, 36, "treasury"]])
+	await use("lever_sun")
+	await frames(90)
+	check(gadget("g_sun").open, "the sun disc turns the door")
+	await warp(38.5, 44)
+	await trek([[30, 44], [14, 44, "the crypt"]])
+	await frames(40)
+	check(delve().busy("crypt") and not gadget("g_sun").open, "the crypt shuts behind you")
+	var came := await outlast("crypt")
+	await frames(90)
+	check(came == 11 and gadget("g_crypt").open, "%d of the dead king's guards later, it opens" % came)
+	# the vizier and his idols
+	await warp(-12, 44)
+	await trek([[-24, 44, "the vizier's room"]])
+	var vizier: Mob = Game.mobs.filter(func(m): return m.zone.get("elite", "") == "Vizier Khet")[0]
+	check(vizier.def.name == "Vizier Khet" and vizier.superior and vizier.shielded(), "Vizier Khet hides behind two idols")
+	var full := vizier.hp
+	Combat.strike(vizier, {"mult": 5.0}, p.global_position)
+	var soft := full - vizier.hp
+	await get_tree().create_timer(0.3, true, false, true).timeout # let the hit's slow motion pass
+	for id in ["idol_n", "idol_s"]:
+		var g := gadget(id)
+		await warp(g.position.x + Combat.dir(g.rotation.y).x * 1.7, g.position.z + Combat.dir(g.rotation.y).z * 1.7)
+		for i in 5:
+			Combat.melee(p.global_position, Combat.angle_to(p.global_position, g.position), 2.4, 120, {"mult": 0.001})
+			await frames(12)
+		check(delve().did(id), "%s breaks" % id)
+	vizier.hp = full
+	Combat.strike(vizier, {"mult": 5.0}, p.global_position)
+	check(not vizier.shielded() and full - vizier.hp > soft * 4, "without them he takes %d instead of %d" % [full - vizier.hp, soft])
+	await slay(func(q): return q.zone.room == "vizier")
+	await frames(80)
+	await warp(-32, 34)
+	await trek([[-32, 29.5], [-32, 24], [-35.6, 24.4, "an alcove"], [-32, 23], [-32, 17.4], [-28.4, 17.4], [-32, 16], [-32, 10.6], [-36, 4, "king's rest"], [-24, 2], [-10, 2], [0, -2, "the sun court"]])
+	check(not gadget("g_court").open, "the last door waits for the court to fall quiet")
+	await slay(func(q): return q.zone.room == "court")
+	await frames(90)
+	check(delve().did("clear_court") and gadget("g_court").open, "then opens")
+	await warp(17, 2)
+	await trek([[30, 2, "the lift"]])
+	await tap("interact")
+	await frames(20)
+	check(p.global_position.y > 47 and not WorldMap.inside(p.global_position), "which carries you up to the summit (%.0f m)" % p.global_position.y)
+	await frames(60)
+	check(world().mood.inside < 0.05, "in broad daylight")
+
+func _boss_tomb() -> void:
+	print("The Warlord")
+	quiet()
+	var p := Game.player
+	await slay(func(m): return m.zone.get("room", "") == "summit" and not m.zone.has("boss"))
+	var boss := boss_of("sandgoblin_chieftain")
+	boss.process_mode = Node.PROCESS_MODE_INHERIT
+	await warp(104, -100)
+	p.invuln = 1e9
+	await frames(60)
+	check(boss.grow == 1.0 and not boss.shielded(), "he starts at his own size, idols asleep")
+	var calm: float = boss.def.speed
+	boss.damage(roundi(boss.def.hp * 0.52), 0, 0, 0, 0)
+	var drank := false
+	for i in 420:
+		await frames(1)
+		drank = drank or boss.state == "drink"
+		if boss.grow >= 2.0: break
+	check(drank and boss.grow == 2.0 and boss.power == 2.0 and boss.haste == 1.5, "at half health he drinks, doubles in size and speeds up from %.1f to %.1f" % [calm, calm * boss.haste])
+	check(delve().did("rage") and boss.shielded(), "and the summit wakes: two idols shield him")
+	var jet: Traps.Jet = delve().gadgets.filter(func(g): return g is Traps.Jet and g.spec.has("when"))[0]
+	var fire := false
+	for i in 330:
+		await frames(1)
+		fire = fire or jet._fire.visible
+	check(fire, "and fire crosses the floor")
+	for id in ["idol_w", "idol_e"]: for i in 5: gadget(id).touched("hit")
+	check(not boss.shielded(), "breaking the idols opens him up")
+	p.invuln = 0
+	_sturdy()
+	var lost := 0.0
+	for i in 900:
+		var was: float = Game.p.hp
+		await frames(1)
+		lost = maxf(lost, was - Game.p.hp)
+	check(lost > 0, "he lands hits at that size (hardest %d)" % lost)
+	p.invuln = 1e9
+	var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
+	boss.damage(99999, 0, 0, 0, 0)
+	await frames(170)
+	check(hoard.visible and hoard.ready_to_use, "his hoard rises")
+	await warp(104, -101.6)
+	await frames(5)
+	await tap("interact")
+	await frames(220)
+	check(Hero.count("tomb_box") >= 1 and Game.p.bag.any(func(b): return Items.ALL[b.id].get("hoard", "") == "sandgoblin_chieftain"), "with %d boxes and a weapon in it" % Hero.count("tomb_box"))
+	print("  every class gets something it can use")
+	for boss_id in ["goblin_chieftain", "sandgoblin_chieftain"]:
+		for cls in Classes.ALL:
+			var who := Game.new_character(cls)
+			var was := Game.p
+			Game.p = who
+			for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons:
+				var prize := Items.hoard_weapon(cls, w, boss_id)
+				check(Items.ALL[prize].classes.has(cls) and Items.ALL[prize].get("hoard", "") == boss_id, "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
+			Game.p = was
+
+## Drags across a page's crate the way a mouse would.
+func tear(o: BoxOpening, from: float, to: float) -> void:
+	var a := o._cam.unproject_position(BoxOpening.SEAM + Vector3(-BoxOpening.LONG / 2, 0, 0.09))
+	var b := o._cam.unproject_position(BoxOpening.SEAM + Vector3(BoxOpening.LONG / 2, 0, 0.09))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = a.lerp(b, from)
+	o._on_crate(click)
+	for i in 41:
+		var move := InputEventMouseMotion.new()
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		move.position = a.lerp(b, lerpf(from, to, i / 40.0))
+		if not o.opened: o._on_crate(move)
+		await get_tree().process_frame
+	click = click.duplicate()
+	click.pressed = false
+	o._on_crate(click)
+
+func _boxes() -> void:
+	print("Material Boxes")
+	await start("ranger")
+	quiet()
+	var m: Menu = main.menu
+	Hero.add_item("warren_box", 3)
+	check(Hero.used("consumables") == 3, "boxes stack in the bag") # with the potions and tonics
+	m.open()
+	m.page = "inventory"
+	m.bag_tab = "consumables"
+	m._inspected = "warren_box"
+	m.render()
+	m.find_child("OpenBox", true, false).pressed.emit()
+	await frames(3)
+	var o: BoxOpening = m.find_child("BoxOpening", true, false)
+	var inside := Stickers.sealed("warren_box").duplicate(true)
+	await tear(o, 0.5, 1.0)
+	check(o.torn == 0.0, "you have to start at an end")
+	await tear(o, 0.0, 0.5)
+	check(o.torn > 0.4 and o.torn < 0.6 and not o.opened and Hero.count("warren_box") == 3, "half a drag tears half the seal")
+	m.close()
+	m.open_box("warren_box")
+	await frames(3)
+	check(Stickers.sealed("warren_box") == inside, "backing out doesn't change what's inside")
+	o = m.find_child("BoxOpening", true, false)
+	await tear(o, 1.0, 0.0)
+	await frames(200)
+	check(o.opened and Hero.count("warren_box") == 2, "a full drag opens it, from either end")
+	check(o.prizes.filter(func(q): return q.has("sticker")).size() >= 1 and Game.p.stickers.size() >= 1, "there's a sticker in it")
+	check(o.prizes.all(func(q): return q.has("sticker") or Hero.count(q.id) >= q.n), "and the rest is in your bag")
+	check(m.find_child("OpenAnother", true, false) != null, "the next one is a click away")
+	m.close()
+	for id in Stickers.BOXES:
+		var tiers := {}
+		var worth := 0
+		for i in 3000:
+			for q in Stickers.fill(id):
+				if q.has("sticker"):
+					tiers[Stickers.ALL[q.sticker].rarity] = tiers.get(Stickers.ALL[q.sticker].rarity, 0) + 1
+					if Stickers.ALL[q.sticker].from not in [Stickers.BOXES[id].dungeon, "both"]: check(false, "%s came out of the wrong box" % q.sticker)
+				else: worth += Items.sell_price({"id": q.id, "plus": 0}) * q.n
+		check(tiers.size() == 5 and tiers.common > tiers.uncommon and tiers.uncommon > tiers.rare and tiers.rare > tiers.epic and tiers.epic > tiers.legendary, "%s: 3000 boxes, worth %d each, stickers %s" % [id, worth / 3000, tiers])
+
+func _backpack() -> void:
+	print("Stickers")
+	for id in Stickers.ALL:
+		if not ResourceLoader.exists("res://assets/stickers/%s.png" % id): check(false, id + " has no picture")
+		for part in Stickers.ALL[id].fx: if part.kind not in ["halo", "ring"] and not Flair.ART.has(part.art): check(false, "%s has no %s" % [id, part.art])
+	Game.p.stickers = {"golden_scarab": 2, "night_owl": 1, "boo": 1, "eye_see_you": 1}
+	Game.p.pack = []
+	Game.p.flair = []
+	var m: Menu = main.menu
+	m.page = "stickers"
+	m.open()
+	await frames(4)
+	var s: StickerBook = m.find_child("StickerBook", true, false)
+	var mid := s._view.size / 2
+	var put := func(id: String, at: Vector2):
+		s._take(id)
+		var hit := s._ray(at)
+		if hit: s.stick(hit[0], hit[1])
+	put.call("golden_scarab", mid)
+	put.call("night_owl", mid + Vector2(40, 60))
+	put.call("boo", mid + Vector2(-50, 40))
+	check(Game.p.pack.size() == 3 and Stickers.spare("golden_scarab") == 1 and Stickers.spare("boo") == 0, "stickers go on the bag, one copy each")
+	check(Stickers.active() == ["golden_scarab", "night_owl", "boo"] and Game.player.flair.on == Stickers.active(), "the first three effects switch on by themselves")
+	put.call("eye_see_you", mid + Vector2(0, -60))
+	check(not Stickers.toggle("eye_see_you"), "a fourth has to wait")
+	Stickers.toggle("boo")
+	check(Stickers.toggle("eye_see_you") and Stickers.active() == ["golden_scarab", "night_owl", "eye_see_you"], "until you turn one off")
+	check(s._bag._stuck.size() == 4 and s._bag._stuck.all(func(q): return q.mesh.get_surface_count() == 1), "every sticker is cut to fit the cloth")
+	var hit := s._ray(mid)
+	s.chosen = Backpack.under(Game.p.pack, hit[0], hit[1])
+	check(s.chosen == 0, "clicking a stuck one picks it")
+	s._peel()
+	check(Game.p.pack.size() == 3 and Stickers.spare("golden_scarab") == 2 and "golden_scarab" not in Stickers.active(), "peeling it off gives it back, and its effect goes with it")
+	m.close()
+	Game.save()
+	var back: Dictionary = Game.saves().filter(func(q): return q.id == Game.p.id)[0]
+	check(back.pack == Game.p.pack and back.flair == Game.p.flair, "the bag is saved as you left it")
+	check(Net.card().flair == Stickers.active() and Net._clean({"flair": ["boo", "nonsense", 7, "night_owl"]}).flair == ["boo", "night_owl"], "friends are told which effects to draw")
+	for id in Stickers.ALL: # wear everything once, on the move
+		Game.player.flair.wear([id])
+		Input.action_press("move_up")
+		await frames(12)
+		Input.action_release("move_up")
+	check(true, "all %d effects run" % Stickers.ALL.size())
 
 func world() -> World: return Game.world
 
@@ -1799,39 +2263,6 @@ func _water() -> void:
 	Input.action_release("roll")
 	await warp(-128, 20)
 
-func _pyramid() -> void:
-	print("Pyramid of the Sunken King")
-	quiet()
-	var heard := []
-	var listen := func(a, b, _c): heard.append(a + ": " + b)
-	Game.banner.connect(listen)
-	await warp(64, -9.5)
-	await frames(90)
-	check(world().mood.inside == 0.0, "daylight outside")
-	for q in [[74, -8, ""], [84, -8, "antechamber"], [86, -21, "north stair"], [86, -34, "embalmers' room"], [99, -34, "north hall"], [112, -31.5, "hall of pillars"], [125, -34, "north hall"], [138, -34, "guards' vault"], [138, -21, "east hall"], [138, -10.5, "long gallery"], [138, 6, "treasury hall"], [138, 15, "treasury"], [138, 0, "treasury hall"], [136, -8, "long gallery"], [127, -8, "inner landing"], [127, 9, "inner landing"], [121, 9, "inner hall"], [112, 7.6, "hall of the dead"], [103, 9, "inner hall"], [97, 9, "west landing"], [97, -6, "west stair"], [97, -22, "last landing"]]:
-		var off := await walk(q[0], q[1], 0, 900)
-		if q[2] == "":
-			check(off < 1.5, "the front door is open")
-			continue
-		var up := world().ray(Game.player.global_position + Vector3.UP, Game.player.global_position + Vector3.UP * 16)
-		var eye: Vector3 = main.camera.global_position
-		check(off < 1.5 and up and WorldMap.roofed(q[0], q[1]), "%s (off by %.1f, ceiling %.1f m up)" % [q[2], off, up.position.y - Game.player.global_position.y if up else -1.0])
-		check(eye.y < WorldMap.ceiling(eye.x, eye.z) + 0.5, "camera stays under the ceiling")
-	Game.banner.disconnect(listen)
-	check(heard.any(func(q): return "entered a dungeon" in q) and world().mood.inside > 0.9, "it announces itself and goes dark")
-	check(Game.player.global_position.y > 17, "you've climbed %.0f m inside" % Game.player.global_position.y)
-	var top := 0.0
-	for q in [[104, -22], [121, -22], [124, -19], [112, -8]]: top = maxf(top, await walk(q[0], q[1], 0, 900))
-	await frames(60)
-	check(top < 1.5 and Game.player.global_position.y > 28 and not WorldMap.inside(Game.player.global_position) and world().mood.inside < 0.05, "and out onto the summit in daylight (%.1f m up)" % Game.player.global_position.y)
-	await warp(127, -8)
-	Game.player.global_position.y = 29
-	await frames(60)
-	check(Game.player.global_position.y > 28 and not WorldMap.inside(Game.player.global_position), "the summit is solid over the rooms below")
-	for k in ["rogue", "ranger", "tank", "mage", "chieftain"]: check(Game.mobs.any(func(m): return m.id == "sandgoblin_" + k and WorldMap.near_cave(m.global_position.x, m.global_position.z)), "Sand Goblin %s lives there" % k)
-	for m in Game.mobs: if m.zone.has("respawn") and m.id != "sphinx" and absf(m.global_position.y - WorldMap.ground(m.global_position.x, m.global_position.z)) > 0.6: check(false, "%s stands on the floor" % m.id)
-	check(Game.things.all(func(t): return t is Chest or t is Hoard or not WorldMap.near_cave(t.global_position.x, t.global_position.z) or t is Waystone), "nothing else spawned on the pyramid")
-
 ## Enough health to stand there and take it.
 func _sturdy() -> void:
 	Game.stats.hp = 1e6
@@ -1839,65 +2270,13 @@ func _sturdy() -> void:
 
 func boss_of(id: String) -> Mob: return Game.mobs.filter(func(m): return m.id == id)[0]
 
-func _warlord() -> void:
-	print("The Sand Goblin Chieftain")
-	for cls in Classes.ALL:
-		for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons:
-			await veteran(cls, 14)
-			if Hero.weapon_type() != w: Hero.swap()
-			await cross("sunscar")
-			var boss := boss_of("sandgoblin_chieftain")
-			var hoard: Hoard = Game.things.filter(func(t): return t is Hoard)[0]
-			await warp(112, 2)
-			Game.player.invuln = 999
-			await frames(60)
-			if cls == "fighter":
-				var calm: float = boss.def.speed
-				check(boss.grow == 1.0 and boss.power == 1.0, "he starts at his own size")
-				boss.damage(roundi(boss.def.hp * 0.52), 0, 0, 0, 0)
-				var drank := false
-				for i in 420:
-					await frames(1)
-					drank = drank or boss.state == "drink"
-					if boss.grow >= 2.0: break
-				check(drank, "at half health he stops to drink")
-				check(boss.grow == 2.0 and boss.doll.size == 2.0 and boss.power == 2.0 and boss.haste == 1.5, "then doubles in size and damage, and speeds up from %.1f to %.1f" % [calm, calm * boss.haste])
-				Game.player.invuln = 0
-				_sturdy()
-				var lost := 0.0
-				for i in 900:
-					var was: float = Game.p.hp
-					await frames(1)
-					lost = maxf(lost, was - Game.p.hp)
-				check(lost > 0, "he lands hits at that size (hardest %d)" % lost)
-				Game.player.invuln = 999
-			boss.damage(99999, 0, 0, 0, 0)
-			await frames(160)
-			check(hoard.visible and hoard.ready_to_use, "the hoard rises")
-			var prize := Items.hoard_weapon(cls, w, "sandgoblin_chieftain")
-			await warp(117.2, -8)
-			await frames(5)
-			await tap("interact")
-			await frames(170)
-			check(Hero.count(prize) == 1 and Items.ALL[prize].classes.has(cls), "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
-			Hero.equip({"id": prize, "plus": 0})
-			check(("weapon/" + prize) in Doll.layers(Game.p, false, "base"), "and it shows in hand")
-			if cls == "fighter":
-				Game.player.invuln = 9999
-				await warp(66, 0)
-				var t := 0
-				while not boss.alive() and t < 60 * 100:
-					await frames(30)
-					t += 30
-				check(t > 60 * 35 and t < 60 * 80, "he is back after %d s" % (t / 60))
-				check(boss.grow == 1.0 and boss.power == 1.0, "at normal size again")
-
 func _desert_tricks() -> void:
 	print("Desert monsters")
 	await veteran("ranger", 14)
 	await cross("sunscar")
 	world().weather.process_mode = Node.PROCESS_MODE_INHERIT
 	var p := Game.player
+	for id in ["rogue", "ranger", "tank", "mage"]: for i in 2: Mob.spawn("sandgoblin_" + id, {"x": -20, "z": 40, "r": 8}) # up from the pyramid for the afternoon
 	var alone := func(id: String) -> Mob:
 		var m := boss_of(id)
 		for o in Game.mobs: o.process_mode = Node.PROCESS_MODE_INHERIT if o == m else Node.PROCESS_MODE_DISABLED

@@ -18,7 +18,6 @@ const REGIONS := [
 	{"id": "court", "name": "The Riddler's Court", "x": 84, "z": 72, "r": 22, "tile": "paving", "sub": "The Sphinx, level 14. It is not in the mood"},
 	{"id": "cut", "name": "Sunsteel Cut", "x": 112, "z": -100, "r": 18, "tile": "gravel", "sub": "Mining"},
 	{"id": "gardens", "name": "Thirsting Gardens", "x": -112, "z": -72, "r": 17, "tile": "redsand", "sub": "Foraging"},
-	{"id": "summit", "name": "The Sunken Crown", "x": 112, "z": -8, "r": 17, "tile": "paving", "sub": "The top of the pyramid. Its warlord likes the view"},
 	{"id": "lookout", "name": "Broken Lookout", "x": -118, "z": 92, "r": 13, "tile": "dune", "sub": "Somebody watched for something here"},
 ]
 
@@ -28,23 +27,6 @@ const SPAWNS := [
 	{"mob": "sand_worm", "x": 32, "z": -94, "r": 29, "count": 7},
 	{"mob": "golden_beetle", "x": 24, "z": 104, "r": 20, "count": 8},
 	{"mob": "sphinx", "x": 84, "z": 74, "r": 2, "count": 1, "respawn": 60, "clear": 30, "leash": 90},
-	# The pyramid. Same rules as the Warren: Sand Goblins return after `respawn` seconds, once you're `clear` meters away.
-	{"mob": "sandgoblin_tank", "x": 86, "z": -8, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_rogue", "x": 86, "z": -8, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_mage", "x": 86, "z": -34, "r": 4, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_tank", "x": 86, "z": -34, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_rogue", "x": 112, "z": -34, "r": 4, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_ranger", "x": 112, "z": -34, "r": 4, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_tank", "x": 138, "z": -34, "r": 4, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_mage", "x": 138, "z": -34, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_ranger", "x": 138, "z": -8, "r": 4, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_rogue", "x": 138, "z": 16, "r": 3.5, "count": 2, "respawn": 150},
-	{"mob": "sandgoblin_tank", "x": 112, "z": 12, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_mage", "x": 112, "z": 12, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_ranger", "x": 112, "z": 12, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_rogue", "x": 97, "z": 8, "r": 2, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_tank", "x": 97, "z": -22, "r": 2, "count": 1, "respawn": 150},
-	{"mob": "sandgoblin_chieftain", "x": 112, "z": -6, "r": 1.5, "count": 1, "respawn": 60, "clear": 18, "leash": 40},
 ]
 
 const GATHER := [
@@ -79,8 +61,6 @@ const CHESTS := [
 	{"id": "c_oasis", "x": 10, "z": 10, "loot": ["drowned_pearl", "greater_potion", "greater_potion"], "coins": 9000},
 	{"id": "c_bones", "x": 62, "z": -112, "loot": ["wormglass_studs"], "coins": 5000},
 	{"id": "c_lookout", "x": -118, "z": 92, "y": 4.4, "loot": ["lookout_lenses", "greater_tonic"], "coins": 4000},
-	{"id": "c_tomb_south", "x": 138, "z": 20, "loot": ["kings_scarab", "greater_potion", "greater_tonic"], "coins": 8000},
-	{"id": "c_tomb_guard", "x": 112, "z": 17.6, "loot": ["sunken_signet", "greater_potion", "greater_potion"], "coins": 12000},
 ]
 
 const PATHS := [
@@ -98,8 +78,8 @@ const PATHS := [
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
 const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to": ["hearthlands", "sunward"], "text": "To the Hearthlands"}]
-## Boss chests. They rise when the boss falls.
-const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 120, "z": -8, "turn": -PI / 2, "title": "the Warlord's hoard", "sub": "The Sunken King's treasure rises from the stones"}]
+## Ways into dungeons. "turn" is the way the door faces.
+const DOORS := [{"to": "tomb", "x": 75.6, "z": -8, "turn": -PI / 2}]
 const TOWN := {"x": -86, "z": 12, "r": 30}
 const LAKE := Vector2(10, 10)
 const BRUSH := {"look": "drygrass", "patches": 80, "on": ["dune", "redsand", "sand", "grass"], "chips": ["#e2c078", "#c9a25a", "#f4dfa0"]}
@@ -107,19 +87,11 @@ const DIG := {"buried_cache": 12, "caravan_wreck": 6, "priests_cache": 5, "royal
 const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
 const STORMS := true
 
-## The pyramid. It is stepped land on the outside, with square halls cut through it. The door faces west, and the way winds up:
-## round the outside, back along the middle, then an open stair to the summit.
+## The pyramid, from the outside. What's in it is a map of its own: world/dungeons/tomb.gd.
 const APEX := Vector2(112, -8)
 const BASE := 36.0
 const SUMMIT := 28.5
-## Rooms are [x, z, half width, ceiling height, floor]. Halls are [from, to, floor at the start, floor at the end].
-const CAVE := {
-	"id": "pyramid", "name": "Pyramid of the Sunken King", "sub": "You have entered a dungeon. Sand Goblins, levels 12 to 15", "floor": 1.0, "mouth": 77, "side": -1, "hall": 2.7, "square": true,
-	"box": Rect2(76, -45, 74, 75), "keep": Rect2(62, -58, 100, 100), "tiles": ["tombfloor", "tombwall"], "hill": ["paving", "sandstone"], "fog": "#241509", "glow": "#e0c8a8", "ambient": "#a88a68",
-	"rooms": [[86, -8, 6, 6, 1.0], [86, -34, 6, 6, 3.5], [112, -34, 6, 6.4, 6.0], [138, -34, 6, 6, 7.6], [138, -8, 6, 5.4, 8.4], [138, 16, 5.5, 5.2, 8.4], [127, -8, 3.4, 5.2, 8.4], [127, 8, 3.4, 5.2, 10.4], [112, 12, 7, 5.6, 11.6], [97, 8, 3.4, 5.2, 12.8], [97, -22, 3.4, 5.2, 18.2]],
-	"halls": [[[70, -8], [82, -8], 1.0, 1.0], [[86, -14], [86, -28], 1.0, 3.5], [[92, -34], [106, -34], 3.5, 6.0], [[118, -34], [132, -34], 6.0, 7.6], [[138, -28], [138, -14], 7.6, 8.4], [[138, -2], [138, 10.5], 8.4, 8.4], [[132, -8], [130.4, -8], 8.4, 8.4], [[127, -4.6], [127, 4.6], 8.4, 10.4], [[123.6, 9], [119, 9], 10.4, 11.6], [[105, 9], [100.4, 9], 11.6, 12.8], [[97, 4.6], [97, -18.6], 12.8, 18.2]],
-	"cuts": [[[101, -22], [123, -22], 2, 18.2, SUMMIT]],
-}
+static func keep_off(x: float, z: float) -> bool: return Rect2(62, -58, 100, 100).has_point(Vector2(x, z))
 
 static func in_pyramid(x: float, z: float) -> float: return BASE - maxf(absf(x - APEX.x), absf(z - APEX.y))
 

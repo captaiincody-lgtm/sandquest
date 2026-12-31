@@ -1,5 +1,5 @@
 class_name Tomb extends Cave
-## Pyramid of the Sunken King: what fills the halls. Rooms and doors are in the map's CAVE.
+## What fills the Pyramid of the Sunken King. Rooms are in world/dungeons/tomb.gd, in the same order as here.
 func _urn(b: Shapes.Batch, x: float, z: float, id := "turquoise", s := 1.0) -> void:
 	var y := _y(x, z)
 	b.add(id, Shapes.cyl(0.24 * s, 0.4 * s, 0.6 * s, 9), x, y, z).add(id, Shapes.cyl(0.4 * s, 0.2 * s, 0.35 * s, 9), x, y + 0.6 * s, z).add("gold", Shapes.cyl(0.24 * s, 0.26 * s, 0.1 * s, 9), x, y + 0.93 * s, z)
@@ -20,75 +20,63 @@ func _sconce(b: Shapes.Batch, x: float, z: float, reach := 12.0) -> void:
 	Game.world.pillar(x, z, 0.42, y, y + 1.6)
 
 func _furnish() -> void:
+	var R: Array = WorldMap.CAVE.rooms
 	var b := Shapes.Batch.new()
-	# 1 Antechamber
-	for q in [[81.5, -12.6], [81.5, -3.4], [90.6, -12.6]]: _sconce(b, q[0], q[1])
-	_urn(b, 90.8, -3.4)
-	_urn(b, 90, -2.8, "gold", 0.8)
-	_coffin(b, 91.4, -8, -PI / 2, true)
-	# 2 Embalmers' room
-	_coffin(b, 82.6, -36, 0)
-	_coffin(b, 88.8, -38, PI / 2)
-	_sconce(b, 81.4, -29.6)
-	_sconce(b, 90.8, -38.8)
-	for q in [[81.2, -39], [82, -39.2], [91, -29.4]]: _urn(b, q[0], q[1], "turquoise" if q[0] > 82 else "gold")
-	# 3 Hall of pillars
-	for q in [[108.6, -37.4], [108.6, -30.6], [115.4, -37.4], [115.4, -30.6]]: _post(b, q[0], q[1], 6.4)
-	_brazier(b, 112, -34)
-	_sconce(b, 112, -39)
-	# 4 Guards' vault
-	for q in [[134.6, -37.6], [141.6, -30.6]]: _post(b, q[0], q[1], 6.0)
-	_sconce(b, 142.8, -38.8)
-	_sconce(b, 133.2, -29.4)
-	_coffin(b, 138, -39.4, 0, true)
-	_coffin(b, 143.4, -34, -PI / 2, true)
-	# 5 The long gallery, and the treasury below it
-	_brazier(b, 142, -8)
-	_sconce(b, 133.4, -12.8)
-	_sconce(b, 133.4, -3.2)
-	_sconce(b, 133.6, 20.2)
-	_sconce(b, 142.4, 12)
-	for q in [[134.4, 13.4, 0.6], [142, 19, 0.75], [141.6, 16.4, 0.5]]: b.add("gold", Shapes.blob(q[2] + 0.5, q[2] * 0.6, 1), q[0], _y(q[0], q[1]), q[1])
-	for q in [[133.4, 17.6], [142.6, 14.4]]: _urn(b, q[0], q[1], "gold")
-	# 6 The inner climb
-	_sconce(b, 129.6, -10.6, 10)
-	_sconce(b, 129.6, 10.6, 10)
-	for q in [[107.4, 7.4], [116.6, 7.4], [107.4, 16.4], [116.6, 16.4]]: _post(b, q[0], q[1], 5.6)
-	_brazier(b, 112, 11)
-	_coffin(b, 106, 12, PI / 2, true)
-	_coffin(b, 118, 12, -PI / 2, true)
-	_sconce(b, 94.4, 10.6, 10)
-	_sconce(b, 94.4, -5, 11)
-	_sconce(b, 94.4, -24.6, 11)
-	_summit(b)
-	Game.world.harden(b)
-	var node := b.node()
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	var sconce := func(x, z, _a): _sconce(b, x, z)
+	for q in [[0, 4], [1, 4], [2, 6], [3, 5], [4, 2], [5, 4], [7, 5], [8, 6], [9, 5], [12, 4], [13, 6], [14, 3], [15, 2]]: _round(R[q[0]], q[1], 0.9, sconce, q[0] * 0.8 + 0.5)
+	for k in [0, 1, 2, 3, 5, 7, 8, 9, 12, 13]:
+		_round(R[k], 2, 0.9, func(x, z, a): _coffin(b, x, z, a, true), k * 1.3 + 2)
+		_round(R[k], 3, 0.8, func(x, z, _a): _urn(b, x, z, "turquoise" if int(x) % 2 else "gold", 0.8 + fmod(absf(x), 0.4)), k * 2.1 + 1)
+	# Embalmers' Room: the slabs they worked on
+	for q in [[-81, -29.6], [-71, -29.6]]: _coffin(b, q[0], q[1], PI / 2)
+	# Hall of Signs: four posts round the plates
+	for q in [[-34, -44.4], [-34, -27.6]]: _post(b, q[0], q[1], 7.8)
+	# The Sand Pit: what the worms left
+	for q in [[0, -31, 0.5], [9, -42.6, 2.2], [13.4, -36, 1.2]]: _rib(b, q[0], q[1], q[2])
+	for q in [[2, -28, 1.8], [-3, -43, 1.5], [15, -40, 1.4]]: b.add("dune", Shapes.blob(q[2], 0.28, 1), q[0], _y(q[0], q[1]), q[1])
+	# Guards' Vault
+	for q in [[43, -36], [52, -44.6], [52, -27.4]]: _post(b, q[0], q[1], 6.8) if _clear(q[0], q[1], 0.6) else null
+	# The Long Gallery: light from below
+	for q in [[41.4, 21], [54.6, 21], [41.4, -13], [54.6, -13]]: _sconce(b, q[0], q[1], 13)
+	# Treasury
+	for i in 11:
+		var x := 48 + cos(i * 2.4) * (4.5 + i % 4)
+		var z := 44 + sin(i * 2.4) * (4.5 + i % 4)
+		if _clear(x, z, 0.8): b.add("gold", Shapes.blob(0.6 + (i % 3) * 0.25, 0.5, 1), x, _y(x, z), z, i)
+	# The Crypt: rows of coffins, and not all of them shut
+	for x in [4, 16]: for z in [39, 49]: _coffin(b, x, z, PI / 2)
+	# King's Rest and the Sun Court
+	_brazier(b, -32, 7.4)
+	for q in [[-1, -5], [-1, 9], [10, -5.4], [10, 7.6]]: _post(b, q[0], q[1], 7.6) if _clear(q[0], q[1], 0.6) else null
+	_brazier(b, 6, 2)
+	crown(b, WorldMap.land.TOP, WorldMap.land.SUMMIT)
+	for q in [[-19, 6], [19, 6], [-19, -14], [19, -14]]: Game.world.block(WorldMap.land.TOP.x + q[0], WorldMap.land.TOP.y + q[1], 0.9, 0.9, 40, 54)
+	for s in 4: # nobody leaves the summit by jumping
+		var out := Vector2.from_angle(s * PI / 2) * 20.8
+		Game.world.block(WorldMap.land.TOP.x + out.x, WorldMap.land.TOP.y + out.y, 0.3 if s % 2 == 0 else 21.0, 21.0 if s % 2 == 0 else 0.3, 40, 60)
+	_lay(b)
 
-## The open top: a broken parapet, corner obelisks, the throne, and the golden cap lying where it fell.
-func _summit(b: Shapes.Batch) -> void:
-	var C: Vector2 = WorldMap.land.APEX
-	var y: float = WorldMap.land.SUMMIT
+func _rib(b: Shapes.Batch, x: float, z: float, turn: float) -> void:
+	var y := _y(x, z)
+	for i in 4: for s in [-1, 1]:
+		var o := Vector2(s * 0.8, -1.2 + i * 0.8).rotated(-turn)
+		b.add("bone", Shapes.cyl(0.13, 0.03, 1.5 - absf(i - 1.5) * 0.2, 5), x + o.x, y - 0.1, z + o.y, turn, 0, s * -0.45)
+
+## The open top of the pyramid: a broken parapet, corner obelisks, an empty throne, and the golden cap lying where it fell.
+## The desert's own pyramid wears one too.
+static func crown(b: Shapes.Batch, C: Vector2, y: float, size := 20.4) -> void:
 	for side in 4:
 		var out := Vector2.from_angle(side * PI / 2)
 		var along := out.orthogonal()
-		for i in 9:
-			var p := C + out * 15.4 + along * (i - 4) * 3.2
-			if p.y < -18.5 and p.x < 125 and p.x > 99: continue # the stair comes up here
-			if (i * 5 + side * 3) % 7 == 0: continue # gaps, for anyone who'd rather leave by jumping
-			b.add("sandstone", Shapes.box(3.0, 0.7 + 0.5 * ((i * 3 + side) % 3) * 0.6, 0.8), p.x, y - 0.1, p.y, -side * PI / 2 + PI / 2)
-	for q in [[-14, 14], [14, 14], [-14, -4], [14.6, -14.6]]:
-		var p := C + Vector2(q[0], q[1])
+		var n := int(size * 2 / 3.2)
+		for i in n:
+			if (i * 5 + side * 3) % 7 == 0: continue
+			var p := C + out * (size - 0.6) + along * (i - (n - 1) / 2.0) * 3.2
+			b.add("sandstone", Shapes.box(3.0, 0.7 + 0.3 * ((i * 3 + side) % 3), 0.8), p.x, y - 0.1, p.y, -side * PI / 2 + PI / 2)
+	for q in [[-0.93, 0.29], [0.93, 0.29], [-0.93, -0.69], [0.93, -0.69]]:
+		var p := C + Vector2(q[0], q[1]) * size
 		b.add("paving", Shapes.box(2.0, 0.5, 2.0), p.x, y - 0.1, p.y).add("sandstone", Shapes.cyl(0.85, 0.55, 5.4, 4), p.x, y + 0.4, p.y, PI / 4).add("gold", Shapes.cyl(0.58, 0.02, 0.9, 4), p.x, y + 5.8, p.y, PI / 4)
-	b.add("gold", Shapes.cyl(3.0, 0.05, 3.0, 4), C.x - 9.5, y + 0.9, C.y + 9.5, 0.5, 0, 1.0) # the capstone
-	b.add("paving", Shapes.box(3.2, 0.4, 5.4), C.x + 14, y - 0.1, C.y + 7).add("gold", Shapes.box(0.4, 4.2, 2.6), C.x + 15, y + 0.3, C.y + 7).add("turquoise", Shapes.box(0.3, 3.0, 1.9), C.x + 14.75, y + 0.8, C.y + 7).add("sandstone", Shapes.box(1.3, 1.0, 1.8), C.x + 14.1, y + 0.3, C.y + 7)
-	for s in [-1, 1]:
-		var p := C + Vector2(s * 12, 9.5 if s > 0 else -9.0)
-		b.add("sandstone", Shapes.cyl(0.55, 0.4, 0.9, 8), p.x, y, p.y).add("metal", Shapes.cyl(0.4, 0.75, 0.4, 9), p.x, y + 0.85, p.y).add("ember", Shapes.cyl(0.6, 0.08, 0.85, 7), p.x, y + 1.15, p.y)
-	# steps up the open stair, drawn over the slope
-	for k in 22:
-		var x := 101.5 + k
-		b.trim = true
-		b.add("paving", Shapes.box(1.02, 0.55, 5.6), x, WorldMap.height(x, -22) - 0.36, -22)
-	b.trim = false
+	var cap := C + Vector2(-0.66, 0.7) * size
+	b.add("gold", Shapes.cyl(3.0, 0.05, 3.0, 4), cap.x, y + 0.9, cap.y, 0.5, 0, 1.0)
+	var t := C + Vector2(0, -0.86 * size)
+	b.add("paving", Shapes.box(5.4, 0.4, 3.2), t.x, y - 0.1, t.y).add("gold", Shapes.box(2.6, 4.2, 0.4), t.x, y + 0.3, t.y - 1).add("turquoise", Shapes.box(1.9, 3.0, 0.3), t.x, y + 0.8, t.y - 0.75).add("sandstone", Shapes.box(1.8, 1.0, 1.3), t.x, y + 0.3, t.y - 0.1)

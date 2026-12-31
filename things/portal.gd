@@ -31,23 +31,31 @@ func _ready() -> void:
 	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_face)
 	var side := Vector2(cos(data.turn), -sin(data.turn)) * 2.35
-	for s in [-1, 1]: Game.world.pillar(position.x + side.x * s, position.z + side.y * s, 0.85, position.y - 1, position.y + 6)
+	if not data.has("when"): for s in [-1, 1]: Game.world.pillar(position.x + side.x * s, position.z + side.y * s, 0.85, position.y - 1, position.y + 6)
 
 func reset() -> void: _armed = false
+func shut() -> bool: return data.has("when") and not Game.world.delve.did(data.when)
 
 ## Where you appear when you come out, and which way you face.
 static func exit(map: String, id: String) -> Array:
-	for q in load(WorldMap.MAPS[map]).get_script_constant_map().PORTALS:
+	for q in WorldMap.info(map).PORTALS:
 		if q.id == id: return [Vector2(q.x, q.z) + Vector2(sin(q.turn), cos(q.turn)) * 4.0, q.turn]
-	return [load(WorldMap.MAPS[map]).get_script_constant_map().START, 0.0]
+	return [WorldMap.info(map).START, 0.0]
 
 func _process(delta: float) -> void:
 	var p := Game.player
 	if p == null: return
+	if data.has("when"):
+		visible = not shut()
+		if not visible: return
 	var d := Combat.flat_dist(p.global_position, global_position)
 	if d > 3.0: _armed = true
 	elif _armed and d < 1.5 and p.dead <= 0 and absf(p.global_position.y - global_position.y) < 3.0:
 		_armed = false
+		if data.has("leave"):
+			var way := WorldMap.door(WorldMap.id)
+			Game.travel.emit(way.map, WorldMap.doorstep(WorldMap.id), way.turn)
+			return
 		var out := exit(data.to[0], data.to[1])
 		Game.travel.emit(data.to[0], out[0], out[1])
 	if d < 40 and randf() < delta * 9: Game.fx.burst(global_position + Vector3.UP * randf_range(0.6, 4.4) + Vector3(cos(data.turn), 0, -sin(data.turn)) * randf_range(-1.6, 1.6), ["#c79bff", "#ffe6a8"], 1, {"grav": -0.6, "speed": 0.7, "up": 0.6, "life": 1.1, "size": 0.09})

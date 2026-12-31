@@ -8,6 +8,7 @@ signal player_hurt
 signal player_died(exp: int, coins: int)
 signal player_respawned
 signal shop_opened
+signal door_opened(dungeon: String)
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
 signal wove(synergy: Dictionary)  ## a synergy went off: see Synergies.of
@@ -86,7 +87,11 @@ func saves() -> Array:
 
 func save() -> void:
 	if p.is_empty(): return
-	if player and player.dead <= 0.0:
+	if WorldMap.in_dungeon(): # dungeons don't wait for you. Coming back, you stand outside
+		var at := WorldMap.doorstep(WorldMap.id)
+		p.map = WorldMap.door(WorldMap.id).map
+		p.pos = Vector3(at.x, 0, at.y) # `play` puts it on the ground
+	elif player and player.dead <= 0.0:
 		p.pos = player.global_position
 		p.map = WorldMap.id
 	p.saved = Time.get_unix_time_from_system()
@@ -159,7 +164,8 @@ func upgrade(d: Dictionary) -> Dictionary:
 		d.dyes = {}
 		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
 		d.erase("dye")
-	for k in ["buffs", "elixirs", "fish"]: if not d.has(k): d[k] = {}
+	for k in ["pack", "flair"]: if not d.has(k): d[k] = []
+	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed"]: if not d.has(k): d[k] = {}
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
 		d.job = ""
 		d.asked = false

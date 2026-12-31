@@ -11,6 +11,7 @@ const LUNGS := 18.0        ## seconds of air
 const FLOAT := 1.05        ## how deep your feet hang when you tread water
 
 var doll: Doll
+var flair := Flair.new()   ## what your stickers do
 var facing := PI
 var invuln := 0.0
 var dead := 0.0
@@ -67,6 +68,8 @@ func _init() -> void:
 	add_child(c)
 	doll = Doll.new()
 	add_child(doll)
+	add_child(flair)
+	flair.wear(Stickers.active())
 	_line.mesh = ImmediateMesh.new()
 	_line.top_level = true
 	_line.material_override = Fx.flat(Color("#f4f0e6"))
@@ -310,6 +313,7 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 		Sfx.play("die")
 		var lost := Hero.fall()
 		Game.player_died.emit(lost[0], lost[1])
+		if Game.world.delve: Game.world.delve.touch("fall")
 		Game.after(2.8, respawn)
 	return true
 
@@ -354,10 +358,11 @@ func shove(a: float, force: float) -> void: _push = Combat.dir(a) * force
 
 func respawn() -> void:
 	var stone := WorldMap.find_stone(Game.p.way)
-	if Net.on() and stone.map != WorldMap.id: # friends stick together, so wake up on this map
+	if Net.on() and stone.map != WorldMap.id and not Game.world.delve: # friends stick together, so wake up on this map
 		stone = WorldMap.STONES[0].duplicate()
 		stone.map = WorldMap.id
-	if stone.map == WorldMap.id: global_position = Vector3(stone.x, WorldMap.height(stone.x, stone.z + 1.8) + 0.1, stone.z + 1.8)
+	if Game.world.delve: global_position = Game.world.delve.wake()
+	elif stone.map == WorldMap.id: global_position = Vector3(stone.x, WorldMap.height(stone.x, stone.z + 1.8) + 0.1, stone.z + 1.8)
 	else: Game.travel.emit(stone.map, Vector2(stone.x, stone.z + 1.8), 0.0)
 	revive()
 	for m in Game.mobs: if m.foe == self or not Net.on(): m.calm()

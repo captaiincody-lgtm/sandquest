@@ -93,14 +93,13 @@ func _draw() -> void:
 func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> void:
 	var m := MapArt.info(id)
 	var here := id == WorldMap.id and Game.player != null
-	var under := here and WorldMap.inside(Game.player.global_position)
 	var S := float(WorldMap.SIZE)
 	var spot := func(x: float, y: float) -> Vector2: return box.get_center() + (Vector2(x, y) - mid) * z
 	var from: Vector2 = spot.call(-WorldMap.HALF, -WorldMap.HALF)
 	var border := Rect2(from, Vector2(S,S)*z)
 	draw_rect(border.grow(5),Kit.DARK)
 	draw_rect(border.grow(3),Kit.BRASS)
-	draw_texture_rect(MapArt.of(id)[1 if under else 0], Rect2(from, Vector2(S, S) * z), false)
+	draw_texture_rect(MapArt.of(id), Rect2(from, Vector2(S, S) * z), false)
 	var occupied: Array[Rect2] = [Rect2(12,6,82,98),Rect2(size-Vector2(155,50),Vector2(155,50))]
 	if here:
 		var player := Game.player.global_position
@@ -112,16 +111,20 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 		var t := Hud.pin(kind, c)
 		occupied.append(Rect2(at-Vector2(10,10), Vector2(20,20)))
 		draw_texture_rect(t, Rect2(at - t.get_size() * (1.5 if full else 1.0), t.get_size() * (3.0 if full else 2.0)), false)
+	if WorldMap.DUNGEONS.has(id):
+		_draw_rooms(m, spot, box, pin)
+		if here: _draw_people(spot, box, full)
+		return
 	pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
 	for k in m.KEEPERS: pin.call("shop" if Keeper.WHO[k.id].trade == "General Merchant" else "flask", k.x, k.z, Color("#ffe08a") if Keeper.WHO[k.id].trade == "General Merchant" else Color("#d3a4ff"))
 	for q in m.PORTALS: pin.call("portal", q.x, q.z, Color("#d3a4ff"))
+	for q in m.DOORS: pin.call("door", q.x, q.z, Color("#ff9a6b"))
 	for s in m.STONES:
 		var known: bool = s.id in Game.p.stones
 		if known or full: pin.call("stone", s.x, s.z, Color("#72edce") if known else Color("#7b8094"))
 	if full: for c in m.CHESTS: if c.id in Game.p.chests: pin.call("chest", c.x, c.z, Color("#8d7a5c"))
 	if full:
 		for r in m.REGIONS:
-			if under and m.CAVE.box.has_point(Vector2(r.x,r.z)): continue
 			var at: Vector2 = spot.call(r.x, r.z)
 			if not box.has_point(at): continue
 			var known: bool = r.id in Game.p.regions
@@ -138,23 +141,36 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 				_txt(label,base,px,Kit.INK if known else Color(Kit.DIM,.8))
 				if detail: _txt(r.sub,base+Vector2(0,16),16,Kit.DIM)
 				break
-	if here:
-		for who in Net.allies:
-			var f: Ally = Net.allies[who]
-			if not f.here: continue
-			var spot_: Vector2 = spot.call(f.global_position.x, f.global_position.z)
-			if not box.has_point(spot_): continue
-			draw_circle(spot_, 9 if full else 6, Kit.DARK)
-			draw_circle(spot_, 6 if full else 4, Hud.friend_color(who))
-			if full: _txt(Net.crew[who].name, spot_ + Vector2(0, -13), 19, Hud.friend_color(who))
-		var p := Game.player.global_position
-		var at: Vector2 = spot.call(p.x, p.z)
-		var a := Game.player.facing
-		var big := 1.0 + 0.12 * sin(Time.get_ticks_msec() / 180.0)
-		for q in [[13.0, Kit.DARK], [9.0, Color.WHITE]]:
-			var pts := PackedVector2Array()
-			for k in [a, a + 2.45, a - 2.45]: pts.append(at + Vector2(sin(k), cos(k)) * q[0] * big * (1.0 if full else 0.8))
-			draw_colored_polygon(pts, q[1])
+	if here: _draw_people(spot, box, full)
+
+## A dungeon's rooms by name, with its gates, levers and fires as they stand.
+func _draw_rooms(m: Dictionary, spot: Callable, box: Rect2, pin: Callable) -> void:
+	var d := Game.world.delve
+	if d and m.NAME == WorldMap.NAME:
+		for g in d.gadgets:
+			if g.pin == "" or not (g.ready_to_use or g is Gadget.Camp or (g is Gadget.Gate and not g.open) or g.brittle): continue
+			pin.call(g.pin, g.position.x, g.position.z, g.dot)
+	for q in m.ROOMS:
+		var at: Vector2 = spot.call(q[1], q[2])
+		if box.grow(-20).has_point(at): _txt(q[0], at + Vector2(0, 6 - (30 if zoom > 2.6 else 0)), 21 if zoom > 1.6 else 16, Kit.INK)
+
+func _draw_people(spot: Callable, box: Rect2, full: bool) -> void:
+	for who in Net.allies:
+		var f: Ally = Net.allies[who]
+		if not f.here: continue
+		var spot_: Vector2 = spot.call(f.global_position.x, f.global_position.z)
+		if not box.has_point(spot_): continue
+		draw_circle(spot_, 9 if full else 6, Kit.DARK)
+		draw_circle(spot_, 6 if full else 4, Hud.friend_color(who))
+		if full: _txt(Net.crew[who].name, spot_ + Vector2(0, -13), 19, Hud.friend_color(who))
+	var p := Game.player.global_position
+	var at: Vector2 = spot.call(p.x, p.z)
+	var a := Game.player.facing
+	var big := 1.0 + 0.12 * sin(Time.get_ticks_msec() / 180.0)
+	for q in [[13.0, Kit.DARK], [9.0, Color.WHITE]]:
+		var pts := PackedVector2Array()
+		for k in [a, a + 2.45, a - 2.45]: pts.append(at + Vector2(sin(k), cos(k)) * q[0] * big * (1.0 if full else 0.8))
+		draw_colored_polygon(pts, q[1])
 
 const CARD := 300.0
 func _card(id: String) -> Rect2:

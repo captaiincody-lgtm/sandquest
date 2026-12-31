@@ -11,8 +11,7 @@ var _veil := 0.0
 var _trail := 0.0
 var _ouch := 0.0
 var _region := ""
-var _map: ImageTexture
-var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
+var _map: Texture2D
 var _combat := preload("res://ui/combat_hud.gd").new()
 var _party := preload("res://ui/party_hud.gd").new()
 var _face := PaperDoll.new()
@@ -70,9 +69,7 @@ func arrive() -> void:
 	Game.banner.emit(WorldMap.NAME, WorldMap.SUB, Color("#e2c4ff"))
 
 func _load_map() -> void:
-	var pics := MapArt.of(WorldMap.id)
-	_map = pics[0]
-	_cave_map = pics[1]
+	_map = MapArt.of(WorldMap.id)
 
 func _process(delta: float) -> void:
 	visible = Game.playing
@@ -93,7 +90,7 @@ func _process(delta: float) -> void:
 	var id: String = r.get("id", "")
 	if id != _region:
 		_region = id
-		if id and id != WorldMap.CAVE.id and not Game.p.regions.has(id): # the cave announces itself
+		if id and id != WorldMap.CAVE.get("id", "") and not Game.p.regions.has(id): # the cave announces itself
 			Game.p.regions.append(id)
 			Sfx.play("discover")
 			Game.banner.emit(r.name, r.sub, Kit.INK)
@@ -174,7 +171,7 @@ func _world_labels() -> void:
 			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
 			_combat.enemy(self, m, r.position + Vector2(29, 10))
 	for n in Game.things:
-		if n is Portal and Combat.flat_dist(n.global_position, pp) < 24:
+		if n is Portal and n.visible and Combat.flat_dist(n.global_position, pp) < 24:
 			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
 			if s != null: _txt(n.data.text, Vector2(s.x, maxf(s.y, 90)), 23, Color("#e2c4ff"), HORIZONTAL_ALIGNMENT_CENTER)
 		if n is Keeper and Combat.flat_dist(n.global_position, pp) < 18:
@@ -462,6 +459,11 @@ const PINS := {
 	"foraging": ["01010","01110","00100","10101","01110"],
 	"mob": ["010","111","010"],
 	"portal": ["0111110","1100011","1011101","1010101","1011101","1100011"],
+	"gate": ["1111111","1010101","1010101","1010101","1010101"],
+	"lever": ["11000","01100","00110","11111","11111"],
+	"camp": ["00100","01100","01110","11210","01110","11111"],
+	"idol": ["01110","11111","12121","11111","01110"],
+	"door": ["0011100","0111110","1122211","1122211","1122211"],
 	"boss": ["1001001","1111111","0111110","0111110"],
 }
 static var _pins := {}
@@ -486,7 +488,9 @@ func _kind(t: Thing) -> String:
 	if t is Keeper: return "shop" if t.who.trade == "General Merchant" else "flask"
 	if t is Waystone: return "stone"
 	if t is DigSpot: return "dig"
-	if t is Portal: return "portal"
+	if t is Portal: return "portal" if t.visible else ""
+	if t is DungeonDoor: return "door"
+	if t is Gadget: return t.pin
 	return "chest"
 
 const MAP_HALF := 42
@@ -511,10 +515,10 @@ func _minimap() -> void:
 	draw_rect(bounds.grow(2),Kit.DARK)
 	var under := WorldMap.inside(pos)
 	var source := Rect2(corner,bounds.size/2).intersection(Rect2(0,0,WorldMap.SIZE,WorldMap.SIZE))
-	draw_texture_rect_region(_cave_map if under else _map,Rect2(o+(source.position-corner)*2,source.size*2),source)
+	draw_texture_rect_region(_map,Rect2(o+(source.position-corner)*2,source.size*2),source)
 	var me := bounds.get_center()
 	for t: Thing in Game.things:
-		if (t.ready_to_use or t is Waystone or t is Portal) and Combat.flat_dist(t.global_position,pos)<t.dot_range:
+		if (t.ready_to_use or t is Waystone or t is Portal or (t is Gadget and t.brittle)) and _kind(t) and Combat.flat_dist(t.global_position,pos)<t.dot_range:
 			_mark(me,pos,t.global_position,under,_kind(t),t.dot)
 	for m in Game.mobs:
 		if m.alive() and not m.dormant():
@@ -539,11 +543,33 @@ func _minimap() -> void:
 			points.append((me+Vector2(sin(angle),cos(angle))*radius).round())
 		draw_colored_polygon(points,Kit.DARK if radius==11 else Color.WHITE)
 	var region := WorldMap.region_at(pos.x,pos.z,pos.y)
-	var here: String = region.get("name","The Wilds")
+	var here: String = region.get("name","The Wilds") if not Game.world.delve else _room(pos)
 	_txt(here,o+Vector2(85,194),19 if here.length() < 21 else 15,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER)
 
+func _room(at: Vector3) -> String:
+	for q in Game.world.delve.info.ROOMS: if Vector2(at.x - q[1], at.z - q[2]).length() < q[3]: return q[0]
+	return WorldMap.NAME
+
+## What to do next, under the minimap: the goal, how long you've been in here and how many monsters are left.
+func _errand() -> void:
+	var d := Game.world.delve
+	var words := d.goal().split(" ")
+	var lines := [""]
+	for w in words:
+		if _f.get_string_size(lines[-1] + w, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > 172: lines.append("")
+		lines[-1] += w + " "
+	var r := Rect2(size.x - 197, 228, 184, 34 + lines.size() * 18)
+	draw_style_box(_tray, r)
+	for i in lines.size(): _txt(lines[i].strip_edges(), r.position + Vector2(9, 21 + i * 18), 18, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+	var foot := r.position + Vector2(9, r.size.y - 8)
+	_txt(Delve.clock_text(d.flags.done.time if d.did("done") else d.clock), foot, 17, Kit.HOT if d.clock <= d.info.PAR or d.did("done") else Kit.DIM, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+	if not Net.guest(): _txt("%d monsters left" % d.left(), Vector2(r.end.x - 9, foot.y), 17, Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, null, 0)
+	_errand_end = r.end.y
+var _errand_end := 0.0
+
 func _messages() -> void:
-	var y := 249.0
+	if Game.world.delve: _errand()
+	var y := 249.0 if not Game.world.delve else _errand_end + 30
 	for f in _feed:
 		var alpha := clampf((3.5 - f.t) * 3, 0, 1)
 		if f.id == "":

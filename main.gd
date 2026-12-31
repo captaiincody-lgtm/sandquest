@@ -62,7 +62,7 @@ func _ready() -> void:
 	Game.travel.connect(func(map, at, facing): if Net.on(): Net.ask_travel(map, at, facing) else: travel(map, at, facing))
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
-	for t in ["playtest", "screenshots", "balance", "party", "clips"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance", "party", "clips", "zz"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -75,6 +75,9 @@ func _open_map(id: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if world: _port.remove_child(world)
+	if world and WorldMap.in_dungeon(): # its story is over
+		worlds.erase(WorldMap.id)
+		world.queue_free()
 	WorldMap.use(id)
 	var fresh := not worlds.has(id)
 	if fresh:
@@ -105,6 +108,7 @@ func _fill_map() -> void:
 
 func _add_monsters() -> void:
 	if Net.guest(): return # the host sends theirs
+	if world.delve: return world.delve.fill()
 	for s in WorldMap.SPAWNS:
 		for i in s.count:
 			Mob.spawn(s.mob, s)
@@ -132,7 +136,7 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 	pl.process_mode = Node.PROCESS_MODE_DISABLED
 	pl.act = {}
 	pl.target = null
-	_cover_text.text = "Crossing to %s..." % load(WorldMap.MAPS[map]).get_script_constant_map().NAME
+	_cover_text.text = ("Going into the %s..." if WorldMap.DUNGEONS.has(map) else "Crossing to %s...") % WorldMap.info(map).NAME
 	_cover.visible = true
 	Sfx.play("portal")
 	_clear_out()
@@ -146,6 +150,7 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 	Game.cam_yaw = facing + PI
 	Game.playing = true
 	if pl.dead > 0: pl.revive() # the wait to wake up was left behind
+	if Net.guest() and world.delve: Net.ask_delve()
 	if Net.guest() and Net.storm and world.weather: world.weather.obey(Net.storm[0], Net.storm[1])
 	_fill_map()
 	hud.arrive()
@@ -160,7 +165,7 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 func play(p: Dictionary) -> void:
 	Game.p = p
 	if WorldMap.id != p.map:
-		_cover_text.text = "Returning to %s..." % load(WorldMap.MAPS[p.map]).get_script_constant_map().NAME
+		_cover_text.text = "Returning to %s..." % WorldMap.info(p.map).NAME
 		_cover.visible = true
 		await _open_map(p.map)
 		_cover.visible = false
@@ -172,6 +177,9 @@ func play(p: Dictionary) -> void:
 		at.y = WorldMap.height(at.x, at.z)
 	var pl := Player.new()
 	pl.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	if WorldMap.near_cave(at.x, at.z) and not WorldMap.DOORS.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12): # saved in a cave that is now a place of its own
+		var out := WorldMap.doorstep(WorldMap.DOORS[0].to)
+		at = Vector3(out.x, 0, out.y)
 	if at.y < WorldMap.height(at.x, at.z): at.y = WorldMap.height(at.x, at.z) # the land may have changed since this save
 	pl.position = at + Vector3.UP * 0.05
 	_port.add_child(pl)

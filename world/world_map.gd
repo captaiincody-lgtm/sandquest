@@ -1,11 +1,30 @@
 class_name WorldMap
 ## The map you are standing on. Each map is a file in world/maps/ holding its regions, spawns, chests, roads and land shape;
+## dungeons are files in world/dungeons/, with rooms, traps and monsters instead. Every visit to one builds a new copy: see Delve.
 ## `use` loads one, and everything else asks here. x runs west to east, z runs north to south, both -HALF..HALF.
 const SIZE := 320
 const HALF := 160
 const WATER := -1.2
 
 const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd"}
+const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd"}
+static func exists(which: String) -> bool: return MAPS.has(which) or DUNGEONS.has(which)
+static func file(which: String) -> String: return MAPS[which] if MAPS.has(which) else DUNGEONS[which]
+static var _info := {}
+static func info(which: String) -> Dictionary:
+	if not _info.has(which): _info[which] = BLANK.merged(load(file(which)).get_script_constant_map(), true)
+	return _info[which]
+## Every place there is, in an order all computers agree on.
+static func names() -> Array: return MAPS.keys() + DUNGEONS.keys()
+static func in_dungeon() -> bool: return DUNGEONS.has(id)
+## The way into a dungeon from outside: which map it's on, where it is and which way it faces.
+static func door(dungeon: String) -> Dictionary:
+	for m in MAPS: for q in info(m).DOORS: if q.to == dungeon: return q.merged({"map": m})
+	return {}
+## Where you stand after stepping out of a dungeon.
+static func doorstep(dungeon: String) -> Vector2:
+	var q := door(dungeon)
+	return Vector2(q.x, q.z) + Vector2(sin(q.turn), cos(q.turn)) * 4.5
 
 ## Where each map sits on the world map, in cards.
 const PLACES := {"hearthlands": Vector2(0, 0), "sunscar": Vector2(1, 0)}
@@ -25,7 +44,8 @@ static var CHESTS := []
 static var PATHS := []
 static var PORTALS := []
 static var HOARDS := []
-static var CAVE := {}
+static var DOORS := []
+static var CAVE := {}      ## a dungeon's rooms. Empty outside
 static var TOWN := {}
 static var LAKE := Vector2.ZERO
 static var KEEPERS := []
@@ -45,12 +65,16 @@ static var _cells: PackedVector4Array # path segments as ax, az, dx, dz
 static var _baked := {}
 static var _named := {}
 
+## What a map has none of unless its file says so.
+const BLANK := {"SMITH": Vector2.ZERO, "SMITH_ID": "", "REGIONS": [], "SPAWNS": [], "GATHER": [], "STONES": [], "CHESTS": [], "PATHS": [], "PORTALS": [], "HOARDS": [], "DOORS": [], "CAVE": {}, "LAKE": Vector2.ZERO, "KEEPERS": [], "DIG": {}, "BRUSH": {}, "STORMS": false,
+	"TOWN": {"x": 0, "z": 0, "r": 0}, "SKY": {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}}
+
 ## Switches to a map and works out its land, or takes it from memory if you've been there.
 static func use(which: String) -> void:
 	if id == which: return
 	id = which
-	land = load(MAPS[which])
-	var all := land.get_script_constant_map()
+	land = load(file(which))
+	var all := info(which)
 	NAME = all.NAME
 	SUB = all.SUB
 	START = all.START
@@ -64,6 +88,7 @@ static func use(which: String) -> void:
 	PATHS = all.PATHS
 	PORTALS = all.PORTALS
 	HOARDS = all.HOARDS
+	DOORS = all.DOORS
 	CAVE = all.CAVE
 	TOWN = all.TOWN
 	LAKE = all.LAKE
@@ -91,7 +116,7 @@ static func use(which: String) -> void:
 
 ## Which map a waystone is on, and where. Empty if there's no such stone.
 static func find_stone(stone: String) -> Dictionary:
-	for m in MAPS: for s in load(MAPS[m]).get_script_constant_map().STONES: if s.id == stone: return {"map": m, "x": s.x, "z": s.z}
+	for m in MAPS: for s in info(m).STONES: if s.id == stone: return {"map": m, "x": s.x, "z": s.z}
 	return {}
 
 static func region(id: String) -> Dictionary:
@@ -109,44 +134,46 @@ static func region_at(x: float, z: float, y := -999.0) -> Dictionary:
 static func _to_line(x: float, z: float, a: Array, b: Array) -> float:
 	var p := Vector2(x, z)
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(a[0], a[1]), Vector2(b[0], b[1])))
-static func _by_cave(x: float, z: float) -> bool: return CAVE.box.has_point(Vector2(x, z))
-## How far past the dungeon's door this is, going in. Negative outside.
-static func depth(x: float) -> float: return (CAVE.mouth - x) * CAVE.side
+static func _by_cave(x: float, z: float) -> bool: return CAVE.has("box") and CAVE.box.has_point(Vector2(x, z))
+## How far outside a room's walls this is. Negative inside. Rooms are [x, z, half width, ceiling, floor, half length], and round
+## ones are as long as they are wide.
+static func _room(r: Array, x: float, z: float) -> float:
+	if CAVE.square: return maxf(absf(x - r[0]) - r[2], absf(z - r[1]) - (r[5] if r.size() > 5 else r[2]))
+	if r.size() <= 5: return Vector2(x - r[0], z - r[1]).length() - r[2]
+	return (Vector2((x - r[0]) / r[2], (z - r[1]) / r[5]).length() - 1.0) * minf(r[2], r[5])
+static func _hall(h: Array, x: float, z: float) -> float: return _to_line(x, z, h[0], h[1]) - (h[4] if h.size() > 4 else CAVE.hall)
 ## Distance to the nearest carved room or hall. Negative inside one.
 static func pocket(x: float, z: float) -> float:
-	if CAVE.get("square", false): # cut stone: straight walls, square rooms
-		var q := 1e9
-		for r in CAVE.rooms: q = minf(q, maxf(absf(x - r[0]), absf(z - r[1])) - r[2])
-		for h in CAVE.halls: q = minf(q, _to_line(x, z, h[0], h[1]) - CAVE.hall)
-		return q
-	var wob := (noise(x * 0.35 + 7, z * 0.35) - 0.5) * 1.7
+	var wob := 0.0 if CAVE.square else (noise(x * 0.35 + 7, z * 0.35) - 0.5) * 1.7
 	var d := 1e9
-	for r in CAVE.rooms: d = minf(d, Vector2(x - r[0], z - r[1]).length() - r[2] + wob)
-	for h in CAVE.halls: d = minf(d, _to_line(x, z, h[0], h[1]) - CAVE.hall + wob * 0.4)
+	for r in CAVE.rooms: d = minf(d, _room(r, x, z) + wob)
+	for h in CAVE.halls: d = minf(d, _hall(h, x, z) + wob * 0.4)
 	return d
-## True under the mountain, where the cave is.
+## True underground, in a room or a hall.
 static func roofed(x: float, z: float) -> bool:
 	if not _by_cave(x, z) or _roof.is_empty(): return false
 	return _roof[clampi(roundi(z) + HALF, 0, SIZE) * (SIZE + 1) + clampi(roundi(x) + HALF, 0, SIZE)] == 1
-## True inside the dungeon, and not when standing on its roof.
 static func inside(at: Vector3) -> bool: return roofed(at.x, at.z) and at.y < ceiling(at.x, at.z) + 0.5
-## True on or right beside the cave's mountain, where nothing should be placed on the surface.
-static func near_cave(x: float, z: float) -> bool:
-	if CAVE.has("keep"): return CAVE.keep.has_point(Vector2(x, z))
-	return _by_cave(x, z) and depth(x) > -6 and pocket(x, z) < 13
-## The dungeon floor's height here. Rooms can have their own, and halls slope from one to the next.
+## True where nothing should be placed on the surface, such as on a dungeon's mountain.
+static func near_cave(x: float, z: float) -> bool: return land.keep_off(x, z)
+## The dungeon floor's height here. Shelves and pits come first, then rooms, and halls slope from one room to the next.
+## A shelf is [x, z, half width, half length, height]. With two more numbers it's a ramp: the height at its far end, and "x" or "z".
 static func floor_level(x: float, z: float) -> float:
-	if not CAVE.get("square", false): return CAVE.floor
+	for q in CAVE.get("shelves", []):
+		if absf(x - q[0]) > q[2] or absf(z - q[1]) > q[3]: continue
+		if q.size() < 7: return q[4]
+		var k: float = (x - q[0]) / q[2] if q[6] == "x" else (z - q[1]) / q[3]
+		return lerpf(q[4], q[5], k * 0.5 + 0.5)
 	var best := 1e9
 	var y: float = CAVE.floor
 	for r in CAVE.rooms:
-		var d: float = maxf(absf(x - r[0]), absf(z - r[1])) - r[2]
+		var d := _room(r, x, z)
 		if d < 0: return r[4]
 		if d < best:
 			best = d
 			y = r[4]
 	for h in CAVE.halls:
-		var d: float = _to_line(x, z, h[0], h[1]) - CAVE.hall
+		var d := _hall(h, x, z)
 		if d >= best: continue
 		best = d
 		var a := Vector2(h[0][0], h[0][1])
@@ -154,12 +181,17 @@ static func floor_level(x: float, z: float) -> float:
 		y = lerpf(h[2], h[3], clampf((Vector2(x, z) - a).dot(b - a) / a.distance_squared_to(b), 0, 1))
 	return y
 static func ceiling(x: float, z: float) -> float:
-	var c := 4.6
-	if CAVE.get("square", false):
-		for r in CAVE.rooms: if maxf(absf(x - r[0]), absf(z - r[1])) < r[2] + 0.6: return r[4] + r[3]
-		return floor_level(x, z) + c
-	for r in CAVE.rooms: c = maxf(c, lerpf(r[3], 4.6, smoothstep(r[2] - 4.0, r[2] + 1.0, Vector2(x - r[0], z - r[1]).length())))
-	return CAVE.floor + c + (noise(x * 0.5, z * 0.5) - 0.5) * 1.3
+	if CAVE.square:
+		for r in CAVE.rooms: if _room(r, x, z) < 0.6: return r[4] + r[3]
+		return floor_level(x, z) + 4.6
+	var c := -1e9
+	for r in CAVE.rooms: c = maxf(c, r[4] + lerpf(r[3], 4.6, smoothstep(-4.0, 1.0, _room(r, x, z)))) if _room(r, x, z) < 4.0 else c
+	for h in CAVE.halls:
+		if _hall(h, x, z) > 2.0: continue
+		var a := Vector2(h[0][0], h[0][1])
+		var b := Vector2(h[1][0], h[1][1])
+		c = maxf(c, lerpf(h[2], h[3], clampf((Vector2(x, z) - a).dot(b - a) / a.distance_squared_to(b), 0, 1)) + 4.6)
+	return (c if c > -1e8 else CAVE.floor + 4.6) + (noise(x * 0.5, z * 0.5) - 0.5) * 1.3
 static func top(i: int, j: int) -> float: return _top[clampi(j, 0, SIZE) * (SIZE + 1) + clampi(i, 0, SIZE)]
 
 static func _hash(x: int, y: int) -> float:
@@ -204,18 +236,21 @@ static func _bake() -> void:
 		return a, PackedFloat32Array())
 	_roof.resize(_top.size())
 	_h = _top.duplicate()
-	var b: Rect2 = CAVE.box
-	for j in range(int(b.position.y) + HALF, int(b.end.y) + HALF):
-		for i in range(int(b.position.x) + HALF, int(b.end.x) + HALF):
-			if depth(i - HALF) < 0 or pocket(i - HALF, j - HALF) >= 0: continue
-			_roof[j * (SIZE + 1) + i] = 1
-			_h[j * (SIZE + 1) + i] = floor_level(i - HALF, j - HALF) + noise(i * 0.4, j * 0.4) * 0.16
-	for c in CAVE.get("cuts", []): # stairs under the open sky: [from, to, half width, low, high], running along x
-		for j in range(int(c[0][1] - c[2]) + HALF, int(c[0][1] + c[2]) + HALF + 1):
-			for i in range(int(c[0][0]) + HALF, int(c[1][0]) + HALF + 1):
-				if _roof[j * (SIZE + 1) + i] == 1: continue
-				_roof[j * (SIZE + 1) + i] = 2
-				_h[j * (SIZE + 1) + i] = lerpf(c[3], c[4], clampf(float(i - HALF - c[0][0]) / (c[1][0] - c[0][0]), 0, 1))
+	if CAVE:
+		var b: Rect2 = CAVE.box
+		var dug: PackedFloat32Array = _by_rows(int(b.size.y), func(j):
+			var a := PackedFloat32Array()
+			for i in int(b.size.x):
+				var x: float = b.position.x + i
+				var z: float = b.position.y + j
+				a.append(floor_level(x, z) + noise((x + HALF) * 0.4, (z + HALF) * 0.4) * 0.16 if pocket(x, z) < 0 else NAN)
+			return a, PackedFloat32Array())
+		for j in int(b.size.y): for i in int(b.size.x):
+			var y: float = dug[j * int(b.size.x) + i]
+			if is_nan(y): continue
+			var at := (j + int(b.position.y) + HALF) * (SIZE + 1) + i + int(b.position.x) + HALF
+			_roof[at] = 1
+			_h[at] = y
 	_t = _by_rows(SIZE, func(j):
 		var a := PackedByteArray()
 		for i in SIZE: a.append(TILES.find(_tile(i - HALF + 0.5, j - HALF + 0.5)))

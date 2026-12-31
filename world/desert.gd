@@ -251,6 +251,7 @@ func _porch() -> void:
 		w.pillar(71.6, -8 + s * 3.4, 0.55, 0, y + 1.3)
 	b.add("sandstone", Shapes.box(3.2, 1.3, 7.0), 74.9, y + 4.9, -8).add("gold", Shapes.box(3.3, 0.2, 7.0), 74.9, y + 4.95, -8).add("gold", Shapes.cyl(0.95, 0.95, 0.2, 16), 73.3, y + 5.6, -8, 0, 0, -PI / 2).add("turquoise", Shapes.box(0.12, 0.4, 3.6), 73.22, y + 5.4, -8)
 	w.block(74.9, -8, 1.6, 3.5, y + 4.9, y + 7)
+	Tomb.crown(b, WorldMap.land.APEX, WorldMap.land.SUMMIT, 16.0)
 	w.harden(b)
 	w.add_child(b.node())
 

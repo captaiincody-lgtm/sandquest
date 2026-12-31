@@ -83,6 +83,10 @@ func interact() -> void:
 		Loot.drop(prize, 1, at, true)
 		var tier: int = Items.ALL[prize].get("tier", 1)
 		Loot.drop_coins(randi_range(900, 1500) * (12 if tier > 1 else 1), at)
+		if Game.world.delve:
+			var why := Game.world.delve.boxes()
+			Loot.drop(Game.world.delve.info.BOX, why.size(), at, true)
+			Game.after(3.8, func(): Game.banner.emit("%d Material Box%s" % [why.size(), "es" if why.size() > 1 else ""], "  •  ".join(why), Color("#ffd98a")))
 		Loot.drop("greater_potion" if tier > 1 else "health_potion", 2, at, true)
 		Game.banner.emit(Items.ALL[prize].name, Items.ALL[prize].desc, Items.color(prize))
 		Game.save())

@@ -154,7 +154,7 @@ func _home() -> Control:
 		var d := PaperDoll.hero(s, 300)
 		d.size_flags_horizontal = SIZE_SHRINK_CENTER
 		d.anim = "run"
-		var land: String = load(WorldMap.MAPS[s.map]).get_script_constant_map().NAME
+		var land: String = WorldMap.info(s.map).NAME
 		right = Kit.col([d, Kit.panel(Kit.col([Kit.title(who(s), 24, Kit.HOT), Kit.label("%s  •  %s" % [land, ago(s.saved)], 20, Kit.DIM)], 2), Kit.frame(Color(Kit.BG, 0.95), Kit.BRASS, 20, 12))], 0)
 		right.size_flags_vertical = SIZE_SHRINK_END
 	else: right = Kit.col([], 0)
@@ -178,7 +178,7 @@ func _load_game() -> Control:
 			var d := PaperDoll.hero(Game.upgrade(s), 84)
 			d.crop = Rect2(0.15, 0.1, 0.8, 0.8)
 			d.still = true
-			var land: String = load(WorldMap.MAPS[s.map]).get_script_constant_map().NAME
+			var land: String = WorldMap.info(s.map).NAME
 			var go_ := Tile.make(Kit.row([d, Kit.col([Kit.label(s.name if s.name else "Level %d" % s.level, 22, Kit.INK), Kit.label("Level %d" % s.level if s.name else ago(s.saved), 18, Kit.HOT if s.name else Kit.DIM), Kit.label(land.trim_prefix("The "), 17, Kit.DIM)], -3)], 4), func(): chosen.emit(Game.upgrade(s)), false, Color(Kit.BG2, 0.95), Kit.LINE, 3)
 			go_.name = "Save_" + s.id
 			go_.tooltip_text = ago(s.saved)

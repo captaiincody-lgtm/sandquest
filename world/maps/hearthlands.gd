@@ -35,17 +35,6 @@ const SPAWNS := [
 	{"mob": "wolf", "x": 118, "z": -4, "r": 9, "count": 4},
 	{"mob": "bear", "x": 66, "z": -119, "r": 15, "count": 5},
 	{"mob": "alpha_wolf", "x": -37, "z": -82, "r": 2, "count": 1, "respawn": 60, "clear": 24, "leash": 40},
-	# Grubtooth Warren. Goblins only come back after `respawn` seconds, and only once you're `clear` meters away (32 unless set).
-	{"mob": "goblin_warrior", "x": -103, "z": 22, "r": 4.5, "count": 2, "respawn": 150},
-	{"mob": "goblin_rogue", "x": -121, "z": 18, "r": 6.5, "count": 2, "respawn": 150},
-	{"mob": "goblin_warrior", "x": -121, "z": 18, "r": 6, "count": 1, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -123, "z": 18, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "goblin_rogue", "x": -112, "z": 42, "r": 5.5, "count": 3, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -116, "z": -7, "r": 5, "count": 3, "respawn": 150},
-	{"mob": "goblin_warrior", "x": -116, "z": -5, "r": 5, "count": 1, "respawn": 150},
-	{"mob": "goblin_tank", "x": -139, "z": 0, "r": 5, "count": 2, "respawn": 150},
-	{"mob": "goblin_ranger", "x": -141, "z": -2, "r": 4, "count": 1, "respawn": 150},
-	{"mob": "goblin_chieftain", "x": -143, "z": 33, "r": 1.5, "count": 1, "respawn": 60, "clear": 18},
 ]
 
 const GATHER := [
@@ -82,8 +71,6 @@ const CHESTS := [
 	{"id": "c_stones", "x": -74, "z": 86, "loot": ["wayfarer_charm"], "coins": 100},
 	{"id": "c_lake", "x": 0, "z": 69, "loot": ["dye_frost"], "coins": 120},
 	{"id": "c_glade", "x": 69, "z": -88, "loot": ["copper_studs"], "coins": 80},
-	{"id": "c_warren_den", "x": -113, "z": 47, "loot": ["echo_studs", "health_potion", "vigor_tonic"], "coins": 400},
-	{"id": "c_warren_range", "x": -116.5, "z": -11, "loot": ["grubtooth_loop", "health_potion", "health_potion"], "coins": 600},
 ]
 
 const PATHS := [
@@ -105,8 +92,8 @@ const PATHS := [
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
 const PORTALS := [{"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
-## Boss chests. They rise when the boss falls.
-const HOARDS := [{"boss": "goblin_chieftain", "x": -147.5, "z": 33, "turn": PI / 2, "title": "the Chieftain's hoard", "sub": "His hoard rises from the floor"}]
+## Ways into dungeons. "turn" is the way the door faces.
+const DOORS := [{"to": "warren", "x": -91.6, "z": 22, "turn": PI / 2}]
 const TOWN := {"x": 0, "z": 0, "r": 27}
 const LAKE := Vector2(0, 68) # middle of the 64 x 60 sheet of water
 ## Tall grass that falls to any attack. It grows in patches on these tiles.
@@ -115,14 +102,16 @@ const DIG := {"digging": 16, "mossy_mound": 7, "old_grave": 6, "lost_strongbox":
 const SKY := {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}
 const STORMS := false
 
-## The goblin cave is part of the land: rooms and halls carved into a mountain, which gets its own surface on top.
-## Rooms are [x, z, radius, ceiling height]. Halls join two points. The roof starts west of `mouth`.
-const CAVE := {
-	"id": "warren", "name": "Grubtooth Warren", "sub": "You have entered a dungeon. Goblins, levels 5 to 8", "floor": 1.0, "mouth": -93, "side": 1, "hall": 2.7,
-	"box": Rect2(-157, -32, 95, 98), "tiles": ["cave", "caverock"], "hill": ["forest", "rock"], "fog": "#17131f", "glow": "#c9bedb", "ambient": "#8d84b8",
-	"rooms": [[-103, 22, 7, 6.5], [-121, 18, 9, 7.5], [-112, 42, 8, 6.5], [-116, -6, 8, 7], [-139, 0, 8, 7], [-141, 33, 11.5, 10]],
-	"halls": [[[-80, 22], [-103, 22]], [[-103, 22], [-121, 18]], [[-121, 18], [-112, 42]], [[-121, 18], [-116, -6]], [[-116, -6], [-139, 0]], [[-139, 0], [-141, 33]]],
-}
+## The mountain over the Grubtooth Warren. The goblins' halls are a map of their own: world/dungeons/warren.gd.
+const MOUTH := -93.0
+const CRAGS := [[-103, 22, 7], [-121, 18, 9], [-112, 42, 8], [-116, -6, 8], [-139, 0, 8], [-141, 33, 11.5]]
+static func _crag(x: float, z: float) -> float:
+	var wob := (WorldMap.noise(x * 0.35 + 7, z * 0.35) - 0.5) * 1.7
+	var d := 1e9
+	for r in CRAGS: d = minf(d, Vector2(x - r[0], z - r[1]).length() - r[2] + wob)
+	for i in CRAGS.size() - 1: d = minf(d, WorldMap._to_line(x, z, CRAGS[i], CRAGS[i + 1]) - 2.7 + wob * 0.4)
+	return d
+static func keep_off(x: float, z: float) -> bool: return x > -157 and x < -78 and z > -32 and z < 66 and (_crag(x, z) < 13 or Vector2(x + 86, z - 22).length() < 9)
 
 ## The shape of the land. Edit this function and the REGIONS table to reshape the world.
 static func raw_height(x: float, z: float) -> float:
@@ -145,12 +134,12 @@ static func raw_height(x: float, z: float) -> float:
 			h = maxf(h, lerpf(-1.65, h, smoothstep(1.4, 3.0, absf(x - 1.5 - sin(z * 0.4) * 0.8))))
 	var e := maxf(absf(x), absf(z)) - 140.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
 	if e > 0: h += pow(e / 10.0, 2) * 7.0 * (smoothstep(5.0, 12.0, absf(z - 12)) if x > 100 and x < 146 else 1.0) # a gap for the gate
-	if WorldMap._by_cave(x, z):
-		var lane := WorldMap._to_line(x, z, CAVE.halls[0][0], CAVE.halls[0][1])
-		h = lerpf(CAVE.floor, h, smoothstep(4.0, 13.0, Vector2(maxf(0, absf(x + 82) - 4), z - 22).length()))
-		var under := maxf(WorldMap.pocket(x, z), x - CAVE.mouth)
-		h = maxf(h, lerpf(CAVE.floor + 11.0 + WorldMap.noise(x * 0.12, z * 0.12) * 5.0, h, smoothstep(3.0, 11.0, under)))
-		if x > CAVE.mouth: h = lerpf(CAVE.floor, h, smoothstep(2.6, 5.4, lane)) # the cutting that leads in
+	if x > -157 and x < -62 and z > -32 and z < 66: # the goblins' mountain, and the cutting that leads to its door
+		var lane := WorldMap._to_line(x, z, [-80, 22], [MOUTH - 10, 22])
+		h = lerpf(1.0, h, smoothstep(4.0, 13.0, Vector2(maxf(0, absf(x + 82) - 4), z - 22).length()))
+		var under := maxf(_crag(x, z), x - MOUTH)
+		h = maxf(h, lerpf(12.0 + WorldMap.noise(x * 0.12, z * 0.12) * 5.0, h, smoothstep(3.0, 11.0, under)))
+		if x > MOUTH: h = lerpf(1.0, h, smoothstep(2.6, 5.4, lane))
 	return h
 
 static func pick_tile(x: float, z: float) -> String:

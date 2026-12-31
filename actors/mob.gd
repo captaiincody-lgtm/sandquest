@@ -64,6 +64,7 @@ var _drift := Vector3.ZERO
 static var _count := 0
 var superior := false    ## the rare kind: see Monsters.SUPERIOR
 static var superior_rate := Monsters.SUPERIOR_RATE
+var _singed := -9.0      ## when a trap last caught it
 var noticing := 0.0      ## how sure it is that somebody is crawling nearby. At 1 it attacks
 var _gone := 0.0         ## seconds since it lost track of you
 var _senses: MeshInstance3D
@@ -215,16 +216,26 @@ func _sees(p: Node3D) -> bool:
 func dress(up: bool) -> void:
 	superior = up
 	def = Monsters.superior(id) if up else Monsters.ALL[id]
+	if up and zone.has("elite"): # a named captain, tougher than any other of its kind
+		def = def.duplicate()
+		def.name = zone.elite
+		def.hp = roundi(def.hp * ELITE)
 	doll.turn_hue(HUE if up else 0.0)
+const ELITE := 1.5
+## Kept from harm by idols that are still standing.
+func shielded() -> bool:
+	if not zone.has("idols") or not Game.world.delve: return false
+	var delve := Game.world.delve
+	return (not zone.has("once_it") or delve.did(zone.once_it)) and not zone.idols.all(delve.did)
 const HUE := 2.35
 func _scale() -> float: return (1.0 if def.has("frame") else float(def.size)) * (Monsters.SUPERIOR.size if superior else 1.0)
 
 func place() -> void:
-	dress(not zone.has("called") and randf() < superior_rate)
+	dress(zone.has("elite") or (not zone.has("called") and randf() < superior_rate))
 	noticing = 0.0
 	_gone = 0.0
 	_alerted = -9.0
-	var spot := Vector3(zone.x, 0, zone.z)
+	var spot := Vector3(zone.x, WorldMap.height(zone.x, zone.z), zone.z)
 	for n in 12:
 		var q: Variant = Game.world.free_spot(zone.x, zone.z, zone.r, 0.7)
 		if q == null: continue
@@ -235,7 +246,7 @@ func place() -> void:
 	foe = null
 	_blamed = null
 	hp = def.hp
-	facing = randf() * TAU
+	facing = zone.get("face", randf() * TAU)
 	state = "idle"
 	stun = 0.0
 	slow = 0.0
@@ -323,6 +334,7 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float, ma
 	for m in Game.mobs: # packs and teams help each other
 		if m == self or not m.alive() or def.level <= 1 or not m.state in ["idle", "walk"]: continue
 		var kin: bool = m.id == id or (def.has("team") and m.def.has("team"))
+		if m.zone.get("room", "") != zone.get("room", ""): continue # walls muffle a fight
 		if kin and Combat.flat_dist(m.global_position, global_position) < maxf(def.get("pack", 6), 14.0 if def.has("team") else 0.0): m.join()
 	if hp <= 0: _die()
 
@@ -419,6 +431,7 @@ func _die() -> void:
 	Game.fx.burst(at + Vector3.UP * 0.6, [def.color, "#ffffff"], 22, {"speed": 5.0, "up": 5.0})
 	if _senses: _senses.visible = false
 	Net.slain(self)
+	if Game.world.delve: Game.world.delve.lost(self)
 	if not Net.on() or Combat.flat_dist(at, Game.player.global_position) < Net.NEAR: spoils(id, at, superior)
 	if def.has("boss"):
 		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
@@ -520,6 +533,7 @@ func _slam(radius: float) -> void:
 	Sfx.play("boom")
 	Game.add_shake(0.6)
 	Net.zone("slam", at, radius, might() * 1.25, def.level, 0.0, element())
+	if Game.world.delve: Game.world.delve.jolt(at, radius)
 ## Sand bursting out of the ground in a circle.
 func _erupt(at: Vector3, radius: float, dmg: float, elem := element()) -> void:
 	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
@@ -559,6 +573,7 @@ func _turn() -> void:
 		if Game.world.weather: Game.world.weather.start()
 	elif b.has("drink") and hp < def.hp * b.drink:
 		_turned = true
+		if Game.world.delve: Game.world.delve.put("rage", true)
 		state = "drink"
 		_t = DRINK
 		_again = 0
@@ -775,6 +790,39 @@ func _pursue(far: float, delta: float) -> float:
 	# always a little faster than you can sprint
 	return maxf(def.pursuit.speed, Player.RUN * Player.SPRINT * (1 + Game.stats.speed / 100) * 1.35) if _burst > 0 else float(def.speed)
 
+## Back and forth between the places in "walk", with a look round at each.
+var _leg := 0
+func _patrol(delta: float) -> Vector3:
+	var to := Vector3(zone.walk[_leg][0], 0, zone.walk[_leg][1])
+	if Combat.flat_dist(global_position, to) > 0.7:
+		_t = 1.6
+		return _walk(Combat.angle_to(global_position, to), def.speed * 0.4, delta)
+	facing += sin(Game.time * 2.5) * delta * 1.4
+	if _t <= 0: _leg = (_leg + 1) % zone.walk.size()
+	return Vector3.ZERO
+
+## Over the edge, and down.
+func _plunge() -> void:
+	Game.pop(Game.player.global_position.move_toward(global_position, 6.0) + Vector3.UP * 2, "Down it goes", Color("#ffe08a"), 1.2)
+	Sfx.play("thud")
+	hp = 0
+	global_position = _home + Vector3.UP * 0.2 if not Game.world.delve.pit(_home.x, _home.z) else Game.player.global_position # so what it carried isn't lost
+	_die()
+
+## Ran headlong into a pillar.
+func _stagger() -> void:
+	_move = ""
+	_art = {}
+	state = "chase"
+	_cd = 1.0
+	stun = 3.2
+	_mark_with("expose", 5.0)
+	_push = Combat.dir(facing + PI) * 6
+	Sfx.play("boom")
+	Game.add_shake(0.5)
+	Game.fx.burst(global_position + Vector3.UP * 2, ["#857a90", "#ffe08a"], 40, {"speed": 5.0, "up": 5.0, "size": 0.2})
+	Game.pop(global_position + Vector3.UP * 3.2, "Dazed!", Color("#ffe08a"), 1.5)
+
 func _walk(a: float, speed: float, delta: float) -> Vector3:
 	facing = lerp_angle(facing, a, minf(1, delta * 10))
 	speed *= haste * (1.35 if spurred > 0 else 1.0)
@@ -832,11 +880,13 @@ func _live(delta: float) -> void:
 		var from_home := Combat.flat_dist(at, _home)
 		match state:
 			"idle", "walk":
-				if _t <= 0 and not def.has("still"):
+				if zone.has("walk"): go = _patrol(delta)
+				elif zone.has("face"): facing = lerp_angle(facing, zone.face, minf(1, delta * 3)) # on guard
+				elif _t <= 0 and not def.has("still"):
 					state = "walk" if state == "idle" else "idle"
 					_t = randf_range(1, 3.2)
 					_dir = Combat.angle_to(at, _home) if from_home > 6 else randf() * TAU
-				if state == "walk": go = _walk(_dir, def.speed * 0.4, delta)
+				if state == "walk" and not zone.has("walk") and not zone.has("face"): go = _walk(_dir, def.speed * 0.4, delta)
 				var found := _look_about(delta)
 				if found:
 					foe = found
@@ -848,6 +898,9 @@ func _live(delta: float) -> void:
 					_cd = 0.4
 					Game.pop(at + Vector3.UP * 1.9, "!", Color("#ffd23d"), 1.4)
 			"chase":
+				if zone.has("horn") and not zone.has("blown"):
+					zone.blown = true
+					Game.world.delve.horn(self)
 				# Hitting it keeps it coming, wherever you lead it. Otherwise it gives up in time.
 				var angry := Game.time - _seen < GRUDGE
 				if p.hidden() and Game.time - _seen > 3.0 and far > 3.0 and not _sees(p): _gone += delta # crawl out of sight and it loses you
@@ -978,12 +1031,16 @@ func _live(delta: float) -> void:
 	_push = _push.move_toward(Vector3.ZERO, delta * maxf(6, _push.length() * 7))
 	var next := at + go * delta * 3
 	if at.y < WorldMap.WATER + 2.0 and WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO # stays out of the water, but crosses above it
+	if Game.world.delve and _push.length() < 4 and is_on_floor() and Game.world.delve.pit(at.x + go.x * delta * 4, at.z + go.z * delta * 4) and not Game.world.delve.pit(at.x, at.z): go = Vector3.ZERO # minds the edge, unless it's thrown over
 	velocity = Vector3(go.x, velocity.y - 24 * delta if not is_on_floor() else -1.0, go.z)
 	move_and_slide()
 	var safe := WorldMap.keep_out(at, global_position)
 	if safe != global_position:
 		global_position = safe
 		velocity.y = 0.0
+	if Game.world.delve:
+		if Game.world.delve.fallen(global_position): return _plunge()
+		if _move == "charge" and state == "strike" and is_on_wall() and Game.world.delve.pillar(global_position, facing): _stagger()
 	if def.has("boss") and state != "home":
 		_call_help()
 		_turn()
@@ -1012,6 +1069,7 @@ func _live(delta: float) -> void:
 		frame = 0 if _hurt > 0.08 else 1
 		doll.flash(0.75)
 	elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
+	elif shielded(): doll.flash(0.34 + 0.12 * sin(Game.time * 6), Color("#ffe08a"))
 	elif warded > 0: doll.flash(0.3 + 0.1 * sin(Game.time * 8), Color("#8fe0ff"))
 	elif spurred > 0: doll.flash(0.18 + 0.1 * sin(Game.time * 12), Color("#ffb14a"))
 	elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))
@@ -1034,8 +1092,8 @@ func _live(delta: float) -> void:
 
 # ---------- In someone else's party ----------
 ## A picture of one of the host's monsters. `follow` keeps it up to date.
-static func mirror(kind: String, number: int, at: Vector3) -> Mob:
-	var m := Mob.new(kind, {})
+static func mirror(kind: String, number: int, at: Vector3, spot := 0) -> Mob:
+	var m := Mob.new(kind, Delve.berth(spot - 1) if spot and WorldMap.in_dungeon() and spot <= WorldMap.info(WorldMap.id).MOBS.size() else {})
 	m.mirrored = true
 	m.nid = number
 	m.collision_mask = 0
@@ -1097,6 +1155,7 @@ func _show(delta: float) -> void:
 		global_position = global_position.lerp(_to + _drift * minf(_heard, 0.15), 1.0 - exp(-16.0 * delta))
 		if _hurt > 0: doll.flash(0.75)
 		elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))
+		elif shielded(): doll.flash(0.34 + 0.12 * sin(Game.time * 6), Color("#ffe08a"))
 		elif warded > 0: doll.flash(0.3 + 0.1 * sin(Game.time * 8), Color("#8fe0ff"))
 		elif spurred > 0: doll.flash(0.18 + 0.1 * sin(Game.time * 12), Color("#ffb14a"))
 		elif slow > 0: doll.flash(0.35, Color("#7cc4ff"))

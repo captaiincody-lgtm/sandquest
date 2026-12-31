@@ -20,7 +20,8 @@ var _foliage: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
 var _water: MeshInstance3D
 var _smoke_at := Vector3.ZERO
-var cave: Cave
+var cave: Cave            ## the rooms, in a dungeon
+var delve: Delve          ## its gates, traps and progress
 var mood := Mood.new()
 var weather: Weather
 var things: Array = []
@@ -38,11 +39,11 @@ func build() -> void:
 	add_child(small)
 	_light()
 	_land()
-	if WorldMap.id == "sunscar":
-		cave = Tomb.new()
-		Desert.new(self).build()
+	if WorldMap.in_dungeon():
+		cave = {"warren": Warren, "tomb": Tomb}[WorldMap.CAVE.look].new()
+		delve = Delve.new()
+	elif WorldMap.id == "sunscar": Desert.new(self).build()
 	else:
-		cave = Cave.new()
 		_road_edges()
 		_town()
 		_ruins()
@@ -53,7 +54,8 @@ func build() -> void:
 	grove.grow()
 	add_child(mood)
 	add_child(preload("res://world/atmosphere.gd").new())
-	add_child(cave)
+	if cave: add_child(cave)
+	if delve: add_child(delve)
 	if WorldMap.STORMS:
 		weather = Weather.new()
 		add_child(weather)
@@ -64,6 +66,7 @@ func enter() -> void:
 	Game.world = self
 	Game.things = things
 	mood.reset()
+	if cave: mood.inside = 1.0
 	if weather: weather.reset()
 	if brush: brush.reset()
 	_on_setting("")
@@ -72,7 +75,7 @@ func _on_setting(_k: String) -> void:
 	if not is_inside_tree(): return
 	mood.refresh()
 	sun.shadow_enabled = Settings.at("shadows")
-	if _grown != int(Settings.at("foliage")): _plant()
+	if _grown != int(Settings.at("foliage")) and not cave: _plant()
 
 func r(a := 0.0, b := 1.0) -> float: return _rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return WorldMap.height(x, z)
@@ -180,10 +183,13 @@ func _land() -> void:
 			tint.append(Color(t, t, t))
 			nrm.append(Vector3(WorldMap.vert(i - 1, j) - WorldMap.vert(i + 1, j), 2, WorldMap.vert(i, j - 1) - WorldMap.vert(i, j + 1)).normalized())
 	var chunks := {} # 40 m squares, so off-screen land is skipped. Cave floors use small ones to stay under the light limit.
+	var inner: Array = WorldMap.CAVE.get("tiles", [])
+	var buried: bool = WorldMap.CAVE.get("buried", false) # nobody will ever see the top of the rock
 	for j in S:
 		for i in S:
+			if buried and not (WorldMap.roofed(i - H, j - H) or WorldMap.roofed(i + 1 - H, j - H) or WorldMap.roofed(i - H, j + 1 - H) or WorldMap.roofed(i + 1 - H, j + 1 - H)): continue
 			var id := WorldMap.tile_at(i - H + 0.5, j - H + 0.5)
-			var at := Vector3i(floori(i / 12.0), floori(j / 12.0), 1) if id in WorldMap.CAVE.tiles else Vector3i(floori(i / 40.0), floori(j / 40.0), 0)
+			var at := Vector3i(floori(i / 12.0), floori(j / 12.0), 1) if id in inner else Vector3i(floori(i / 40.0), floori(j / 40.0), 0)
 			if not chunks.has(at): chunks[at] = {}
 			if not chunks[at].has(id): chunks[at][id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
 			var q: Array = chunks[at][id]
@@ -213,6 +219,7 @@ func _land() -> void:
 		wall.shape = plane
 		body.add_child(wall)
 	add_child(body)
+	if WorldMap.in_dungeon(): return
 	_water = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(64, 60)
@@ -700,6 +707,11 @@ func populate() -> void:
 	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
 	for q in WorldMap.PORTALS: _place(Portal.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	for q in WorldMap.HOARDS: _place(Hoard.new(q), Vector3(q.x, h(q.x, q.z), q.z))
+	for q in WorldMap.DOORS: _place(DungeonDoor.new(q), Vector3(q.x, h(q.x + sin(q.turn) * 2, q.z + cos(q.turn) * 2), q.z))
+	if delve:
+		brush = Rubble.new()
+		add_child(brush)
+		return delve.furnish()
 	_place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	brush = Brush.new()
@@ -712,5 +724,6 @@ func _place(n: Node3D, pos: Vector3) -> void:
 	things.append(n)
 
 func _process(delta: float) -> void:
+	if cave: return
 	forge.light_energy = 2.4 + sin(Game.time * 13) * 0.25 + sin(Game.time * 7.3) * 0.3
 	if Game.fx and randf() < delta * 6: Game.fx.burst(_smoke_at, ["#8a8590", "#a9a4ad"], 1, {"grav": -2.0, "speed": 0.4, "up": 1.0, "size": 0.35, "life": 2.2})

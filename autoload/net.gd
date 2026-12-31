@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 4               ## raise this when a change would confuse an older copy of the game
+const VERSION := 5               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
@@ -286,7 +286,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active()}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -298,7 +298,9 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else ""}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else ""}
+
+static func _stuck(v: Variant) -> Array: return v.filter(func(k): return k is String and Stickers.ALL.has(k)).slice(0, Stickers.SLOTS) if v is Array else []
 
 func share_card() -> void: if on() and Game.p: _card.rpc(card())
 
@@ -326,7 +328,7 @@ func _hello(version: int, c: Dictionary) -> void:
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -350,7 +352,7 @@ func _refuse(why: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _come_in(map: String, at: Vector2, facing: float) -> void:
-	if state != JOINING or not WorldMap.MAPS.has(map): return
+	if state != JOINING or not WorldMap.exists(map): return
 	state = JOINED
 	storm = []
 	note = "You're in %s's party." % crew[1].name
@@ -376,7 +378,7 @@ func ask_travel(map: String, at: Vector2, facing: float) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_travel(map: String, at: Vector2, facing: float) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if hosting() and crew.has(id) and WorldMap.MAPS.has(map): _depart(map, at, facing, crew[id].name)
+	if hosting() and crew.has(id) and WorldMap.exists(map): _depart(map, at, facing, crew[id].name)
 
 func _depart(map: String, at: Vector2, facing: float, who: String) -> void:
 	if _leaving or main.crossing: return
@@ -391,12 +393,12 @@ func _depart(map: String, at: Vector2, facing: float, who: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _all_aboard(who: String, map: String) -> void:
-	if WorldMap.MAPS.has(map): Game.banner.emit(MapArt.info(map).NAME, "%s found the way. The party leaves in 3 seconds" % who.left(16), Color("#e2c4ff"))
+	if WorldMap.exists(map): Game.banner.emit(MapArt.info(map).NAME, "%s found the way. The party leaves in 3 seconds" % who.left(16), Color("#e2c4ff"))
 	Sfx.play("portal")
 
 @rpc("authority", "call_remote", "reliable")
 func _travel(map: String, at: Vector2, facing: float) -> void:
-	if guest() and WorldMap.MAPS.has(map): main.travel(map, at + Vector2.from_angle(randf() * TAU) * 1.3, facing)
+	if guest() and WorldMap.exists(map): main.travel(map, at + Vector2.from_angle(randf() * TAU) * 1.3, facing)
 
 # ---------- Every tick ----------
 func _process(delta: float) -> void:
@@ -429,7 +431,7 @@ func _send_mobs(id: int) -> void:
 	var at: Vector3 = allies[id].global_position
 	var b := StreamPeerBuffer.new()
 	var kinds := Monsters.ALL.keys()
-	b.put_u8(WorldMap.MAPS.keys().find(WorldMap.id))
+	b.put_u8(WorldMap.names().find(WorldMap.id))
 	for m in Game.mobs:
 		if not m.alive() or Combat.flat_dist(m.global_position, at) > 72: continue
 		b.put_u16(m.nid)
@@ -446,12 +448,12 @@ func _send_mobs(id: int) -> void:
 		b.put_u8(int(clampf(m.doll.flip / TAU, 0, 1) * 255))
 		b.put_u8(int(m.buried()) | int(m.dormant()) << 1 | int(m.stun > 0) << 2 | int(m.warded > 0) << 3 | int(m.spurred > 0) << 4 | int(m.slow > 0) << 5 | int(m._hurt > 0) << 6 | int(m.superior) << 7)
 		b.put_u8(int(clampf(m.noticing, 0, 1) * 255))
-		b.put_u8(0) # room to grow without breaking the layout
+		b.put_u8(m.zone.get("spot", -1) + 1) # which of a dungeon's own it is, for its name and its idols
 		b.put_u16(m.ail_mask())
 		if b.get_size() > 1150: # one packet's worth
 			_mobs.rpc_id(id, b.data_array)
 			b.clear()
-			b.put_u8(WorldMap.MAPS.keys().find(WorldMap.id))
+			b.put_u8(WorldMap.names().find(WorldMap.id))
 	if b.get_size() > 1: _mobs.rpc_id(id, b.data_array)
 
 @rpc("authority", "call_remote", "unreliable", 2)
@@ -459,7 +461,7 @@ func _mobs(data: PackedByteArray) -> void:
 	if not guest() or not Game.playing or main.crossing or not Game.player: return
 	var b := StreamPeerBuffer.new()
 	b.data_array = data
-	var maps := WorldMap.MAPS.keys()
+	var maps := WorldMap.names()
 	if data.is_empty() or maps[mini(b.get_u8(), maps.size() - 1)] != WorldMap.id: return
 	var kinds := Monsters.ALL.keys()
 	while b.get_available_bytes() >= MOB_BYTES:
@@ -467,7 +469,7 @@ func _mobs(data: PackedByteArray) -> void:
 		var kind := b.get_u8()
 		var at := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var q := {"hp": b.get_u16() / 65535.0, "facing": b.get_u8() / 255.0 * TAU, "state": STATES[mini(b.get_u8(), STATES.size() - 1)], "pose": POSES[mini(b.get_u8(), POSES.size() - 1)], "frame": b.get_8(), "rate": b.get_u8() / 40.0, "air": b.get_u8() / 40.0, "grow": b.get_u8() / 80.0, "flip": b.get_u8() / 255.0 * TAU, "flags": b.get_u8(), "noticing": b.get_u8() / 255.0}
-		b.get_u8()
+		var spot := b.get_u8()
 		q.ails = b.get_u16()
 		if kind >= kinds.size() or not at.is_finite(): continue
 		if Time.get_ticks_msec() - _fallen.get(nid, -9999) < 1500: continue
@@ -476,7 +478,7 @@ func _mobs(data: PackedByteArray) -> void:
 			Game.mobs.erase(m)
 			m.queue_free()
 			m = null
-		if m == null: m = Mob.mirror(kinds[kind], nid, at)
+		if m == null: m = Mob.mirror(kinds[kind], nid, at, spot)
 		m.follow(at, q)
 
 func mob(nid: int) -> Mob:
@@ -507,6 +509,39 @@ func speak(who: String, at: Vector3, fn: Callable) -> void:
 	fn.call()
 	voice = was
 	mouth = there
+
+## The same, for something with an answer.
+func speak_for(at: Vector3, fn: Callable) -> bool:
+	var out := [false]
+	speak("hero", at, func(): out[0] = fn.call())
+	return out[0]
+
+# ---------- Dungeons ----------
+func _delve() -> Delve: return Game.world.delve if Game.world and not main.crossing else null
+@rpc("authority", "call_remote", "reliable")
+func _flag(flag: String, v: Variant) -> void: if guest() and _delve(): _delve().note(flag, v)
+## A friend pulled, hit, lit or fell into something. The host works out what comes of it.
+@rpc("any_peer", "call_remote", "reliable")
+func _touch(id: String, how: String) -> void:
+	var who := multiplayer.get_remote_sender_id()
+	if hosting() and allies.has(who) and allies[who].here and _delve(): speak("mob", allies[who].global_position, func(): _delve().touch(id, how.left(8)))
+## Asks the host how things stand in here, until it answers.
+func ask_delve() -> void:
+	var where := Game.world
+	_told = false
+	while guest() and Game.world == where and not _told:
+		_ask_delve.rpc_id(1, WorldMap.id)
+		await get_tree().create_timer(1.0).timeout
+var _told := false
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_delve(which: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if hosting() and crew.has(id) and WorldMap.id == which and _delve(): _story.rpc_id(id, which, _delve().flags, _delve().clock)
+@rpc("authority", "call_remote", "reliable")
+func _story(which: String, flags: Dictionary, clock: float) -> void:
+	if not guest() or WorldMap.id != which or not _delve(): return
+	_told = true
+	_delve().catch_up(flags, clock)
 
 var _fallen := {}                ## monster number -> when it fell, so a late packet can't raise it
 func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior)

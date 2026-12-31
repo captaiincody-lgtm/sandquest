@@ -63,6 +63,7 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 static func _weight(m: Mob) -> float:
 	var k := Monsters.shrugs(m.def.level)
 	if m.warded > 0: k *= 0.5
+	if m.shielded(): k *= 0.1
 	if m.ailing("dark"): k *= 1.12
 	if m.ailing("expose"): k *= 1.2
 	return k * Game.player.zeal()

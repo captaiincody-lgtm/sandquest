@@ -4,6 +4,7 @@ const FIELDS := 11
 var peer := 0
 var who := {}
 var doll := Doll.new()
+var flair := Flair.new()
 var here := false        ## in the same map as you
 var facing := 0.0
 var velocity := Vector3.ZERO
@@ -21,6 +22,7 @@ var _hidden := false
 func _init(id := 0, c := {}) -> void:
 	peer = id
 	add_child(doll)
+	add_child(flair)
 	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	visible = false
 	dress(c)
@@ -29,6 +31,7 @@ func dress(c: Dictionary) -> void:
 	who = c
 	doll.who = c
 	doll.refresh()
+	flair.wear(c.get("flair", []))
 
 func hidden() -> bool: return sneaking or _misted
 func unseen() -> bool: return _smoked

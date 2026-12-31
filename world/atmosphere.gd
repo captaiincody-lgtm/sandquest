@@ -57,7 +57,7 @@ func sample(center: Vector3, t: float, rain: float, storm: float, dive: float) -
 	_count = 0
 	multimesh.visible_instance_count = 0
 	if WorldMap.roofed(center.x,center.z): return
-	var desert := WorldMap.id == "sunscar"
+	var desert := WorldMap.id in ["sunscar", "tomb"]
 	var low: bool = Settings.at("foliage") == 0
 	var density := .5 if low else 1.0
 	var wet := 0.0 if desert or dive > .05 else rain

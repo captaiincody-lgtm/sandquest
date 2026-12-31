@@ -1,3 +1,5 @@
+import { bladePose, bladeArms, bladeWeapon, BLADES } from './blades.js';
+export { BLADES };
 import { archeryPose, archeryArms, archeryWeapon, ARCHERY } from './archery.js';
 export { ARCHERY };
 import { swingPose } from './two_handed.js';
@@ -88,6 +90,7 @@ function rig(p) {
     R.hand = [-0.035, 1.1, 0.33 - p.draw * 0.4];
   }
   for (const a of [R,L]) a.elbow = a.sh.map((v,i) => (v + a.hand[i])/2 + [v * 0.17,-0.055,-0.08][i]);
+  if (p.blades) bladeArms(p.blades,R,L);
   if (p.archery) archeryArms(p.archery,R,L);
   if (p.swing) {
     const {at,half} = p.swing;
@@ -247,6 +250,7 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
+  if (w === 'blades') return { ...base, ...bladePose(anim,f) };
   if (w === 'archery') return { ...base, ...archeryPose(anim,f) };
   if (w === 'swing') return { ...base, ...swingPose(anim,f) };
   if (w === 'thrust') {
@@ -319,6 +323,7 @@ export const bodyFrame = (cls, w, a, f, dye, female = false) => body(dyed(LOOKS[
 export const dressFrame = (cls, slot, w, a, f, dye) => { const [k, ...c] = DRESS[cls][slot], L = dyed(LOOKS[cls], dye), g = rig(pose(w, a, f)); return mark(body(DUMMY, g), tucked(g, k, GEAR[k](g, ...c.map((n) => (n === 'bandana' && dye ? dye[1] : L[n]))))); };
 export function gearFrame([k,...c],w,a,f,id) {
   const g=rig(pose(w,a,f));
+  if (w === 'blades' && k === 'dagger_off') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,id,true)));
   const parts=id==="grubtooth_shiv" ? fitReach(relic("daggers",g,true)) : id==="scorpion_fang" ? fitReach(sunRelic("daggers",g,true)) : GEAR[k](g,...c);
   if(armor.has(id)) parts.push(...trim(id,g));
   if(desert.has(id)) parts.push(...sunTrim(id,g));
@@ -326,6 +331,7 @@ export function gearFrame([k,...c],w,a,f,id) {
 }
 export const weaponFrame = (w, a, f, named = false) => {
   const g = rig(pose(w, a, f));
+  if (w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));
   if (w === 'archery') return mark(body(DUMMY,g),archeryWeapon(g,named));
   const parts = spares.has(named) ? spare(named, g, { rod, ball }) :
     named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g);

@@ -27,6 +27,7 @@ A folder can hold several kinds of sheet. **Rows** are facings, **columns** are 
 | `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
 | `water.png` (40) | tread 0–7, crawl 8–15, dive 16–23, glide 24–31, rise 32–39 |
 | `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
+| `blades.png` (40) | Thief specializations. Quick cut 0–7, return 8–15, spin 16–23, lunge 24–31 and shuriken cast 32–39. Rebuild with `node tools/placeholder_art/generate.js --blades`. |
 | `archery.png` (40) | Bowman snap shot 0–7 and triple shot 8–15, Longbowman 16–23, Crossbowman shot 24–31 and stationary reload 32–39. Rebuild with `node tools/placeholder_art/generate.js --archery`. |
 | `thrust.png` (24) | Spearman jab 0–7, high jab 8–15, heavy thrust 16–23. Rebuild with `node tools/placeholder_art/generate.js --thrust`. |
 | `sweep.png` (10) | Spearman sweep, contact on frame 6. |
@@ -155,7 +156,7 @@ Everything works now with placeholder art.
 ## New in the tier 2 classes update
 Everything works now with placeholder art. The fifteen classes are in `data/jobs.gd`.
 - **Outfits**: a tier 2 class still wears its first class's clothes. New bodies would go in `body/<job>` and need a line in `Doll.layers`.
-- **Attack poses** are borrowed, because every body and every piece of gear needs a sheet per pose. Spearmen and Berserkers have matching two-handed body, weapon and gear layers for normal attacks. The scepter uses the staff's, the tanto and short sword use the daggers' (the empty hand still moves), and the bomb barrel uses the fists'.
+- **Attack poses** are borrowed, because every body and every piece of gear needs a sheet per pose. Spearmen and Berserkers have matching two-handed body, weapon and gear layers for normal attacks. The scepter uses the staff's, the advanced Thief uses dedicated blade poses, and the bomb barrel uses the fists'.
 - **Weapons**: 15 generated ones (`tools/placeholder_art/spares.js`). `weapon/other_pistol` is the Gunslinger's second gun, whichever pistol it really is.
 - **Icons**: 75 skills and 15 weapons, generated.
 - **Skill diagrams** on the Skills page: the new skills share four simple ones (line, spot, circle, self).

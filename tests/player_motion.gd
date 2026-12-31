@@ -80,7 +80,43 @@ func check_ranger_moves() -> void:
 		check(Player.reload_frame(1.7*(1-(f+.5)/8),1.7) == f,"Crossbow reload")
 	check(Player.ranger_move("",1) == "","Base Ranger unchanged")
 
+func check_thief_moves() -> void:
+	var fx := Fx.new()
+	add_child(fx)
+	for job in ["rogue","ninja","stalker"]:
+		var kind: String = Jobs.ALL[job].weapons[0]
+		for variant in ["male","female"]:
+			var hero := Game.new_character("thief",variant)
+			hero.job = job
+			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			hero.equip.off = {"id":"twinfang"} if job == "rogue" else null
+			var steps := Classes.combo(hero,kind)
+			for i in steps.size()+1:
+				var heavy := i == steps.size()
+				var spec := Classes.weapon(hero,kind,heavy)
+				if not heavy: spec.merge(steps[i],true)
+				var move := Player.thief_move(job,i,heavy)
+				var pose := Player.strike_pose(move,4,heavy)
+				check(Doll.PLAYER_ANIMS[pose[0]][0] == "blades",move + " pose")
+				for row in 8:
+					check(Doll.textures(hero,pose[0],row).size() >= (3 if job == "rogue" else 2),move+" layers")
+				for speed in [.75,1.0,2.0]:
+					var hit: float = spec.hit/speed
+					check(Player.weapon_frame(move,hit-.0001,hit,spec.time/speed) == 3,move+" windup")
+					check(Player.weapon_frame(move,hit,hit,spec.time/speed) == 4,move+" hit")
+				if spec.kind == "ranged":
+					check(move == "star_cast" and spec.proj == "star","Ninja release")
+				else:
+					check((move == "whirl") == (spec.arc == 360),move+" spin arc")
+					fx.swing(Vector3.ZERO,0,spec.range,spec.arc,move,heavy or i == steps.size()-1,i%2 == 1)
+					var mesh := fx.get_child(-1) as MeshInstance3D
+					check(mesh != null and mesh.mesh.get_aabb().size.z > 0,move+" trail")
+	await get_tree().create_timer(.5).timeout
+	check(fx.get_child_count() == 1,"Blade trails retired")
+	fx.queue_free()
+
 func _ready() -> void:
+	await check_thief_moves()
 	check_ranger_moves()
 	await check_fighter_moves()
 	for sheet in Doll.COLUMNS:

@@ -108,6 +108,15 @@ func dash(speed: float, sec: float) -> void:
 	_dash_t = sec
 
 # ---------- Actions ----------
+# Keep the hit shapes in Classes.COMBOS. The trail name identifies the
+# choreography, including the Rogue's circular fourth cut and final dash.
+static func thief_move(job: String, step: int, heavy: bool) -> String:
+	match job:
+		"rogue": return "twin_cross" if heavy else ["right_fang","left_fang","twin_cross","whirl","fang_dash"][step]
+		"ninja": return "star_cast" if heavy else ["moon_cut","moon_rise","moon_dash"][step]
+		"stalker": return "ambush" if heavy else ["shade_rise","shade_cut","shade_dash"][step]
+	return ""
+
 static func ranger_move(job: String, count: int) -> String:
 	match job:
 		"bowman": return "triple_shot" if count == 3 else "snap_shot"
@@ -145,6 +154,15 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 			return mini(3,int(3*draw/ready))
 		var recovery := (elapsed-hit)/maxf(duration-hit,.001)
 		return mini(7,4+int(sqrt(recovery)*4.0)) if move != "bolt_shot" else mini(7,4+int(recovery*4.6))
+	if move == "whirl":
+		if elapsed < hit: return mini(3,int(4*elapsed/maxf(hit,.001)))
+		return mini(7,4+int(4*(elapsed-hit)/maxf(.001,duration-hit)))
+	if move in ["moon_cut","moon_rise","star_cast","ambush"] and elapsed < hit:
+		var lead := elapsed / maxf(hit,.001)
+		if lead < .16: return 0
+		if lead < .34: return 1
+		if lead < .81: return 2
+		return 3
 	if move not in ["reap","hew","backswing","cleave","rupture"]:
 		return strike_frame(elapsed,hit,duration)
 	if elapsed < hit:
@@ -178,6 +196,13 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 
 static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
 	match move:
+		"right_fang","moon_cut","shade_cut": return ["quick_cut",frame]
+		"left_fang","moon_rise","shade_rise": return ["return_cut",frame]
+		"twin_cross": return ["return_cut",[0,2,2,3,4,4,5,7][frame]]
+		"whirl": return ["blade_turn",frame]
+		"fang_dash","moon_dash","shade_dash": return ["low_lunge",frame]
+		"ambush": return ["low_lunge",[0,1,2,2,4,5,5,7][frame]]
+		"star_cast": return ["star_cast",frame]
 		"riposte": return ["attack", [7,6,5,5,4,3,2,1][frame]]
 		"snap_shot", "triple_shot", "full_draw", "bolt_shot": return [move,frame]
 		"jab", "jab_high", "lance", "reap", "hew", "backswing", "cleave", "rupture": return [move, frame]
@@ -210,7 +235,9 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	var move := fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
+	var move := thief_move(Game.p.job,_combo,heavy)
+	if move == "":
+		move = fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
 	var trail: String = move if move else ("sword" if weapon == "scepter" else w.get("sheet", weapon))
 	act = {"type": "heavy" if heavy else "attack", "move": move, "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if weaves: Weave.trigger(self, hand)

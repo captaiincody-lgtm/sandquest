@@ -24,6 +24,9 @@ func check_fighter_moves() -> void:
 	var fx := Fx.new()
 	add_child(fx)
 	var names := []
+	for row in 8:
+		check(Doll.torso_row("backswing",2,row) == (row+4)%8, "Cape turns with shoulders")
+		check(Doll.torso_row("backswing",6,row) == row, "Facing restored at impact")
 	for job in ["knight","spearman","berserker"]:
 		var weapon: String = Jobs.ALL[job].weapons[0]
 		for i in 4:
@@ -31,9 +34,20 @@ func check_fighter_moves() -> void:
 			var move := Player.fighter_move(job, heavy, i == 2, i == 1)
 			check(move != "" and move not in names, job + " move " + str(i))
 			names.append(move)
-			for f in 8:
+			var contact := 6 if job == "berserker" or move == "reap" else 4
+			for speed in [.75,1.0,2.0]:
+				var hit: float = .2/speed
+				check(Player.weapon_frame(move,hit-.0001,hit,hit*2) == contact-1,move + " windup")
+				check(Player.weapon_frame(move,hit,hit,hit*2) == contact,move + " impact")
+			for f in (10 if contact == 6 else 8):
 				var pose := Player.strike_pose(move,f,heavy)
-				check(pose[0] in ["attack","heavy"] and pose[1] in range(8),move + " frame")
+				if job == "spearman" and i != 2:
+					check(pose == [move,f] and Doll.PLAYER_ANIMS[move][0] == "thrust", move + " grip")
+				elif contact == 6:
+					var sheet := "sweep" if move == "reap" else "swing"
+					check(pose == [move,f] and Doll.PLAYER_ANIMS[move][0] == sheet,move + " two hands")
+				else:
+					check(pose[0] in ["attack","heavy"] and pose[1] in range(8),move + " frame")
 			var spec: Dictionary = Classes.WEAPONS[weapon].duplicate(true)
 			spec.merge(spec.heavy if heavy else Classes.COMBOS[weapon][i],true)
 			fx.swing(Vector3.ZERO,0,spec.range,spec.arc,move,i >= 2,i == 1)
@@ -69,6 +83,14 @@ func _ready() -> void:
 			var hero := Game.new_character(cls, variant)
 			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
 				hero.dyes = {"outfit": dye} if dye else {}
+				if cls == "fighter":
+					hero.equip.main = {"id":"vanguard_spear"}
+					hero.equip.off = null
+					for move in ["jab","jab_high","lance","reap"]:
+						check(Doll.textures(hero,move,2).size() >= 2,variant + " " + dye + " " + move)
+					for id in ["ravager","training_greatsword","warren_splitter","sun_kings_verdict"]:
+						hero.equip.main = {"id":id}
+						check(Doll.textures(hero,"rupture",2).size() >= 2,id + " greatsword")
 				var layers := Doll.layers(hero, false, "water")
 				check(layers[0].begins_with("body/"), "Missing swimmer")
 				for layer in layers:

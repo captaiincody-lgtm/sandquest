@@ -1,3 +1,5 @@
+import { swingPose } from './two_handed.js';
+export { REAP, FURY } from './two_handed.js';
 import { spare, spares } from './spares.js';
 import { desert, sunTrim, sunRelic } from './sunscar.js';
 import { armor, trim, relic } from "./warren.js";
@@ -11,6 +13,7 @@ const D = Math.PI / 180;
 export const WATER = ['tread','swim','dive','glide','rise'].map(a => [a, 8]);
 export const BASE = [['idle', 8], ['run', 10], ['roll', 8], ['jump', 4], ['hurt', 2]];
 export const TOOLS = [['chop', 8], ['mine', 8], ['fish', 8], ['forage', 8], ['dig', 8]];
+export const THRUST = [['jab',8], ['jab_high',8], ['lance',8]];
 export const ATTACK = [['attack', 8], ['heavy', 8]];
 import { MOB, beast, slime } from './wildlife.js';
 export const NPC = [['idle',8],['work',12]];
@@ -83,13 +86,40 @@ function rig(p) {
     R.hand = [-0.035, 1.1, 0.33 - p.draw * 0.4];
   }
   for (const a of [R,L]) a.elbow = a.sh.map((v,i) => (v + a.hand[i])/2 + [v * 0.17,-0.055,-0.08][i]);
+  if (p.swing) {
+    const {at,half} = p.swing;
+    for (const a of [R,L]) {
+      a.hand = at(a === R ? -half : half);
+      a.elbow = a.sh.map((v,i) => (v+a.hand[i])*.5);
+      a.elbow[0] += a === R ? -.13 : .13;
+      a.elbow[1] -= .14;
+    }
+  }
+  if (p.thrust !== undefined) {
+    // The shaft travels on a fixed world-space line. Undo the torso lean
+    // before posing both hands so gloves and bare hands share the same grips.
+    const c = Math.cos(p.lean*D), s = Math.sin(p.lean*D);
+    const y = p.height + cr - .6;
+    // Lead with the left shoulder and brace the rear elbow behind the grip.
+    L.sh = [.115,1.06,.275];
+    R.sh = [-.275,1.06,-.12];
+    for (const arm of [R,L]) {
+      const rear = arm === R;
+      const z = p.thrust + (rear ? 0 : .53) - p.drive;
+      arm.hand = [-.43, .6+c*y+s*z, c*z-s*y];
+      arm.elbow = arm.sh.map((v,i) => (v+arm.hand[i])*.5);
+      arm.elbow[0] += rear ? -.055 : .10;
+      arm.elbow[1] -= p.bend;
+      arm.elbow[2] -= rear ? .18 : .04;
+    }
+  }
   if (p.water !== undefined) {
     const tilt = q => move(turn(q, rotX(p.water * D), [0,.91,0]), [0,p.bob,0]);
     return {p, R, L, legs: [leg(-1),leg(1)], low: tilt,
       up: q => tilt(turn(q, rotY(p.twist * D)))};
   }
   const all = q => p.tuck ? move(turn(q, rotX(p.roll * D), [0,0.61,0.46]), [0,p.rollY,-0.46]) : q;
-  return {p, R, L, legs: [leg(-1),leg(1)], low: all,
+  return {p, R, L, legs: [leg(-1),leg(1)], low: p.pivot ? q => turn(q,rotY(p.pivot*D)) : all,
     up: q => all(move(turn(turn(q, rotY((p.twist || 0)*D)), rotX((p.lean || 0)*D), [0,0.6,0]), [0,(p.y || 0)-cr,p.drive || 0]))};
 }
 const HY = 1.46;
@@ -214,6 +244,17 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
+  if (w === 'swing') return { ...base, ...swingPose(anim,f) };
+  if (w === 'thrust') {
+    const heavy = anim === 'lance', high = anim === 'jab_high';
+    // Guard, coil, drive, contact on frame four, then draw the point back.
+    const t = (heavy ? [.33,.12,0,.39,1,.97,.65,.33] :
+      high ? [.36,.25,.13,.56,1,.87,.59,.36] : [.33,.2,.06,.48,.96,.88,.6,.33])[f];
+    const lean = -5 + t*(heavy ? 22 : 16);
+    return { ...base, thrust: -.41 + .91*t, height: high ? .96 : heavy ? .76 : .83,
+      drive: -.12 + t*(heavy ? .41 : .34), lean, w: 90+lean, bend: .22-.17*t,
+      legs: [-43, 21+t*(heavy ? 42 : 30)], crouch: heavy ? .15-.055*t : .08 };
+  }
   if (WATER.some(([a]) => a === anim)) return waterPose(base, anim, f);
   if (w !== 'hammer') return motion(base, w, anim, f, WORK[anim] || SWINGS[w]?.[anim]);
   if (anim === 'idle') return { ...base, y: Math.sin(f*Math.PI/4)*.028, blink:f===6, w:66+Math.sin(f*Math.PI/4)*4 };
@@ -279,7 +320,13 @@ export function gearFrame([k,...c],w,a,f,id) {
   if(desert.has(id)) parts.push(...sunTrim(id,g));
   return mark(body(DUMMY,g),tucked(g,k,parts));
 }
-export const weaponFrame = (w, a, f, named = false) => { const g = rig(pose(w, a, f)); return mark(body(DUMMY, g), fitReach(spares.has(named) ? spare(named, g, { rod, ball }) : named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g))); };
+export const weaponFrame = (w, a, f, named = false) => {
+  const g = rig(pose(w, a, f));
+  const parts = spares.has(named) ? spare(named, g, { rod, ball }) :
+    named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g);
+  // The thrust fits its cell at full length. Radial clamping bends the tip off axis.
+  return mark(body(DUMMY, g), w === 'thrust' || w === 'swing' ? parts : fitReach(parts));
+};
 export const toolFrame = (a, f) => { const g = rig(pose('sword', a, f)); return mark(body(DUMMY, g), fitReach(g.up(tool(a, g.R.hand, g.p.w * D)), a === "dig")); };
 
 // Foreshorten only the extended end of a held item. Preserve the hand anchor

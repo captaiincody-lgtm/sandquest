@@ -1,15 +1,25 @@
+import { swingWeapon } from './two_handed.js';
 // The second weapon of each class: greatswords, crossbows and throwing knives. Colors come from "held" in catalog.js.
 import { ITEMS } from './catalog.js';
 const shift = (p, x, y, z) => [p[0] + x, p[1] + y, p[2] + z];
 export const spares = new Set(['training_greatsword', 'warren_splitter', 'sun_kings_verdict', 'hunting_crossbow', 'grubtooth_arbalest', 'scorpion_ballista', 'throwing_knives', 'fingerbone_fan', 'mirage_needles', 'oathkeeper', 'vanguard_spear', 'ravager', 'siegebreaker', 'falconers_bow', 'stormreach', 'moonlit_tanto', 'hushblade', 'cinderstaff', 'stormwand', 'dawn_scepter', 'titan_wraps', 'twin_revolver', 'other_pistol', 'powder_barrel', 'twinfang']);
 export function spare(id, g, { rod, ball }) {
   const p = g.p, [kind, a, b] = ITEMS[id].held;
+  if (p.swing) return swingWeapon(g,a,b,{rod,ball});
   if (p.hide) return [];
   const h = g.R.hand, w = p.w * Math.PI / 180, side = -(p.side || 0) * Math.PI / 180, C = Math.cos, S = Math.sin;
   const at = (t, u = 0) => shift(h, S(side) * t + C(side) * u, -C(w) * (C(side) * t - S(side) * u), S(w) * (C(side) * t - S(side) * u));
   const q = [];
   const blade = (from, to, wide, tip = .02) => q.push(...rod(at(-.16), at(.1), .045, .045, '#3a2a30'), ...rod(at(.12, -.13), at(.12, .13), .05, .05, b), ...rod(at(.16), at(to), wide, wide * .8, a), ...rod(at(to - .02), at(to + .14), wide * .8, tip, a), ...rod(at(.2, .02), at(to - .05, .02), .025, .02, '#ffffff'));
-  if (id === 'vanguard_spear') {
+  if (id === 'vanguard_spear' && p.thrust !== undefined) {
+    // Rigid shaft, .53 between fists, with a short wrap at each grip.
+    q.push(...rod(at(-.91),at(.73),.042,.042,'#ad6835'), ball(at(-.91),.059,'#efbd61'));
+    for (const grip of [0,.53]) q.push(...rod(at(grip-.14),at(grip+.14),.049,.049,b));
+    q.push(...rod(at(.7,-.105),at(.7,.105),.032,.032,'#efbd61'),
+      ...rod(at(.71),at(.81),.05,.113,a), ...rod(at(.81),at(1.015),.113,.01,a),
+      ...rod(at(.76),at(1.015),.032,.01,'#ffffff'));
+  }
+  else if (id === 'vanguard_spear') {
     // Slide the grip up the shaft as the arm extends, leaving room for the point
     // inside the sheet's radial crop even at full extension.
     const axis = at(1), dx = axis[0]-h[0], dz = axis[2]-h[2];

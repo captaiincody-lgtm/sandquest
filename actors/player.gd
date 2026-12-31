@@ -125,16 +125,44 @@ static func fighter_move(job: String, heavy: bool, last: bool, reverse: bool) ->
 			return "backswing" if reverse else "hew"
 	return ""
 
+# The spear carries through the target. Greatswords pause low after impact.
+static func weapon_frame(move: String, elapsed: float, hit: float, duration: float) -> int:
+	if move not in ["reap","hew","backswing","cleave","rupture"]:
+		return strike_frame(elapsed,hit,duration)
+	if elapsed < hit:
+		var t := elapsed / maxf(.001,hit)
+		if move == "reap": return mini(5,int(t*6))
+		# The second blow is already moving as the first one ends.
+		if move == "backswing":
+			if t < .08: return 0
+			if t < .29: return 1
+			if t < .51: return 2
+			if t < .70: return 3
+			if t < .86: return 4
+			return 5
+		if t < .16: return 0
+		if t < .39: return 1
+		if t < .64: return 2
+		if t < .78: return 3
+		if t < .90: return 4
+		return 5
+	var t := (elapsed-hit)/maxf(.001,duration-hit)
+	if move == "reap": return mini(9,6+int(t*4.7))
+	if move in ["hew","backswing"]:
+		if t < .14: return 6
+		if t < .40: return 7
+		if t < .74: return 8
+		return 9
+	if t < .19: return 6
+	if t < .52: return 7
+	if t < .80: return 8
+	return 9
+
 static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
-	# Reverse the full layered pose for the return cut. Hold the spear on axis
-	# through contact, then pull it back along the same line.
 	match move:
-		"riposte", "backswing": return ["attack", [7,6,5,5,4,3,2,1][frame]]
-		"jab": return ["attack", [0,1,1,2,3,3,2,1][frame]]
-		"jab_high": return ["attack", [1,1,2,2,3,3,3,2][frame]]
-		"lance": return ["attack", [7,6,6,2,3,3,6,7][frame]]
-		"cleave", "sundering", "rupture": return ["heavy", [0,1,2,2,4,5,6,7][frame]]
-		"hew": return ["attack", [0,0,1,2,4,5,6,7][frame]]
+		"riposte": return ["attack", [7,6,5,5,4,3,2,1][frame]]
+		"jab", "jab_high", "lance", "reap", "hew", "backswing", "cleave", "rupture": return [move, frame]
+		"sundering": return ["heavy", [0,1,2,2,4,5,6,7][frame]]
 	return ["heavy" if heavy else "attack", frame]
 
 func attack(heavy: bool) -> void:
@@ -172,7 +200,8 @@ func attack(heavy: bool) -> void:
 			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, trail, heavy or last, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
 			Sfx.play("heavy" if heavy or last else "swing")
-			if heavy or last: Game.add_shake(0.18)
+			if move in ["cleave","rupture"]: Game.add_shake(.25 if heavy else .21)
+			elif heavy or last: Game.add_shake(0.18)
 			return
 		if is_instance_valid(_aimed) and _aimed.alive(): facing = Combat.angle_to(global_position, _aimed.global_position)
 		else: facing = look()
@@ -725,7 +754,8 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				if doll.bashing: doll.play("run", mini(9, int(k*10)))
 				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
 			_:
-				var pose := strike_pose(act.get("move",""),strike_frame(act.t, act.hit, act.dur),act.type != "attack")
+				var move: String = act.get("move","")
+				var pose := strike_pose(move,weapon_frame(move,act.t,act.hit,act.dur),act.type != "attack")
 				doll.play(pose[0],pose[1])
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: _water_motion(delta)

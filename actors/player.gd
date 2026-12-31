@@ -120,6 +120,13 @@ static func thief_move(job: String, step: int, heavy: bool) -> String:
 		"stalker": return "ambush" if heavy else ["shade_rise","shade_cut","shade_dash"][step]
 	return ""
 
+static func magic_move(job: String, heavy: bool, last: bool) -> String:
+	match job:
+		"blaze_mage": return "fire_surge" if heavy or last else "ember_cast"
+		"blitz_mage": return "storm_cast" if heavy or last else "spark_cast"
+		"cleric": return "sun_smite" if heavy else "sun_cast"
+	return ""
+
 static func ranger_move(job: String, count: int) -> String:
 	match job:
 		"bowman": return "triple_shot" if count == 3 else "snap_shot"
@@ -157,6 +164,12 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 			return mini(3,int(3*draw/ready))
 		var recovery := (elapsed-hit)/maxf(duration-hit,.001)
 		return mini(7,4+int(sqrt(recovery)*4.0)) if move != "bolt_shot" else mini(7,4+int(recovery*4.6))
+	if move in ["ember_cast","spark_cast","storm_cast","sun_cast"]:
+		# Hold the charged pose until the projectile actually leaves.
+		if elapsed < hit:
+			var lead := elapsed / maxf(hit,.001)
+			return mini(2,int(lead*(4.0 if move == "spark_cast" else 3.1)))
+		return mini(5,3+int(3.25*(elapsed-hit)/maxf(.001,duration-hit)))
 	if move == "whirl":
 		if elapsed < hit: return mini(3,int(4*elapsed/maxf(hit,.001)))
 		return mini(7,4+int(4*(elapsed-hit)/maxf(.001,duration-hit)))
@@ -199,6 +212,7 @@ static func weapon_frame(move: String, elapsed: float, hit: float, duration: flo
 
 static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
 	match move:
+		"ember_cast","spark_cast","storm_cast","sun_cast","sun_smite","fire_surge": return [move,frame]
 		"right_fang","moon_cut","shade_cut": return ["quick_cut",frame]
 		"left_fang","moon_rise","shade_rise": return ["return_cut",frame]
 		"twin_cross": return ["return_cut",[0,2,2,3,4,4,5,7][frame]]
@@ -238,7 +252,8 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	var move := thief_move(Game.p.job,_combo,heavy)
+	var move := magic_move(Game.p.job,heavy,last)
+	if move == "": move = thief_move(Game.p.job,_combo,heavy)
 	if move == "":
 		move = fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
 	var trail: String = move if move else ("sword" if weapon == "scepter" else w.get("sheet", weapon))
@@ -256,6 +271,9 @@ func attack(heavy: bool) -> void:
 		else: facing = look()
 		var n: int = w.get("count", 1)
 		var shot := {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt}
+		if Shot.MAGIC.has(Game.p.job):
+			shot.style = Game.p.job
+			if not glow: shot.tint = Shot.MAGIC[Game.p.job]
 		if w.has("fuse"): shot.fuse = float(w.fuse)
 		if w.get("lob", false): # an arc that comes down on the target
 			var far := clampf(Combat.flat_dist(global_position, _aimed.global_position) if is_instance_valid(_aimed) else reach * 0.7, 2.0, reach)

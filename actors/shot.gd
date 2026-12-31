@@ -21,6 +21,7 @@ var back := false  ## comes back to you, and hits again on the way
 var _down := -1.0  ## how long it has been lying there
 var _full := 0.0
 var _kind := ""
+var _style := ""
 var trail := "#ffffff"
 var _hit := []
 var _tt := 0.0
@@ -40,7 +41,8 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.fat = o.get("scale", 1.0)
 	s._kind = kind
 	s.trail = o.get("tint", Gems.ink_name(s.elem) if s.elem else LOOKS[kind][2])
-	s._model = model(kind)
+	s._style = o.get("style","")
+	s._model = model(kind,s._style)
 	s._model.scale = Vector3.ONE * s.fat
 	s._spin = kind in ["fire", "bolt", "spark", "ball", "holy", "cluster", "bomb"]
 	s.add_child(s._model)
@@ -115,21 +117,45 @@ func _burn(delta: float) -> void:
 
 func _end() -> void:
 	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))
-	elif _kind in ["bolt","spark"]: Game.fx.eruption(position, _kind, .85*fat)
+	elif _kind in ["bolt","spark"]:
+		Game.fx.eruption(position, _style if MAGIC.has(_style) else _kind, .85*fat)
 	if splash > 0: Combat.blast(Vector3(position.x, Game.world.floor_at(position), position.z), splash, opt, trail, ghost)
 	else: Game.fx.burst(position, [trail], 5, {"speed": 2.0, "up": 2.0})
 	queue_free()
 	set_physics_process(false)
 
+# Visual variants keep the original projectile type, stats and collision.
+const MAGIC := {"blaze_mage":"#ff7438","blitz_mage":"#6ddfff","cleric":"#ffda62"}
 static var _models := {}
-static func model(kind: String) -> MeshInstance3D:
+static func model(kind: String, style := "") -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if _models.has(kind):
-		m.mesh = _models[kind]
+	var key := kind + "/" + style if MAGIC.has(style) and kind in ["spark","bolt","holy"] else kind
+	if _models.has(key):
+		m.mesh = _models[key]
 		return m
 	var b := Shapes.Batch.new()
-	if kind == "needle":
+	if key != kind:
+		var ink := Color(MAGIC[style])
+		var r := .12 if kind == "spark" else .17
+		b.add("core",Shapes.blob(r,1,0))
+		match style:
+			"blaze_mage":
+				for i in 6:
+					var a := i*TAU/6
+					b.add("edge",Shapes.cyl(r*.56,0,r*(2.6+i%3),5),cos(a)*r*.77,sin(a)*r*.77,.04,0,-PI/2)
+			"blitz_mage":
+				for i in 4:
+					var a := i*TAU/4
+					b.add("edge",Shapes.cyl(.062,0,.52,4),cos(a)*.12,sin(a)*.12,-.31,0,PI/2)
+				b.add("core",Shapes.cyl(.12,0,.4,4),0,0,.02,0,PI/2)
+			"cleric":
+				for i in 12:
+					var a := i*TAU/12
+					b.add("edge",Shapes.box(.06,.06,.06),cos(a)*.24,sin(a)*.24,0)
+				b.add("core",Shapes.box(.66,.04,.04)).add("core",Shapes.box(.04,.66,.04))
+		m.mesh = b.mesh({"core":Fx.flat(ink.lightened(.76)),"edge":Fx.flat(ink)})
+	elif kind == "needle":
 		b.add("bone", Shapes.cyl(0.045, 0, 0.6, 4), 0, 0, -0.3, 0, PI / 2)
 	elif kind in ["arrow", "knife"]:
 		var arrow := kind == "arrow"
@@ -166,5 +192,5 @@ static func model(kind: String) -> MeshInstance3D:
 		var tint := Color(LOOKS[kind][1])
 		m.mesh = b.mesh({"core": Fx.flat(tint.lightened(0.65)), "flame": Fx.flat(tint)})
 	if not m.mesh: m.mesh = b.mesh()
-	_models[kind] = m.mesh
+	_models[key] = m.mesh
 	return m

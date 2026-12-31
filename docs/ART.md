@@ -27,6 +27,7 @@ A folder can hold several kinds of sheet. **Rows** are facings, **columns** are 
 | `base.png` (32) | idle 0-7, run 8-17, roll 18-25, jump and landing 26-29, hurt 30-31 |
 | `water.png` (40) | tread 0–7, crawl 8–15, dive 16–23, glide 24–31, rise 32–39 |
 | `tools.png` (40) | chop 0-7, mine 8-15, fish 16-23, forage 24-31, dig 32-39 |
+| `casting.png` (40) | Blaze Mage 0–13, Blitz Mage 14–25, Cleric 26–39. Rebuild with `node tools/placeholder_art/generate.js --casting`. |
 | `blades.png` (40) | Thief specializations. Quick cut 0–7, return 8–15, spin 16–23, lunge 24–31 and shuriken cast 32–39. Rebuild with `node tools/placeholder_art/generate.js --blades`. |
 | `archery.png` (40) | Bowman snap shot 0–7 and triple shot 8–15, Longbowman 16–23, Crossbowman shot 24–31 and stationary reload 32–39. Rebuild with `node tools/placeholder_art/generate.js --archery`. |
 | `thrust.png` (24) | Spearman jab 0–7, high jab 8–15, heavy thrust 16–23. Rebuild with `node tools/placeholder_art/generate.js --thrust`. |

@@ -201,7 +201,7 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 	var twins := weapon in ["twin_cross","whirl"]
 	if weapon == "whirl": life = .24
 	var fury := weapon in ["hew","backswing","cleave","rupture"]
-	var chop := weapon in ["cleave","sundering","rupture","judgment"]
+	var chop := weapon in ["cleave","sundering","rupture","judgment","sun_smite"]
 	if dash:
 		_blade_dash(st,reach,weapon)
 	elif thrust:
@@ -221,6 +221,7 @@ func swing(at: Vector3, facing: float, reach: float, degrees: float, weapon: Str
 		if weapon in ["moon_cut","moon_rise"]: edge = Color("#75c9ff")
 		if weapon in ["shade_cut","shade_rise"]: edge = Color("#b78cff")
 		if fury: edge = Color("#ff902d") if heavy else Color("#fa4a35")
+		if weapon == "sun_smite": edge = Color("#ffe175")
 		if weapon == "reap": edge = Color("#58eabe")
 		if weapon in ["guard_cut","riposte"]: edge = Color("#a7bfff")
 		if weapon in ["judgment","sundering"]: edge = Color("#ffda78")
@@ -277,6 +278,7 @@ func eruption(at: Vector3, kind: String, radius: float) -> void:
 	var fire := kind == "fire"
 	var count := 20 if ice else (14 if fire else 7)
 	var tint := Color("#66dfff" if ice else ("#ff7028" if fire else ("#d580ff" if kind == "spark" else "#57b2ff")))
+	if Shot.MAGIC.has(kind): tint = Color(Shot.MAGIC[kind])
 	var life := .58 if ice else (.41 if fire else .24)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

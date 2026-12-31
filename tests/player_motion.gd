@@ -115,7 +115,40 @@ func check_thief_moves() -> void:
 	check(fx.get_child_count() == 1,"Blade trails retired")
 	fx.queue_free()
 
+func check_magic() -> void:
+	for job in Shot.MAGIC:
+		for kind in Jobs.ALL[job].weapons:
+			for i in 4:
+				var heavy := i == 3
+				var move := Player.magic_move(job,heavy,i == 2)
+				var spec := Classes.weapon({"job":job},kind,heavy)
+				var contact := int(Doll.PLAYER_ANIMS[move][2]/2)
+				check((spec.kind == "melee") == (move == "sun_smite"),move+" damage mode")
+				for speed in [.75,1.0,2.0]:
+					var hit: float = spec.hit/speed
+					var duration: float = spec.time/speed
+					check(Player.weapon_frame(move,hit-.0001,hit,duration) == contact-1,move+" charge")
+					check(Player.weapon_frame(move,hit,hit,duration) == contact,move+" release")
+					check(Player.weapon_frame(move,duration-.0001,hit,duration) == contact*2-1,move+" recovery")
+					check(Player.strike_pose(move,contact,heavy) == [move,contact],move+" pose")
+				if spec.kind == "ranged":
+					var cast := Shot.model(spec.proj,job)
+					var base := Shot.model(spec.proj)
+					check(cast.mesh != base.mesh and cast.mesh.get_surface_count() == 2,move+" projectile")
+					cast.free()
+					base.free()
+		for variant in ["male","female"]:
+			var hero := Game.new_character("magician",variant)
+			hero.job = job
+			hero.equip.main = {"id":Jobs.ALL[job].gift[0]}
+			for row in 8:
+				for heavy in [false,true]:
+					var move := Player.magic_move(job,heavy,false)
+					check(Doll.textures(hero,move,row).size() >= 4,move+" layers")
+	check(Player.magic_move("",false,false) == "", "Base magician unchanged")
+
 func _ready() -> void:
+	check_magic()
 	await check_thief_moves()
 	check_ranger_moves()
 	await check_fighter_moves()

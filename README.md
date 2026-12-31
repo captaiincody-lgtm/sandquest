@@ -204,6 +204,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Stats, bag size, EXP curve | `autoload/hero.gd` |
 | Saves | `autoload/game.gd` (`user://saves.dat`) |
 | Menus, HUD, colors | `ui/menu.gd`, `ui/hud.gd`, `ui/kit.gd` |
+| Combat status icons, buff timers and synergy notices | `ui/combat_hud.gd` |
 | Art and sound | `docs/ART.md` |
 
 **Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in a map. The bestiary picks it up by itself. The notes at the top of `monsters.gd` list the tricks a monster can use, such as burrowing, flying or dodging.

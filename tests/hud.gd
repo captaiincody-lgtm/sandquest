@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.start()
 	await _check_party(hud)
+	await _check_statuses(hud)
 	Game.playing = true
 	check(hud._map.get_width() == WorldMap.SIZE and hud._cave_map != null, "Terrain layers")
 	for id in Hud.PINS:
@@ -94,3 +95,48 @@ func _check_party(hud: Hud) -> void:
 	party.update(.1,{},{})
 	check(party.rows.is_empty(), "Drop departed portraits")
 	ally.free()
+
+func _check_statuses(hud: Hud) -> void:
+	var art := hud._combat
+	var p := Game.player
+	var silhouettes := {}
+	for id in Mob.AILS + Jobs.BOONS.keys() + ["shield"]:
+		var symbol := art.glyph(id,7)
+		check(symbol == art.glyph(id,7), id + " glyph should be cached")
+		var shape := []
+		var img := symbol.get_image()
+		for y in 9:
+			for x in 9:
+				if img.get_pixel(x,y).a > 0: shape.append(y*9+x)
+		check(not shape.is_empty() and not silhouettes.has(shape), id + " needs a distinct silhouette")
+		silhouettes[shape] = true
+	for e in Gems.order(): p.ails[e] = {"left":0.75,"full":2.0}
+	for b in Jobs.BOONS: p.grant(b, 6.0)
+	p.shield = 1000
+	var party := Net.PARTY-1
+	var count := p.ails.size()+p.boons.size()+1
+	var status_end := art.status_rect(count-1,party).end.y
+	check(art.status_rect(0,party).position.y >= 162+65*party-5,"Clear party portraits")
+	for id in Items.ALL:
+		var item: Dictionary = Items.ALL[id]
+		if not item.has("minutes"): continue
+		var key: String = "meal" if item.get("food",false) else id
+		Game.p.buffs[key] = {"id":id,"left":8.0,"full":60.0,"plus":1}
+	for i in Game.p.buffs.size():
+		var slot := art.buff_rect(i,720)
+		check(slot.end.x < 384 and slot.position.y-22 > status_end, "Buff overlaps controls or statuses")
+	var old := Game.playing
+	Game.playing = true
+	for key in ["WF","FAL"]:
+		Game.wove.emit(Synergies.of(Synergies.elements_of(key)))
+		hud._wove_at -= .36
+		await get_tree().process_frame
+		check(hud._wove.key == key, "Latest synergy wins")
+	Game.playing = old
+	p.ails.clear()
+	p.boons.clear()
+	p.boon_lasts.clear()
+	p.shield = 0
+	Game.p.buffs.clear()
+	hud.start()
+	check(hud._wove.is_empty(), "New session clears synergy notice")

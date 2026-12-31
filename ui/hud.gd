@@ -13,6 +13,7 @@ var _ouch := 0.0
 var _region := ""
 var _map: ImageTexture
 var _cave_map: ImageTexture ## shown once you're inside, so the cave's layout stays a surprise
+var _combat := preload("res://ui/combat_hud.gd").new()
 var _party := preload("res://ui/party_hud.gd").new()
 var _face := PaperDoll.new()
 var _f := Kit.body()
@@ -46,6 +47,8 @@ func _say(id: String, n: int) -> void:
 	if _feed.size() > 6: _feed.pop_front()
 
 func start() -> void:
+	_wove = {}
+	_wove_at = -9.0
 	_texts.clear()
 	_feed.clear()
 	_banner = {}
@@ -137,8 +140,10 @@ func _draw() -> void:
 	_vitals()
 	_skill_bar()
 	_weapons()
-	_effects()
-	_conditions()
+	_combat.supplies(self, Game.p.buffs, Game.time)
+	_combat.statuses(self, Game.player, Game.time, _party.rows.size())
+	var busy: bool = (not _toast.is_empty() and _toast.t < 2.2) or Game.player.air < Player.LUNGS or Game.player.swimming or Game.player.target != null or Game.player.sneaking or Jobs.ready(Game.p)
+	_combat.synergy(self, _wove, Game.time - _wove_at, busy)
 	_minimap()
 	_messages()
 
@@ -167,7 +172,7 @@ func _world_labels() -> void:
 			draw_rect(r.grow(2), Kit.DARK)
 			draw_rect(r, Color("#5a3440"))
 			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
-			_ail_dots(m, r.position + Vector2(0, 10))
+			_combat.enemy(self, m, r.position + Vector2(29, 10))
 	for n in Game.things:
 		if n is Portal and Combat.flat_dist(n.global_position, pp) < 24:
 			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
@@ -215,32 +220,6 @@ func _world_labels() -> void:
 			_txt("F", r.position + Vector2(17, 22), 20, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 			_txt(n.label(), r.position + Vector2(38, 23), 21, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
 
-func _ail_dots(m: Mob, at: Vector2) -> void:
-	for e in Gems.ELEMENTS:
-		if not m.ailing(e): continue
-		draw_rect(Rect2(at, Vector2(9, 9)), Kit.DARK)
-		draw_rect(Rect2(at + Vector2(1, 1), Vector2(7, 7)), Gems.ink(e))
-		at.x += 11
-
-## What ails you and what's helping, in a line under your name plate.
-func _conditions() -> void:
-	var p := Game.player
-	var x := 14.0
-	var show := []
-	for e in p.ails: show.append([Gems.ELEMENTS[e].ail, Gems.ink(e), p.ails[e].left / p.ails[e].full])
-	for b in p.boons: if p.boosted(b): show.append([Jobs.BOONS[b].name, Kit.JADE, (p.boons[b] - Game.time) / p.boon_lasts.get(b, 4.0)])
-	if p.shield >= 1: show.append(["Shield %d" % p.shield, Kit.HOT, 1.0])
-	for q in show:
-		var w := _f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18
-		var r := Rect2(x, 160, w, 27)
-		draw_rect(r, Kit.DARK)
-		draw_rect(r.grow(-2), Kit.BG2)
-		draw_rect(Rect2(x + 2, 183, (w - 4) * clampf(q[2], 0, 1), 3), q[1])
-		_txt(q[0], Vector2(x + w / 2, 178), 18, q[1], HORIZONTAL_ALIGNMENT_CENTER, null, 3)
-		x += w + 5
-	if Game.time - _wove_at < 1.6 and _wove:
-		var a := clampf((1.6 - (Game.time - _wove_at)) * 2.0, 0, 1)
-		_txt(_wove.name, Vector2(size.x / 2, size.y - 128), 25, Color(Gems.ink(_wove.elements[0]).lightened(0.25), a), HORIZONTAL_ALIGNMENT_CENTER)
 var _wove := {}
 var _wove_at := -9.0
 
@@ -313,6 +292,7 @@ func _boss_bar(m: Mob) -> void:
 	var r := Rect2((size.x - 520) / 2, 44, 520, 22)
 	_txt("%s, %s" % [m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
 	_bar(r, float(m.hp) / m.def.hp, Color("#c23b32"), "")
+	_combat.enemy(self, m, r.position + Vector2(260, 6 + r.size.y), true)
 
 func _vitals() -> void:
 	var p := Game.p
@@ -454,20 +434,6 @@ func _combo_pips(at: Vector2) -> void:
 		draw_rect(Rect2(at + Vector2(144, 62), Vector2(bolts * 11 - 3, 6)), Kit.DARK)
 		draw_rect(Rect2(at + Vector2(145, 63), Vector2((bolts * 11 - 5) * k, 4)), Kit.HOT)
 		_txt("Reloading", at + Vector2(144, 20), 17, Kit.HOT)
-
-## Potions and meals still working, with the time left.
-func _effects() -> void:
-	var x := 18.0
-	for k in Game.p.buffs:
-		var b: Dictionary = Game.p.buffs[k]
-		var r := Rect2(x, size.y - 66, 44, 44)
-		_frame(r)
-		_icon(b.id, r.grow(-6))
-		if b.plus: draw_rect(r.grow(-2), Kit.HOT, false, 2)
-		draw_rect(Rect2(r.position + Vector2(0, 46), Vector2(44, 5)), Kit.DARK)
-		draw_rect(Rect2(r.position + Vector2(1, 47), Vector2(roundf(42 * b.left / b.full), 3)), Kit.JADE if b.left > 60 else Kit.BAD)
-		_txt("%dm" % ceili(b.left / 60) if b.left > 60 else "%ds" % ceili(b.left), r.position + Vector2(22, -4), 16, Kit.INK if b.left > 60 else Kit.BAD, HORIZONTAL_ALIGNMENT_CENTER)
-		x += 52
 
 func _heal_icon(bag: Array) -> String: return _first(bag, Player.HEALS)
 

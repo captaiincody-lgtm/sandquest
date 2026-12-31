@@ -45,7 +45,6 @@ var _pulse := 0.0
 var ails := {}           ## element -> {"left": seconds, "per": damage a second, "n": how many times over}. "expose" is one too
 var _mask := 0           ## the same for a mirrored one, a bit each
 var _ache := 0.0
-var _fleck := 0.0
 var warded := 0.0        ## seconds of a mage's protection left. Halves damage
 var spurred := 0.0       ## seconds of a tank's rally left. Moves and attacks faster
 var _art := {}           ## the special move under way
@@ -398,17 +397,15 @@ func _suffer(delta: float) -> void:
 	for e in ails.keys(): if ails[e].left <= 0: ails.erase(e)
 	if hp <= 0: _die()
 
-## Flecks of whatever ails it.
+## Mirrored monsters already carry the host's ailment bits.
 func _show_ails(delta: float) -> void:
-	_fleck -= delta
-	if _fleck > 0 or not visible: return
-	_fleck = 0.12
-	var on := Gems.order().filter(ailing)
-	if on.is_empty(): return
-	var e: String = on.pick_random()
-	Net.speak("", global_position, func(): Game.fx.burst(global_position + Vector3.UP * (0.6 * girth() + air), [Gems.ink_name(e)], 1, {"speed": 0.8, "up": 1.6, "size": 0.12, "grav": 9.0 if e in ["water", "dragon", "earth"] else -2.0, "spread": 0.4 * girth()}))
+	if not visible or (_mask == 0 if mirrored else ails.is_empty()):
+		doll.clear_marks()
+		return
+	doll.show_marks(Gems.order().filter(ailing), delta)
 
 func _die() -> void:
+	doll.clear_marks()
 	_dead = 0.001
 	var at := global_position
 	doll.play("hurt", 0)
@@ -1101,6 +1098,7 @@ func _show(delta: float) -> void:
 	doll.tick(delta, facing, global_position.y)
 
 func drop_dead() -> void:
+	doll.clear_marks()
 	_dead = 0.001
 	hp = 0.0
 	if _senses: _senses.visible = false

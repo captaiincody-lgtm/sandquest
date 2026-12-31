@@ -367,6 +367,7 @@ func _live(delta: float) -> void:
 	if not swimming: velocity.y -= GRAVITY * delta
 	if dead > 0:
 		_settle()
+		doll.clear_marks()
 		dead += delta
 		velocity = Vector3(0, velocity.y, 0)
 		move_and_slide()
@@ -378,6 +379,8 @@ func _live(delta: float) -> void:
 	Game.p.hp = minf(s.hp, Game.p.hp + s.hpRegen * delta)
 	Game.p.res = minf(s.res, Game.p.res + s.resRegen * (0.5 if ails.has("water") else 1.0) * delta)
 	_suffer(delta)
+	if ails.is_empty() or Game.first_person(): doll.clear_marks()
+	else: doll.show_marks(ails.keys(), delta)
 	_read_input()
 	var w: Variant = wish()
 	if act and act.type == "gather" and (w != null or _tap("jump")): act = {}

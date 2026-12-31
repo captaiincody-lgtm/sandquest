@@ -49,6 +49,13 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--elements" in OS.get_cmdline_user_args():
+		await _elements()
+		_check_marks()
+		end()
+		print("ELEMENTS: %d problems" % fails)
+		await _finish()
+		return
 	if "--stalls" in OS.get_cmdline_user_args():
 		await _stalls()
 		await cross("sunscar")
@@ -983,6 +990,39 @@ func _elements() -> void:
 	check(Game.p.hp >= 99 and p.shield < 50, "a shield soaks a hit")
 	for id in Monsters.ALL: check(Monsters.NATURE.has(id) and (Monsters.NATURE[id].weak + Monsters.NATURE[id].strong).all(func(e): return Gems.ELEMENTS.has(e)), "%s: weak to %s" % [Monsters.ALL[id].name, ", ".join(Monsters.NATURE[id].weak)])
 	stage.queue_free()
+
+func _check_marks() -> void:
+	var mob := Mob.new("coyote", {})
+	var guest := Mob.new("coyote", {})
+	guest.mirrored = true
+	var unique := {}
+	for e in Gems.order():
+		mob.ails.clear()
+		mob.afflict({e: 10.0})
+		guest._mask = mob.ail_mask()
+		var frames_seen := {}
+		for i in Doll.Marks.INTRO + Doll.Marks.FPS:
+			mob._show_ails(1.0 / Doll.Marks.FPS)
+			guest._show_ails(1.0 / Doll.Marks.FPS)
+			var layer := mob.doll._marks._layers[0]
+			var copy := guest.doll._marks._layers[0]
+			check_frame(layer, copy, e)
+			frames_seen[layer.texture] = true
+		check(frames_seen.size() > 12, e + " animates")
+		unique[hash(mob.doll._marks._layers[0].texture.get_image().get_data())] = true
+	check(unique.size() == 10, "Distinct marks for every element")
+	guest._mask = (1 << 10) - 1
+	guest._show_ails(0.1)
+	check(guest.doll._marks._layers.size() == 3, "At most three layers")
+	guest._mask = 0
+	guest._show_ails(0.1)
+	check(guest.doll._marks._layers.all(func(l): return not l.visible), "No marks after expiry")
+	mob.free()
+	guest.free()
+
+func check_frame(layer: Sprite3D, copy: Sprite3D, e: String) -> void:
+	if not layer.visible or not copy.visible or layer.texture != copy.texture:
+		check(false, e + " host and guest should share the same frame")
 
 func _synergies() -> void:
 	print("Synergies")

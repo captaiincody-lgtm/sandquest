@@ -1,5 +1,6 @@
 class_name GemBench extends RefCounted
 ## The gem pages: cutting (Life), sockets (blacksmith and Equipment) and the synergy planner. The menu owns one of these.
+const Art := preload("res://ui/gem_art.gd")
 var menu: Menu
 var raw := ""               ## the raw gem on the wheel
 var last := {}              ## what was just cut, and how many
@@ -48,7 +49,7 @@ func _wheel() -> Control:
 	var e := Gems.element(raw)
 	var cut := {"id": "cut_" + raw, "plus": q}
 	var n := Hero.count(raw)
-	var stage := preload("res://ui/item_study.gd").new("cut_" + raw, not last.is_empty())
+	var stage := Art.new("Wheel", [raw, "cut_" + raw], last.get("id") == cut.id)
 	var next := "Next quality: %s at Gemcutting %d" % [Gems.QUALITY[q + 1], Gems.level_for(q + 1)] if q < Gems.QUALITY.size() - 1 else "The finest there is"
 	var line := func(a: String, b: String, c: Color) -> Control: return Kit.row([Kit.label(a, 20, Kit.DIM), Kit.gap(), Kit.label(b, 20, c)])
 	var do := func(times: int) -> Callable: return menu.act(func():
@@ -79,8 +80,10 @@ func _planner() -> Control:
 	var body := [Kit.label("Put gems of two or three elements in one weapon and they combine. It goes off on heavy attacks, skills and every third light hit.", 19, Kit.DIM, true), Kit.grid(picks, 5, 5)]
 	var s := Synergies.of(plan)
 	if s:
-		body.append(Kit.panel(Kit.col([Kit.row([Kit.title(s.name, 26, Kit.HOT), Kit.gap()] + s.elements.map(func(e): return Kit.icon("cut_" + Gems.ELEMENTS[e].gem, 28))), Kit.label(Synergies.describe(s), 20, Kit.INK, true),
-			Kit.label("Every strike does %s damage, and leaves their ailments." % _join(s.elements.map(func(e): return Gems.ELEMENTS[e].name.to_lower())), 19, Kit.JADE, true)], 5), Kit.frame(Kit.BG3, Kit.HOT, 14, 10)))
+		var art := Art.new("Weave", s.elements.map(func(e): return "cut_" + Gems.ELEMENTS[e].gem), false, s.forms)
+		var details := Kit.col([Kit.title(s.name, 24, Kit.HOT), Kit.label(Synergies.describe(s), 18, Kit.INK, true),
+			Kit.label("Each strike deals %s damage and applies their ailments." % _join(s.elements.map(func(e): return Gems.ELEMENTS[e].name.to_lower())), 17, Kit.JADE, true)], 4)
+		body.append(Kit.panel(Kit.row([art, Kit.grow(details)], 12), Kit.frame(Kit.BG3, Kit.HOT, 10, 8)))
 	if plan.size() < 3:
 		var rows := []
 		for table in [Synergies.PAIRS, Synergies.TRIOS] if plan else [Synergies.PAIRS]:
@@ -93,9 +96,9 @@ func _planner() -> Control:
 					Sfx.play("click")), false, Kit.BG2, Color.TRANSPARENT, 4)
 				rows.append(tile)
 		body.append(Kit.label("%d combinations%s" % [rows.size(), " with these" if plan else ". Pick an element to narrow it down"], 19, Kit.HOT))
-		body.append(Kit.scroll(Kit.grid(rows.map(func(r): return Kit.grow(r)), 2, 4), "plans"))
+		body.append(Kit.grid(rows.map(func(r): return Kit.grow(r)), 2, 4))
 	else: body.append(Kit.label("Click an element again to take it out.", 18, Kit.DIM))
-	return Kit.panel(Kit.col(body, 9))
+	return Kit.panel(Kit.scroll(Kit.col(body, 9), "plans" + Synergies.key(plan)))
 static func _join(words: Array) -> String: return words[0] if words.size() == 1 else ", ".join(words.slice(0, -1)) + " and " + words[-1]
 
 # ---------- Sockets ----------
@@ -157,7 +160,7 @@ func fitting(it: Dictionary) -> Control:
 	var cells := []
 	for i in held.size():
 		var g: Dictionary = held[i]
-		var inside := Kit.row([Kit.icon(g.id, 30) if g else _hollow(26), Kit.grow(Kit.col([Kit.label(Items.title(g), 17, Gems.ink(Gems.element(g.id))), Kit.label(Gems.line(g, weapon), 15, Kit.DIM, true)] if g else [Kit.label("Empty", 18, Kit.DIM)], -3))], 6)
+		var inside := Kit.row([Art.new("Bezel", [g.id] if g else [], i == hole), Kit.grow(Kit.col([Kit.label(Items.title(g), 17, Gems.ink(Gems.element(g.id))), Kit.label(Gems.line(g, weapon), 15, Kit.DIM, true)] if g else [Kit.label("Empty", 18, Kit.DIM)], -3))], 6)
 		var t := Tile.make(inside, menu.act(func():
 			hole = i
 			Sfx.play("click")), i == hole, Kit.BG3 if i == hole else Kit.BG2, Kit.LINE, 5)

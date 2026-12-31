@@ -454,7 +454,7 @@ func _no_falling_out() -> void:
 	Game.p.binds[0] = "shadowstep"
 	Game.stats.atk = 1.0
 	var p := Game.player
-	var inside: Array = Game.mobs.filter(func(m): return not Game.world.delve.pit(m._home.x, m._home.z, -3.0) and not m.zone.has("horn"))
+	var inside: Array = Game.mobs.filter(func(m): return not Game.delve.pit(m._home.x, m._home.z, -3.0) and not m.zone.has("horn"))
 	for m in Game.mobs: m.hp = 1e9
 	var fell := 0
 	var spots := inside.map(func(m): return m._home)
@@ -1539,7 +1539,10 @@ func enter(id: String) -> void:
 	await frames(2)
 	while main.crossing: await frames(1)
 	await frames(5)
-func delve() -> Delve: return Game.world.delve
+func delve() -> Delve: return Game.delve
+func enter_again(id: String) -> void:
+	await cross("hearthlands")
+	await enter(id)
 func gadget(id: String) -> Gadget: return delve().gadgets.filter(func(g): return g.id == id)[0]
 ## Walks to a gadget and presses F on it.
 func use(id: String) -> void:
@@ -1663,10 +1666,28 @@ func _warren() -> void:
 	await trek([[0, -30], [0, -44, "the last fire"], [0, -58], [0, -66, "the throne room"]])
 	check(delve().goal().begins_with("Put an end"), "all that's left is: %s" % delve().goal())
 
+	print("  ledges")
+	for q in [[6, 78, -0.6, 78, "the guardpost's perch"], [9, 38, 1.4, 38, "the horn's ledge"], [44, 37, 52.2, 37, "a store shelf"], [52, 55, 44.2, 55, "the other shelf"], [86, 38, 78.8, 38, "the quartermaster's"], [44.4, 80, 44.4, 88, "the gallery's"], [0, -91, 0, -85, "the throne"]]:
+		await warp(q[2], q[3])
+		var from := p.global_position.y
+		await walk(q[0], q[1], 0, 400)
+		check(p.global_position.y > from + 0.6, "you can walk up to %s (%.1f m)" % [q[4], p.global_position.y - from])
+
 func _traps() -> void:
 	print("Traps")
 	await veteran("fighter", 10)
-	await enter("warren")
+	for id in ["tomb", "warren"]:
+		if id == "tomb": await cross("sunscar")
+		await enter(id)
+		await frames(60 * 15)
+		check(Game.delve.left() == Game.delve.total(), "%s: left alone, nobody falls in a hole" % id)
+	# and led round by the nose, from the far side of the gallery's pit
+	Game.player.invuln = 1e9
+	await warp(26, 88)
+	await frames(60 * 6)
+	print("        chased over the bridge: %d of %d still up" % [Game.mobs.filter(func(m): return m.alive() and m.zone.room == "gallery").size(), WorldMap.info("warren").MOBS.filter(func(q): return q[0] == "gallery").size()])
+	await enter_again("warren")
+	Game.player.invuln = 0
 	quiet()
 	var p := Game.player
 	var hp: float = Game.p.hp
@@ -1703,7 +1724,8 @@ func _traps() -> void:
 	check(not is_instance_valid(guard) or not guard.alive(), "a good shove sends a goblin off the bridge")
 	# kegs, by hitting one
 	await warp(-4.2, 84.6)
-	var near := Game.mobs.filter(func(m): return m.alive() and Combat.flat_dist(m.global_position, Vector3(-4.2, 0, 83)) < 3.6)
+	var near := Game.mobs.filter(func(m): return m.zone.room == "guard").slice(0, 2)
+	for i in 2: near[i].global_position = Vector3(-6.2 + i * 1.4, 1.1, 81.2)
 	var had: float = near.reduce(func(t, m): return t + m.hp, 0.0)
 	Game.cam_yaw = 0
 	p.facing = PI
@@ -1850,11 +1872,13 @@ func _tomb() -> void:
 	var full := vizier.hp
 	Combat.strike(vizier, {"mult": 5.0}, p.global_position)
 	var soft := full - vizier.hp
+	await slay(func(q): return q.zone.room == "vizier" and q != vizier) # nobody to hit by accident
 	await get_tree().create_timer(0.3, true, false, true).timeout # let the hit's slow motion pass
 	for id in ["idol_n", "idol_s"]:
 		var g := gadget(id)
 		await warp(g.position.x + Combat.dir(g.rotation.y).x * 1.7, g.position.z + Combat.dir(g.rotation.y).z * 1.7)
-		for i in 5:
+		for i in 8:
+			if delve().did(id): break
 			Combat.melee(p.global_position, Combat.angle_to(p.global_position, g.position), 2.4, 120, {"mult": 0.001})
 			await frames(12)
 		check(delve().did(id), "%s breaks" % id)

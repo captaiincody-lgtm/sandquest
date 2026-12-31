@@ -57,11 +57,16 @@ func note(flag: String, v: Variant) -> void:
 	if flag == "done" and v is Dictionary: _finished(v)
 ## Someone used, hit or fell into something.
 func touch(id: String, how := "use") -> void:
-	if Net.guest(): return Net._touch.rpc_id(1, id, how)
+	if Net.guest():
+		Net._touch.rpc_id(1, id, how)
+		return
 	if id == "fall":
 		flags.falls = flags.get("falls", 0) + 1
 		return
-	for g in gadgets: if g.id == id: return g.touched(how)
+	for g in gadgets:
+		if g.id != id: continue
+		g.touched(how)
+		return
 ## A friend who just arrived gets the whole story.
 func catch_up(all: Dictionary, t: float) -> void:
 	flags = all
@@ -160,7 +165,8 @@ func _spring(spec: Dictionary) -> void:
 	if a.wave >= spec.waves.size():
 		_ambush.erase(spec.id)
 		put(spec.id, "done")
-		return Net.speak("mob", Game.player.global_position, func(): Sfx.play("discover"))
+		Net.speak("mob", Game.player.global_position, func(): Sfx.play("discover"))
+		return
 	a.mobs = spec.waves[a.wave].map(func(q): return _send(q[0], q[1], q[2]))
 
 ## Four plates and one right order, drawn fresh for every trip.
@@ -215,20 +221,20 @@ func _dismiss(m: Variant) -> void:
 	m.queue_free()
 
 # ---------- Falling ----------
-## Over a pit, with nothing to stand on.
+## Over a pit or its crumbling lip, with nothing to stand on.
 func pit(x: float, z: float, room := 0.0) -> bool:
 	for q in info.PITS:
-		if absf(x - q[0]) > q[2] - room or absf(z - q[1]) > q[3] - room: continue
+		if absf(x - q[0]) > q[2] + 1.0 - room or absf(z - q[1]) > q[3] + 1.0 - room: continue # the land takes a meter to drop
 		return not _ledges.any(func(w): return absf(x - w[0]) <= w[2] + 0.1 and absf(z - w[1]) <= w[3] + 0.1)
 	return false
-## At the bottom of one.
-func fallen(at: Vector3) -> bool: return pit(at.x, at.z) and at.y < WorldMap.height(at.x, at.z) + 1.2
+## Down one, from ground that was at height `from`.
+func fallen(at: Vector3, from: float) -> bool: return at.y < from - 3.0 and pit(at.x, at.z)
 
 func _watch_your_step() -> void:
 	var p := Game.player
 	if p.dead > 0: return
-	if p.is_on_floor() and not pit(p.global_position.x, p.global_position.z, -0.5): safe = p.global_position
-	elif fallen(p.global_position):
+	if p.is_on_floor() and not pit(p.global_position.x, p.global_position.z, -0.4): safe = p.global_position
+	elif fallen(p.global_position, safe.y if safe else 99.0):
 		if safe == Vector3.ZERO: safe = wake()
 		sting(0.2, p.global_position)
 		if p.dead > 0: return

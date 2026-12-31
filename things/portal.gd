@@ -34,7 +34,7 @@ func _ready() -> void:
 	if not data.has("when"): for s in [-1, 1]: Game.world.pillar(position.x + side.x * s, position.z + side.y * s, 0.85, position.y - 1, position.y + 6)
 
 func reset() -> void: _armed = false
-func shut() -> bool: return data.has("when") and not Game.world.delve.did(data.when)
+func shut() -> bool: return data.has("when") and not Game.delve.did(data.when)
 
 ## Where you appear when you come out, and which way you face.
 static func exit(map: String, id: String) -> Array:

@@ -543,16 +543,16 @@ func _minimap() -> void:
 			points.append((me+Vector2(sin(angle),cos(angle))*radius).round())
 		draw_colored_polygon(points,Kit.DARK if radius==11 else Color.WHITE)
 	var region := WorldMap.region_at(pos.x,pos.z,pos.y)
-	var here: String = region.get("name","The Wilds") if not Game.world.delve else _room(pos)
+	var here: String = region.get("name","The Wilds") if not Game.delve else _room(pos)
 	_txt(here,o+Vector2(85,194),19 if here.length() < 21 else 15,Kit.HOT,HORIZONTAL_ALIGNMENT_CENTER)
 
 func _room(at: Vector3) -> String:
-	for q in Game.world.delve.info.ROOMS: if Vector2(at.x - q[1], at.z - q[2]).length() < q[3]: return q[0]
+	for q in Game.delve.info.ROOMS: if Vector2(at.x - q[1], at.z - q[2]).length() < q[3]: return q[0]
 	return WorldMap.NAME
 
 ## What to do next, under the minimap: the goal, how long you've been in here and how many monsters are left.
 func _errand() -> void:
-	var d := Game.world.delve
+	var d := Game.delve
 	var words := d.goal().split(" ")
 	var lines := [""]
 	for w in words:
@@ -568,8 +568,8 @@ func _errand() -> void:
 var _errand_end := 0.0
 
 func _messages() -> void:
-	if Game.world.delve: _errand()
-	var y := 249.0 if not Game.world.delve else _errand_end + 30
+	if Game.delve: _errand()
+	var y := 249.0 if not Game.delve else _errand_end + 30
 	for f in _feed:
 		var alpha := clampf((3.5 - f.t) * 3, 0, 1)
 		if f.id == "":

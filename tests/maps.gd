@@ -11,11 +11,10 @@ func _ready() -> void:
 	Game.p = Game.new_character("ranger")
 	check(not MapArt.visited(Game.p,"sunscar"),"No early reveal")
 	for id in WorldMap.MAPS:
-		var pics := MapArt.of(id)
+		var pic := MapArt.of(id)
 		check(WorldMap.id == "hearthlands", "Restore active map")
-		check(is_same(pics, MapArt.of(id)), "Reuse map textures")
-		var land: Image = pics[0].get_image()
-		var cave: Image = pics[1].get_image()
+		check(is_same(pic, MapArt.of(id)), "Reuse map textures")
+		var land: Image = pic.get_image()
 		check(land.get_width() == WorldMap.SIZE, "Meter scale")
 		var info := MapArt.info(id)
 		var lake: Vector2 = info.LAKE
@@ -28,8 +27,12 @@ func _ready() -> void:
 		for path in info.PATHS:
 			for at in path:
 				check(land.get_pixel(at[0]+WorldMap.HALF,at[1]+WorldMap.HALF).to_html(false) == "ffe39a", "Road junction %s %s" % [id,at])
-		var room: Array = info.CAVE.rooms[0]
-		check(cave.get_pixel(room[0]+WorldMap.HALF,room[1]+WorldMap.HALF) != land.get_pixel(room[0]+WorldMap.HALF,room[1]+WorldMap.HALF),"Interior cutaway")
+	for id in WorldMap.DUNGEONS:
+		var plan: Image = MapArt.of(id).get_image()
+		check(WorldMap.id == "hearthlands", "Restore active map")
+		for r in WorldMap.info(id).CAVE.rooms.slice(0, 3): check(plan.get_pixel(r[0]+WorldMap.HALF,r[1]+WorldMap.HALF).get_luminance() > 0.35, "Rooms drawn in %s" % id)
+		check(plan.get_pixel(2, 2).get_luminance() < 0.25, "Rock around them")
+		check(WorldMap.door(id).to == id and not WorldMap.doorstep(id).is_zero_approx(), "A way in")
 	check(Hud.pin("stone", Kit.JADE) != Hud.pin("stone", Kit.DIM), "Colors cached independently")
 	var view := MapView.new("hearthlands",true,2.0,null)
 	view.size = Vector2(980,480)

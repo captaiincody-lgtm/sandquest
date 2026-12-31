@@ -517,7 +517,7 @@ func speak_for(at: Vector3, fn: Callable) -> bool:
 	return out[0]
 
 # ---------- Dungeons ----------
-func _delve() -> Delve: return Game.world.delve if Game.world and not main.crossing else null
+func _delve() -> Delve: return Game.delve if Game.world and not main.crossing else null
 @rpc("authority", "call_remote", "reliable")
 func _flag(flag: String, v: Variant) -> void: if guest() and _delve(): _delve().note(flag, v)
 ## A friend pulled, hit, lit or fell into something. The host works out what comes of it.

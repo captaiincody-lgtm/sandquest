@@ -38,17 +38,17 @@ const TOP := Vector2(104, -104)
 const SUMMIT := 48.0
 
 const MOBS := [
-	["ante", "sandgoblin_tank", -76, -1, {"face": 0.0}], ["ante", "sandgoblin_rogue", -80, 1, {"face": 0.6}], ["ante", "sandgoblin_mage", -72, -4, {"face": 0.0}],
+	["ante", "sandgoblin_tank", -76, -1, {"face": 0.0}], ["ante", "sandgoblin_rogue", -80, 1, {"face": 0.6}], ["ante", "sandgoblin_mage", -72, -4, {"face": 0.0}], ["ante", "sandgoblin_ranger", -80.6, -5, {"face": 0.5}],
 	["embalm", "sandgoblin_mage", -80, -41, {"face": 0.0}], ["embalm", "sandgoblin_mage", -71, -41, {"face": 0.0}], ["embalm", "sandgoblin_tank", -76, -37, {"face": 0.0}], ["embalm", "sandgoblin_rogue", -82, -33, {"walk": [[-82, -33], [-70, -33]]}], ["embalm", "sandgoblin_ranger", -69.5, -31, {"face": -1.57}],
-	["signs", "sandgoblin_ranger", -45, -47, {"face": 0.4}], ["signs", "sandgoblin_ranger", -23, -47, {"face": -0.4}], ["signs", "sandgoblin_rogue", -34, -40, {"walk": [[-34, -46], [-34, -26]]}], ["signs", "sandgoblin_rogue", -30, -32, {"face": -1.57}], ["signs", "sandgoblin_tank", -28, -37, {"face": -1.57}], ["signs", "sandgoblin_mage", -24, -30, {"face": -1.57}],
+	["signs", "sandgoblin_ranger", -45, -47, {"face": 0.4}], ["signs", "sandgoblin_ranger", -23, -47, {"face": -0.4}], ["signs", "sandgoblin_rogue", -34, -40, {"walk": [[-34, -46], [-34, -26]]}], ["signs", "sandgoblin_rogue", -30, -32, {"face": -1.57}], ["signs", "sandgoblin_tank", -28, -37, {"face": -1.57}], ["signs", "sandgoblin_mage", -24, -30, {"face": -1.57}], ["signs", "sandgoblin_tank", -34, -31, {"face": -1.57}],
 	["pit", "sand_worm", 2, -40, {}], ["pit", "sand_worm", 10, -32, {}], ["pit", "sand_worm", 12, -42, {}], ["pit", "golden_beetle", 14, -28, {}], ["pit", "golden_beetle", 15, -44, {}],
 	["vault", "sandgoblin_tank", 53, -36, {"face": -1.57, "elite": "Sergeant Amon", "key": "key_vault"}], ["vault", "sandgoblin_mage", 56, -42, {"face": -1.57}], ["vault", "sandgoblin_mage", 56, -30, {"face": -1.57}], ["vault", "sandgoblin_ranger", 50, -44, {"face": -1.57}], ["vault", "sandgoblin_ranger", 50, -28, {"face": -1.57}], ["vault", "sandgoblin_rogue", 44, -40, {}],
 	["gallery", "sandgoblin_rogue", 48, 0, {"face": -1.57}], ["gallery", "sandgoblin_tank", 54.4, 6, {"face": 3.1}], ["gallery", "sandgoblin_ranger", 45, 20, {"face": 3.1}], ["gallery", "sandgoblin_ranger", 51, 20, {"face": 3.1}], ["gallery", "sandgoblin_mage", 48, 21, {"face": 3.1}],
-	["treasury", "golden_beetle", 42, 40, {}], ["treasury", "golden_beetle", 54, 40, {}], ["treasury", "golden_beetle", 42, 50, {}], ["treasury", "golden_beetle", 54, 50, {}], ["treasury", "sandgoblin_rogue", 48, 50, {"face": 3.1}], ["treasury", "sandgoblin_rogue", 51, 45, {"face": 3.1}],
+	["treasury", "golden_beetle", 42, 40, {}], ["treasury", "golden_beetle", 54, 40, {}], ["treasury", "golden_beetle", 42, 50, {}], ["treasury", "golden_beetle", 54, 50, {}], ["treasury", "sandgoblin_rogue", 48, 50, {"face": 3.1}], ["treasury", "sandgoblin_rogue", 51, 45, {"face": 3.1}], ["treasury", "golden_beetle", 48, 47, {}],
 	["vizier", "sandgoblin_mage", -38, 44, {"face": 1.57, "elite": "Vizier Khet", "key": "key_idol", "idols": ["idol_n", "idol_s"]}], ["vizier", "sandgoblin_tank", -31, 40, {"face": 1.57}], ["vizier", "sandgoblin_tank", -31, 48, {"face": 1.57}], ["vizier", "sandgoblin_rogue", -27, 36, {}], ["vizier", "sandgoblin_rogue", -27, 52, {}], ["vizier", "sandgoblin_ranger", -41, 38, {"face": 1.57}],
-	["rest", "sandgoblin_rogue", -34, 4, {"face": 0.0}], ["rest", "sandgoblin_ranger", -29, -3, {"face": 0.0}],
+	["rest", "sandgoblin_rogue", -34, 4, {"face": 0.0}], ["rest", "sandgoblin_ranger", -29, -3, {"face": 0.0}], ["rest", "sandgoblin_tank", -26, 4, {"face": -1.0}],
 	["court", "sandgoblin_tank", 4, -2, {"face": -1.57}], ["court", "sandgoblin_tank", 4, 6, {"face": -1.57}], ["court", "sandgoblin_mage", 13, -6, {"face": -1.57}], ["court", "sandgoblin_mage", 13, 10, {"face": -1.57}], ["court", "sandgoblin_ranger", 16, 2, {"face": -1.57}], ["court", "sandgoblin_ranger", 10, 12, {"face": -1.57}], ["court", "sandgoblin_rogue", 0, -7, {}], ["court", "sandgoblin_rogue", 0, 11, {}],
-	["summit", "vulture", 94, -100, {}], ["summit", "vulture", 114, -100, {}],
+	["summit", "vulture", 94, -100, {}], ["summit", "vulture", 114, -100, {}], ["summit", "sandgoblin_ranger", 96, -114, {"face": 0.0}], ["summit", "sandgoblin_ranger", 112, -114, {"face": 0.0}],
 	["summit", "sandgoblin_chieftain", 104, -112, {"face": 0.0, "boss": true, "idols": ["idol_w", "idol_e"], "once_it": "rage"}],
 ]
 const HORNS := {}

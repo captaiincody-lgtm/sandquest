@@ -27,7 +27,8 @@ func _ready() -> void:
 	air.sample(grove,160,1,0,0)
 	check(air._count < shower,"Reduced density")
 	Settings.values.foliage = quality
-	air.sample(Vector3(-143,0,30),160,1,0,0)
+	WorldMap.use("warren")
+	air.sample(Vector3(0,1,82),160,1,0,0)
 	check(air.multimesh.visible_instance_count == 0,"Dry cave")
 	WorldMap.use("sunscar")
 	var dunes := Vector3(32,0,-94)

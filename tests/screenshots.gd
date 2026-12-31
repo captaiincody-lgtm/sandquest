@@ -61,17 +61,15 @@ func _ready() -> void:
 	await snap("fight")
 	Input.action_release("attack")
 	# the northern woods and the goblin cave
-	for q in [["duskwood", 0, -100, 0.4, 11], ["hollow", -70, -104, 0.3, 11], ["rise", 64, -108, 0.2, 11], ["gate", -72, 22, PI / 2, 11], ["cave_1", -99, 22, PI / 2, 8], ["cave_2", -115, 21, PI / 2, 9], ["cave_3", -112, 38, PI - 0.4, 8], ["cave_4", -117, -2, 0.2, 8], ["cave_5", -134.5, -1, PI / 2, 8], ["cave_6", -134, 33, PI / 2, 9]]:
+	for q in [["duskwood", 0, -100, 0.4, 11], ["hollow", -70, -104, 0.3, 11], ["rise", 64, -108, 0.2, 11], ["gate", -72, 22, PI / 2, 11]]:
 		Game.player.invuln = 99
 		await warp(q[1], q[2], q[3], q[4])
 		Game.player.invuln = 0
 		await wait(1.4)
 		await snap(q[0])
 	Game.player.invuln = 99
-	Game.mobs.filter(func(m): return m.id == "goblin_chieftain")[0].damage(99999, 0, 0, 0, 0)
-	await warp(-142.5, 33, PI / 2, 8)
-	await wait(2.6)
-	await snap("hoard")
+	await _delve_shots("warren", "warren_")
+	await _boss_shots("goblin_chieftain", 0, -66, "")
 	main.menu.open()
 	for k in Menu.PAGES:
 		main.menu.page = k
@@ -112,7 +110,7 @@ func _desert(p: Dictionary) -> void:
 	await snap("d_arrive")
 	var only := []
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--only="): only = a.trim_prefix("--only=").split(",")
-	for q in [["d_town1", -101, 13, -PI / 2, 12], ["d_town2", -86, 20, 0.5, 13], ["d_smith", -92, 3.4, -0.2, 8], ["d_oasis", 10, -17, PI, 14], ["d_needles", -44, -56, 0.4, 11], ["d_vultures", -52, 74, PI, 11], ["d_sea", 34, -88, 0.5, 12], ["d_bones", 48, -104, -0.9, 14], ["d_beetles", 24, 98, PI, 11], ["d_court", 82, 63, PI + 0.3, 13], ["d_pyramid", 34, -16, -PI / 2, 14], ["d_door", 62, -8, -PI / 2, 12], ["d_tomb1", 82, -8, -PI / 2, 8], ["d_tomb2", 86, -24, 0.0, 8], ["d_tomb3", 107, -34, -PI / 2, 9], ["d_tomb4", 138, -22, PI, 8], ["d_tomb5", 127, -2, PI, 7], ["d_tomb6", 112, 6.5, PI, 9], ["d_tomb7", 97, 3, 0.0, 7], ["d_stair", 103, -22, -PI / 2, 8], ["d_summit", 121, -14, 0.7, 13], ["d_view", 100, -8, -PI / 2 + 0.3, 12], ["d_dunes", -20, 44, 0.8, 13], ["d_dunes2", 60, -60, 2.4, 13]]:
+	for q in [["d_town1", -101, 13, -PI / 2, 12], ["d_town2", -86, 20, 0.5, 13], ["d_smith", -92, 3.4, -0.2, 8], ["d_oasis", 10, -17, PI, 14], ["d_needles", -44, -56, 0.4, 11], ["d_vultures", -52, 74, PI, 11], ["d_sea", 34, -88, 0.5, 12], ["d_bones", 48, -104, -0.9, 14], ["d_beetles", 24, 98, PI, 11], ["d_court", 82, 63, PI + 0.3, 13], ["d_pyramid", 34, -16, -PI / 2, 14], ["d_door", 62, -8, -PI / 2, 12], ["d_dunes", -20, 44, 0.8, 13], ["d_dunes2", 60, -60, 2.4, 13]]:
 		if only and not q[0] in only: continue
 		Game.player.invuln = 9999
 		Game.cam_pitch = 0.14 if q[0] == "d_pyramid" else 0.36
@@ -120,7 +118,13 @@ func _desert(p: Dictionary) -> void:
 		await wait(1.2)
 		Game.p.hp = Game.stats.hp
 		await snap(q[0])
-	if not only or "d_warlord" in only: await _warlord_shots()
+	if not only or "d_tomb" in only:
+		await _delve_shots("tomb", "d_tomb_")
+		await _boss_shots("sandgoblin_chieftain", 104, -100, "d_")
+		var way := WorldMap.door("tomb")
+		Game.travel.emit(way.map, WorldMap.doorstep("tomb"), way.turn)
+		await wait(1.0)
+		while main.crossing: await get_tree().process_frame
 	await warp(10, 9, PI, 8)
 	Input.action_press("roll")
 	await wait(3.4)
@@ -160,21 +164,32 @@ func _desert(p: Dictionary) -> void:
 	await wait(0.5)
 	get_tree().quit()
 
-func _warlord_shots() -> void:
-	for m in Game.mobs: if m.def.has("boss"): m._cd = 0
-	await warp(112, -2, 0.4, 10)
+## Every room of a dungeon.
+func _delve_shots(id: String, prefix: String) -> void:
+	var info := WorldMap.info(id)
+	Game.travel.emit(id, info.START, info.FACE)
 	await wait(1.0)
-	await snap("d_warlord1")
-	var boss: Mob = Game.mobs.filter(func(m): return m.id == "sandgoblin_chieftain")[0]
-	boss.damage(int(boss.def.hp * 0.55), 0, 0, 0, 0)
-	while boss.state != "drink": await get_tree().process_frame
-	await wait(1.3)
-	await snap("d_warlord2")
-	await wait(2.6)
-	Game.cam_dist = 13
-	await wait(0.5)
-	await snap("d_warlord3")
+	while main.crossing: await get_tree().process_frame
+	for q in info.ROOMS:
+		Game.player.invuln = 9999
+		var z: float = q[2] + q[3] * 0.4
+		await warp(q[1], z if WorldMap.roofed(q[1], z) and not Game.delve.pit(q[1], z) else q[2], 0.0, 10)
+		await snap(prefix + q[0].to_snake_case().validate_filename().replace(" ", "_").replace("'", ""))
+## A dungeon's boss, and the chest he leaves.
+func _boss_shots(id: String, x: float, z: float, prefix: String) -> void:
+	await warp(x, z, 0.0, 10)
+	await wait(1.0)
+	await snap(prefix + "boss1")
+	var boss: Mob = Game.mobs.filter(func(m): return m.id == id)[0]
+	if boss.def.boss.has("drink"):
+		boss.damage(int(boss.def.hp * 0.55), 0, 0, 0, 0)
+		while boss.state != "drink": await get_tree().process_frame
+		await wait(1.3)
+		await snap(prefix + "boss2")
+		await wait(3.1)
+		await snap(prefix + "boss3")
 	boss.damage(99999, 0, 0, 0, 0)
 	await wait(3.0)
-	await warp(118, -8, -PI / 2, 9)
-	await snap("d_hoard")
+	var h: Array = WorldMap.HOARDS
+	await warp(h[0].x, h[0].z + 5, 0.0, 9)
+	await snap(prefix + "hoard")

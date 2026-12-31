@@ -53,6 +53,12 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
 
+**Dungeons** are places of their own. Press F at the door of the Grubtooth Warren (Hearthlands) or the Pyramid of the Sunken King (Sunscar) to see what's inside and go in. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, pits, powder kegs, a puzzle and shielding idols. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **Tab → Map** shows the floor plan.
+
+**Material Boxes** are the reward for beating a dungeon's boss: one for clearing it, one more for beating the clock, and one more for leaving no monster standing. They stack. Open one from **Tab → Inventory → Consumables** by dragging along its seal, from either end. Inside are materials, something finer, and always a sticker.
+
+**Stickers** go on the backpack in **Tab → Stickers**. Pick one, click the bag to stick it, wheel to turn it, Shift and wheel to resize it. Every copy can be stuck once and peeled off again. Each has an effect, such as golden sparkles or fiery footprints, and three can be on at once. They're only for looks, and friends see them too.
+
 **Combos.** Light attacks chain: three hits for every class and five for a thief, ending in a bigger one. The marks above your weapon count them. Pause for half a second and it starts over.
 
 **Level 20.** By then you've had exactly enough skill points to finish your first class, and the **Class Advancement Quest** comes up at the next quiet moment. Accept it, look at the three classes (each has a clip), and choose one for good. **J** or the Skills page brings the quest back. You keep your first class's skills, and get a level 20 weapon and a new set of skills.
@@ -161,16 +167,24 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Items, prices, upgrade costs | `data/items.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | Life skills, level 10 nodes, brewing, buried treasure | `data/life.gd` |
-| A map's regions, spawns, chests, waystones, roads, portals, land shape, dungeon layout, sky | `world/maps/<map>.gd` |
+| A map's regions, spawns, chests, waystones, roads, portals, dungeon doors, land shape, sky | `world/maps/<map>.gd` |
+| A dungeon's rooms, monsters, traps, gates, goals, clock | `world/dungeons/<dungeon>.gd` |
+| What a dungeon remembers, ambushes, the puzzle, pits, rewards | `world/delve.gd` |
+| Gates, levers, fires, kegs, idols, lifts | `things/gadget.gd` |
+| Spikes, flames, boulders | `things/traps.gd` |
+| Material Boxes: contents and odds. Stickers: names, rarity, effects | `data/stickers.gd` |
+| Opening a box | `ui/box_opening.gd` |
+| The backpack, and how stickers wrap round it | `ui/backpack.gd`, `ui/sticker_book.gd` |
+| How sticker effects look | `actors/flair.gd` |
 | How maps are loaded and asked about | `world/world_map.gd` |
 | Moving between maps, saves loading into them | `main.gd` (`travel`), `things/portal.gd` |
 | Amberwell and the desert's landmarks | `world/desert.gd` |
-| Pyramid furniture | `world/tomb.gd` |
+| Dungeon furniture | `world/warren.gd`, `world/tomb.gd` |
 | Sandstorms | `world/weather.gd` |
 | Showers, falling leaves, fireflies, water glints, bubbles and desert gusts | `world/atmosphere.gd` |
 | Fog and light in dungeons, water and storms | `world/mood.gd` |
 | Swimming, air, diving speed | `actors/player.gd` (`_swim`) |
-| Cave ceiling, furniture, torches, darkness | `world/cave.gd` |
+| Dungeon ceilings, torches, darkness | `world/cave.gd` |
 | Monster behavior, boss attacks | `actors/mob.gd` |
 | How far monsters chase | `CHASE` and `GRUDGE` in `actors/mob.gd`, `pursuit` in `data/monsters.gd` |
 | Trees, and how they fall | `world/grove.gd`, `things/gather_node.gd` |
@@ -213,7 +227,11 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 **Add a level 10 node:** an entry in `Life.TIER_2` and a line in a map's `GATHER`.
 
-**Reshape a dungeon:** edit `CAVE` in its map. `"square": true` gives straight walls. Rooms are circles and halls are lines. The land, ceiling, minimap and mountain follow. Torches and furniture are placed by hand in `cave.gd` or `tomb.gd`.
+**Reshape a dungeon:** edit its file in `world/dungeons/`. `CAVE` has the rooms, halls, ledges and pits, `MOBS` says who stands where, and `GADGETS` lists the traps, gates and ambushes. The floor, ceiling and map follow. Torches and clutter find their own places along the walls, and set pieces are in `warren.gd` and `tomb.gd`.
+
+**Add a dungeon:** copy a file in `world/dungeons/`, list it in `WorldMap.DUNGEONS`, give it a `DOORS` entry in a map, and add its furniture class in `World.build()` and its box in `data/stickers.gd`.
+
+**Add a sticker:** an entry in `Stickers.ALL` and a 64 × 64 picture in `assets/stickers/`.
 
 **Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
@@ -235,6 +253,6 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling and leaving. Add `--lag` for a poor connection.
+Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling, a dungeon and leaving. Add `--lag` for a poor connection.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, clears both dungeons, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, runs both dungeons from door to boss, opens boxes, covers the backpack in stickers, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--dungeons` for dungeons, boxes and stickers alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

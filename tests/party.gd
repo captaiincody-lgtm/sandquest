@@ -113,6 +113,25 @@ func _host() -> void:
 	await until(func(): return main.hud._party.rows.values().any(func(r): return r.fallen), "HUD marks the fallen teammate", 3)
 	await until(func(): return Net.allies.values().all(func(a): return a.dead <= 0), "and to get up")
 	await meet("risen")
+	# a dungeon, together
+	await until(func(): return WorldMap.id == "tomb" and not main.crossing, "Ann's door takes everyone into the pyramid", 60)
+	Game.player.invuln = 1e9
+	quiet()
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "the others are in here too", 60)
+	Game.delve.put("rite_order", [2, 0, 3, 1])
+	Game.delve.put("key_vault", true)
+	await meet("delving")
+	await until(func(): return Game.delve.did("lever_sun"), "a lever Ann pulls moves here", 20)
+	await until(func(): return Game.delve.flags.get("camp", "") == "camp_shrine", "a fire Bob lights burns here", 20)
+	check(Net.crew.values().any(func(c): return c.flair == ["golden_scarab"]), "host: Ann's sticker effect comes across")
+	await meet("pulled")
+	await until(func(): return Game.delve.flags.get("falls", 0) == 1, "Bob's fall is counted", 20)
+	await meet("fallen")
+	for m: Mob in Game.mobs.duplicate(): if m.zone.has("boss"): m.damage(999999, 0, 0, 0, 0)
+	await meet("won")
+	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "and out again, together", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "everyone", 60)
+	await meet("outside")
 	await until(func(): return Net.crew.size() == 1, "Bob leaves")
 	await until(func(): return main.hud._party.rows.size() == 1, "HUD removes Bob")
 	main.menu.open()
@@ -209,6 +228,45 @@ func _guest() -> void:
 		p.invuln = 9999
 	else: await until(func(): return Net.allies.values().any(func(a): return a.dead > 0), "sees Ann fall")
 	await meet("risen")
+	if me == "ann":
+		Game.p.stickers = {"golden_scarab": 1}
+		Game.p.pack = [{"id": "golden_scarab", "at": Vector3.ZERO, "n": Vector3.BACK, "turn": 0.0, "size": 0.6}]
+		Stickers.toggle("golden_scarab")
+		Game.door_opened.emit("tomb")
+		main.menu.find_child("EnterDungeon", true, false).pressed.emit()
+	await until(func(): return WorldMap.id == "tomb" and not main.crossing, "goes into the pyramid with the party", 60)
+	p.invuln = 1e9
+	await until(func(): return Net.allies.values().all(func(a): return a.here) and Game.mobs.size() > 0, "with friends and monsters", 30)
+	await meet("delving")
+	await until(func(): return Game.delve.did("key_vault") and Game.delve.flags.get("rite_order", []) == [2, 0, 3, 1] and gadget("g_vault").open, "sees the gate the host opened")
+	if me == "ann": await use("lever_sun")
+	else:
+		await warp(4.4, -53.4)
+		await frames(6)
+		await tap("interact")
+	await until(func(): return Game.delve.did("lever_sun") and gadget("g_sun").open, "sees the sun disc turn")
+	await until(func(): return Game.delve.flags.get("camp", "") == "camp_shrine", "sees the fire lit")
+	await warp(40, -36)
+	await until(func(): return Game.mobs.any(func(m): return m.def.name == "Sergeant Amon"), "knows the sergeant by name", 20)
+	await meet("pulled")
+	if me == "bob":
+		p.invuln = 0
+		p.hurt(1e7, Vector3.ZERO)
+		await until(func(): return p.dead <= 0, "wakes up", 10)
+		check(Combat.flat_dist(p.global_position, Vector3(4.4, 0, -55)) < 3, "bob: by the fire he lit")
+		p.invuln = 1e9
+	await meet("fallen")
+	await warp(104, -92)
+	await until(func(): return Game.delve.did("done"), "hears the Warlord fall")
+	await until(func(): return Game.things.any(func(t): return t is Hoard and t.ready_to_use), "and gets a hoard of their own", 20)
+	check(Game.p.delves.tomb.clears == 1, "%s: the clear counts" % me)
+	await meet("won")
+	if me == "ann":
+		var way := WorldMap.door("tomb")
+		Game.travel.emit(way.map, WorldMap.doorstep("tomb"), way.turn)
+	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "back outside", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "with everyone", 60)
+	await meet("outside")
 	if me == "bob":
 		await get_tree().create_timer(1.0).timeout
 		Net.stop()

@@ -8,7 +8,7 @@ var struck := -9.0
 var pin := ""            ## its mark on the minimap, if it has one
 var body := Node3D.new() ## the part that shakes
 var delve: Delve:
-	get: return Game.world.delve
+	get: return Game.delve
 
 static func make(s: Dictionary) -> Thing:
 	if s.kind == "exit":

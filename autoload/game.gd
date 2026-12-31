@@ -26,6 +26,8 @@ var player: Player
 var mobs: Array[Mob] = []
 var things: Array = []   ## anything with interact(): nodes, chests, waystones, the smith
 var world: World
+var delve: Delve:         ## the dungeon you're in, or null
+	get: return world.delve if world else null
 var fx: Fx
 var time := 0.0          ## seconds of unpaused play
 var cam_yaw := 0.0

@@ -20,14 +20,16 @@ func _ready() -> void:
 	await _check_party(hud)
 	await _check_statuses(hud)
 	Game.playing = true
-	check(hud._map.get_width() == WorldMap.SIZE and hud._cave_map != null, "Terrain layers")
+	check(hud._map.get_width() == WorldMap.SIZE, "Terrain layers")
 	for id in Hud.PINS:
 		var pin := Hud.pin(id, Kit.HOT)
 		check(pin.get_size().x <= 9 and pin.get_size().y <= 9, id)
 	check(hud._on_map(Vector2.ZERO,Vector3.ZERO,false),"Surface visible")
 	check(not hud._on_map(Vector2(90,0),Vector3.ZERO,false),"Clip map edge")
-	var cave := Vector3(-143,0,30)
+	var cave := Vector3(0,1,108)
+	WorldMap.use("warren")
 	check(hud._on_map(Vector2.ZERO,cave,true) and not hud._on_map(Vector2.ZERO,cave,false),"Cave separation")
+	WorldMap.use("hearthlands")
 	Hero.add_item("grilled_trout")
 	check(hud._heal_icon(Game.p.bag) == "health_potion","Potion first")
 	Game.p.bag.reverse()

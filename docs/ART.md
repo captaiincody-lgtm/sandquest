@@ -117,7 +117,7 @@ Placeholder art waiting for a proper pass:
 - **First person hands** are the item icons, drawn large by `_hands` in `ui/hud.gd`. Icons that point up and to the right look correct in either hand.
 - **Pirate:** the pistol is drawn in the same hand as before, though it now sits in the off hand. A left-handed sheet would fix that.
 - **Monster skills** reuse each monster's attack frames. Leaps, dives and rolls would benefit from frames of their own.
-- **Pyramid:** furniture and the open summit are in `world/tomb.gd`.
+- **Pyramid:** furniture and the open summit are in `world/tomb.gd`, and the goblins' in `world/warren.gd`.
 - **Sounds:** `creak.wav` as a tree tips and `timber.wav` as it lands.
 
 ## New in the party update
@@ -157,3 +157,14 @@ Everything works now with placeholder art. The fifteen classes are in `data/jobs
 - **Skill diagrams** on the Skills page: the new skills share four simple ones (line, spot, circle, self).
 - **The hawk** is a few boxes in `actors/hawk.gd`. **Clouds, kegs, mines and bombs** are plain shapes in `actors/weave.gd` and `actors/shot.gd`.
 - **Clips**: all fifteen are filmed by `tools/clips.sh`. Give it names to film just some: `tools/clips.sh path/to/godot "knight ninja"`.
+
+## New in the dungeons and stickers update
+Everything works now with placeholder art.
+- **Stickers**: 31 in `assets/stickers/`, 64 × 64 with a white die-cut border, made by `python3 tools/placeholder_art/stickers.py`. Creature ones are cut from the creature sheets. Paint over any of them and keep the size: clear pixels are cut away.
+- **Material Boxes**: `warren_box` and `tomb_box` icons from the same script. The 3D crates, the seal and its curl are built in `ui/box_opening.gd`.
+- **Backpack**: soft boxes in flat colors, in `ui/backpack.gd`. Stickers are cut from whatever `_soft` and `_roll` make, so a new shape made with those works at once. Straps and buckles sit on top and take no stickers. A cloth texture would help a lot.
+- **Sticker effects**: pictures a few pixels wide, written out as text in `actors/flair.gd` (`ART`). They have one frame each.
+- **Dungeon gadgets**: gates, levers, kegs, idols, lifts, fires, bridges and cracked walls are simple shapes in `things/gadget.gd`, and spikes, flame jets and boulders in `things/traps.gd`. The four signs on the plates and the wall are 9 × 9 pixels, in `SIGNS`. The jets' flames don't move much.
+- **Dungeon doors**: `things/dungeon_door.gd`.
+- **Dazed and shielded monsters** only flash. Stars, or a shell of light, would read better. Named captains look like Superior monsters.
+- **Sounds** are all borrowed: gates creak, horns growl, paper tears with the plant-picking sound. A horn, a tearing sound, fire and a rolling boulder are the most wanted.

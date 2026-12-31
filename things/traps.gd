@@ -3,7 +3,7 @@ class_name Traps
 ## only has to check its own player. The host also checks the monsters, because traps don't take sides.
 
 ## Where a trap is in its round: seconds since it last went off. "beat" is [seconds per round, seconds it stays on, head start].
-static func phase(beat: Array) -> float: return fposmod(Game.world.delve.clock + beat[2], beat[0])
+static func phase(beat: Array) -> float: return fposmod(Game.delve.clock + beat[2], beat[0])
 
 class Spikes extends Gadget:
 	var _rack: MeshInstance3D
@@ -109,7 +109,7 @@ class Boulder extends Gadget:
 	## Where each stone is now. Null for one that isn't on the slope.
 	func spots() -> Array:
 		var gap: float = spec.every * spec.speed
-		var first: float = fposmod(Game.world.delve.clock, spec.every) * spec.speed
+		var first: float = fposmod(Game.delve.clock, spec.every) * spec.speed
 		var out := []
 		for i in _balls.size():
 			var d: float = first + i * gap

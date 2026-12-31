@@ -145,7 +145,7 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 
 ## A dungeon's rooms by name, with its gates, levers and fires as they stand.
 func _draw_rooms(m: Dictionary, spot: Callable, box: Rect2, pin: Callable) -> void:
-	var d := Game.world.delve
+	var d := Game.delve
 	if d and m.NAME == WorldMap.NAME:
 		for g in d.gadgets:
 			if g.pin == "" or not (g.ready_to_use or g is Gadget.Camp or (g is Gadget.Gate and not g.open) or g.brittle): continue

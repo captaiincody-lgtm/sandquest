@@ -4,7 +4,7 @@ func _ready() -> void: pass
 func reset() -> void: pass
 func cut(from: Vector3, reach: float, facing := 0.0, degrees := 360.0) -> int:
 	var n := 0
-	for g in Game.world.delve.gadgets:
+	for g in Game.delve.gadgets:
 		if not g.brittle: continue
 		var d := Combat.flat_dist(from, g.position)
 		if d > reach + g.wide or absf(g.position.y - from.y) > 2.6: continue
@@ -12,6 +12,6 @@ func cut(from: Vector3, reach: float, facing := 0.0, degrees := 360.0) -> int:
 		if Game.time - g.struck < 0.12: continue # one swing, one hit
 		g.struck = Game.time
 		g.shake()
-		Game.world.delve.touch(g.id, "hit")
+		Game.delve.touch(g.id, "hit")
 		n += 1
 	return n

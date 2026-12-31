@@ -435,6 +435,17 @@ func _ready() -> void:
 				await layout(slot)
 	menu.close()
 	menu.open("shop")
+	for id in WorldMap.DUNGEONS:
+		Game.door_opened.emit(id)
+		await layout("door of " + id)
+	Hero.add_item("warren_box", 2)
+	menu.open_box("warren_box")
+	await layout("sealed box")
+	var o: BoxOpening = menu.find_child("BoxOpening", true, false)
+	o._tear(1.0)
+	o._burst()
+	await layout("open box")
+	menu.open("shop")
 	for page in Menu.SHOP:
 		menu.go(page)
 		await layout(page)

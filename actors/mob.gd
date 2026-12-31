@@ -224,8 +224,8 @@ func dress(up: bool) -> void:
 const ELITE := 1.5
 ## Kept from harm by idols that are still standing.
 func shielded() -> bool:
-	if not zone.has("idols") or not Game.world.delve: return false
-	var delve := Game.world.delve
+	if not zone.has("idols") or not Game.delve: return false
+	var delve := Game.delve
 	return (not zone.has("once_it") or delve.did(zone.once_it)) and not zone.idols.all(delve.did)
 const HUE := 2.35
 func _scale() -> float: return (1.0 if def.has("frame") else float(def.size)) * (Monsters.SUPERIOR.size if superior else 1.0)
@@ -431,7 +431,7 @@ func _die() -> void:
 	Game.fx.burst(at + Vector3.UP * 0.6, [def.color, "#ffffff"], 22, {"speed": 5.0, "up": 5.0})
 	if _senses: _senses.visible = false
 	Net.slain(self)
-	if Game.world.delve: Game.world.delve.lost(self)
+	if Game.delve: Game.delve.lost(self)
 	if not Net.on() or Combat.flat_dist(at, Game.player.global_position) < Net.NEAR: spoils(id, at, superior)
 	if def.has("boss"):
 		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
@@ -533,7 +533,7 @@ func _slam(radius: float) -> void:
 	Sfx.play("boom")
 	Game.add_shake(0.6)
 	Net.zone("slam", at, radius, might() * 1.25, def.level, 0.0, element())
-	if Game.world.delve: Game.world.delve.jolt(at, radius)
+	if Game.delve: Game.delve.jolt(at, radius)
 ## Sand bursting out of the ground in a circle.
 func _erupt(at: Vector3, radius: float, dmg: float, elem := element()) -> void:
 	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
@@ -573,7 +573,7 @@ func _turn() -> void:
 		if Game.world.weather: Game.world.weather.start()
 	elif b.has("drink") and hp < def.hp * b.drink:
 		_turned = true
-		if Game.world.delve: Game.world.delve.put("rage", true)
+		if Game.delve: Game.delve.put("rage", true)
 		state = "drink"
 		_t = DRINK
 		_again = 0
@@ -806,7 +806,7 @@ func _plunge() -> void:
 	Game.pop(Game.player.global_position.move_toward(global_position, 6.0) + Vector3.UP * 2, "Down it goes", Color("#ffe08a"), 1.2)
 	Sfx.play("thud")
 	hp = 0
-	global_position = _home + Vector3.UP * 0.2 if not Game.world.delve.pit(_home.x, _home.z) else Game.player.global_position # so what it carried isn't lost
+	global_position = _home + Vector3.UP * 0.2 if not Game.delve.pit(_home.x, _home.z) else Game.player.global_position # so what it carried isn't lost
 	_die()
 
 ## Ran headlong into a pillar.
@@ -900,7 +900,7 @@ func _live(delta: float) -> void:
 			"chase":
 				if zone.has("horn") and not zone.has("blown"):
 					zone.blown = true
-					Game.world.delve.horn(self)
+					Game.delve.horn(self)
 				# Hitting it keeps it coming, wherever you lead it. Otherwise it gives up in time.
 				var angry := Game.time - _seen < GRUDGE
 				if p.hidden() and Game.time - _seen > 3.0 and far > 3.0 and not _sees(p): _gone += delta # crawl out of sight and it loses you
@@ -1031,16 +1031,16 @@ func _live(delta: float) -> void:
 	_push = _push.move_toward(Vector3.ZERO, delta * maxf(6, _push.length() * 7))
 	var next := at + go * delta * 3
 	if at.y < WorldMap.WATER + 2.0 and WorldMap.height(next.x, next.z) < WorldMap.WATER - 0.1: go = Vector3.ZERO # stays out of the water, but crosses above it
-	if Game.world.delve and _push.length() < 4 and is_on_floor() and Game.world.delve.pit(at.x + go.x * delta * 4, at.z + go.z * delta * 4) and not Game.world.delve.pit(at.x, at.z): go = Vector3.ZERO # minds the edge, unless it's thrown over
+	if Game.delve and _push.length() < 4 and is_on_floor() and Game.delve.pit(at.x + go.x * delta * 4, at.z + go.z * delta * 4) and not Game.delve.pit(at.x, at.z): go = Vector3.ZERO # minds the edge, unless it's thrown over
 	velocity = Vector3(go.x, velocity.y - 24 * delta if not is_on_floor() else -1.0, go.z)
 	move_and_slide()
 	var safe := WorldMap.keep_out(at, global_position)
 	if safe != global_position:
 		global_position = safe
 		velocity.y = 0.0
-	if Game.world.delve:
-		if Game.world.delve.fallen(global_position): return _plunge()
-		if _move == "charge" and state == "strike" and is_on_wall() and Game.world.delve.pillar(global_position, facing): _stagger()
+	if Game.delve:
+		if Game.delve.fallen(global_position, _home.y): return _plunge()
+		if _move == "charge" and state == "strike" and is_on_wall() and Game.delve.pillar(global_position, facing): _stagger()
 	if def.has("boss") and state != "home":
 		_call_help()
 		_turn()

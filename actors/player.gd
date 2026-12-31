@@ -108,6 +108,35 @@ func dash(speed: float, sec: float) -> void:
 	_dash_t = sec
 
 # ---------- Actions ----------
+# Animation names travel through the existing swing message. Damage still uses the weapon spec.
+static func fighter_move(job: String, heavy: bool, last: bool, reverse: bool) -> String:
+	match job:
+		"spearman":
+			if heavy: return "lance"
+			if last: return "reap"
+			return "jab_high" if reverse else "jab"
+		"knight":
+			if heavy: return "judgment"
+			if last: return "sundering"
+			return "riposte" if reverse else "guard_cut"
+		"berserker":
+			if heavy: return "rupture"
+			if last: return "cleave"
+			return "backswing" if reverse else "hew"
+	return ""
+
+static func strike_pose(move: String, frame: int, heavy: bool) -> Array:
+	# Reverse the full layered pose for the return cut. Hold the spear on axis
+	# through contact, then pull it back along the same line.
+	match move:
+		"riposte", "backswing": return ["attack", [7,6,5,5,4,3,2,1][frame]]
+		"jab": return ["attack", [0,1,1,2,3,3,2,1][frame]]
+		"jab_high": return ["attack", [1,1,2,2,3,3,3,2][frame]]
+		"lance": return ["attack", [7,6,6,2,3,3,6,7][frame]]
+		"cleave", "sundering", "rupture": return ["heavy", [0,1,2,2,4,5,6,7][frame]]
+		"hew": return ["attack", [0,0,1,2,4,5,6,7][frame]]
+	return ["heavy" if heavy else "attack", frame]
+
 func attack(heavy: bool) -> void:
 	var weapon := Hero.weapon_type(heavy)
 	var w := Classes.weapon(Game.p, weapon, heavy)
@@ -134,11 +163,13 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	act = {"type": "heavy" if heavy else "attack", "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
+	var move := fighter_move(Game.p.get("job",""), heavy, last, _combo % 2 == 1)
+	var trail: String = move if move else ("sword" if weapon == "scepter" else w.get("sheet", weapon))
+	act = {"type": "heavy" if heavy else "attack", "move": move, "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if weaves: Weave.trigger(self, hand)
 		if melee:
 			if glow: Game.fx.burst(global_position + Vector3.UP * 0.9 + Combat.dir(facing) * reach * 0.6, glow, 8, {"speed": 3.0, "up": 1.5, "size": 0.14, "life": 0.4, "spread": reach * 0.35, "grav": 2.0})
-			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, "sword" if weapon == "scepter" else w.get("sheet", weapon), heavy or last, _combo % 2 == 1)
+			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, trail, heavy or last, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
 			Sfx.play("heavy" if heavy or last else "swing")
 			if heavy or last: Game.add_shake(0.18)
@@ -693,7 +724,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			"skill":
 				if doll.bashing: doll.play("run", mini(9, int(k*10)))
 				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
-			_: doll.play("attack" if act.type == "attack" else "heavy", strike_frame(act.t, act.hit, act.dur))
+			_:
+				var pose := strike_pose(act.get("move",""),strike_frame(act.t, act.hit, act.dur),act.type != "attack")
+				doll.play(pose[0],pose[1])
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: _water_motion(delta)
 	elif sneaking and is_on_floor():

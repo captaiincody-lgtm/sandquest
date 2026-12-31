@@ -20,7 +20,32 @@ func scan(folder: String) -> void:
 		sheets += 1
 		check(tex != null and tex.get_width() * 8 == tex.get_height() * Doll.COLUMNS.get(sheet, -1), path)
 
+func check_fighter_moves() -> void:
+	var fx := Fx.new()
+	add_child(fx)
+	var names := []
+	for job in ["knight","spearman","berserker"]:
+		var weapon: String = Jobs.ALL[job].weapons[0]
+		for i in 4:
+			var heavy := i == 3
+			var move := Player.fighter_move(job, heavy, i == 2, i == 1)
+			check(move != "" and move not in names, job + " move " + str(i))
+			names.append(move)
+			for f in 8:
+				var pose := Player.strike_pose(move,f,heavy)
+				check(pose[0] in ["attack","heavy"] and pose[1] in range(8),move + " frame")
+			var spec: Dictionary = Classes.WEAPONS[weapon].duplicate(true)
+			spec.merge(spec.heavy if heavy else Classes.COMBOS[weapon][i],true)
+			fx.swing(Vector3.ZERO,0,spec.range,spec.arc,move,i >= 2,i == 1)
+			var mesh := fx.get_child(-1) as MeshInstance3D
+			check(mesh != null and mesh.mesh.get_aabb().size.z > 0,move + " trail")
+	check(Player.fighter_move("",false,false,false) == "", "Base class attack")
+	await get_tree().create_timer(.5).timeout
+	check(fx.get_child_count() == 1, "Fighter trails retired")
+	fx.queue_free()
+
 func _ready() -> void:
+	await check_fighter_moves()
 	for sheet in Doll.COLUMNS:
 		var end := 0
 		for a in Doll.PLAYER_ANIMS.values():

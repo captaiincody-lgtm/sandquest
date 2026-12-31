@@ -9,7 +9,22 @@ export function spare(id, g, { rod, ball }) {
   const at = (t, u = 0) => shift(h, S(side) * t + C(side) * u, -C(w) * (C(side) * t - S(side) * u), S(w) * (C(side) * t - S(side) * u));
   const q = [];
   const blade = (from, to, wide, tip = .02) => q.push(...rod(at(-.16), at(.1), .045, .045, '#3a2a30'), ...rod(at(.12, -.13), at(.12, .13), .05, .05, b), ...rod(at(.16), at(to), wide, wide * .8, a), ...rod(at(to - .02), at(to + .14), wide * .8, tip, a), ...rod(at(.2, .02), at(to - .05, .02), .025, .02, '#ffffff'));
-  if (id === 'vanguard_spear') q.push(...rod(at(-.62), at(1.02), .042, .042, '#8a5a34'), ball(at(-.64), .07, '#ffcb57'), ...rod(at(.98, -.12), at(.98, .12), .045, .045, b), ...rod(at(1.02), at(1.18), .1, .12, a), ...rod(at(1.18), at(1.5), .11, .012, a), ...rod(at(1.05), at(1.42), .035, .01, '#ffffff'));
+  if (id === 'vanguard_spear') {
+    // Slide the grip up the shaft as the arm extends, leaving room for the point
+    // inside the sheet's radial crop even at full extension.
+    const axis = at(1), dx = axis[0]-h[0], dz = axis[2]-h[2];
+    const along = h[0]*dx + h[2]*dz, len2 = dx*dx + dz*dz;
+    const limit = Math.sqrt(along*along + len2*(1.34**2 - h[0]**2 - h[2]**2));
+    const front = len2 < .0001 ? 1.5 : Math.min(1.5, (limit-along)/len2);
+    const neck = front - .32;
+    const butt = len2 < .0001 ? -.62 : Math.max((-limit-along)/len2, front - 2.12);
+    q.push(...rod(at(butt), at(neck), .038, .038, '#965c36'), ball(at(butt), .065, '#ffcb57'),
+      ...rod(at(neck-.18), at(neck), .052, .052, b),
+      ...rod(at(neck, -.105), at(neck, .105), .035, .035, '#efbd61'),
+      ...rod(at(neck), at(neck+.1), .065, .095, a),
+      ...rod(at(neck+.1), at(front), .095, .012, a),
+      ...rod(at(neck+.04), at(front), .032, .01, '#ffffff'));
+  }
   else if (id === 'oathkeeper') blade(0, .92, .085);
   else if (id === 'moonlit_tanto') {
     // Keep the spine at u = -.065 through the tip. Only the cutting edge bevels inward.

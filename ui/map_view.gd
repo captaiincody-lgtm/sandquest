@@ -69,9 +69,25 @@ func _txt(s: String, at: Vector2, px: int, c := Kit.INK) -> void:
 	draw_string(_f, at.round(), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Kit.DARK)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#132135"))
+	for x in range(0,int(size.x),40): draw_rect(Rect2(x,0,1,size.y), Color("#203045"))
+	for y in range(0,int(size.y),40): draw_rect(Rect2(0,y,size.x,1), Color("#203045"))
 	if world: _draw_world()
-	else: _draw_land(map, Rect2(Vector2.ZERO, size), zoom, _middle, true)
+	else:
+		_draw_land(map, Rect2(Vector2.ZERO, size), zoom, _middle, true)
+		var meters := 50 if zoom < 2 else (25 if zoom < 4 else 10)
+		var length := roundf(meters * zoom)
+		var foot := size - Vector2(length+22,22)
+		draw_rect(Rect2(foot-Vector2(8,24), Vector2(length+16,38)), Color(Kit.DARK,.88))
+		_txt("%d m" % meters,foot+Vector2(length/2,-6),16,Kit.INK)
+		for k in 4:
+			draw_rect(Rect2(foot+Vector2(k*length/4,0),Vector2(length/4,5)),Kit.HOT if k%2 else Kit.BRASS)
+	draw_texture_rect(MapArt.compass(), Rect2(16,24,74,74),false)
+	_txt("N",Vector2(53,23),19,Kit.HOT)
+	for corner in [Vector2.ZERO, Vector2(size.x,0), Vector2(0,size.y),size]:
+		var sign_: Vector2 = (size/2-corner).sign()
+		draw_rect(Rect2(corner,sign_*Vector2(32,3)).abs(),Kit.HOT)
+		draw_rect(Rect2(corner,sign_*Vector2(3,32)).abs(),Kit.HOT)
 
 ## Draws one map into a box. `full` adds names and every pin.
 func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> void:
@@ -81,11 +97,20 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 	var S := float(WorldMap.SIZE)
 	var spot := func(x: float, y: float) -> Vector2: return box.get_center() + (Vector2(x, y) - mid) * z
 	var from: Vector2 = spot.call(-WorldMap.HALF, -WorldMap.HALF)
+	var border := Rect2(from, Vector2(S,S)*z)
+	draw_rect(border.grow(5),Kit.DARK)
+	draw_rect(border.grow(3),Kit.BRASS)
 	draw_texture_rect(MapArt.of(id)[1 if under else 0], Rect2(from, Vector2(S, S) * z), false)
+	var occupied: Array[Rect2] = [Rect2(12,6,82,98),Rect2(size-Vector2(155,50),Vector2(155,50))]
+	if here:
+		var player := Game.player.global_position
+		var pointer: Vector2 = spot.call(player.x,player.z)
+		occupied.append(Rect2(pointer-Vector2(13,13),Vector2(26,26)))
 	var pin := func(kind: String, x: float, y: float, c: Color):
 		var at: Vector2 = spot.call(x, y)
 		if not box.grow(-8).has_point(at): return
 		var t := Hud.pin(kind, c)
+		occupied.append(Rect2(at-Vector2(10,10), Vector2(20,20)))
 		draw_texture_rect(t, Rect2(at - t.get_size() * (1.5 if full else 1.0), t.get_size() * (3.0 if full else 2.0)), false)
 	pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
 	for q in m.PORTALS: pin.call("portal", q.x, q.z, Color("#d3a4ff"))
@@ -95,11 +120,23 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 	if full: for c in m.CHESTS: if c.id in Game.p.chests: pin.call("chest", c.x, c.z, Color("#8d7a5c"))
 	if full:
 		for r in m.REGIONS:
+			if under and m.CAVE.box.has_point(Vector2(r.x,r.z)): continue
 			var at: Vector2 = spot.call(r.x, r.z)
 			if not box.has_point(at): continue
 			var known: bool = r.id in Game.p.regions
-			_txt(r.name if known else "?", at + Vector2(0, -20), 21 if known else 26, Kit.INK if known else Color(Kit.DIM, 0.75))
-			if known and z > 2.6: _txt(r.sub, at + Vector2(0, -5), 16, Kit.DIM)
+			var label: String = r.name if known else "?"
+			var px := 21 if known else 26
+			var detail := known and z > 2.6
+			var width := _f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+			if detail: width = maxf(width,_f.get_string_size(r.sub,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+			for offset in [-24,32,-49,56]:
+				var base := at + Vector2(0,offset)
+				var area := Rect2(base-Vector2(width/2+4,19),Vector2(width+8,40 if detail else 24))
+				if not box.encloses(area) or occupied.any(func(other): return area.intersects(other)): continue
+				occupied.append(area)
+				_txt(label,base,px,Kit.INK if known else Color(Kit.DIM,.8))
+				if detail: _txt(r.sub,base+Vector2(0,16),16,Kit.DIM)
+				break
 	if here:
 		for who in Net.allies:
 			var f: Ally = Net.allies[who]
@@ -132,7 +169,8 @@ func _draw_world() -> void:
 	for id in WorldMap.MAPS:
 		var box := _card(id)
 		var known := MapArt.visited(Game.p, id)
-		draw_style_box(Kit.frame(Kit.BG, Kit.HOT if _hover == id and known else Kit.BRASS), box.grow(8))
+		draw_style_box(Kit.frame(Kit.BG, Kit.HOT if _hover == id and known else Kit.BRASS), box.grow(9))
+		draw_rect(Rect2(box.position-Vector2(0,55), Vector2(CARD,47)),Color(Kit.DARK,.84))
 		var m := MapArt.info(id)
 		if known:
 			_draw_land(id, box, CARD / WorldMap.SIZE, Vector2.ZERO, false)
@@ -153,6 +191,9 @@ func _draw_world() -> void:
 			var n := int(a.distance_to(b) / 12)
 			for k in n + 1:
 				var lit := (k + int(Time.get_ticks_msec() / 160)) % 4 == 0
-				draw_rect(Rect2(a.lerp(b, float(k) / maxi(1, n)) - Vector2(3, 3), Vector2(6, 6)), Color("#f0dcff") if lit else Color("#a06ad8"))
+				var point := a.lerp(b, float(k) / maxi(1,n))
+				point.y -= 17*sin(PI*k/maxi(1,n))
+				draw_rect(Rect2(point-Vector2(4,4),Vector2(8,8)),Kit.DARK)
+				draw_rect(Rect2(point-Vector2(2,2),Vector2(4,4)), Kit.INK if lit else Kit.HOT)
 
 func _on_card(id: String, q: Dictionary) -> Vector2: return _card(id).get_center() + Vector2(q.x, q.z) * CARD / WorldMap.SIZE

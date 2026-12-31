@@ -165,7 +165,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Monster skills and teamwork | `arts` and `team` in `data/monsters.gd`, `_pick_art` and `_post` in `actors/mob.gd` |
 | Playing together: codes, joining, what gets shared | `autoload/net.gd` (raise `VERSION` when older copies would no longer match) |
 | How friends are drawn | `actors/ally.gd` |
-| Title screen | `ui/title.gd` |
+| Title screen | `ui/title.gd` for menu layout, `ui/title_art.gd` for lettering and animation, `assets/title/valley.webp` for scenery |
 | Rare drop table and its odds | `data/treasure.gd` |
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
 | Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |

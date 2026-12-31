@@ -1,14 +1,17 @@
 class_name TitleScreen extends Control
-## Continue, New Game, Load Game, Settings and Quit. Each is a screen drawn over the slowly turning town.
+## Continue, New Game, Load Game, Settings and Quit. Each is a screen drawn over the sunset valley.
 signal chosen(p: Dictionary)
 var screen := "home"      ## home, new, load or settings
 var _pick := "fighter"
 var _armed := ""
 var _root: Control
+const Art = preload("res://ui/title_art.gd")
+var _sky := Art.new()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	texture_filter = TEXTURE_FILTER_NEAREST
+	add_child(_sky)
 	render()
 
 # Each card remembers the look chosen for that class.
@@ -83,6 +86,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		go("home")
 
 func render(focus_target := "") -> void:
+	_sky.dim = screen != "home"
+	_sky.queue_redraw()
 	if _root:
 		_root.queue_free()
 		remove_child(_root)
@@ -97,14 +102,16 @@ func render(focus_target := "") -> void:
 		var target := _root.find_child(focus_target, true, false) as Control
 		if target: (func(): if is_instance_valid(target) and target.is_inside_tree(): target.grab_focus()).call_deferred()
 
-func _logo(px: int) -> Label:
-	var l := Kit.title("Sandquest", px, Kit.HOT)
-	l.add_theme_color_override("font_shadow_color", Color("#a65638"))
-	l.add_theme_color_override("font_outline_color", Kit.DARK)
-	l.add_theme_constant_override("outline_size", 14)
-	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.add_theme_constant_override("shadow_offset_y", 7)
-	return l
+func _logo(px: int) -> TextureRect:
+	var mark := TextureRect.new()
+	mark.name = "Sandquest"
+	mark.texture = Art.logo()
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.custom_minimum_size = mark.texture.get_size() * (3 if px > 54 else 1)
+	mark.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	mark.mouse_filter = MOUSE_FILTER_IGNORE
+	return mark
 
 static func who(s: Dictionary) -> String:
 	var kind := "%s, level %d" % [Classes.ALL[s.cls].name, s.level]
@@ -263,7 +270,7 @@ func _clip(cls: String) -> Control:
 		v.volume_db = -80
 		v.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		screen_.add_child(v)
-		v.play.call_deferred()
+		v.autoplay = true
 	return Kit.panel(screen_, Kit.frame(Kit.DARK, Color(Classes.ALL[cls].color), 5, 5))
 
 # The draw signal fires before PaperDoll draws its layers.

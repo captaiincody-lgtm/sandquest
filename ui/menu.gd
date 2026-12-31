@@ -2,7 +2,7 @@ class_name Menu extends Control
 ## The Tab menu and the blacksmith. Pages are rebuilt whenever something changes.
 signal quit_requested
 const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "map": "Map", "party": "Party", "settings": "Settings"}
-const SHOP := {"upgrade": "Upgrade weapon", "armor": "Buy armor", "sell": "Sell"}
+const SHOP := {"upgrade": "Upgrade weapon", "sockets": "Sockets", "armor": "Buy armor", "sell": "Sell"}
 const STALL := {"stock": "Buy", "sell": "Sell"} ## merchants and alchemists
 const LEFT := ["eyes", "neck", "cape", "main", "gloves", "ring1", "ring2"]
 const RIGHT := ["head", "ears", "chest", "off", "ring3", "ring4", "legs", "feet"]
@@ -18,6 +18,7 @@ var bag_tab := "equipment"
 var beast := "slime"
 var picked := {}
 var _tip := PanelContainer.new()
+var gems := GemBench.new(self)
 var _root: Control
 var _doll: PaperDoll
 var _lines: Control
@@ -127,7 +128,7 @@ func render() -> void:
 	var on := page if mode == "menu" else shop
 	var nav := Kit.row([], 3)
 	var side_pad := 8 if mode == "menu" else 13
-	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion"}
+	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
 	for k in tabs:
 		var b := Kit.button(tabs[k] + ("  +%d" % Game.p.sp if k == "skills" and Game.p.sp else ""), go.bind(k))
 		b.icon = load("res://assets/icons/%s.png" % emblems[k])
@@ -140,7 +141,7 @@ func render() -> void:
 		nav.add_child(b)
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
@@ -192,6 +193,11 @@ func _card(i: Dictionary, worn: bool) -> Control:
 	var why := Hero.why_not(i.id) if gear else ""
 	var kids := [_item_label(i, 23), Kit.label((Classes.WEAPONS[d.weapon].label if d.has("weapon") else Items.SLOTS.get(d.slot, "Ring")) if gear else Items.TABS[d.tab].trim_suffix("s"), 18, Kit.DIM)]
 	for k in st: kids.append(Kit.label(Stats.line(k, st[k]), 20))
+	for g in i.get("gems", []):
+		kids.append(Kit.row([Kit.icon(g.id, 20), Kit.label(Gems.line(g, d.has("weapon")), 19, Gems.ink(Gems.element(g.id)))], 5) if g else Kit.label("Empty socket", 18, Kit.DIM))
+	if d.has("weapon"):
+		var syn := Synergies.of(Gems.sum([i]).keys())
+		if syn: kids.append(Kit.label(syn.name, 20, Kit.HOT))
 	if Items.describe(i.id, i.get("plus", 0)):
 		var l := Kit.label(Items.describe(i.id, i.get("plus", 0)), 19, Color("#ffe0a8"), true)
 		l.custom_minimum_size.x = 250
@@ -349,7 +355,7 @@ func _portrait() -> Control:
 	if not _candidate.is_empty():
 		model = Game.p.duplicate()
 		model.equip = Game.p.equip.duplicate()
-		model.equip[slot] = {"id": _candidate.id, "plus": _candidate.plus}
+		model.equip[slot] = Items.one(_candidate)
 		_projected = Hero.stats_for(model)
 		if _show_current: model = Game.p
 	_doll = PaperDoll.hero(model, 100)
@@ -430,7 +436,17 @@ func _stat_side() -> Control:
 		if Stats.ALL[k].get("hidden", false) or (not Game.stats[k] and not k in ["hp", "res", "atk", "def", "crit"]): continue
 		var line := Kit.row([Kit.label(Stats.label(k), 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]), 21, Kit.INK)])
 		kids.append(Kit.panel(line, Kit.box(Kit.BG if kids.size() % 2 else Kit.BG2, Color.TRANSPARENT, 0, 9, 4)))
-	kids.append(Kit.label("Select a slot to compare gear.", 19, Kit.DIM, true))
+	for hand in ["main", "off"]:
+		if hand == "off" and Hero.hand(true) != "off": continue
+		var held := Hero.elements(hand)
+		if held.is_empty(): continue
+		var syn := Synergies.of(held.keys())
+		kids.append(Kit.label("%s%s" % ["Gems" if Hero.hand(true) == "main" else ("Light attack gems" if hand == "main" else "Heavy attack gems"), ": " + syn.name if syn else ""], 20, Kit.HOT))
+		for e in held: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("+%d damage" % held[e], 20)]))
+	if Game.wards:
+		kids.append(Kit.label("Resistance", 20, Kit.HOT))
+		for e in Game.wards: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("%d   (-%d%%)" % [Game.wards[e], roundi(100 - 100 * Gems.through(Game.wards[e]))], 20)]))
+	kids.append(Kit.label("Select a slot to compare gear or set gems.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
 
 ## Both weapons side by side, so nobody misses the second one.
@@ -520,6 +536,9 @@ func _slot_side() -> Control:
 	if cur: kids.append(Kit.panel(_item_row(cur, Stats.summary(Items.stats_of(cur)), [Kit.button("Unequip", act(func(): Hero.unequip(s)))]), Kit.box(Kit.BG3, Color.TRANSPARENT, 0, 9, 8)))
 	else: kids.append(Kit.label("Nothing equipped.", 20, Kit.DIM))
 	if slot in ["main", "off"] and _hands_note(): kids.append(Kit.label(_hands_note(), 19, Kit.JADE, true))
+	if cur and Gems.fits(cur.id):
+		if gems.piece == null or not is_same(gems.piece.it, cur): gems.pick({"it": cur, "where": "equip", "slot": slot})
+		kids.append(Kit.panel(gems.fitting(cur), Kit.frame(Kit.BG2, Kit.LINE, 9, 8)))
 	if slot == "main": kids.append(_arms())
 	kids.append(Kit.title("In your bag", 19))
 	var any := false
@@ -728,9 +747,10 @@ func _supply_details(id: String, plus := 0) -> Control:
 		if item.has("elixir"): rows.append(Kit.label("So far: " + (Stats.summary(Game.p.elixirs) if Game.p.elixirs else "none"), 19, Kit.DIM, true))
 		rows.append(Kit.row([Kit.gap(), Kit.primary("Open" if item.has("purse") else "Drink", act(_consume.bind(id, plus)), count == 0)]))
 	else:
-		rows.append(Kit.label(Items.describe(id),20,Kit.DIM,true))
+		rows.append(Kit.label(Items.describe(id, plus),20,Kit.DIM,true))
 		if Game.p.fish.has(id): rows.append(Kit.label("Caught %d. Your biggest is %d cm" % [Game.p.fish[id].n, Game.p.fish[id].best], 20, Kit.HOT))
-		rows.append_array(_materials(item.get("rare_of", id)))
+		if not item.has("element"): rows.append_array(_materials(item.get("rare_of", id)))
+		else: rows.append(Kit.label("%s. %s" % [Gems.ELEMENTS[item.element].ail, Gems.ELEMENTS[item.element].does], 20, Gems.ink(item.element), true))
 	rows.append(_money_line("Sell one",price))
 	if count > 1: rows.append(_money_line("Stack of %d" % count,price*count))
 	return Kit.panel(Kit.scroll(Kit.col(rows,10)),Kit.frame(Kit.BG2,Kit.BRASS,16,14))
@@ -896,6 +916,9 @@ func _skill_card(id: String, res: String) -> Control:
 	if r < s.max:
 		actions.append(Kit.primary("Rank up" if r else "Learn", act(func(): Hero.learn(id)), Game.p.sp <= 0))
 	var study := preload("res://ui/skill_study.gd").new(id)
+	var e: String = s.get("element", "")
+	var fed := Gems.tally(Hero.arm("main"), e) if e else 0
+	var bond: Control = Kit.row([GemBench.chip(e, 19), Kit.label("Your gems add %d%%" % roundi(100 * Gems.resonance(fed) - 100) if fed else "%ss in your weapon make it stronger" % Items.ALL[Gems.ELEMENTS[e].gem].name, 19, Kit.JADE if fed else Kit.DIM)], 9) if e else null
 	var track := [Kit.label("Rank %d / %d" % [r, s.max], 20, Kit.DIM)]
 	for i in s.max:
 		var pip := Panel.new()
@@ -903,7 +926,7 @@ func _skill_card(id: String, res: String) -> Control:
 		pip.size_flags_vertical = SIZE_SHRINK_CENTER
 		pip.add_theme_stylebox_override("panel", Kit.box(Kit.HOT if i < r else Kit.DARK, Kit.BRASS if i <= r else Kit.LINE, 1, 0, 0))
 		track.append(Kit.grow(pip))
-	var content := Kit.col([Kit.row(top), study, Kit.label(s.desc, 22, Kit.INK, true), Kit.row(track, 6), Kit.row(ranks), Kit.row(actions, 5)], 18)
+	var content := Kit.col([Kit.row(top), study, Kit.label(s.desc, 22, Kit.INK, true), bond, Kit.row(track, 6), Kit.row(ranks), Kit.row(actions, 5)], 18)
 	return Kit.panel(content, Kit.frame(Kit.BG2, Kit.BRASS, 16, 14))
 
 # ---------- Life skills ----------
@@ -926,6 +949,7 @@ func _life() -> Control:
 		cards.append(card)
 	var list := Kit.col(cards, 6)
 	list.custom_minimum_size.x = 280
+	if _trade == "gemcutting": return Kit.row([list, Kit.grow(gems.cutting())], 12)
 	if not Life.ALL[_trade].has("node"): return Kit.row([list, Kit.grow(_cauldron())], 12)
 	var l: Dictionary = Life.ALL[_trade]
 	var s: Dictionary = Game.p.life[_trade]
@@ -1116,6 +1140,11 @@ func _bestiary() -> Control:
 		Kit.row([Kit.label("Windup", 19, Kit.HOT), Kit.label("Release" if m.has("shoots") else "Strike", 19, Kit.BAD), Kit.label("Recovery", 19, Kit.JADE)], 20),
 		Kit.label(study.field_note(), 19, Kit.DIM, true)
 	], 7)
+	var nature: Dictionary = Monsters.NATURE[beast]
+	var bites := []
+	for e in [nature.get("hits", "")] + nature.get("moves", {}).values(): if e and not e in bites: bites.append(e)
+	for q in [["Weak to", nature.get("weak", []), Kit.GOOD], ["Resists", nature.get("strong", []), Kit.BAD], ["Attacks with", bites, Kit.HOT]]:
+		if q[1]: details.add_child(Kit.row([Kit.label(q[0], 19, q[2])] + q[1].map(func(e): return GemBench.chip(e, 18)), 8))
 	var top := Kit.row([study, Kit.grow(details)], 16)
 	var ranks := []
 	for i in Monsters.RANKS.size(): ranks.append(Kit.panel(Kit.label(Monsters.RANKS[i].name, 19, Kit.DARK if i == r else (Kit.INK if i < r else Color("#8f7b94"))), Kit.box(Kit.PURPLE if i == r else (Kit.BG3 if i < r else Kit.BG2), Color.TRANSPARENT, 0, 10, 2)))
@@ -1133,6 +1162,7 @@ func _bestiary() -> Control:
 		f.custom_minimum_size.x = 100
 		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		kids.append(tipped(Kit.panel(Kit.row([Kit.icon(d[0]), Kit.grow(Kit.row([_item_label({"id": d[0]}), Kit.label(d[2], 18, Kit.DIM)])), Kit.label(d[1], 20), f])), {"id": d[0]}))
+	kids.append(Kit.panel(Kit.row([Kit.icon("ruby", 26), Kit.grow(Kit.label("A raw gem of any kind", 20)), Kit.label("Always, sometimes two" if m.has("boss") else "1 in %d" % roundi(1 / Gems.MOB), 19)]), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3)))
 	kids.append(Kit.label("1 in %d %ss is Superior: a level higher, another color, and three times the EXP, coins and drops." % [roundi(1 / Monsters.SUPERIOR_RATE), m.name.trim_prefix("The ")], 19, Kit.HOT, true))
 	if not m.has("boss"):
 		kids.append(Kit.title("Rare drop table", 19))
@@ -1345,9 +1375,9 @@ func _buy_stock(id: String, n: int, price: int) -> void:
 func _upgrade() -> Control:
 	var e: Dictionary = Game.p.equip
 	var all := []
-	for s in ["main", "off"]: if e.get(s) and Items.ALL[e[s].id].has("weapon"): all.append({"id": e[s].id, "plus": e[s].plus, "slot": s})
-	for s in ["main", "off"]: if Game.p.spare.get(s) and Items.ALL[Game.p.spare[s].id].has("weapon"): all.append({"id": Game.p.spare[s].id, "plus": Game.p.spare[s].plus, "slot": "spare_" + s})
-	for b in Game.p.bag: if Items.ALL[b.id].has("weapon"): all.append({"id": b.id, "plus": b.plus, "slot": ""})
+	for s in ["main", "off"]: if e.get(s) and Items.ALL[e[s].id].has("weapon"): all.append(Items.one(e[s]).merged({"slot": s}))
+	for s in ["main", "off"]: if Game.p.spare.get(s) and Items.ALL[Game.p.spare[s].id].has("weapon"): all.append(Items.one(Game.p.spare[s]).merged({"slot": "spare_" + s}))
+	for b in Game.p.bag: if Items.ALL[b.id].has("weapon"): all.append(Items.one(b).merged({"slot": ""}))
 	if not all.has(picked): picked = all[0] if all else {}
 	var list := all.map(func(w): return Tile.make(_item_row(w, ("On your back" if w.slot.begins_with("spare") else (Items.SLOTS[w.slot] if w.slot else "In bag")) + "   +%d attack" % Items.stats_of(w).atk), act(func():
 		picked = w
@@ -1387,7 +1417,7 @@ func _upgrade() -> Control:
 			elif picked.slot:
 				var trial: Dictionary = Game.p.duplicate()
 				trial.equip = Game.p.equip.duplicate()
-				trial.equip[picked.slot] = {"id": picked.id, "plus": next.plus}
+				trial.equip[picked.slot] = Items.one(picked).merged({"plus": next.plus}, true)
 				info.append(Kit.row([Kit.label("Your total attack", 20, Kit.DIM), Kit.gap(), Kit.label("%d" % Game.stats.atk, 21), Kit.label(">", 18, Kit.DIM), Kit.label("%d" % Hero.stats_for(trial).atk, 21, Kit.JADE)], 6))
 				if _hands_note(): info.append(Kit.label("Both hands count toward every hit.", 18, Kit.JADE, true))
 			else: info.append(Kit.label("In your bag, so it won't change your attack until you equip it.", 18, Kit.DIM, true))
@@ -1420,7 +1450,7 @@ func _upgrade_block(cost: Dictionary) -> String:
 	if not stack: return "Weapon unavailable"
 	# A split stack needs a slot unless this purchase frees or merges one.
 	if stack.n == 1 or not Hero.full(picked.id): return ""
-	if Hero.find({"id": picked.id, "plus": picked.plus+1}): return ""
+	if Hero.find(Items.one(picked).merged({"plus": picked.plus + 1}, true)): return ""
 	return "Free an equipment slot first"
 
 ## Where the picked weapon is kept: on you, or on your back.
@@ -1436,9 +1466,9 @@ func _do_upgrade() -> void:
 	if not picked.slot and not Hero.remove_item(picked): return
 	Game.p.coins -= c.coins
 	Hero.take_mats(c.mats)
-	picked = {"id": picked.id, "plus": picked.plus + 1, "slot": picked.slot}
+	picked = picked.merged({"plus": picked.plus + 1}, true)
 	if picked.slot: _rack()[picked.slot.trim_prefix("spare_")].plus = picked.plus
-	else: Hero.add_item(picked.id, 1, picked.plus)
+	else: Hero.stow(picked)
 	Hero.changed()
 	_forged = true
 	Sfx.play("upgrade")
@@ -1527,7 +1557,7 @@ func _reset_sale(tab := "") -> void:
 
 func _pick_sale(item: Dictionary) -> void:
 	_reset_sale(_sale_tab)
-	_offer = {"id": item.id, "plus": item.plus}
+	_offer = Items.one(item)
 	Sfx.play("click")
 
 func _amount(n: int) -> void:
@@ -1540,6 +1570,8 @@ func _uses(id: String) -> String:
 		if Items.upgrade_cost(rank).mats.has(id) or Items.upgrade_cost(rank, "dynasty_khopesh").mats.has(id):
 			uses.append("weapon upgrades")
 			break
+	if Gems.is_cut(id): return "Set it in a weapon or armor."
+	if Gems.element(id): return "%s gem. Cut it under Life." % Gems.ELEMENTS[Gems.element(id)].name
 	if Life.RECIPES.any(func(r): return r.mats.has(id)): uses.append("brewing" if Life.RECIPES.any(func(r): return r.mats.has(id) and r.skill == "alchemy") else "cooking")
 	return "Used for " + " and ".join(uses) + "." if uses else ""
 
@@ -1563,7 +1595,9 @@ func _sale_details(item: Dictionary) -> Control:
 	], 6)
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	var note := _uses(item.id)
-	if item.plus > 0: note = "Upgraded weapon. Selling includes its upgrades."
+	if Gems.is_cut(item.id): note = Items.describe(item.id, item.plus)
+	elif item.get("gems", []).any(func(g): return g): note = "You keep the gems in it."
+	elif item.plus > 0: note = "Upgraded weapon. Selling includes its upgrades."
 	var caption := note if note else Stats.summary(Items.stats_of(item))
 	if not caption: caption = Items.ALL[item.id].get("desc", "")
 	var header := Kit.row([Kit.icon(item.id, 68), Kit.grow(Kit.col([_item_label(item, 24), Kit.label(caption, 19, Kit.HOT if note else Kit.DIM, true)], 5))], 16)
@@ -1593,7 +1627,7 @@ func _sell() -> Control:
 	var selected: Dictionary = {}
 	for item in Game.p.bag:
 		if _sale_tab and Items.ALL[item.id].tab != _sale_tab: continue
-		if _offer.is_empty() and _receipt.is_empty(): _offer = {"id": item.id, "plus": item.plus}
+		if _offer.is_empty() and _receipt.is_empty(): _offer = Items.one(item)
 		var active: bool = not _offer.is_empty() and Hero.same(_offer, item)
 		if active: selected = item
 		var row := Kit.row([Kit.icon(item.id, 36), Kit.grow(_item_label(item, 20)), Kit.label("x%d" % item.n, 20, Kit.DIM), Kit.coins(Items.sell_price(item), 18)], 10)
@@ -1617,7 +1651,14 @@ func _sell() -> Control:
 	return _counter(Keeper.WHO[Game.keeper].sell if Game.keeper else Smith.here().sell, Kit.col([Kit.row(filters, 7), Kit.grow(body, true)], 12))
 
 func _sell_some(i: Dictionary, n: int) -> void:
+	var stones := [] # gems come out before it goes
+	for g in i.get("gems", []): if g: stones.append(g)
+	if stones.any(func(g): return Hero.full(g.id) and Hero.find(g) == null):
+		Sfx.play("deny")
+		Game.toast.emit("Make room for the gems in it first")
+		return
 	if n <= 0 or not Hero.remove_item(i, n): return
+	for g in stones: Hero.add_item(g.id, n, g.plus)
 	var total := Items.sell_price(i) * n
 	Game.p.coins += total
 	_reset_sale(_sale_tab)

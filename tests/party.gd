@@ -86,6 +86,7 @@ func _host() -> void:
 	Mob.superior_rate = 0.0
 	await meet("dressed")
 	Game.player.sneaking = false
+	await until(func(): return pet.ails.has("poison") and pet.ails.has("ice"), "a friend's gems leave their mark here")
 	await meet("fought")
 	pet.def.hp = 40
 	pet.hp = 1
@@ -156,6 +157,14 @@ func _guest() -> void:
 	await until(func(): return Net.allies[1].sneaking, "sees the host crawl")
 	await until(func(): return Game.mobs.any(func(m): return m.id == "slime" and m.superior and m.def.level == 2), "sees a Superior slime as one")
 	await meet("dressed")
+	if me == "bob": # poison and ice in his weapon
+		Game.p.equip.main.gems = [{"id": "cut_emerald", "plus": 3}, {"id": "cut_aquamarine", "plus": 3}]
+		Hero.changed()
+		var end_at := Time.get_ticks_msec() + 7000
+		while Time.get_ticks_msec() < end_at:
+			aim_at.call()
+			await tap("heavy_attack")
+	else: await until(func(): return target_mob() and target_mob().ailing("poison"), "sees it poisoned", 30)
 	await meet("fought")
 	await until(func(): return Game.p.best.coyote.kills > kills, "shares the kill")
 	await until(func(): return get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot) or Game.p.coins > 0, "and has loot of their own")

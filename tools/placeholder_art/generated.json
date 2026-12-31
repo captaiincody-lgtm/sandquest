@@ -1226,5 +1226,19 @@
  "sprites/player/weapon/scorpion_ballista/base": "7e8343804f555a281f7992e21559ceeb",
  "sprites/player/weapon/scorpion_ballista/attack_bow": "a7b5e0059b77f622c6648933dab80c18",
  "sprites/player/weapon/mirage_needles/base": "e3fbeb5b02e6c343105e64daa85884b1",
- "sprites/player/weapon/mirage_needles/attack_daggers": "4c7b7e345930396c7cc50b27e4f0adc1"
+ "sprites/player/weapon/mirage_needles/attack_daggers": "4c7b7e345930396c7cc50b27e4f0adc1",
+ "icons/aquamarine": "203728cc3f0fa192eb17dbb4bedc6ef2",
+ "icons/tigers_eye": "22ec0802b6d93eccd7d27886a3de50c7",
+ "icons/topaz": "55b87c8aa37c98c0f6c5fd9987620e7d",
+ "icons/opal": "39c98e93fa74fc5d3b51eeff23ebe2c2",
+ "icons/cut_sapphire": "0fdf93dfc31edb26670e05d9dbee523d",
+ "icons/cut_aquamarine": "445eea7c8235512ad7be6aef08643de7",
+ "icons/cut_tigers_eye": "83cfef589c30a61c31ed5e48513e7d5f",
+ "icons/cut_emerald": "a1f3cae7e626f9bd1783603c14b8ca85",
+ "icons/cut_ruby": "319a440946aafefb57116e3fb7c52753",
+ "icons/cut_topaz": "7dabca7f9bd600b0c799d6bbb379fe4c",
+ "icons/cut_diamond": "96819e18c5502d14a73f7bf9103ccaca",
+ "icons/cut_opal": "17c9240de2009e1cd23c5c81eebda961",
+ "icons/cut_onyx": "b0f198243b89cba3f0427f0f48c0b24a",
+ "icons/cut_dragonstone": "087c8ecf66c99e55226ae370a62b5a07"
 }

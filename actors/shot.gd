@@ -12,6 +12,7 @@ var splash := 0.0
 var fat := 1.0
 var opt := {}
 var foe := 0.0 ## damage to the player. Set for enemy arrows, which pass through monsters.
+var elem := ""  ## element of an enemy shot
 var level := 0  ## of whoever fired it, for enemy shots
 var ghost := false ## a friend's. It looks real, but only their computer decides what it hits
 var _kind := ""
@@ -28,11 +29,11 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
 	s.v = Combat.dir(angle) * o.get("speed", 20.0) + Vector3.UP * o.get("rise", 0.0)
-	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "ghost"]: if o.has(k): s.set(k, o[k])
+	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "elem", "ghost"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
 	s.fat = o.get("scale", 1.0)
 	s._kind = kind
-	s.trail = LOOKS[kind][2]
+	s.trail = o.get("tint", Gems.ink_name(s.elem) if s.elem else LOOKS[kind][2])
 	s._model = model(kind)
 	s._model.scale = Vector3.ONE * s.fat
 	s._spin = kind in ["fire", "bolt", "spark", "ball"]
@@ -61,7 +62,7 @@ func _physics_process(delta: float) -> void:
 		if foe > 0:
 			var p := Game.player
 			if p and Combat.flat_dist(p.global_position, position) < 0.55 and absf(p.global_position.y + 0.8 - position.y) < 1.1 and p.dead <= 0 and p.act.get("type") != "roll":
-				p.hurt(foe, position - v, level)
+				p.hurt(foe, position - v, level, elem)
 				return _end()
 			for a in Net.allies.values(): if a.here and a.dead <= 0 and not a.act and Combat.flat_dist(a.global_position, position) < 0.55 and absf(a.global_position.y + 0.8 - position.y) < 1.1: return _end()
 			continue

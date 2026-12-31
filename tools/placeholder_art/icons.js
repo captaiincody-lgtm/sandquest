@@ -79,6 +79,7 @@ const K = {
   greatsword: (g, a, b) => g.l(4, 9, 11, 2, a, 3).l(11, 1, 13, 1, a, 2).l(6, 10, 13, 3, mix(a, 0.75), 1).l(2, 7, 7, 13, '#e8c15a', 2).l(1, 14, 3, 11, b, 2),
   crossbow: (g, a, b) => g.l(2, 13, 10, 5, a, 2).l(4, 12, 6, 14, a, 2).l(4, 1, 9, 3, b, 2).l(9, 3, 12, 6, b, 2).l(12, 6, 14, 11, b, 2).l(4, 2, 13, 11, '#efe6cf').l(9, 6, 13, 2, '#fff2cf'),
   shroom: (g, a, b) => g.o(8, 6.5, 6.4, 4.8, a).r(2, 9, 12, 3, null).r(6, 8, 4, 6, b).p(5, 5, b).p(9, 4, b).p(11, 7, b).p(7, 7, b),
+  cutgem: (g, a, b) => g.r(4, 4, 8, 8, a),
   purse: (g, a, b) => g.o(8, 10, 5.8, 4.8, a).r(5, 3, 6, 3, a).r(5, 5, 6, 1, b).l(4, 2, 6, 4, a).l(11, 2, 9, 4, a).o(8, 10.5, 2, 2, b),
   flask: (g, a, b) => g.o(8, 10.5, 4, 4.4, a).r(7, 3, 2, 5, a).r(6, 1, 4, 2, b).r(4, 6, 8, 1, b).p(3, 4, b).p(12, 4, b).p(8, 10, '#fff').p(8, 9, '#fff').p(7, 10, '#fff').p(9, 10, '#fff').p(8, 11, '#fff'),
   chestbox: (g, a, b) => g.r(2, 5, 12, 9, a).r(2, 4, 12, 3, mix(a, 1.2)).r(2, 7, 12, 1, b).r(7, 6, 2, 4, b),
@@ -127,6 +128,15 @@ export function drawIcon([shape, a, b], id = '') {
     rect(11,10,10,2,gold);rect(10,17,2,5,light);rect(12,15,2,2,light);rect(19,23,2,2,b);rect(17,20,1,1,light);
   }
   if(shape==='gem'){pixels.fill(null);facet(16,16,13,b);facet(16,16,9,a);facet(16,16,5,b);star(11,9);}
+  if(shape==='cutgem'){ // a brilliant: flat table on top, facets running to a point
+    pixels.fill(null);
+    for(let j=0;j<7;j++)rect(8-j,5+j,16+j*2,1,mix(a,j<2?1.45:1.15));
+    for(let j=0;j<16;j++)rect(2+Math.round(j*.88),12+j,28-2*Math.round(j*.88),1,mix(a,.95-j*.015));
+    for(let j=0;j<16;j++){const w=14-Math.round(j*.88);rect(16+Math.round(w*.35),12+j,Math.max(1,Math.round(w*.65)),1,mix(b,1.25));rect(16-Math.round(w*.35),12+j,Math.max(1,Math.round(w*.35)),1,mix(a,1.3));}
+    rect(2,11,28,1,mix(b,1.05));rect(10,6,8,2,light);
+    for(let j=0;j<6;j++){rect(10-j,6+j,1,1,mix(b,1.2));rect(21+j,6+j,1,1,mix(b,1.2));}
+    star(9,9);
+  }
   if(shape==='sword'||shape==='dagger'){
     if(id==='chieftain_cleaver')for(let i=0;i<13;i++)rect(11+i,16-i,6,5,a);
     for(let i=0;i<(shape==='sword'?14:10);i++)rect(12+i,19-i,1,2,light);

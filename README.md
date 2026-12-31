@@ -60,7 +60,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Superior monsters** are 1 in 50: another color, a level higher, tougher, and worth three times the EXP, coins and drops.
 
-**The rare drop table** is shared by every monster that isn't a boss: gems, coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
+**The rare drop table** is shared by every monster that isn't a boss: coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
 
 **The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit.
 
@@ -69,6 +69,29 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 **Higher-level monsters** hit 18% harder and take 9% less damage for each level they have on you. They keep their wounds when they give up, until you leave the map. Desert monsters jump, use skills, surround you and take turns.
 
 **Monsters** follow you a long way, and won't give up within 12 seconds of being hit unless you leave them far behind. Wolves, coyotes, direwolves and bears sprint after anyone who runs. Falling in battle costs 5 to 10% of the level's EXP and a few coins.
+
+**Gems** drop from any monster (1 in 25), every boss, ore veins (1 in 25) and dig spots (1 in 8). No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
+
+**Sockets.** A blacksmith adds up to three to any weapon or piece of armor. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
+
+| Gem | Element | What it leaves on a monster |
+| --- | --- | --- |
+| Sapphire | Water | Soaked: ice and lightning hurt it 30% more |
+| Aquamarine | Ice | Chilled: slower, then frozen on the fourth hit |
+| Tiger's Eye | Earth | Cracked: ordinary damage hurts it 15% more |
+| Emerald | Poison | Poisoned: builds up to 5 times |
+| Ruby | Fire | Burning |
+| Diamond | Air | Buffeted: thrown back, and attacks less often |
+| Topaz | Lightning | Shocked: jumps to a second enemy, and can stun |
+| Dragonstone | Dragon | Bleeding: faster while it moves, and nothing resists it |
+| Onyx | Dark | Cursed: everything hurts it 12% more |
+| Opal | Holy | Judged: it hits softer, and you heal a little |
+
+**Synergies.** Two or three different elements in one weapon combine: 45 pairs and 120 trios, each with its own name, shape and side effect. They go off on heavy attacks, skills and every third light hit. **Life → Gemcutting → Synergies** shows them all. Pirates and thieves hold two weapons: light attacks and skills use the main hand's gems, heavy attacks the other hand's.
+
+**Skills have an element too.** A Fireball from a staff holding a ruby is 25% stronger, and 10% more for each ruby after that.
+
+**Monsters** have elements, weaknesses and resistances, listed in the bestiary. An elemental hit can leave you burning, chilled, cursed and so on. Resistance weakens and shortens it.
 
 **Tall grass** falls to any attack and gives Fiber, which Alchemy turns into Herbal Wraps.
 
@@ -145,6 +168,12 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Title screen | `ui/title.gd` |
 | Rare drop table and its odds | `data/treasure.gd` |
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
+| Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |
+| Synergies: names, shapes, side effects, strength | `data/synergies.gd` |
+| How each synergy shape looks and hits | `actors/weave.gd` |
+| Which elements monsters use, fear and resist | `NATURE` in `data/monsters.gd` |
+| Ailments | `afflict` in `actors/mob.gd` and `actors/player.gd` |
+| Gemcutting, socket and synergy pages | `ui/gem_bench.gd` |
 | Merchants and alchemists: looks, words, stock, prices | `things/keeper.gd`, placed by `KEEPERS` in each map |
 | Brewing and cooking minigames | `ui/craft_game.gd` |
 | What a dye does to armor | `actors/dye.gdshaderinc` |

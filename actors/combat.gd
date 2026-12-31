@@ -19,7 +19,7 @@ static func aim(from: Vector3, facing: float, reach: float, cone := 0.55) -> Mob
 			best = m
 	return best
 
-## opt: mult, knock, stun, slow, light (no hitstop)
+## opt: mult, knock, stun, slow, light (no hitstop), hand (whose gems count: "main" or "off"), skill (its id)
 static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void: Net.speak("hero", m.global_position, _strike.bind(m, opt, from))
 static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	if not m.hittable(): return
@@ -27,30 +27,106 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var crit: bool = randf() * 100 < s.crit
 	var a := angle_to(from, m.global_position)
 	if m.evades(a): return
-	var dmg: float = s.atk * opt.get("mult", 1.0) * randf_range(0.92, 1.08) - m.def.def * 0.6
-	if crit: dmg *= 1.0 + s.critDmg / 100.0
-	if cos(m.facing - a) > 0.35: dmg *= 1.0 + s.backstab / 100.0
+	var mult: float = opt.get("mult", 1.0)
+	var dmg: float = s.atk * mult * randf_range(0.92, 1.08) - m.def.def * 0.6
+	var all := _weight(m) # everything that scales the whole hit, elements included
+	if crit: all *= 1.0 + s.critDmg / 100.0
+	if cos(m.facing - a) > 0.35: all *= 1.0 + s.backstab / 100.0
 	var ambushed: bool = m.off_guard() and Game.player.ambush > Game.time
 	if ambushed:
-		dmg *= AMBUSH
+		all *= AMBUSH
 		Game.pop(m.global_position + Vector3.UP * (2.2 * m.girth() + m.air), "Ambush", Color("#8fe0ff"), 1.05)
 	var guarded := m.guards(a, opt.get("knock", 2.0))
-	if guarded: dmg *= 1.0 - m.def.guard
-	dmg *= Monsters.shrugs(m.def.level)
-	if m.warded > 0: dmg *= 0.5
-	var n := maxi(1, roundi(dmg))
-	var at := m.global_position
-	m.blame(Game.player)
-	m.damage(n, a, opt.get("knock", 2.0), opt.get("stun", 0.0), opt.get("slow", 0.0))
-	Game.pop(at + Vector3.UP * (1.5 * m.girth() + m.air), str(n), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else 1.0)
-	Game.fx.impact(at + Vector3.UP * (0.76 * m.girth() + m.air), crit, guarded)
-	Game.fx.burst(at + Vector3.UP * 0.7, [m.def.color, "#ffffff"], 14 if crit else 7)
-	Sfx.play("guard" if guarded else ("crit" if crit else "hit"))
-	if guarded: Game.pop(at + Vector3.UP * 2.1, "Guarded", Color("#b9c4cc"), 0.8)
-	if s.lifesteal: Game.p.hp = minf(s.hp, Game.p.hp + n * s.lifesteal / 100.0)
+	if guarded: all *= 1.0 - m.def.guard
+	var hand: String = opt.get("hand", "main")
+	var parts := {}
+	var held := Hero.elements(hand)
+	for e in held: parts[e] = maxf(1.0, held[e] * mult * feels(m, e) * all)
+	var marks := parts.duplicate()
+	if opt.has("skill"): # skills have an element of their own, and matching gems feed it
+		var e: String = Classes.SKILLS[opt.skill].get("element", "")
+		if e:
+			all *= Gems.resonance(Gems.tally(Hero.arm(hand), e)) * lerpf(1.0, feels(m, e), Monsters.ELEMENTAL)
+			marks[e] = marks.get(e, 0.0) + maxf(1.0, dmg * all * 0.25)
+	if m.ailing("earth"): all *= 1.15
+	_land(m, maxi(1, roundi(dmg * all)), parts, marks, a, opt, crit, guarded)
 	if not opt.get("light", false):
 		Game.hitstop(0.06 if crit else 0.035)
 		Game.add_shake(0.22 if crit else 0.1)
+
+## How much of everything you do gets through to this monster right now.
+static func _weight(m: Mob) -> float:
+	var k := Monsters.shrugs(m.def.level)
+	if m.warded > 0: k *= 0.5
+	if m.ailing("dark"): k *= 1.12
+	if m.ailing("expose"): k *= 1.2
+	return k * Game.player.zeal()
+## How an element suits it: its nature, and whether it's soaked.
+static func feels(m: Mob, e: String) -> float: return Monsters.takes(m.id, e) * (1.3 if e in ["ice", "lightning"] and m.ailing("water") else 1.0)
+
+## Damage that is only elements, from a synergy. `given` is element -> amount. o: a (which way it shoves), knock, stun, slow, boon
+static func sear(m: Mob, given: Dictionary, o := {}) -> void: Net.speak("hero", m.global_position, _sear.bind(m, given, o))
+static func _sear(m: Mob, given: Dictionary, o: Dictionary) -> void:
+	if not m.hittable(): return
+	var all := _weight(m)
+	var boon: String = o.get("boon", "")
+	if boon == "execute" and m.hp < m.def.hp / 3.0: all *= 1.6
+	var parts := {}
+	for e in given: parts[e] = maxf(1.0, given[e] * feels(m, e) * all * randf_range(0.92, 1.08))
+	var marks := parts.duplicate()
+	var opt := {"knock": o.get("knock", 0.5), "stun": o.get("stun", 0.0), "slow": o.get("slow", 0.0), "light": true}
+	match boon:
+		"freeze": if randf() < 0.4: opt.stun = 1.1
+		"stun": opt.stun = 0.7
+		"slow": opt.slow = 3.0
+		"push": opt.knock = maxf(opt.knock, 9.0)
+		"expose", "spread", "ripen": marks[boon] = 1.0
+	_land(m, 0, parts, marks, o.get("a", angle_to(Game.player.global_position, m.global_position)), opt, false, false)
+	if boon == "leech": Game.player.mend(minf(Game.stats.hp * 0.05, 0.06 * parts.values().reduce(func(x, y): return x + y, 0.0)))
+
+## Takes the damage off, shows it with each element's share underneath, and leaves the elements' marks.
+static func _land(m: Mob, n: int, parts: Dictionary, marks: Dictionary, a: float, opt: Dictionary, crit: bool, guarded: bool) -> void:
+	var at := m.global_position
+	var sum := n
+	var lines := [str(n)] if n else []
+	for e in Gems.order():
+		if not parts.has(e): continue
+		sum += roundi(parts[e])
+		lines.append("%s%d" % [Gems.ink_name(e), roundi(parts[e])])
+	var stun: float = opt.get("stun", 0.0)
+	var knock: float = opt.get("knock", 2.0)
+	if marks.has("lightning") and randf() < 0.12: stun = maxf(stun, 0.35)
+	if marks.has("air") and knock < 5: knock += 2.0
+	m.blame(Game.player)
+	m.damage(sum, a, knock, stun, opt.get("slow", 0.0), marks)
+	Game.pop(at + Vector3.UP * (1.5 * m.girth() + m.air), "\n".join(lines), Color("#ffd23d") if crit else Color.WHITE, 1.45 if crit else (1.0 if n else 0.85))
+	if n:
+		Game.fx.impact(at + Vector3.UP * (0.76 * m.girth() + m.air), crit, guarded)
+		Game.fx.burst(at + Vector3.UP * 0.7, [m.def.color, "#ffffff"], 14 if crit else 7)
+		Sfx.play("guard" if guarded else ("crit" if crit else "hit"))
+	if parts: Game.fx.burst(at + Vector3.UP * (0.8 + m.air), parts.keys().map(Gems.ink_name), 3 + 2 * parts.size(), {"speed": 3.0, "up": 4.0, "size": 0.13})
+	if guarded: Game.pop(at + Vector3.UP * 2.1, "Guarded", Color("#b9c4cc"), 0.8)
+	Game.player.mend(sum * Game.stats.lifesteal / 100.0 + parts.get("holy", 0.0) * 0.1)
+	if parts.has("lightning") and not opt.get("arced", false): _jump(m, parts.lightning * 0.5)
+
+## Lightning reaches one more enemy.
+static func _jump(m: Mob, dmg: float) -> void:
+	var to := near(m.global_position, 5.0, [m])
+	if to == null: return
+	Game.fx.bolt(m.global_position + Vector3.UP * 0.9, to.global_position + Vector3.UP * 0.9, Gems.ink("lightning"))
+	var k := {"lightning": maxf(1.0, dmg)}
+	_land(to, 0, k, k, angle_to(m.global_position, to.global_position), {"knock": 0.5, "arced": true}, false, false)
+
+## The closest monster you could hit, leaving out any in `but`.
+static func near(at: Vector3, within: float, but := []) -> Mob:
+	var best: Mob = null
+	for m in Game.mobs:
+		if not m.hittable() or m.dormant() or m in but or absf(m.global_position.y - at.y) > 4.0: continue
+		var d := flat_dist(at, m.global_position)
+		if d < within:
+			within = d
+			best = m
+	return best
 
 static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt: Dictionary) -> void:
 	Game.world.brush.cut(at, reach, facing, degrees)

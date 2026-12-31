@@ -132,6 +132,27 @@ func check_life() -> void:
 		if id == "alchemy":
 			check(menu._root.find_child("Cauldron", true, false) != null, "Alchemy opens recipes")
 			continue
+		if id == "gemcutting":
+			var bag: Array = Game.p.bag.duplicate(true)
+			check(menu._root.find_children("Raw_*", "", true, false).size() == 10, "Ten kinds of gem")
+			Hero.add_item("ruby", 2)
+			menu.gems.raw = "ruby"
+			menu.render()
+			menu._root.find_child("CutGem", true, false).pressed.emit()
+			check(Hero.count("ruby") == 1 and Hero.count("cut_ruby") == 1, "Cut button")
+			await layout("cut gem")
+			menu.gems.planning = true
+			menu.render()
+			await layout("synergies")
+			for e in ["fire", "air", "lightning"]: menu._root.find_child("Plan_" + e, true, false).pressed.emit()
+			await layout("synergy")
+			check(menu._root.find_children("*", "Label", true, false).any(func(l): return l.text == "Supercell"), "Planner names a trio")
+			menu.gems.planning = false
+			menu.gems.plan = []
+			Game.p.bag = bag
+			Game.p.life.gemcutting = before.life.gemcutting.duplicate()
+			menu.render()
+			continue
 		if id == "cooking":
 			check(menu._root.find_child("Cookfire", true, false) != null, "Cooking opens recipes")
 			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "cooking").size(), "Only meals on the cooking page")

@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	doll.tick(delta, facing, Game.world.floor_at(global_position))
 
 ## A monster landed a blow. Their own computer has the last word on whether they dodged it.
-func hurt(dmg: float, from: Vector3, level := 0) -> bool:
+func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	if dead > 0 or act: return false
-	Net._blow.rpc_id(peer, dmg, from, level)
+	Net._blow.rpc_id(peer, dmg, from, level, elem)
 	return true

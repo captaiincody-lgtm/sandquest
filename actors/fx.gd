@@ -327,6 +327,23 @@ func warn(shape: String, at: Vector3, facing: float, reach: float, sec: float) -
 	tw.tween_property(mat, "albedo_color:a", 0.98, sec).from(0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(m.queue_free)
 
+## A jagged bolt between two points.
+func bolt(from: Vector3, to: Vector3, color: Color) -> void:
+	Net.tell("bolt", [from, to, color])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := maxi(3, int(from.distance_to(to) / 0.8))
+	var was := Vector3.ZERO
+	for i in range(1, n + 1):
+		var now := (to - from) * i / n
+		if i < n: now += Vector3(randf_range(-0.35, 0.35), randf_range(-0.35, 0.35), randf_range(-0.35, 0.35))
+		for side in [Vector3.UP, (to - from).cross(Vector3.UP).normalized()]:
+			for q in [[0.09, color], [0.035, Color.WHITE]]:
+				_triangle(st, was - side * q[0], was + side * q[0], now, q[1])
+				_triangle(st, now - side * q[0], now + side * q[0], was, q[1])
+		was = now
+	_effect(st, from, 0, 0.22)
+
 func motes(at: Vector3, tint: Color, size: float) -> void:
 	Net.tell("motes", [at, tint, size])
 	for i in 24:

@@ -47,6 +47,11 @@ var tumble := false        ## roll when you next land
 var wheel := 0.0           ## how much of a cartwheel is left, 1 to 0
 var _air_used := false
 var _line := MeshInstance3D.new()
+var ails := {}             ## element -> {"left": seconds, "full": how long it was, "per": damage a second}
+var boons := {}            ## what a synergy gave you -> Game.time when it ends
+var shield := 0.0          ## damage it will soak up
+var woven := 0.0           ## Game.time when the next synergy can go off
+var _ache := 0.0
 
 func _init() -> void:
 	collision_layer = 4
@@ -112,12 +117,17 @@ func attack(heavy: bool) -> void:
 	var speed: float = 1 + s.atkSpeed / 100
 	var reach: float = w.range * (1 + s.range / 100)
 	var melee: bool = w.kind == "melee"
+	var hand := Hero.hand(heavy)
+	var glow := Hero.elements(hand).keys().map(Gems.ink_name)
 	var t := _aim(reach + 2 if melee else reach)
 	_combo = (_combo + 1) % 3 if Game.time - _last_attack < 0.5 else 0
 	if melee and t and Combat.flat_dist(global_position, t.global_position) > 1.4: dash(9 if heavy else 6, 0.12)
-	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else (1.25 if _combo == 2 else 1.0)), "knock": float(w.knock)}
+	var opt := {"mult": w.mult * (1 + s.heavy / 100 if heavy else (1.25 if _combo == 2 else 1.0)), "knock": float(w.knock), "hand": hand}
+	var weaves := heavy or _combo == 2 # synergies answer heavy attacks and every third light one
 	act = {"type": "heavy" if heavy else "attack", "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
+		if weaves: Weave.trigger(self, hand)
 		if melee:
+			if glow: Game.fx.burst(global_position + Vector3.UP * 0.9 + Combat.dir(facing) * reach * 0.6, glow, 8, {"speed": 3.0, "up": 1.5, "size": 0.14, "life": 0.4, "spread": reach * 0.35, "grav": 2.0})
 			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, weapon, heavy, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
 			Sfx.play("heavy" if heavy else "swing")
@@ -126,7 +136,7 @@ func attack(heavy: bool) -> void:
 		if is_instance_valid(_aimed) and _aimed.alive(): facing = Combat.angle_to(global_position, _aimed.global_position)
 		else: facing = look()
 		var n: int = w.get("count", 1)
-		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt})
+		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), {"speed": float(w.speed), "range": reach, "pierce": w.get("pierce", 0), "splash": float(w.get("splash", 0)), "scale": float(w.get("scale", 1)), "opt": opt}.merged({"tint": glow[i % glow.size()]} if glow else {}))
 		Sfx.play(w.proj)}
 	_last_attack = Game.time + w.time
 
@@ -195,30 +205,79 @@ func portrait() -> Array:
 	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
 
 ## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
-func hurt(dmg: float, from: Vector3, level := 0) -> bool:
+func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	if invuln > 0 or dead > 0: return false
 	if level: dmg *= Monsters.hurts(level)
-	var n := maxi(1, roundi(dmg * 60 / (60 + Game.stats.def * 2)))
+	if boosted("guard"): dmg *= 0.85
+	dmg *= 60 / (60 + Game.stats.def * (0.8 if ails.has("earth") else 1.0) * 2)
+	var part := 0.0 # the element's share, less what your gems keep out
+	if elem:
+		part = dmg * Monsters.ELEMENTAL * Gems.through(Game.wards.get(elem, 0.0))
+		dmg = dmg * (1.0 - Monsters.ELEMENTAL) + part
+	var n := maxi(1, roundi(dmg))
+	if shield > 0:
+		var soaked := mini(n, ceili(shield))
+		shield = maxf(0.0, shield - soaked)
+		n -= soaked
+		Game.pop(global_position + Vector3.UP * 2.4, "Shielded %d" % soaked, Color("#ffe08a"), 0.85)
 	Game.p.hp -= n
 	invuln = 0.5
 	_hurt = 0.22
 	sneaking = false
 	_push = Combat.dir(Combat.angle_to(from, global_position)) * 6
+	if elem: afflict(elem, part, from)
 	if act and act.type == "gather": act = {}
 	Game.add_shake(0.35)
 	Sfx.play("hurt")
-	Game.pop(global_position + Vector3.UP * 2, str(n), Color("#ff6a5e"), 1.15)
+	Game.pop(global_position + Vector3.UP * 2, str(n) + ("\n%s%s" % [Gems.ink_name(elem), Gems.ELEMENTS[elem].ail] if ails.has(elem) else ""), Color("#ff6a5e"), 1.15)
 	Game.fx.burst(global_position + Vector3.UP * 0.9, ["#ff6a5e"], 8)
 	Game.player_hurt.emit()
 	if Game.p.hp <= 0:
 		Game.p.hp = 0.0
 		dead = 0.001
+		ails = {}
 		act = {}
 		Sfx.play("die")
 		var lost := Hero.fall()
 		Game.player_died.emit(lost[0], lost[1])
 		Game.after(2.8, respawn)
 	return true
+
+## Health back, from anything but time. Curses halve it.
+func mend(n: float) -> void:
+	if n > 0 and dead <= 0: Game.p.hp = minf(Game.stats.hp, Game.p.hp + n * (0.5 if ails.has("dark") else 1.0))
+func boosted(boon: String) -> bool: return boons.get(boon, 0.0) > Game.time
+## What a synergy or a monster's judgment does to your damage.
+func zeal() -> float: return (1.12 if boosted("fury") else 1.0) * (0.85 if ails.has("holy") else 1.0)
+
+const LASTS := {"ice": 2.5, "poison": 6.0, "fire": 4.0, "dragon": 4.0, "water": 4.0, "earth": 5.0, "dark": 5.0, "holy": 5.0, "air": 0.6, "lightning": 0.6}
+const ACHES := {"poison": 0.08, "fire": 0.1, "dragon": 0.1} ## share of the element's damage, every second
+## An element takes hold of you. Resistance shortens it as well as weakening it.
+func afflict(e: String, d: float, from: Vector3) -> void:
+	var k := Gems.through(Game.wards.get(e, 0.0))
+	if e == "lightning": Game.p.res = maxf(0.0, Game.p.res - Game.stats.res * 0.08 * k)
+	if e == "air": shove(Combat.angle_to(from, global_position), 16 * k)
+	var left: float = LASTS[e] * k
+	if left > 0.5: ails[e] = {"left": left, "full": left, "per": maxf(ACHES.get(e, 0.0) * d, ails.get(e, {}).get("per", 0.0))}
+
+## Counts ailments down. They hurt, but they never finish you off.
+func _suffer(delta: float) -> void:
+	if ails.is_empty(): return
+	_ache += delta
+	var sum := 0.0
+	var worst := ""
+	for e in ails.keys():
+		ails[e].left -= delta
+		var per: float = ails[e].per * (2.0 if e == "dragon" and _running else 1.0)
+		if per > 0 and (worst == "" or per > ails.get(worst, {}).get("per", 0.0)): worst = e
+		sum += per
+	if _ache >= 1.0:
+		_ache = 0.0
+		var n := mini(roundi(sum), int(Game.p.hp) - 1)
+		if n > 0:
+			Game.p.hp -= n
+			Game.pop(global_position + Vector3.UP * 1.9, str(n), Gems.ink(worst), 0.8)
+	for e in ails.keys(): if ails[e].left <= 0: ails.erase(e)
 
 ## Thrown back by a gust.
 func shove(a: float, force: float) -> void: _push = Combat.dir(a) * force
@@ -235,6 +294,8 @@ func respawn() -> void:
 	Game.player_respawned.emit()
 
 func revive() -> void:
+	ails = {}
+	shield = 0.0
 	sneaking = false
 	swimming = false
 	air = LUNGS
@@ -315,7 +376,8 @@ func _live(delta: float) -> void:
 		doll.tick(delta, facing, global_position.y)
 		return
 	Game.p.hp = minf(s.hp, Game.p.hp + s.hpRegen * delta)
-	Game.p.res = minf(s.res, Game.p.res + s.resRegen * delta)
+	Game.p.res = minf(s.res, Game.p.res + s.resRegen * (0.5 if ails.has("water") else 1.0) * delta)
+	_suffer(delta)
 	_read_input()
 	var w: Variant = wish()
 	if act and act.type == "gather" and (w != null or _tap("jump")): act = {}
@@ -324,6 +386,8 @@ func _live(delta: float) -> void:
 	_squared -= delta
 	if Game.first_person() and not act: facing = look()
 	if zip > 0: speed *= Utility.ZIP
+	if ails.has("ice"): speed *= 0.75
+	if boosted("haste"): speed *= 1.15
 	if coil > 0: speed *= 0.75
 	if Settings.at("run_toggle"):
 		if _tap("sprint"): _running = not _running

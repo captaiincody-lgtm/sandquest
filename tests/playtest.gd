@@ -66,7 +66,7 @@ func _ready() -> void:
 		await _finish()
 		return
 	for a in OS.get_cmdline_user_args(): if a == "--quick":
-		for f in [_sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes, _moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
+		for f in [_gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes, _moves, _aiming, _trees, _cooking, _no_falling_out, _solid, _chases, _grass, _falling]: await f.call()
 		end()
 		print("PLAYTEST: %s" % ("all good" if fails == 0 else "%d problems" % fails))
 		await _finish()
@@ -94,7 +94,7 @@ func _ready() -> void:
 	await _grass()
 	await _falling()
 	await _no_falling_out()
-	for f in [_sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
+	for f in [_gems, _elements, _synergies, _sneaking, _arms, _cooking_games, _potions, _treasure, _superior, _alpha, _stalls, _dyes]: await f.call()
 	await _fights()
 	await _cave()
 	await _gathering()
@@ -794,6 +794,251 @@ func _potions() -> void:
 		if Game.stats[k] <= was: wrong.append(id)
 	check(wrong.is_empty() and Treasure.elixirs().size() == Stats.ALL.values().filter(func(s): return not s.get("hidden", false)).size(), "%d elixirs, one for every stat, each for good" % Treasure.elixirs().size())
 
+## A weapon full of cut gems, of these elements.
+func set_with(elements: Array, q := 0, slot := "main") -> void:
+	Game.p.equip[slot].gems = elements.map(func(e): return {"id": "cut_" + Gems.ELEMENTS[e].gem, "plus": q})
+	Hero.changed()
+
+func _gems() -> void:
+	print("Gems")
+	await start("fighter")
+	quiet()
+	var p := Game.p
+	check(Gems.QUALITY.size() == 21 and Gems.best(1) == 0 and Gems.best(4) == 0 and Gems.best(5) == 1 and Gems.best(99) == 19 and Gems.best(100) == 20 and Gems.QUALITY[20] == "Planetary", "a quality every 5 levels, Poor to Planetary")
+	check(Gems.damage(20) == 50 * Gems.damage(0) and range(20).all(func(i): return Gems.damage(i + 1) > Gems.damage(i)), "each better than the last, and Planetary is 50 times Poor")
+	for k in Keeper.WHO: check(Keeper.WHO[k].stock.all(func(q): return Gems.element(q[0]) == ""), "%s sells no gems" % Keeper.WHO[k].name)
+	var found := {}
+	for i in 1500:
+		var id := Gems.find(Gems.MOB, Game.player.global_position + Vector3(30, 0, 0))
+		if id: found[id] = found.get(id, 0) + 1
+		if i % 50 == 0: for l in get_tree().get_nodes_in_group("temporary"): l.queue_free()
+	var n: int = found.values().reduce(func(a, b): return a + b, 0)
+	check(n > 35 and n < 90 and found.size() >= 8, "%d gems of %d kinds in 1,500 kills" % [n, found.size()])
+	await frames(2)
+	Hero.add_item("ruby", 3)
+	Hero.add_item("diamond", 1)
+	var xp: int = p.life.gemcutting.exp
+	check(Hero.cut_gem("ruby") and Hero.find({"id": "cut_ruby", "plus": 0}).n == 1 and (p.life.gemcutting.exp > xp or p.life.gemcutting.lv > 1), "a level 1 cutter makes a %s" % Items.title({"id": "cut_ruby", "plus": 0}))
+	p.life.gemcutting.lv = 100
+	Hero.cut_gem("ruby")
+	check(Hero.find({"id": "cut_ruby", "plus": 20}).n == 1, "and a level 100 one a %s" % Items.title({"id": "cut_ruby", "plus": 20}))
+	p.life.gemcutting = {"lv": 1, "exp": 0}
+	Hero.cut_gem("diamond")
+	var cuts := 0
+	var lv := {"lv": 1, "exp": 0}
+	while lv.lv < 100:
+		lv.exp += Gems.exp_for("ruby", lv.lv)
+		cuts += 1
+		while lv.exp >= Life.need(lv.lv): lv.exp -= Life.need(lv.lv); lv.lv += 1
+	check(cuts > 300 and cuts < 800, "about %d cuts to reach level 100" % cuts)
+	# sockets
+	p.coins = 0
+	check(Hero.add_socket(p.equip.main) == null and not p.equip.main.has("gems"), "a socket costs something")
+	p.coins = 100000
+	for id in ["copper_ore", "tin_ore", "iron_ore", "silver_ore"]: Hero.add_item(id, 60)
+	for i in 3: Hero.add_socket(p.equip.main)
+	check(p.equip.main.gems == [{}, {}, {}] and Hero.add_socket(p.equip.main) == null and p.coins == 100000 - 1980, "a sword takes three and no more")
+	Hero.add_item("leather_vest", 3)
+	var vest: Dictionary = Hero.add_socket(Hero.find({"id": "leather_vest"}))
+	check(Hero.find({"id": "leather_vest"}).n == 2 and vest.n == 1 and vest.gems.size() == 1, "one piece leaves its stack to be socketed")
+	var other: Dictionary = Hero.add_socket(Hero.find({"id": "leather_vest"}))
+	check(is_same(other, vest) and vest.n == 2, "and two alike stack again")
+	Hero.add_socket(p.equip.off)
+	Hero.set_gem(p.equip.main, 0, {"id": "cut_ruby", "plus": 0})
+	Hero.set_gem(p.equip.main, 1, {"id": "cut_diamond", "plus": 0})
+	check(Hero.elements() == {"fire": 3.0, "air": 3.0} and Synergies.of(Hero.elements().keys()).name == "Cinder Gale" and Hero.count("cut_diamond") == 0, "a ruby and a diamond make a Cinder Gale")
+	Hero.set_gem(p.equip.main, 0, {"id": "cut_ruby", "plus": 20})
+	check(Hero.elements().fire == 150.0 and Hero.find({"id": "cut_ruby", "plus": 0}).n == 1, "a better gem hands back the old one")
+	Hero.set_gem(p.equip.off, 0, {"id": "cut_ruby", "plus": 0})
+	check(Game.wards == {"fire": 3.0} and Game.stats.atk > 0, "in a shield it's resistance")
+	var worn: Dictionary = p.equip.main.duplicate(true)
+	Hero.swap(); Hero.swap()
+	Hero.unequip("main")
+	check(Hero.find(worn) != null and Hero.find({"id": worn.id}) == null, "gems stay in through swaps and the bag")
+	Hero.equip(Hero.find(worn))
+	Game.save()
+	var id: String = p.id
+	var back: Dictionary = Game.saves().filter(func(q): return q.id == id)[0]
+	check(back.equip.main.gems == worn.gems, "and through a save")
+	Hero.pry(p.equip.main, 1)
+	check(p.equip.main.gems[1] == {} and Hero.count("cut_diamond") == 1, "they come out unharmed")
+	Hero.unequip("main")
+	main.menu.open("shop")
+	main.menu._sell_some(Hero.find({"id": worn.id, "plus": 0, "gems": [worn.gems[0], {}, {}]}), 1)
+	check(Hero.find({"id": "cut_ruby", "plus": 20}).n == 1, "selling a sword gives its gem back")
+	for k in ["sockets", "upgrade", "sell"]: main.menu.go(k); await frames(2)
+	main.menu.close()
+	var mined := 0
+	for i in 400: if Gems.find(Gems.MINE, Vector3(200, 0, 200)): mined += 1
+	check(mined > 4 and mined < 36, "%d from 400 veins" % mined)
+	for l in get_tree().get_nodes_in_group("temporary"): l.queue_free()
+
+## Something that stands there and takes it.
+func dummy(id: String, at: Vector3, hp := 1e6) -> Mob:
+	var m := Mob.spawn(id, {"x": 0, "z": 0, "r": 2, "leash": 400.0})
+	m.global_position = at
+	m._home = at
+	m.def = m.def.duplicate()
+	m.def.hp = hp
+	m.hp = hp
+	m.state = "chase"
+	m._cd = 1e9
+	m._rest = []
+	m.def.erase("arts")
+	m.def.speed = 0.0
+	m.def.erase("pursuit")
+	return m
+
+func _elements() -> void:
+	print("Elements")
+	await start("fighter")
+	quiet()
+	var p := Game.player
+	var stage := world().block(0, 0, 60, 60, 58, 60)
+	p.global_position = Vector3(0, 60.05, 0)
+	p.invuln = 1e6
+	Game.stats.crit = 0.0
+	Game.p.level = 5 # no gap to soften it
+	Hero.recalc()
+	var m := dummy("coyote", Vector3(0, 60.1, 2))
+	var hit := func(o := {}) -> float:
+		Game.stats.crit = 0.0
+		var was := m.hp
+		m.facing = PI
+		Combat.strike(m, {"mult": 1.0, "light": true}.merged(o), p.global_position)
+		return was - m.hp
+	var plain := 0.0
+	for i in 20: plain += hit.call() / 20.0
+	set_with(["fire"], 5)
+	var hot := 0.0
+	for i in 20: hot += hit.call() / 20.0
+	check(absf(hot - plain - Gems.damage(5)) < 3, "a %s adds its %d on top (%.1f, then %.1f)" % [Items.title({"id": "cut_ruby", "plus": 5}), Gems.damage(5), plain, hot])
+	check(m.ailing("fire"), "and sets it burning")
+	set_with(["ice"], 5)
+	var cold := 0.0
+	for i in 20: cold += hit.call() / 20.0
+	check(cold - plain > 1.3 * Gems.damage(5), "coyotes mind ice more (+%.1f)" % (cold - plain))
+	check(m.stun > 0 and m.slow > 0, "enough of it freezes")
+	for e in Gems.ELEMENTS:
+		m.ails.clear()
+		m.stun = 0
+		set_with([e], 3)
+		hit.call()
+		check(m.ailing(e), "%s: %s" % [e, Gems.ELEMENTS[e].ail])
+	for e in ["poison", "fire", "dragon"]:
+		m.ails.clear()
+		set_with([e], 10)
+		hit.call()
+		var was := m.hp
+		await frames(130)
+		check(m.hp < was, "%s keeps hurting (%d in 2 s)" % [e, was - m.hp])
+	m.ails.clear()
+	set_with([])
+	var skill := {"skill": "whirlwind"}
+	var bare := 0.0
+	var fed := 0.0
+	for i in 30: bare += hit.call(skill)
+	set_with(["air", "air"], 0)
+	for i in 30: fed += hit.call(skill)
+	check(fed / 30 - 2 * Gems.damage(0) > bare / 30 * 1.25, "diamonds feed Whirlwind, which is air (%.1f to %.1f)" % [bare / 30, fed / 30])
+	set_with([])
+	# what they do to you
+	Game.p.level = 15
+	Hero.recalc()
+	for e in Gems.ELEMENTS:
+		p.revive()
+		p.invuln = 0
+		Game.stats.hp = 1e5
+		Game.p.hp = 1e5
+		p.hurt(200, Vector3(0, 60, 3), 0, e)
+		var took: float = 1e5 - Game.p.hp
+		var ailed := p.ails.has(e)
+		p.revive()
+		p.invuln = 0
+		Game.p.hp = 1e5
+		Game.wards = {e: 300.0}
+		p.hurt(200, Vector3(0, 60, 3), 0, e)
+		check(ailed and 1e5 - Game.p.hp < took * 0.8, "%s: you're %s, and 300 resistance turns %d into %d" % [e, Gems.ELEMENTS[e].ail, took, 1e5 - Game.p.hp])
+		Game.wards = {}
+	p.revive()
+	p.invuln = 0
+	Game.p.hp = 3
+	p.ails = {"fire": {"left": 4.0, "full": 4.0, "per": 50.0}}
+	await frames(150)
+	check(Game.p.hp >= 1 and p.dead <= 0, "burning never finishes you off")
+	p.shield = 50
+	p.invuln = 0
+	Game.p.hp = 100
+	p.hurt(60, Vector3(0, 60, 3))
+	check(Game.p.hp >= 99 and p.shield < 50, "a shield soaks a hit")
+	for id in Monsters.ALL: check(Monsters.NATURE.has(id) and (Monsters.NATURE[id].weak + Monsters.NATURE[id].strong).all(func(e): return Gems.ELEMENTS.has(e)), "%s: weak to %s" % [Monsters.ALL[id].name, ", ".join(Monsters.NATURE[id].weak)])
+	stage.queue_free()
+
+func _synergies() -> void:
+	print("Synergies")
+	await start("fighter")
+	quiet()
+	for q in Game.mobs: q.queue_free()
+	Game.mobs.clear()
+	var p := Game.player
+	var stage := world().block(0, 0, 80, 80, 58, 60)
+	var foes := [dummy("coyote", Vector3(0, 60.1, 3)), dummy("coyote", Vector3(1.6, 60.1, 4.2)), dummy("coyote", Vector3(-1.7, 60.1, 4.4))]
+	var weak := []
+	var lost := []
+	var seen := {}
+	var all := Synergies.PAIRS.keys() + Synergies.TRIOS.keys()
+	var did_by := {}
+	for k in all:
+		for i in 3:
+			foes[i].global_position = Vector3([0, 1.6, -1.7][i], 60.1, [3, 4.2, 4.4][i])
+			foes[i].hp = 1e6
+			foes[i].ails.clear()
+			foes[i]._push = Vector3.ZERO
+			foes[i].stun = 0
+		p.global_position = Vector3(0, 60.05, 0)
+		p.velocity = Vector3.ZERO
+		p.facing = 0.0
+		p.invuln = 1e6
+		p.woven = 0.0
+		p.boons.clear()
+		p.shield = 0
+		p.ails.clear()
+		Game.p.hp = Game.stats.hp * 0.5
+		Game.p.res = 0.0
+		var elements := Synergies.elements_of(k)
+		set_with(elements, 4)
+		p._aimed = foes[0]
+		Weave.trigger(p, "main")
+		var marked := {}
+		for i in 340:
+			await get_tree().physics_frame
+			for f in foes: for e in f.ails: marked[e] = true
+			if i > 60 and get_tree().get_nodes_in_group("temporary").is_empty(): break
+		var did: float = foes.reduce(func(t, f): return t + 1e6 - f.hp, 0.0)
+		if did <= 0: weak.append(k)
+		if not elements.all(func(e): return marked.has(e)): lost.append(k)
+		seen[Synergies.of(elements).name] = true
+		did_by[k] = did
+	check(all.size() == 165 and seen.size() == 165, "%d pairs and %d trios, all different" % [Synergies.PAIRS.size(), Synergies.TRIOS.size()])
+	check(weak.is_empty(), "every one does damage" + (": not " + ", ".join(weak) if weak else ""))
+	check(lost.is_empty(), "with every element in it" + (": not " + ", ".join(lost) if lost else ""))
+	for size in [2, 3]:
+		var ks := did_by.keys().filter(func(k): return k.length() == size)
+		ks.sort_custom(func(a, b): return did_by[a] < did_by[b])
+		print("        weakest and strongest against three coyotes: %s ... %s" % [ks.slice(0, 5).map(func(k): return "%s %d" % [Synergies.of(Synergies.elements_of(k)).name, did_by[k]]), ks.slice(-5).map(func(k): return "%s %d" % [Synergies.of(Synergies.elements_of(k)).name, did_by[k]])])
+		if "--forms" in OS.get_cmdline_user_args() and size == 2: for k in ks: print("FORM ", Synergies.PAIRS[k][1], " ", did_by[k])
+	set_with(["fire", "air"], 0)
+	p.woven = 0
+	for i in 3:
+		await tap("attack")
+		await frames(26)
+	check(p.woven > Game.time - 1, "the third light hit sets one off")
+	p.woven = 0
+	await tap("heavy_attack")
+	await frames(50)
+	check(p.woven > 0, "so does a heavy")
+	stage.queue_free()
+
 func _treasure() -> void:
 	print("Rare drop table")
 	var n := 400000
@@ -802,7 +1047,7 @@ func _treasure() -> void:
 	for q in Treasure.TABLE: print("        %s 1 in %d, meant to be 1 in %d" % [q[0], n / maxi(1, tally.get(q[0], 0)), Treasure.odds(q[0])])
 	var el: int = Treasure.elixirs().reduce(func(t, k): return t + tally.get(k, 0), 0)
 	check(absf(el - n / 5000.0) < 40, "elixirs drop 1 in %d" % (n / maxi(1, el)))
-	check(absf(n / float(tally.sapphire) / Treasure.odds("sapphire") - 1) < 0.1, "sapphires match the bestiary's odds")
+	check(absf(n / float(tally.purse_small) / Treasure.odds("purse_small") - 1) < 0.1, "small purses match the bestiary's odds")
 
 func _superior() -> void:
 	print("Superior monsters")

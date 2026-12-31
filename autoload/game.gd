@@ -10,6 +10,7 @@ signal player_respawned
 signal shop_opened
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
+signal wove(synergy: Dictionary)  ## a synergy went off: see Synergies.of
 signal boss_returned(id: String)
 ## Asks main to move you to another map: its id, where on it, and which way to face.
 signal travel(map: String, at: Vector2, facing: float)
@@ -18,6 +19,7 @@ signal text_popped(pos: Vector3, text: String, color: Color, size: float)
 const PATH := "user://saves.dat"
 var p := {}              ## the current character
 var stats := {}          ## totals from Hero.recalc()
+var wards := {}          ## element -> resistance, from the gems in your armor
 var playing := false
 var player: Player
 var mobs: Array[Mob] = []

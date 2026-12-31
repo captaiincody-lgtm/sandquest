@@ -1,9 +1,8 @@
 class_name Treasure
 ## The rare drop table every ordinary monster shares, on top of its own drops. Bosses don't roll on it.
-const CHANCE := 1.0 / 25.0        ## per kill, for one pick from TABLE
+const CHANCE := 1.0 / 45.0        ## per kill, for one pick from TABLE. Gems roll on their own: see Gems.MOB
 const TABLE := [ # [item, weight out of 100]
-	["purse_tiny", 30.0], ["sapphire", 21.0], ["purse_small", 17.0], ["emerald", 12.0], ["ruby", 7.0], ["purse_moderate", 6.5],
-	["diamond", 3.5], ["purse_big", 1.8], ["dragonstone", 0.8], ["purse_huge", 0.3], ["onyx", 0.1],
+	["purse_tiny", 54.0], ["purse_small", 31.0], ["purse_moderate", 11.4], ["purse_big", 3.1], ["purse_huge", 0.5],
 ]
 const ELIXIR := 1.0 / 5000.0      ## per kill, for a permanent stat. Which one is an even roll
 

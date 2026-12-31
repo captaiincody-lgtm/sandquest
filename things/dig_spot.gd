@@ -83,6 +83,7 @@ func _open(lv: int) -> void:
 	var at := global_position + Vector3.UP * 0.7
 	Game.fx.burst(at, ["#ffe08a", "#ffffff"], 24, {"up": 6.0})
 	Loot.drop_coins(roundi(randi_range(spec.coins[0], spec.coins[1]) * (1 + (lv - 1) * 0.05) * (1 + Game.stats.coin / 100.0)), at)
+	Gems.find(Gems.DIG, at)
 	for i in 2 + int(randf() < Life.double(lv)):
 		var g := pick(kind)
 		Loot.drop(g[0], g[1], at)

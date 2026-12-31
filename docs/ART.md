@@ -139,3 +139,11 @@ Everything below works now with placeholder or borrowed art.
 - **Icons**: about 80 generated ones for ores, logs, herbs, fish, meals, potions, gems, purses and elixirs. All fish share one shape.
 - **Anchor**: a model built in `actors/fx.gd`.
 - **Class clips** on the New Game screen are filmed from the game. After art changes, run `tools/clips.sh path/to/godot`.
+
+## New in the gems update
+Everything works now with placeholder art.
+- **Icons**: ten raw gems and ten `cut_*` ones, generated. A cut gem's picture doesn't change with its quality, so Poor and Planetary look alike.
+- **Synergies**: twelve shapes built from plain meshes and cubes in `actors/weave.gd`, colored by the gems. They are crescents, puddles, rings, orbs, beams, spikes and bolts.
+- **Elemental hits** are small colored bursts. Weapons don't glow yet when they hold gems.
+- **Ailments** are colored squares under a monster's health bar, and small name plates under yours. Icons for the ten elements would help in both places. The menus borrow the cut gems.
+- **Elemental monster attacks** reuse the ordinary shots and rings, with colored trails.

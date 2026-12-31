@@ -42,6 +42,10 @@ var _again := 0          ## strikes left in a combo
 var _spry := 0.0         ## seconds until it can dodge again
 var _flip := 0.0
 var _pulse := 0.0
+var ails := {}           ## element -> {"left": seconds, "per": damage a second, "n": how many times over}. "expose" is one too
+var _mask := 0           ## the same for a mirrored one, a bit each
+var _ache := 0.0
+var _fleck := 0.0
 var warded := 0.0        ## seconds of a mage's protection left. Halves damage
 var spurred := 0.0       ## seconds of a tank's rally left. Moves and attacks faster
 var _art := {}           ## the special move under way
@@ -185,7 +189,9 @@ func dormant() -> bool:
 	if mirrored: return _flags & 2 != 0
 	return def.has("still") and alive() and state == "idle" and hp >= def.hp
 ## Damage before armor and the level gap, which depends on who gets hit.
-func might() -> float: return def.atk * power
+func might() -> float: return def.atk * power * (0.85 if ailing("holy") else 1.0)
+## The element behind what it's doing, or "".
+func element() -> String: return Monsters.element(id, _move)
 ## How big it is right now, for reach and hit checks.
 func girth() -> float: return def.size * grow
 ## Some foes flip clear of a hit. `a` is the direction the hit came along.
@@ -250,6 +256,7 @@ func place() -> void:
 	_again = 0
 	warded = 0.0
 	spurred = 0.0
+	ails = {}
 	_art = {}
 	_rest = def.get("arts", []).map(func(q): return q.rest * randf_range(0.3, 0.8))
 	_next_art = 2.0
@@ -285,14 +292,15 @@ func _choose() -> Node3D:
 	if is_instance_valid(foe) and foe in Net.heroes() and foe.dead <= 0 and Combat.flat_dist(global_position, foe.global_position) < Combat.flat_dist(global_position, near.global_position) + 3.0: return foe
 	return near
 
-func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) -> void:
+func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float, marks := {}) -> void:
 	if mirrored:
 		hp = maxf(1.0, hp - n / Net.toughness()) # a guess, until the host says
 		_hurt = 0.16
 		_alerted = -9.0
-		Net.strike(self, n, a, knock, add_stun, add_slow)
+		Net.strike(self, n, a, knock, add_stun, add_slow, marks)
 		return
 	hp -= n / Net.toughness()
+	afflict(marks)
 	_alerted = -9.0
 	_hurt = 0.16
 	_seen = Game.time
@@ -318,6 +326,87 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float) ->
 		var kin: bool = m.id == id or (def.has("team") and m.def.has("team"))
 		if kin and Combat.flat_dist(m.global_position, global_position) < maxf(def.get("pack", 6), 14.0 if def.has("team") else 0.0): m.join()
 	if hp <= 0: _die()
+
+# ---------- Ailments ----------
+static var AILS := Gems.order() + ["expose"]
+func ailing(e: String) -> bool: return (_mask >> AILS.find(e)) & 1 != 0 if mirrored else ails.has(e)
+func ail_mask() -> int:
+	var out := 0
+	for i in AILS.size(): if ails.has(AILS[i]): out |= 1 << i
+	return out
+
+func _mark_with(e: String, left: float, per := 0.0) -> Dictionary:
+	var was: Dictionary = ails.get(e, {"left": 0.0, "per": 0.0, "n": 0})
+	ails[e] = {"left": maxf(left, was.left), "per": maxf(per, was.per), "n": was.n + 1}
+	return ails[e]
+## What each element leaves behind. `marks` is element -> the damage it just did.
+func afflict(marks: Dictionary) -> void:
+	if marks.has("ripen"): # what was already there goes off, and this hit's own marks stay
+		var all := 0.0
+		for k in ["fire", "poison", "dragon"]:
+			if not ails.has(k): continue
+			all += _per(k) * ails[k].left
+			ails.erase(k)
+		if all >= 1:
+			hp -= all / Net.toughness()
+			Game.pop(global_position + Vector3.UP * (2.1 * girth() + air), "%d" % all, Gems.ink("poison"), 1.2)
+	for e in marks:
+		var d: float = marks[e]
+		match e:
+			"fire": _mark_with(e, 4.0, d * 0.2)
+			"dragon": _mark_with(e, 4.0, d * 0.25)
+			"poison":
+				var q := _mark_with(e, 6.0, d * 0.12)
+				q.n = mini(q.n, 5)
+			"ice":
+				slow = maxf(slow, 2.5)
+				var q := _mark_with(e, 2.5)
+				if q.n >= 4:
+					q.n = 0
+					stun = maxf(stun, 1.2 * (0.25 if def.has("boss") else 1.0))
+					Game.fx.eruption(global_position, "frost", 1.3 * girth())
+			"air": _mark_with(e, 4.0)
+			"lightning": _mark_with(e, 0.8)
+			"water", "earth", "dark", "holy", "expose": _mark_with(e, 5.0)
+			"spread":
+				for m in Game.mobs:
+					if m == self or not m.alive() or Combat.flat_dist(m.global_position, global_position) > 6: continue
+					for k in ails:
+						if m.ails.has(k) and m.ails[k].left >= ails[k].left: continue
+						m.ails[k] = ails[k].duplicate()
+					if m.unaware(): m.join()
+func _per(e: String) -> float: return ails[e].per * (ails[e].n if e == "poison" else 1)
+
+## Counts them down, and takes what burning, poison and bleeding cost once a second.
+func _suffer(delta: float) -> void:
+	if ails.is_empty(): return
+	var moving := Vector2(velocity.x, velocity.z).length() > 1.0
+	for e in ails: ails[e].left -= delta * (2.0 if e == "dragon" and moving else 1.0)
+	_ache += delta
+	if _ache >= 1.0:
+		_ache = 0.0
+		var lines := []
+		var sum := 0
+		for e in ["poison", "fire", "dragon"]:
+			if not ails.has(e): continue
+			var n := maxi(1, roundi(_per(e) * (2.0 if e == "dragon" and moving else 1.0)))
+			sum += n
+			lines.append("%s%d" % [Gems.ink_name(e), n])
+		if sum:
+			hp -= sum / Net.toughness()
+			Game.pop(global_position + Vector3.UP * (1.3 * girth() + air), "\n".join(lines), Color.WHITE, 0.72)
+	for e in ails.keys(): if ails[e].left <= 0: ails.erase(e)
+	if hp <= 0: _die()
+
+## Flecks of whatever ails it.
+func _show_ails(delta: float) -> void:
+	_fleck -= delta
+	if _fleck > 0 or not visible: return
+	_fleck = 0.12
+	var on := Gems.order().filter(ailing)
+	if on.is_empty(): return
+	var e: String = on.pick_random()
+	Net.speak("", global_position, func(): Game.fx.burst(global_position + Vector3.UP * (0.6 * girth() + air), [Gems.ink_name(e)], 1, {"speed": 0.8, "up": 1.6, "size": 0.12, "grav": 9.0 if e in ["water", "dragon", "earth"] else -2.0, "spread": 0.4 * girth()}))
 
 func _die() -> void:
 	_dead = 0.001
@@ -354,6 +443,7 @@ static func _spoils(id: String, at: Vector3, was_superior: bool) -> void:
 			got.call(r[0], 1)
 			Sfx.play("rare")
 			Game.banner.emit(Items.ALL[r[0]].name, "A rare treasure hits the ground", Items.color(r[0]))
+	for chance in Gems.BOSS if def.has("boss") else [Gems.MOB * times]: Gems.find(chance, at)
 	if not def.has("boss"):
 		for item in Treasure.roll(luck * times):
 			Loot.drop(item, 1, at)
@@ -426,33 +516,34 @@ func _slam(radius: float) -> void:
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
 	Sfx.play("boom")
 	Game.add_shake(0.6)
-	Net.zone("slam", at, radius, might() * 1.25, def.level)
+	Net.zone("slam", at, radius, might() * 1.25, def.level, 0.0, element())
 ## Sand bursting out of the ground in a circle.
-func _erupt(at: Vector3, radius: float, dmg: float) -> void:
+func _erupt(at: Vector3, radius: float, dmg: float, elem := element()) -> void:
 	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
 	Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
 	Sfx.play("boom")
 	Game.add_shake(0.35)
-	Net.zone("erupt", at, radius, dmg, def.level)
+	if elem: Game.fx.burst(at + Vector3.UP * 0.3, [Gems.ink_name(elem)], 14, {"speed": radius * 2.0, "up": 6.0, "size": 0.16})
+	Net.zone("erupt", at, radius, dmg, def.level, 0.0, elem)
 ## Whether a blast caught you. Every computer checks only its own player.
-static func zone_hits(kind: String, at: Vector3, size: float, dmg: float, level: int, facing: float) -> void:
+static func zone_hits(kind: String, at: Vector3, size: float, dmg: float, level: int, facing: float, elem := "") -> void:
 	var p := Game.player
 	if not p or Combat.flat_dist(at, p.global_position) >= size: return
 	match kind:
-		"slam": if p.global_position.y - at.y < 0.7 and p.global_position.y - at.y > -6.0: p.hurt(dmg, at, level) # jump it or get clear
-		"erupt": if absf(p.global_position.y - at.y) < 1.6: p.hurt(dmg, at, level)
-		"cone": if absf(p.global_position.y - at.y) < 2.6 and absf(angle_difference(facing, Combat.angle_to(at, p.global_position))) < Fx.CONE: p.hurt(dmg, at, level)
-		"donut": if absf(p.global_position.y - at.y) < 3.0 and Combat.flat_dist(at, p.global_position) > size * Fx.HOLLOW: p.hurt(dmg, at, level)
+		"slam": if p.global_position.y - at.y < 0.7 and p.global_position.y - at.y > -6.0: p.hurt(dmg, at, level, elem) # jump it or get clear
+		"erupt": if absf(p.global_position.y - at.y) < 1.6: p.hurt(dmg, at, level, elem)
+		"cone": if absf(p.global_position.y - at.y) < 2.6 and absf(angle_difference(facing, Combat.angle_to(at, p.global_position))) < Fx.CONE: p.hurt(dmg, at, level, elem)
+		"donut": if absf(p.global_position.y - at.y) < 3.0 and Combat.flat_dist(at, p.global_position) > size * Fx.HOLLOW: p.hurt(dmg, at, level, elem)
 		"lane":
 			var off := p.global_position - at
 			var ahead := off.dot(Combat.dir(facing))
-			if ahead > -0.5 and absf(off.dot(Combat.dir(facing + PI / 2))) < Fx.LANE and absf(off.y) < 2.6: p.hurt(dmg, at, level)
+			if ahead > -0.5 and absf(off.dot(Combat.dir(facing + PI / 2))) < Fx.LANE and absf(off.y) < 2.6: p.hurt(dmg, at, level, elem)
 		"gust":
 			var a := Combat.angle_to(at, p.global_position)
-			if absf(angle_difference(facing, a)) < 0.8 and absf(p.global_position.y - at.y) < 6.0 and p.hurt(dmg, at, level): p.shove(a, 32)
+			if absf(angle_difference(facing, a)) < 0.8 and absf(p.global_position.y - at.y) < 6.0 and p.hurt(dmg, at, level, elem): p.shove(a, 32)
 func _volley(at: Vector3, count: int, spread: float, kind: String, speed: float, reach: float, dmg: float) -> void:
 	for i in count:
-		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1), "level": def.level})
+		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1), "level": def.level, "elem": element()})
 	Sfx.play("arrow" if kind in ["arrow", "needle"] else "bolt")
 ## What happens at half health.
 func _turn() -> void:
@@ -562,7 +653,8 @@ func _pick_art(far: float) -> bool:
 ## An eruption that shows its ring first.
 func _later(sec: float, at: Vector3, radius: float, share: float) -> void:
 	Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
-	Game.after(sec, func(): if alive(): _erupt(at, radius, might() * share))
+	var elem := element() # by the time it lands, it may be doing something else
+	Game.after(sec, func(): if alive(): _erupt(at, radius, might() * share, elem))
 
 ## The moment a special move lands.
 func _art_lands(at: Vector3) -> void:
@@ -572,7 +664,7 @@ func _art_lands(at: Vector3) -> void:
 		"gust":
 			Sfx.play("swing")
 			Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#e8c88a"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
-			Net.zone("gust", at, _art.range, might() * 0.45, def.level, facing)
+			Net.zone("gust", at, _art.range, might() * 0.45, def.level, facing, element())
 		"vanish":
 			Game.fx.burst(at + Vector3.UP * 0.8, ["#d9a566", "#6b4a34"], 24, {"grav": -2.0, "speed": 2.5})
 			var back := p.global_position - Combat.dir(p.facing) * 1.7 + Vector3.UP * 0.2
@@ -635,15 +727,15 @@ func _strike_from(at: Vector3) -> void:
 		Game.fx.arc(at + Vector3.UP * 0.7, facing, AREA.cleave, 115, Color("#eef4ff"), 0.3, 0.3)
 		Sfx.play("heavy")
 		Game.add_shake(0.35)
-		Net.zone("cone", at, AREA.cleave, hit * 1.2, def.level, facing)
+		Net.zone("cone", at, AREA.cleave, hit * 1.2, def.level, facing, element())
 	elif _move == "rush":
 		Sfx.play("growl")
-		Net.zone("lane", at, AREA.rush, hit * 1.3, def.level, facing)
+		Net.zone("lane", at, AREA.rush, hit * 1.3, def.level, facing, element())
 	elif _move == "howl":
 		Game.fx.ring(at, AREA.howl, Color("#c9d6ff"), 0.5)
 		Game.fx.burst(at + Vector3.UP, ["#c9d6ff", "#ffffff"], 60, {"speed": 14.0, "up": 2.0, "size": 0.2, "life": 0.7})
 		Game.add_shake(0.6)
-		Net.zone("donut", at, AREA.howl, hit * 1.1, def.level)
+		Net.zone("donut", at, AREA.howl, hit * 1.1, def.level, 0.0, element())
 	elif _move == "moonfall": pass
 	elif _move == "gaze":
 		_volley(at, 7, 13.0, "fire", 13.0, 17.0, hit * 0.8)
@@ -652,7 +744,7 @@ func _strike_from(at: Vector3) -> void:
 	elif def.has("burrow"): _erupt(at, def.burrow.radius, hit)
 	elif def.has("burst"):
 		var turn := randf() * TAU
-		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0), "level": def.level})
+		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0), "level": def.level, "elem": element()})
 		Sfx.play("arrow")
 	elif def.has("shoots"): _volley(at, def.shoots.get("count", 1), def.shoots.get("spread", 0), def.shoots.get("kind", "arrow"), def.shoots.speed, 20.0, hit)
 
@@ -723,6 +815,8 @@ func _live(delta: float) -> void:
 	spurred -= delta
 	_next_art -= delta
 	for i in _rest.size(): _rest[i] -= delta
+	_suffer(delta)
+	if _dead > 0: return
 	var go := Vector3.ZERO
 	var anim := "idle"
 	var frame := -1
@@ -824,7 +918,7 @@ func _live(delta: float) -> void:
 				else: go = Combat.dir(facing) * (28.0 if _move == "rush" else 0.0 if _landed and (_move in ["cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
 				if not _landed:
 					for h in Net.heroes():
-						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level): _landed = true
+						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()): _landed = true
 				if _t <= 0:
 					if _move == "pounce": _slam(def.boss.slam * 0.75)
 					if _move == "leap": _slam(_art.radius)
@@ -848,7 +942,7 @@ func _live(delta: float) -> void:
 				if def.has("burrow"): frame = 8 if _t < 0.25 else 6 + int(Game.time * 5) % 2 # sways in the open, then sinks
 				if _t <= 0:
 					state = "chase"
-					_cd = 0.0 if _move == "vanish" else def.cooldown / haste * (0.65 if spurred > 0 else 1.0) * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
+					_cd = 0.0 if _move == "vanish" else def.cooldown / haste * (1.5 if ailing("air") else 1.0) * (0.65 if spurred > 0 else 1.0) * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
 					_move = ""
 					_art = {}
 			"drink":
@@ -921,6 +1015,7 @@ func _live(delta: float) -> void:
 	else: doll.flash(0)
 	if dormant(): frame = 0
 	_show_senses(delta)
+	_show_ails(delta)
 	if superior and visible and _pulse <= 0:
 		_pulse = 0.35
 		Game.fx.burst(at + Vector3.UP * girth() * 0.8, ["#ffe08a", "#fff6cf"], 1, {"grav": -2.0, "speed": 0.5, "up": 1.2, "life": 0.8, "size": 0.1, "spread": 0.5})
@@ -970,6 +1065,7 @@ func follow(at: Vector3, q: Dictionary) -> void:
 		doll.size = _scale()
 		hp = q.hp * def.hp
 	noticing = q.noticing
+	_mask = q.ails
 	stun = 1.0 if _flags & 4 else 0.0
 	warded = 1.0 if _flags & 8 else 0.0
 	spurred = 1.0 if _flags & 16 else 0.0
@@ -994,6 +1090,7 @@ func _show(delta: float) -> void:
 			return
 		_hurt -= delta
 		_show_senses(delta)
+		_show_ails(delta)
 		global_position = global_position.lerp(_to + _drift * minf(_heard, 0.15), 1.0 - exp(-16.0 * delta))
 		if _hurt > 0: doll.flash(0.75)
 		elif state == "windup" and not def.has("burrow"): doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c"))

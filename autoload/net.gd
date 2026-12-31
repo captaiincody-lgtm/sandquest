@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 2               ## raise this when a change would confuse an older copy of the game
+const VERSION := 3               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
@@ -447,7 +447,7 @@ func _send_mobs(id: int) -> void:
 		b.put_u8(int(m.buried()) | int(m.dormant()) << 1 | int(m.stun > 0) << 2 | int(m.warded > 0) << 3 | int(m.spurred > 0) << 4 | int(m.slow > 0) << 5 | int(m._hurt > 0) << 6 | int(m.superior) << 7)
 		b.put_u8(int(clampf(m.noticing, 0, 1) * 255))
 		b.put_u8(0) # room to grow without breaking the layout
-		b.put_u16(0)
+		b.put_u16(m.ail_mask())
 		if b.get_size() > 1150: # one packet's worth
 			_mobs.rpc_id(id, b.data_array)
 			b.clear()
@@ -468,7 +468,7 @@ func _mobs(data: PackedByteArray) -> void:
 		var at := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var q := {"hp": b.get_u16() / 65535.0, "facing": b.get_u8() / 255.0 * TAU, "state": STATES[mini(b.get_u8(), STATES.size() - 1)], "pose": POSES[mini(b.get_u8(), POSES.size() - 1)], "frame": b.get_8(), "rate": b.get_u8() / 40.0, "air": b.get_u8() / 40.0, "grow": b.get_u8() / 80.0, "flip": b.get_u8() / 255.0 * TAU, "flags": b.get_u8(), "noticing": b.get_u8() / 255.0}
 		b.get_u8()
-		b.get_u16()
+		q.ails = b.get_u16()
 		if kind >= kinds.size() or not at.is_finite(): continue
 		if Time.get_ticks_msec() - _fallen.get(nid, -9999) < 1500: continue
 		var m := mob(nid)
@@ -484,17 +484,19 @@ func mob(nid: int) -> Mob:
 	return null
 
 ## You hit one of the host's monsters.
-func strike(m: Mob, n: int, a: float, knock: float, stun: float, slow: float) -> void: _hit.rpc_id(1, m.nid, n, a, knock, stun, slow)
+func strike(m: Mob, n: int, a: float, knock: float, stun: float, slow: float, marks := {}) -> void: _hit.rpc_id(1, m.nid, n, a, knock, stun, slow, marks)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _hit(nid: int, n: int, a: float, knock: float, stun: float, slow: float) -> void:
+func _hit(nid: int, n: int, a: float, knock: float, stun: float, slow: float, marks: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	var m := mob(nid)
 	if not hosting() or not allies.has(id) or m == null or not m.hittable() or n < 1 or not is_finite(a + knock + stun + slow): return
+	var left := {}
+	for e in marks: if (Gems.ELEMENTS.has(e) or e in ["expose", "spread", "ripen"]) and marks[e] is float and is_finite(marks[e]): left[e] = clampf(marks[e], 0, n)
 	speak("mob", m.global_position, func():
 		if m.evades(a): return
 		m.blame(allies[id])
-		m.damage(n, a, clampf(knock, 0, 30), clampf(stun, 0, 10), clampf(slow, 0, 20)))
+		m.damage(n, a, clampf(knock, 0, 30), clampf(stun, 0, 10), clampf(slow, 0, 20), left))
 
 ## Runs `fn` as a hero or monster at `at`.
 func speak(who: String, at: Vector3, fn: Callable) -> void:
@@ -522,15 +524,15 @@ func returned(id: String) -> void: if hosting(): _returned.rpc(id)
 func _returned(id: String) -> void: if Monsters.ALL.has(id): Game.boss_returned.emit(id)
 
 ## A blast on the ground. Everyone checks their own feet, so what you see is what hits you.
-func zone(kind: String, at: Vector3, size: float, dmg: float, level: int, facing := 0.0) -> void:
-	Mob.zone_hits(kind, at, size, dmg, level, facing)
-	if hosting(): _zone.rpc(kind, at, size, dmg, level, facing)
+func zone(kind: String, at: Vector3, size: float, dmg: float, level: int, facing := 0.0, elem := "") -> void:
+	Mob.zone_hits(kind, at, size, dmg, level, facing, elem)
+	if hosting(): _zone.rpc(kind, at, size, dmg, level, facing, elem)
 @rpc("authority", "call_remote", "reliable")
-func _zone(kind: String, at: Vector3, size: float, dmg: float, level: int, facing: float) -> void:
-	if guest() and not main.crossing: Mob.zone_hits(kind, at, size, dmg, level, facing)
+func _zone(kind: String, at: Vector3, size: float, dmg: float, level: int, facing: float, elem: String) -> void:
+	if guest() and not main.crossing: Mob.zone_hits(kind, at, size, dmg, level, facing, elem)
 
 @rpc("authority", "call_remote", "reliable")
-func _blow(dmg: float, from: Vector3, level: int) -> void: if guest() and Game.player and not main.crossing: Game.player.hurt(dmg, from, level)
+func _blow(dmg: float, from: Vector3, level: int, elem: String) -> void: if guest() and Game.player and not main.crossing: Game.player.hurt(dmg, from, level, elem)
 
 # ---------- Sights and sounds ----------
 const PRIVATE := ["deny", "click", "coin", "pickup", "rank", "level", "equip", "upgrade", "rare"]
@@ -563,7 +565,8 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 				if id != 1: args[3].erase("foe")
 				if not args[3].has("foe"): args[3].ghost = true
 				Shot.fire(args[0], args[1], args[2], args[3])
-		"anchor", "warn", "burst", "arc", "swing", "eruption", "impact", "motes": Game.fx.callv(what, args)
+		"weave": if args.size() == 4 and args[0] is String and Synergies.FORMS.has(args[0]) and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[3] is Array: Weave.show_friend(args[0], args[1], args[2], args[3], allies[id])
+		"anchor", "warn", "bolt", "burst", "arc", "swing", "eruption", "impact", "motes": Game.fx.callv(what, args)
 
 # ---------- Weather ----------
 func tell_storm(id := 0) -> void:

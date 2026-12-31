@@ -236,12 +236,27 @@ const ALL := {
 	"mirage_philter": {"name": "Mirage Philter", "tab": "consumables", "value": 420, "rarity": "rare", "brew": {"speed": 16, "jump": 40}, "minutes": 25},
 	"sages_insight": {"name": "Sage's Insight", "tab": "consumables", "value": 520, "rarity": "rare", "brew": {"exp": 25}, "minutes": 25},
 	"pharaohs_fortune": {"name": "Pharaoh's Fortune", "tab": "consumables", "value": 640, "rarity": "rare", "brew": {"coin": 50, "find": 30}, "minutes": 30},
-	"sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "desc": "Blue, cold and worth a good dinner."},
-	"emerald": {"name": "Emerald", "tab": "valuables", "value": 400, "rarity": "uncommon", "desc": "Greener than anybody watching you hold it."},
-	"ruby": {"name": "Ruby", "tab": "valuables", "value": 1000, "rarity": "rare", "desc": "Sellers call the color \"pigeon blood\". Pigeons object."},
-	"diamond": {"name": "Diamond", "tab": "valuables", "value": 4000, "rarity": "rare", "desc": "Scratches everything, including friendships."},
-	"dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 20000, "rarity": "epic", "desc": "Something is asleep in the middle of it."},
-	"onyx": {"name": "Onyx", "tab": "valuables", "value": 120000, "rarity": "legendary", "desc": "So dark it seems to have a hole in it."},
+	# Gems. A cut one keeps its quality in "plus": see data/gems.gd.
+	"sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "water", "desc": "Blue, cold and worth a good dinner."},
+	"aquamarine": {"name": "Aquamarine", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "ice", "desc": "Leaves a ring of frost on whatever you set it on."},
+	"tigers_eye": {"name": "Tiger's Eye", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "earth", "desc": "It blinks. Everyone agrees not to discuss it."},
+	"emerald": {"name": "Emerald", "tab": "valuables", "value": 180, "rarity": "uncommon", "element": "poison", "desc": "Greener than anybody watching you hold it."},
+	"ruby": {"name": "Ruby", "tab": "valuables", "value": 200, "rarity": "rare", "element": "fire", "desc": "Sellers call the color \"pigeon blood\". Pigeons object."},
+	"topaz": {"name": "Topaz", "tab": "valuables", "value": 200, "rarity": "rare", "element": "lightning", "desc": "Rub it on a sleeve and stand well back."},
+	"diamond": {"name": "Diamond", "tab": "valuables", "value": 400, "rarity": "rare", "element": "air", "desc": "Scratches everything, including friendships."},
+	"opal": {"name": "Opal", "tab": "valuables", "value": 450, "rarity": "rare", "element": "holy", "desc": "Every color at once, and somehow polite about it."},
+	"onyx": {"name": "Onyx", "tab": "valuables", "value": 450, "rarity": "rare", "element": "dark", "desc": "So dark it seems to have a hole in it."},
+	"dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 1200, "rarity": "epic", "element": "dragon", "desc": "Something is asleep in the middle of it."},
+	"cut_sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "water"},
+	"cut_aquamarine": {"name": "Aquamarine", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "ice"},
+	"cut_tigers_eye": {"name": "Tiger's Eye", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "earth"},
+	"cut_emerald": {"name": "Emerald", "tab": "valuables", "value": 180, "rarity": "uncommon", "element": "poison"},
+	"cut_ruby": {"name": "Ruby", "tab": "valuables", "value": 200, "rarity": "rare", "element": "fire"},
+	"cut_topaz": {"name": "Topaz", "tab": "valuables", "value": 200, "rarity": "rare", "element": "lightning"},
+	"cut_diamond": {"name": "Diamond", "tab": "valuables", "value": 400, "rarity": "rare", "element": "air"},
+	"cut_opal": {"name": "Opal", "tab": "valuables", "value": 450, "rarity": "rare", "element": "holy"},
+	"cut_onyx": {"name": "Onyx", "tab": "valuables", "value": 450, "rarity": "rare", "element": "dark"},
+	"cut_dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 1200, "rarity": "epic", "element": "dragon"},
 	"purse_tiny": {"name": "Tiny Coin Purse", "tab": "consumables", "value": 40, "rarity": "common", "purse": [20, 60]},
 	"purse_small": {"name": "Small Coin Purse", "tab": "consumables", "value": 150, "rarity": "uncommon", "purse": [90, 220]},
 	"purse_moderate": {"name": "Moderate Coin Purse", "tab": "consumables", "value": 650, "rarity": "uncommon", "purse": [400, 900]},
@@ -314,6 +329,12 @@ static func upgrade_cost(n: int, id := "") -> Dictionary:
 	if n >= 8: mats["coyote_fang"] = 4 + n
 	return {"coins": roundi(30.0 * pow(n + 1, 1.9)), "mats": mats}
 
+## A copy of one of these: what it is, its upgrades, and any sockets.
+static func one(inst: Dictionary) -> Dictionary:
+	var out := {"id": inst.id, "plus": inst.get("plus", 0)}
+	if inst.get("gems"): out.gems = inst.gems.duplicate(true)
+	return out
+
 static func stats_of(inst: Dictionary) -> Dictionary:
 	var s: Dictionary = ALL[inst.id].get("stats", {}).duplicate()
 	var p: int = inst.get("plus", 0)
@@ -323,6 +344,8 @@ static func stats_of(inst: Dictionary) -> Dictionary:
 ## An item's description, naming your class's own resource.
 static func describe(id: String, plus := 0) -> String:
 	var d: Dictionary = ALL[id]
+	if Gems.is_cut(id): return "In a weapon: %s. In armor: %s." % [Gems.line({"id": id, "plus": plus}, true), Gems.line({"id": id, "plus": plus}, false)]
+	if d.has("element"): return "%s A raw %s gem. Cut it under Life, Gemcutting, then set it in a weapon or armor." % [d.desc, Gems.ELEMENTS[d.element].name.to_lower()]
 	if d.has("brew") or (d.has("use") and plus):
 		var e := effect({"id": id, "plus": plus})
 		var parts := []
@@ -336,6 +359,8 @@ static func describe(id: String, plus := 0) -> String:
 static func _mine(text: String) -> String: return text.replace("MP, SP or FP", Classes.ALL[Game.p.cls].resource if Game.p.has("cls") else "MP, SP or FP")
 
 static func title(inst: Dictionary) -> String:
+	if Gems.is_cut(inst.id): return "%s %s" % [Gems.QUALITY[inst.get("plus", 0)], ALL[inst.id].name]
+	if ALL[inst.id].has("element"): return "Raw " + ALL[inst.id].name
 	if ALL[inst.id].tab == "consumables":
 		var g := _grade(inst)
 		return (QUALITY[g[0]][g[1]] + " " + ALL[inst.id].name).strip_edges()
@@ -358,4 +383,5 @@ static func color(id: String) -> Color:
 
 static func sell_price(inst: Dictionary) -> int:
 	var d: Dictionary = ALL[inst.id]
+	if Gems.is_cut(inst.id): return roundi(d.value * sqrt(Gems.might(inst.get("plus", 0))))
 	return maxi(1, floori(d.value * (0.4 if d.get("shop", false) else 1.0) * (1 + inst.get("plus", 0) * 0.3)))

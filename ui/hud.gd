@@ -33,6 +33,9 @@ func _ready() -> void:
 	Game.banner.connect(func(a, b, c): _banner = {"a": a, "b": b, "c": c, "t": 0.0})
 	Game.looted.connect(func(id, n): _say(id, n))
 	Game.coins_gained.connect(func(n): _say("", n))
+	Game.wove.connect(func(s):
+		_wove = s
+		_wove_at = Game.time)
 	Game.player_hurt.connect(func(): _ouch = 1.0)
 	Game.player_died.connect(func(xp, coins): Game.banner.emit("You fell", "Lost %d EXP%s" % [xp, " and " + Coins.text(coins) if coins else ""], Kit.BAD))
 	Game.text_popped.connect(func(at, s, c, k): if _texts.size() < 80: _texts.append({"at": at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), "s": s, "c": c, "k": k, "t": 0.0}))
@@ -135,6 +138,7 @@ func _draw() -> void:
 	_skill_bar()
 	_weapons()
 	_effects()
+	_conditions()
 	_minimap()
 	_messages()
 
@@ -163,6 +167,7 @@ func _world_labels() -> void:
 			draw_rect(r.grow(2), Kit.DARK)
 			draw_rect(r, Color("#5a3440"))
 			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
+			_ail_dots(m, r.position + Vector2(0, 10))
 	for n in Game.things:
 		if n is Portal and Combat.flat_dist(n.global_position, pp) < 24:
 			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
@@ -181,7 +186,13 @@ func _world_labels() -> void:
 		var s: Variant = screen(t.at + Vector3.UP * t.t * 1.3)
 		if s == null: continue
 		var k: float = 0.7 + t.t * 8 if t.t < 0.08 else maxf(1.0, 1.34 - (t.t - 0.08) * 4.2)
-		_txt(t.s, s, int(27 * t.k * k), Color(t.c, clampf((0.9 - t.t) * 4, 0, 1)), HORIZONTAL_ALIGNMENT_CENTER)
+		var fade := clampf((0.9 - t.t) * 4, 0, 1)
+		var y := 0.0
+		for line: String in t.s.split("\n"): # a line can start with its own color. Those come out a little smaller
+			var own := line.begins_with("#") and line.length() > 7
+			var px := int(27 * t.k * k * (0.8 if own else 1.0))
+			_txt(line.substr(7) if own else line, s + Vector2(0, y), px, Color(Color(line.left(7)) if own else t.c, fade), HORIZONTAL_ALIGNMENT_CENTER)
+			y += px * 0.82
 	var a := Game.player.act
 	if a and a.type == "gather":
 		var s: Variant = screen(Game.player.get_global_transform_interpolated().origin + Vector3.UP * 2.35)
@@ -203,6 +214,35 @@ func _world_labels() -> void:
 			draw_rect(Rect2(r.position + Vector2(7, 6), Vector2(20, 20)), Kit.HOT)
 			_txt("F", r.position + Vector2(17, 22), 20, Kit.DARK, HORIZONTAL_ALIGNMENT_CENTER, null, 0)
 			_txt(n.label(), r.position + Vector2(38, 23), 21, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
+
+func _ail_dots(m: Mob, at: Vector2) -> void:
+	for e in Gems.ELEMENTS:
+		if not m.ailing(e): continue
+		draw_rect(Rect2(at, Vector2(9, 9)), Kit.DARK)
+		draw_rect(Rect2(at + Vector2(1, 1), Vector2(7, 7)), Gems.ink(e))
+		at.x += 11
+
+## What ails you and what's helping, in a line under your name plate.
+func _conditions() -> void:
+	var p := Game.player
+	var x := 14.0
+	var show := []
+	for e in p.ails: show.append([Gems.ELEMENTS[e].ail, Gems.ink(e), p.ails[e].left / p.ails[e].full])
+	for b in p.boons: if p.boosted(b): show.append([{"haste": "Swift", "fury": "Fury", "guard": "Guarded"}[b], Kit.JADE, (p.boons[b] - Game.time) / 4.0])
+	if p.shield >= 1: show.append(["Shield %d" % p.shield, Kit.HOT, 1.0])
+	for q in show:
+		var w := _f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18
+		var r := Rect2(x, 160, w, 27)
+		draw_rect(r, Kit.DARK)
+		draw_rect(r.grow(-2), Kit.BG2)
+		draw_rect(Rect2(x + 2, 183, (w - 4) * clampf(q[2], 0, 1), 3), q[1])
+		_txt(q[0], Vector2(x + w / 2, 178), 18, q[1], HORIZONTAL_ALIGNMENT_CENTER, null, 3)
+		x += w + 5
+	if Game.time - _wove_at < 1.6 and _wove:
+		var a := clampf((1.6 - (Game.time - _wove_at)) * 2.0, 0, 1)
+		_txt(_wove.name, Vector2(size.x / 2, size.y - 128), 25, Color(Gems.ink(_wove.elements[0]).lightened(0.25), a), HORIZONTAL_ALIGNMENT_CENTER)
+var _wove := {}
+var _wove_at := -9.0
 
 ## Brackets round whatever you'd hit right now. In first person, also a crosshair and your hands.
 func _aiming() -> void:

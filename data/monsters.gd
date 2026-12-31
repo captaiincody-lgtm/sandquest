@@ -68,3 +68,39 @@ const SUPER_RATE := 1.0 / 2500.0
 ## Each kill gives 1 rank exp. "at" is the total needed to hold that rank.
 const RANKS := [{"name": "F", "at": 0}, {"name": "E", "at": 10}, {"name": "D", "at": 30}, {"name": "C", "at": 75}, {"name": "B", "at": 150}, {"name": "A", "at": 300}, {"name": "S", "at": 600}, {"name": "SS", "at": 1200}, {"name": "SSS", "at": 2500}, {"name": "SSS+", "at": 5000}, {"name": "Mastered", "at": 10000}]
 const COIN_PER_RANK := 10 # percent
+
+# ---------- Elements ----------
+## What a monster's attacks carry ("hits", or "moves" for particular ones), and which elements hurt it more or less.
+const NATURE := {
+	"slime": {"hits": "water", "weak": ["lightning", "ice"], "strong": ["water"]},
+	"giant_rat": {"hits": "poison", "weak": ["fire"], "strong": ["poison"]},
+	"coyote": {"weak": ["ice"], "strong": ["earth"]},
+	"wolf": {"weak": ["fire"], "strong": ["ice"]},
+	"direwolf": {"hits": "ice", "weak": ["fire", "holy"], "strong": ["ice", "dark"]},
+	"bear": {"hits": "earth", "weak": ["poison", "fire"], "strong": ["earth"]},
+	"goblin_rogue": {"hits": "poison", "weak": ["holy"], "strong": ["poison"]},
+	"goblin_warrior": {"weak": ["ice", "holy"], "strong": ["earth"]},
+	"goblin_tank": {"hits": "earth", "weak": ["lightning"], "strong": ["earth", "fire"]},
+	"goblin_ranger": {"hits": "fire", "weak": ["water", "holy"], "strong": ["fire"]},
+	"goblin_chieftain": {"moves": {"slam": "earth", "charge": "fire"}, "weak": ["holy", "water"], "strong": ["earth", "dark"]},
+	"alpha_wolf": {"moves": {"howl": "ice", "moonfall": "dark", "cleave": "dragon"}, "weak": ["fire", "holy"], "strong": ["ice", "dark"]},
+	"cactoid": {"hits": "poison", "weak": ["fire"], "strong": ["water", "poison"]},
+	"vulture": {"hits": "air", "weak": ["lightning", "ice"], "strong": ["earth", "air"]},
+	"sand_worm": {"hits": "earth", "weak": ["water", "ice"], "strong": ["earth", "fire"]},
+	"golden_beetle": {"hits": "holy", "weak": ["dark", "earth"], "strong": ["holy", "lightning"]},
+	"sphinx": {"moves": {"gaze": "fire", "slam": "earth", "pounce": "holy"}, "weak": ["dark", "water"], "strong": ["holy", "fire"]},
+	"sandgoblin_rogue": {"hits": "dark", "weak": ["holy", "water"], "strong": ["dark"]},
+	"sandgoblin_ranger": {"hits": "lightning", "weak": ["earth", "water"], "strong": ["lightning"]},
+	"sandgoblin_tank": {"hits": "earth", "weak": ["water", "lightning"], "strong": ["earth"]},
+	"sandgoblin_mage": {"hits": "fire", "weak": ["water", "ice"], "strong": ["fire"]},
+	"sandgoblin_chieftain": {"hits": "dragon", "weak": ["ice", "holy"], "strong": ["fire", "earth"]},
+}
+const WEAK := 1.5
+const STRONG := 0.5
+## How much of an element's damage this monster takes. Dragon damage ignores all of it.
+static func takes(id: String, element: String) -> float:
+	if element == "dragon": return 1.0
+	return WEAK if element in NATURE[id].get("weak", []) else (STRONG if element in NATURE[id].get("strong", []) else 1.0)
+## The element behind one of its moves, or "".
+static func element(id: String, move := "") -> String: return NATURE[id].get("moves", {}).get(move, NATURE[id].get("hits", ""))
+const ELEMENTAL := 0.4 ## share of an elemental attack that is the element's

@@ -32,6 +32,7 @@ func recalc() -> void:
 	var p := Game.p
 	var s := stats_for(p)
 	Game.stats = s
+	Game.wards = Gems.sum(p.equip.keys().filter(func(k): return not (p.equip[k] and Items.ALL[p.equip[k].id].has("weapon"))).map(func(k): return p.equip[k]), true)
 	p.hp = minf(p.hp, s.hp)
 	p.res = minf(p.res, s.res)
 
@@ -66,7 +67,7 @@ func gain_exp(n: int) -> void:
 		Game.banner.emit("Level %d" % p.level, "+1 skill point. Health and energy restored", Color("#ffe08a"))
 
 # ---------- Bag ----------
-func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("plus", 0) == b.get("plus", 0)
+func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("plus", 0) == b.get("plus", 0) and a.get("gems", []) == b.get("gems", [])
 
 ## Slots used in one tab of the bag.
 func used(tab: String) -> int: return Game.p.bag.reduce(func(t, b): return t + int(Items.ALL[b.id].tab == tab), 0)
@@ -77,14 +78,18 @@ func find(inst: Dictionary) -> Variant:
 	for b in Game.p.bag: if same(b, inst): return b
 	return null
 
-func add_item(id: String, n := 1, plus := 0) -> bool:
-	var b: Variant = find({"id": id, "plus": plus})
+func add_item(id: String, n := 1, plus := 0, gems := []) -> bool:
+	var b: Variant = find({"id": id, "plus": plus, "gems": gems})
 	if b:
 		b.n += n
 		return true
 	if full(id): return false
-	Game.p.bag.append({"id": id, "n": n, "plus": plus})
+	var stack := {"id": id, "n": n, "plus": plus}
+	if gems: stack.gems = gems.duplicate(true)
+	Game.p.bag.append(stack)
 	return true
+## Puts one piece of gear in the bag, sockets and all.
+func stow(it: Dictionary) -> bool: return add_item(it.id, 1, it.get("plus", 0), it.get("gems", []))
 
 func remove_item(inst: Dictionary, n := 1) -> bool:
 	var b: Variant = find(inst)
@@ -126,22 +131,22 @@ func equip(inst: Dictionary, slot := "") -> void:
 	if not opts.has(slot):
 		slot = opts[0]
 		for o in opts: if not e.get(o): slot = o; break
-	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
+	var it := Items.one(inst)
 	if slot == "off" and e.get("main") and Classes.two_handed(e.main.id):
 		Sfx.play("deny")
 		Game.toast.emit("%s takes both hands. Press X to swap weapons first" % Items.ALL[e.main.id].name)
 		return
 	var old: Variant = e.get(slot)
 	if slot == "main" and Classes.two_handed(it.id) and e.get("off"): # free the other hand
-		if not add_item(e.off.id, 1, e.off.plus):
+		if not stow(e.off):
 			Sfx.play("deny")
 			Game.toast.emit("Your equipment tab is full")
 			return
 		e.erase("off")
 	if not remove_item(it): return
-	if old and not add_item(old.id, 1, old.plus):
+	if old and not stow(old):
 		# Taking one from a stack can leave every bag slot occupied.
-		add_item(it.id, 1, it.plus)
+		stow(it)
 		Sfx.play("deny")
 		Game.toast.emit("Your equipment tab is full")
 		return
@@ -152,7 +157,7 @@ func equip(inst: Dictionary, slot := "") -> void:
 func unequip(slot: String) -> void:
 	var it: Variant = Game.p.equip.get(slot)
 	if not it: return
-	if not add_item(it.id, 1, it.plus):
+	if not stow(it):
 		Sfx.play("deny")
 		Game.toast.emit("Your equipment tab is full")
 		return
@@ -193,7 +198,7 @@ func use_item(inst: Dictionary) -> bool:
 	if e.has("stats"): # one meal at a time, and one of each potion
 		p.buffs["meal" if d.get("food", false) else inst.id] = {"id": inst.id, "plus": inst.get("plus", 0), "stats": e.stats, "left": e.minutes * 60.0, "full": e.minutes * 60.0}
 		changed()
-	for k in ["hp", "res"]: if e.has(k): p[k] = minf(Game.stats[k], p[k] + e[k])
+	for k in ["hp", "res"]: if e.has(k): p[k] = minf(Game.stats[k], p[k] + e[k] * (0.5 if k == "hp" and Game.player and Game.player.ails.has("dark") else 1.0))
 	Sfx.play("drink")
 	return true
 
@@ -246,14 +251,118 @@ func swap() -> bool:
 ## Puts a weapon from the bag on your back.
 func set_spare(inst: Dictionary) -> void:
 	var p := Game.p
-	var it := {"id": inst.id, "plus": inst.get("plus", 0)}
+	var it := Items.one(inst)
 	if not can_wear(it.id) or not Items.ALL[it.id].has("weapon") or Items.ALL[it.id].slot != "main" or not remove_item(it): return
 	for k in ["main", "off"]:
 		var old: Variant = p.spare.get(k)
-		if old: add_item(old.id, 1, old.plus)
+		if old: stow(old)
 	p.spare = {"main": it, "off": null}
 	Sfx.play("equip")
 	changed()
+
+# ---------- Gems ----------
+## The weapon behind an attack: "main", or "off" for a pirate's pistol and a thief's other dagger.
+func arm(hand: String) -> Variant:
+	var it: Variant = Game.p.equip.get(hand)
+	return it if it and Items.ALL[it.id].has("weapon") else Game.p.equip.get("main")
+## Which hand a light or heavy attack uses. Anyone with two weapons in hand uses the second for heavies.
+func hand(heavy: bool) -> String:
+	var o: Variant = Game.p.equip.get("off")
+	return "off" if heavy and o and Items.ALL[o.id].has("weapon") else "main"
+func elements(which := "main") -> Dictionary: return Gems.sum([arm(which)])
+
+## Every piece that can hold gems: [{"it": the piece itself, "where": "equip", "spare" or "bag", "slot": ...}]
+func settings() -> Array:
+	var out := []
+	for k in Items.SLOTS: if Game.p.equip.get(k) and Gems.fits(Game.p.equip[k].id): out.append({"it": Game.p.equip[k], "where": "equip", "slot": k})
+	for k in ["main", "off"]: if Game.p.spare.get(k) and Gems.fits(Game.p.spare[k].id): out.append({"it": Game.p.spare[k], "where": "spare", "slot": k})
+	for b in Game.p.bag: if Gems.fits(b.id): out.append({"it": b, "where": "bag", "slot": ""})
+	return out
+
+## Takes one piece out of its stack so it can be changed on its own. Returns null if there's no room.
+func _single(it: Dictionary) -> Variant:
+	if it.get("n", 1) <= 1: return it
+	if full(it.id): return null
+	it.n -= 1
+	var alone := Items.one(it)
+	alone.n = 1
+	Game.p.bag.append(alone)
+	return alone
+## Puts a bag piece back with any others exactly like it. Returns the stack it ends up in.
+func _restack(it: Dictionary) -> Dictionary:
+	if not it.has("n"): return it
+	for b in Game.p.bag:
+		if is_same(b, it) or not same(b, it): continue
+		b.n += it.n
+		for i in Game.p.bag.size(): if is_same(Game.p.bag[i], it): Game.p.bag.remove_at(i); break
+		return b
+	return it
+
+func socket_block(it: Dictionary) -> String:
+	var n: int = it.get("gems", []).size()
+	if n >= Gems.SOCKETS: return "It has all the sockets it can hold"
+	var c := Gems.socket_cost(it.id, n)
+	if Game.p.coins < c.coins: return "Not enough coins"
+	if not has_mats(c.mats): return "Missing materials"
+	return "Free an equipment slot first" if it.get("n", 1) > 1 and full(it.id) else ""
+## The blacksmith's part. Returns the piece as it is now, or null.
+func add_socket(it: Dictionary) -> Variant:
+	if socket_block(it): return null
+	var c := Gems.socket_cost(it.id, it.get("gems", []).size())
+	var one: Variant = _single(it)
+	if one == null: return null
+	Game.p.coins -= c.coins
+	take_mats(c.mats)
+	if not one.has("gems"): one.gems = []
+	one.gems.append({})
+	Sfx.play("upgrade")
+	changed()
+	return _restack(one)
+
+## Sets a cut gem in socket `i`, and gives back the one that was there. Returns the piece as it is now, or null.
+func set_gem(it: Dictionary, i: int, gem: Dictionary) -> Variant:
+	if i < 0 or i >= it.get("gems", []).size() or not Gems.is_cut(gem.id) or find(gem) == null: return null
+	var one: Variant = _single(it)
+	if one == null: return _no_room()
+	var old: Dictionary = one.gems[i]
+	remove_item({"id": gem.id, "plus": gem.plus})
+	if old and not add_item(old.id, 1, old.plus):
+		add_item(gem.id, 1, gem.plus)
+		_restack(one)
+		return _no_room()
+	one.gems[i] = {"id": gem.id, "plus": gem.plus}
+	Sfx.play("equip")
+	changed()
+	return _restack(one)
+## Takes the gem out of socket `i`, unharmed.
+func pry(it: Dictionary, i: int) -> Variant:
+	if i < 0 or i >= it.get("gems", []).size() or not it.gems[i]: return null
+	var one: Variant = _single(it)
+	if one == null: return _no_room()
+	if not add_item(one.gems[i].id, 1, one.gems[i].plus):
+		_restack(one)
+		return _no_room()
+	one.gems[i] = {}
+	Sfx.play("equip")
+	changed()
+	return _restack(one)
+func _no_room() -> Variant:
+	Sfx.play("deny")
+	Game.toast.emit("Your bag is full")
+	return null
+
+## Cuts a raw gem to the best quality your level allows.
+func cut_gem(id: String) -> bool:
+	var q := Gems.best(Game.p.life.gemcutting.lv)
+	if not count(id) or not Items.ALL.has("cut_" + id): return false
+	var last := count(id) == 1
+	if not last and full("cut_" + id) and find({"id": "cut_" + id, "plus": q}) == null:
+		_no_room()
+		return false
+	remove_item({"id": id})
+	add_item("cut_" + id, 1, q)
+	gain_life("gemcutting", Gems.exp_for(id, Game.p.life.gemcutting.lv))
+	return true
 
 # ---------- Skills ----------
 func learn(id: String) -> void:

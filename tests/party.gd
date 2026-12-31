@@ -164,10 +164,11 @@ func _guest() -> void:
 		var out := Portal.exit("sunscar", load(WorldMap.MAPS.sunscar).get_script_constant_map().PORTALS[0].id)
 		Game.travel.emit("sunscar", out[0], out[1])
 	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "arrives in the desert", 60)
+	await warp(-44, -26) # nothing lives near enough to the gate to be sent
 	await until(func(): return Net.allies.values().all(func(a): return a.here) and Game.mobs.size() > 0, "with friends and monsters", 30)
 	print("        friends here: %s, monsters: %d" % [Net.allies.values().map(func(a): return a.here), Game.mobs.size()])
 	await get_tree().create_timer(2.0).timeout
-	check(Net.allies.values().all(func(a): return a._since < 0.6) and Game.mobs.all(func(m): return m._heard < 0.6), "%s: updates still flow after loading a map" % me)
+	check(Net.allies.values().all(func(a): return a._since < 0.6) and Game.mobs.all(func(m): return m._heard < 0.6) and Game.mobs.size() > 3, "%s: updates still flow after loading a map" % me)
 	await meet("desert")
 	p.invuln = 9999
 	await until(func(): return Game.world.weather.blowing, "the storm reaches everyone")

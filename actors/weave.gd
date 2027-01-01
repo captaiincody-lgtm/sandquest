@@ -75,8 +75,10 @@ static func cast(kind: String, at: Vector3, angle: float, ink: Array, strike: Di
 	w._shape(more)
 	Game.world.add_child(w)
 	return w
+var _powder := false
 var _mage := false
 func _shape(more: Dictionary) -> void:
+	_powder = more.get("powder",0)==1 and form in ["mine","keg"]
 	_mage = more.get("mage",0)==1 and form in ["pool","cloud","vortex"]
 	big = clampf(more.get("big", 1.0), 0.2, 3.0)
 	life = clampf(more.get("life", 0.0), 0.0, 15.0)
@@ -162,7 +164,10 @@ func _tracker() -> Node3D:
 	return point
 
 func _open() -> void:
-	if _mage:
+	if _powder:
+		_art = Fx.PirateArt.new(form,inks)
+		add_child(_art)
+	elif _mage:
 		_art = Fx.MageArt.new(form,inks)
 		add_child(_art)
 		_art.scale = Vector3.ONE * big

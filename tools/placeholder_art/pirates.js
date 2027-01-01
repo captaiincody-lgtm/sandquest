@@ -1,6 +1,7 @@
 import {ball,rod} from './raster.js';
 import {ITEMS} from './catalog.js';
 
+export const BRAWL=[['roundhouse',8],['hammer_drop',8]];
 export const FISTS=[['lead',6],['cross',6],['hook',6],['backfist',8],['rush_fist',6],['uppercut',8]];
 export const POWDER=[['draw_right',6],['draw_left',6],['double_shot',6],['broadside',6],['lob',8],['keg_toss',8]];
 
@@ -8,6 +9,21 @@ export const POWDER=[['draw_right',6],['draw_left',6],['double_shot',6],['broads
 export function piratePose(move,f) {
   const guard=[.30,1.13,.34];
   let R=[-.3,1.09,.3],L=guard,twist=0,crouch=.07,drive=0,pivot=0,pitch=0;
+  if (move==='roundhouse') {
+    // Chamber the knee before extending the boot, then fold it underneath.
+    const [k,y,z]=[[.41,.1,-.2],[.66,.31,.09],[.84,.48,.25],[.76,.78,.63],
+      [.78,.97,.72],[.82,1.08,.67],[.76,.53,.28],[.43,.12,.18]][f];
+    const reach=[0,.3,.65,.93,1,1,.55,0][f];
+    return {twist:-35*reach,drive:-.16*reach,crouch:.07*(1-reach),legs:[0,-19],flow:reach,
+      kick:{knee:[-.14,k,Math.min(.39,z*.5+.17)],foot:[-.14,y,z]},
+      pirate:{move,f,R:[-.46,1.08,.19],L:[.35+.28*reach,.94,.29-.55*reach],pitch}};
+  }
+  if (move==='hammer_drop') {
+    const [y,z,crouch,drive]=[[1,.34,.06,0],[.64,.32,.26,0],[1.18,.44,.13,-.08],
+      [1.71,.08,.01,-.1],[1.64,.38,.02,0],[.59,.55,.24,.17],[.35,.39,.31,.18],[.87,.36,.13,.06]][f];
+    return {crouch,drive,legs:[-38,37],tuck:f===3||f===4,flow:f===3?1:.3,
+      pirate:{move,f,R:[-.15,y,z],L:[.15,y,z],pitch}};
+  }
   if (move==='lob'||move==='keg_toss') {
     const big=move==='keg_toss';
     const [y,z]= (big ?

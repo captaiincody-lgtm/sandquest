@@ -58,6 +58,8 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 			seen.style=o.opt.skill
 		if kind=="lance" and o.get("opt",{}).get("skill","")=="glacial_lances":
 			seen.style="glacial_lances"
+		if kind=="bullet" and o.get("opt",{}).get("skill","") in Fx.PirateArt.GUNS:
+			seen.style=o.opt.skill
 		seen.erase("opt")
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
@@ -83,6 +85,11 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 	var skill: String = s.opt.get("skill",s._style)
+	if kind=="bullet" and skill in Fx.PirateArt.GUNS:
+		Game.fx.pirate(skill,from,angle,0,false)
+		var tracer := Fx.PirateArt.new("tracer",[])
+		s.add_child(tracer)
+		tracer.paint(0)
 	if kind=="lance" and skill=="glacial_lances":
 		var ice := Fx.MageArt.new(skill,[])
 		s.add_child(ice)

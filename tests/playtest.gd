@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--pirates" in OS.get_cmdline_user_args():
+		await _jobs(["brawler","gunslinger","bomber"])
+		end()
+		print("PIRATES: %d problems" % fails)
+		await _finish()
+		return
 	if "--mages" in OS.get_cmdline_user_args():
 		await _jobs(["blaze_mage","blitz_mage","cleric"])
 		end()

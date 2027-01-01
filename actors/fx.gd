@@ -457,3 +457,13 @@ func mage(kind: String, at: Vector3, facing: float) -> void:
 	var art := MageArt.new(kind,[])
 	art.rotation.y = facing
 	art.impact(at,MageArt.LIFE[kind])
+
+const PirateArt := preload("res://actors/pirate_art.gd")
+
+func pirate(kind: String, at: Vector3, facing: float, beat := 0, relay := true) -> void:
+	if not PirateArt.LIFE.has(kind): return
+	if relay: Net.tell("pirate",[kind,at,facing,beat])
+	var art := PirateArt.new(kind,[])
+	art.rotation.y = facing
+	art.beat = beat
+	art.impact(at,PirateArt.LIFE[kind])

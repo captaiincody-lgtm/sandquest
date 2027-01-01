@@ -175,6 +175,35 @@ func check_magic() -> void:
 					check(Doll.textures(hero,move,row).size() >= 4,move+" layers")
 	check(Player.magic_move("",false,false) == "", "Base magician unchanged")
 
+func check_pirate_skills() -> void:
+	for job in ["brawler","gunslinger","bomber"]:
+		for id in Jobs.ALL[job].skills:
+			if Jobs.SKILLS[id].type != "active": continue
+			for tick in range(-18,ceili(100*JobSkills.SKILL_TIMES[id])):
+				var pose := JobSkills.skill_pose(id,tick*.01)
+				check(pose[1]>=0 and pose[1]<Doll.PLAYER_ANIMS[pose[0]][2],id+" frame")
+			for variant in ["male","female"]:
+				var hero := Game.new_character("pirate",variant)
+				hero.job=job
+				hero.equip.main={"id":Jobs.ALL[job].gift[0]}
+				for row in 8:
+					check(Doll.textures(hero,JobSkills.skill_pose(id,0)[0],row).size()>=2,id+" layers")
+	for id in JobSkills.PIRATE_BEATS:
+		var beats: Array=JobSkills.PIRATE_BEATS[id]
+		for i in beats[0]:
+			var pose := JobSkills.skill_pose(id,beats[2]+i*beats[1])
+			check(pose[1]==(4 if pose[0]=="uppercut" else 3),id+" hit "+str(i))
+	check(JobSkills.skill_pose("ground_pound",.42)==["hammer_drop",5],"slam contact")
+	for kind in Fx.PirateArt.LIFE.keys()+["keg","mine","tracer"]:
+		var art := Fx.PirateArt.new(kind,[])
+		art.beat=30
+		art._life=Fx.PirateArt.LIFE.get(kind,1.0)
+		for phase in [.0,.18,.5,.87]:
+			art.paint(phase*art._life)
+			check(art.vertices.size()>0 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" coordinates")
+		art.free()
+
 func check_pirates() -> void:
 	for job in ["brawler","gunslinger","bomber"]:
 		var kind: String = Jobs.ALL[job].weapons[0]
@@ -315,6 +344,7 @@ func _ready() -> void:
 	check_ranger_art()
 	check_fighter_art()
 	check_fighter_skills()
+	check_pirate_skills()
 	check_pirates()
 	check_magic()
 	await check_thief_moves()

@@ -146,6 +146,8 @@ static func melee(at: Vector3, facing: float, reach: float, degrees: float, opt:
 ## `ghost` blasts belong to a friend, whose own computer works out what they hit.
 static func blast(at: Vector3, radius: float, opt: Dictionary, color := "#ff9a3d", ghost := false) -> void:
 	if not ghost: radius *= 1.0 + Game.stats.blast / 100.0
+	if not ghost and opt.get("skill") in ["carpet_bomb","powder_keg","minefield"]:
+		Game.fx.pirate("detonate",at,0.0,roundi(radius*10))
 	Game.fx.ring(at, radius, Color(color), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.6, [color, "#fff2b0", "#5a4a52"], 26, {"speed": 8.0, "up": 7.0, "size": 0.2, "life": 0.6})
 	Sfx.play("boom")

@@ -1,7 +1,7 @@
 import { MARTIAL, martialPose, shield } from './fighter_skills.js';
 export { MARTIAL, SALVO };
-import { FISTS, POWDER, piratePose, pirateWeapon } from './pirates.js';
-export { FISTS, POWDER };
+import { BRAWL, FISTS, POWDER, piratePose, pirateWeapon } from './pirates.js';
+export { BRAWL, FISTS, POWDER };
 import { castPose, castArms, castWeapon, CASTS } from './casting.js';
 export { CASTS };
 import { veilPose, bladePose, bladeArms, bladeWeapon, VEIL, BLADES } from './blades.js';
@@ -84,6 +84,7 @@ function rig(p) {
     const foot = [s * 0.14, 0.1 + (p.tuck ? 0.29 : p.lift?.[i] || 0), Math.sin(a) * (p.tuck ? 0.24 : 0.46)];
     const bend = Math.max(0, 0.49 - Math.hypot(hip[1] - foot[1], hip[2] - foot[2]));
     const knee = [s * 0.14, (hip[1] + foot[1]) / 2 + (p.stride ? 0.06 : 0), (hip[2] + foot[2]) / 2 + Math.sqrt(bend) * 0.29];
+    if (p.kick && s<0) return {hip,...p.kick};
     return { hip, knee, foot };
   };
   const R = arm(-1, p.armR), L = arm(1, p.armL);
@@ -259,7 +260,7 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
-  if (w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};
+  if (w === 'brawl'||w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};
   if (w === 'martial') return {...base,...martialPose(anim,f)};
   if (w === 'casting') return { ...base, ...castPose(anim,f) };
   if (w === 'veil') return {...base,...veilPose(anim,f)};
@@ -346,7 +347,7 @@ export function gearFrame([k,...c],w,a,f,id) {
 }
 export const weaponFrame = (w, a, f, named = false) => {
   const g = rig(pose(w, a, f));
-  if (w === 'fists'||w === 'powder') return mark(body(DUMMY,g),pirateWeapon(g,named));
+  if (w === 'brawl'||w === 'fists'||w === 'powder') return mark(body(DUMMY,g),pirateWeapon(g,named));
   if (w === 'martial' && (!g.p.swing || g.p.swing.pole !== (named==='vanguard_spear'))) return [];
   if (w === 'casting') return mark(body(DUMMY,g),castWeapon(g,named));
   if (w === 'veil' || w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));

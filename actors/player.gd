@@ -691,6 +691,7 @@ func _jump() -> void:
 	Sfx.play("jump")
 
 func _touch_down() -> void:
+	if surge and Game.p.cls=="fighter": Game.fx.movement("landing",global_position,facing,self)
 	var rolls := tumble
 	_settle()
 	if rolls: Utility.tumble(self)

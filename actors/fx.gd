@@ -467,3 +467,16 @@ func pirate(kind: String, at: Vector3, facing: float, beat := 0, relay := true) 
 	art.rotation.y = facing
 	art.beat = beat
 	art.impact(at,PirateArt.LIFE[kind])
+
+const MovementArt := preload("res://actors/movement_art.gd")
+
+func movement(kind: String, at: Vector3, facing: float, who: Node3D) -> void:
+	if not MovementArt.LIFE.has(kind): return
+	Net.tell("movement",[kind,at,facing])
+	var art := MovementArt.new(kind,[])
+	art.spin_sign = -Player.flip_sign(facing-Game.cam_yaw,false)
+	art.rotation.y = facing
+	if kind in ["leap","cartwheel","flash_step","recoil","tumble"]:
+		art.source = who
+		art.path.append(Vector3.ZERO)
+	art.impact(at,MovementArt.LIFE[kind])

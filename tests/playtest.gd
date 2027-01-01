@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--movement" in OS.get_cmdline_user_args():
+		await _movement()
+		end()
+		print("MOVEMENT: %d problems" % fails)
+		await _finish()
+		return
 	if "--pirates" in OS.get_cmdline_user_args():
 		await _jobs(["brawler","gunslinger","bomber"])
 		end()
@@ -178,6 +184,54 @@ func _finish() -> void:
 
 func quiet() -> void:
 	for m in Game.mobs: m.process_mode = Node.PROCESS_MODE_DISABLED
+
+func _movement() -> void:
+	var skills := {"fighter":"leap","ranger":"cartwheel","thief":"flash_step","magician":"blink","pirate":"recoil"}
+	for cls in skills:
+		await start(cls)
+		quiet()
+		var stage := world().block(0,0,90,90,58,60)
+		var p := Game.player
+		var id: String = skills[cls]
+		Game.p.skills[id] = 1
+		Game.cam_yaw = 0.0
+		p.global_position = Vector3(0,60.1,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI/2
+		await frames(10)
+		var seen := {}
+		var highest := p.global_position.y
+		for i in 135:
+			if i==5 or (i==21 and id!="leap"): Input.action_press("jump")
+			if (i==8 and id!="leap") or i==27: Input.action_release("jump")
+			if i==14: Input.action_press("move_right")
+			if i==55: Input.action_release("move_right")
+			await frames(1)
+			highest = maxf(highest,p.global_position.y)
+			for art in Game.fx.get_children():
+				if art is Fx.MovementArt and not seen.has(art.kind):
+					seen[art.kind] = art.vertices.size()>0 and art.shades.size()==art.vertices.size()
+		var expected: Array = {"leap":["charge","leap","landing"],"blink":["blink_in","blink_out"],"recoil":["recoil","tumble"]}.get(id,[id])
+		check(expected.all(func(k): return seen.get(k,false)),id+" effects "+str(seen.keys()))
+		check(highest>60.5 and p.is_on_floor() and p.wheel==0 and not p.tumble,id+" lands upright")
+		check(not Game.fx.get_children().any(func(n): return n is Fx.MovementArt),id+" effects retire")
+		if id=="blink":
+			check(not Utility.blink(p),"Blink respects cooldown")
+			p.cooldowns.clear()
+			await tap("jump")
+			await frames(11)
+			var y := p.global_position.y
+			await tap("jump")
+			check(p.global_position.y>y+4.5,"Stationary aerial Blink goes up")
+		if id=="cartwheel":
+			Utility.cartwheel(p)
+			await frames(3)
+			var wheel := Game.fx.get_child(-1) as Fx.MovementArt
+			Game.cam_yaw += PI
+			await frames(3)
+			check(wheel!=null and wheel.spin_sign*p.doll.flip<0,"Wheel trail keeps its direction when the camera turns")
+			Game.cam_yaw = 0
+		stage.queue_free()
 
 func _roads() -> void:
 	print("Walking every road")

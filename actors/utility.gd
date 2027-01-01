@@ -42,10 +42,12 @@ static func _kick(p: Player, up: float, on: float) -> void:
 # ---------- Fighter ----------
 static func ready(p: Player) -> void:
 	Sfx.play("pick")
+	Game.fx.movement("charge",p.global_position,p.facing,p)
 	Game.fx.ring(p.global_position, 1.1, Color("#ffd98a"), 0.3)
 
 static func leap(p: Player) -> void:
 	_kick(p, Player.leap_height(LEAP_UP), LEAP_ON)
+	Game.fx.movement("leap",p.global_position,p.facing,p)
 	p._coyote = 0
 	p.sneaking = false
 	Sfx.play("jump")
@@ -59,12 +61,14 @@ static func cartwheel(p: Player) -> void:
 	_kick(p, Player.leap_height(Player.JUMP), WHEEL_ON)
 	p.zip = ZIP_TIME
 	p.wheel = 1.0
+	Game.fx.movement("cartwheel",p.global_position,p.facing,p)
 	Sfx.play("roll")
 	Game.fx.burst(p.global_position + Vector3.UP * 0.5, ["#8fd06a", "#d8f5b0"], 14, {"speed": 3.0, "up": 2.0, "grav": 5.0})
 
 # ---------- Thief ----------
 static func flash_step(p: Player) -> void:
 	_kick(p, Player.leap_height(Player.JUMP), FLASH_ON)
+	Game.fx.movement("flash_step",p.global_position,p.facing,p)
 	var at := p.global_position
 	var back := Combat.dir(p.facing + PI)
 	Sfx.play("step")
@@ -77,6 +81,7 @@ static func flash_step(p: Player) -> void:
 static func recoil(p: Player) -> void:
 	_kick(p, Player.leap_height(Player.JUMP), RECOIL_ON)
 	p.tumble = true
+	Game.fx.movement("recoil",p.global_position,p.facing,p)
 	var at := p.global_position
 	Sfx.play("boom")
 	Game.add_shake(0.25)
@@ -99,6 +104,7 @@ static func recoil(p: Player) -> void:
 static func tumble(p: Player) -> void:
 	_way(p)
 	p.act = TUMBLE.merged({"t": 0.0})
+	Game.fx.movement("tumble",p.global_position,p.facing,p)
 	p.invuln = maxf(p.invuln, 0.4)
 	Sfx.play("roll")
 	Game.fx.burst(p.global_position, ["#d8c8a8"], 10, {"speed": 3.0, "up": 2.0})
@@ -116,11 +122,13 @@ static func blink(p: Player) -> bool:
 		return false
 	p.cooldowns.blink = Game.time + Classes.SKILLS.blink.cd
 	_shimmer(p.global_position)
+	Game.fx.movement("blink_out",p.global_position,p.facing,p)
 	p.global_position = to
 	p.velocity.y = 2.0 if up else maxf(0.0, p.velocity.y)
 	p.invuln = maxf(p.invuln, 0.25)
 	p.reset_physics_interpolation()
 	_shimmer(to)
+	Game.fx.movement("blink_in",p.global_position,p.facing,p)
 	Sfx.play("frost")
 	Sfx.play("step")
 	return true

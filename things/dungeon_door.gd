@@ -2,6 +2,7 @@ class_name DungeonDoor extends Thing
 ## The way into a place that's made afresh for every party. Listed in each map's DOORS. A dungeon's is the great ringed portal in the
 ## middle of town: walk up to it and the dungeon page opens. The mine has a timbered mouth, and the pyramid its front door.
 const WALK_UP := 3.3
+static var greets := true ## tests that run around town turn this off
 var data: Dictionary
 var info := {}
 var kind := ""
@@ -172,6 +173,6 @@ func _process(delta: float) -> void:
 		var a := randf() * TAU
 		Game.fx.burst(global_transform * Vector3(cos(a) * 2.3, 3.1 + sin(a) * 2.3, 0.3), [info.INK[1], info.INK[2]], 1, {"grav": -0.5, "speed": 0.5, "up": 0.5, "life": 1.3, "size": 0.12})
 	if d > WALK_UP + 1.6: _armed = true
-	elif _armed and d < WALK_UP and Game.playing and not Game.menu_open and p.dead <= 0 and not p.act and not Net.main.crossing:
+	elif greets and _armed and d < WALK_UP and to_local(p.global_position).z > 0.0 and Game.playing and not Game.menu_open and p.dead <= 0 and not p.act and not Net.main.crossing:
 		_armed = false
 		interact()

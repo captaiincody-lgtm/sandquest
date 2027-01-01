@@ -238,6 +238,9 @@ func check_shop_fitting() -> void:
 	var before := Game.p.duplicate(true)
 	for id in Items.ALL:
 		if not Items.sold_here(id): continue
+		if Items.ALL[id].get("armor", "heavy") != "heavy":
+			check(menu._root.find_child("Stock_" + id, true, false) == null, "Fighters aren't offered " + id)
+			continue
 		menu._root.find_child("Stock_" + id, true, false).pressed.emit()
 		await layout("try " + id)
 		var slot: String = Items.ALL[id].slot

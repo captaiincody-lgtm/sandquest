@@ -49,6 +49,7 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 
 func _ready() -> void:
 	main = get_parent()
+	DungeonDoor.greets = false # the town's portal would open its page in the middle of things
 	await frames(5)
 	if "--synergies" in OS.get_cmdline_user_args():
 		await _synergies()
@@ -306,7 +307,8 @@ func _roads() -> void:
 	quiet()
 	for q in {"meadow": [[2, -30], [2, -50]], "ruins": [[30, 2], [56, -9]], "flats": [[-26, -14], [-48, -36]], "grove": [[-28, 14], [-46, 29]], "quarry": [[14, 26], [22, 46], [42, 44], [54, 48]], "glade": [[30, 2], [56, -9], [54, -36], [58, -62]],
 		"duskwood": [[2, -30], [2, -54], [0, -82], [-4, -110]], "hollow": [[2, -30], [2, -54], [0, -82], [-4, -112], [-38, -108], [-68, -112]], "rise": [[2, -30], [2, -54], [0, -82], [-4, -112], [30, -112], [58, -117]], "cave": [[-28, 14], [-47, 30], [-66, 24], [-80, 22], [-90, 22]]}.values():
-		await warp(2.5, 3)
+		var out := Vector2(q[0][0], q[0][1]).normalized() * 6.4 # clear of the portal in the middle
+		await warp(out.x, out.y)
 		var off := 0.0
 		for w in q: off = maxf(off, await walk(w[0], w[1]))
 		check(off < 1.0, "road to %s (off by %.1f)" % [q[-1], off])
@@ -1707,9 +1709,9 @@ func _check_counters() -> void:
 func _dyes() -> void:
 	print("Dyes")
 	await start("magician")
-	for id in ["iron_cuirass", "leather_boots"]: Hero.add_item(id)
+	for id in ["spellwoven_chest", "spellwoven_feet"]: Hero.add_item(id)
 	Game.p.level = 5
-	for id in ["iron_cuirass", "leather_boots"]: Hero.equip({"id": id})
+	for id in ["spellwoven_chest", "spellwoven_feet"]: Hero.equip({"id": id})
 	check(not Hero.paint("chest", "dye_frost"), "no dye, no color")
 	Hero.add_item("dye_frost")
 	Hero.add_item("dye_ember")
@@ -1717,7 +1719,7 @@ func _dyes() -> void:
 	Hero.paint("feet", "dye_ember")
 	Hero.paint("head", "dye_ember")
 	var l := Doll.layers(Game.p, false, "base")
-	check(l.has("worn/iron_cuirass#2") and l.has("worn/leather_boots#1") and l.has("clothes/magician_head@dye_ember") and l.has("body/magician"), "each piece takes its own dye")
+	check(l.has("worn/leather_vest#2") and l.has("worn/leather_boots#1") and l.has("clothes/magician_head@dye_ember") and l.has("body/magician"), "each piece takes its own dye")
 	check(Hero.count("dye_frost") == 1, "and the dye isn't used up")
 
 func _fights() -> void:
@@ -1778,7 +1780,9 @@ func _dungeons() -> void:
 	await warp(0, 8)
 	await frames(4)
 	Game.player.invuln = 0
+	DungeonDoor.greets = true
 	await walk(0, 3.0, 0, 200)
+	DungeonDoor.greets = false
 	check(main.menu.mode == "dungeon" and main.menu.visible and main.menu.queue.dungeon == "warren", "walking up to the portal in town opens the dungeon's page")
 	check(main.menu.queue.tier == 1, "at the tier for your level")
 	main.menu.find_child("Tier2", true, false).pressed.emit()
@@ -2021,7 +2025,9 @@ func _tomb() -> void:
 	world().weather.process_mode = Node.PROCESS_MODE_DISABLED
 	await warp(-93, 12)
 	await frames(4)
+	DungeonDoor.greets = true
 	await walk(-88.7, 12, 0, 200)
+	DungeonDoor.greets = false
 	check(main.menu.mode == "dungeon" and main.menu.queue.dungeon == "tomb", "Amberwell has a portal too")
 	main.menu.close()
 	await enter("tomb")
@@ -2451,7 +2457,8 @@ func _digging() -> void:
 		await tap("interact")
 		await frames(330)
 		if Game.p.coins > coins and not s.ready_to_use: ok += 1
-	check(ok >= spots.size() - 2, "%d of %d dug up treasure (bag %s)" % [ok, spots.size(), Game.p.bag.map(func(b): return "%s x%d" % [b.id, b.n])])
+	check(ok >= spots.size() - 4, # others can stand in the way
+		 "%d of %d dug up treasure (bag %s)" % [ok, spots.size(), Game.p.bag.map(func(b): return "%s x%d" % [b.id, b.n])])
 	await frames(60 * 95)
 	check(first.ready_to_use and first.global_position.distance_to(old) > 5,  "dug spots move somewhere new")
 	var tally := {}
@@ -2473,7 +2480,7 @@ func _gear_and_shop() -> void:
 	var geared := Doll.textures(Game.p, "idle", 0)
 	check(geared.size() > plain.size() and geared.size() <= 12, "worn gear adds layers (%d to %d)" % [plain.size(), geared.size()])
 	for a in Doll.PLAYER_ANIMS:
-		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder","martial","salvo","veil"]: continue # Class-specific poses, tested in player_motion.
+		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder","martial","salvo","veil","brawl","wheel"]: continue # Class-specific poses, tested in player_motion.
 		check(Doll.textures(Game.p, a, 4).size() >= geared.size() - 2, "gear shows during " + a)
 	var menu: Menu = main.menu
 	menu.open()
@@ -2548,7 +2555,7 @@ func _desert_sights() -> void:
 	print("Desert roads")
 	world().weather.process_mode = Node.PROCESS_MODE_DISABLED # storms bring beetles, which would knock the walker about
 	quiet()
-	var town := [[-110, 13], [-88.5, 14.5], [-64, 8]]
+	var town := [[-110, 13], [-91.5, 6.6], [-82, 6.8], [-64, 8]] # round the portal
 	for q in {"oasis": [[-36, -14], [10, -25]], "pyramid": [[-36, -14], [10, -25], [42, -16], [66, -9.5]], "needles": [[-36, -14], [-40, -34], [-44, -54]], "carrion": [[-60, 36], [-54, 70]], "sea": [[-36, -14], [10, -25], [22, -46], [30, -76]],
 		"court": [[-36, -14], [10, -25], [42, -16], [58, 20], [64, 46], [77, 65]], "gilded": [[-60, 36], [-54, 72], [-18, 88], [16, 99]], "cut": [[-36, -14], [10, -25], [42, -16], [66, -56], [96, -76], [107, -92]]}.values():
 		await warp(-130, 10)

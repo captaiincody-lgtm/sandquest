@@ -1,5 +1,5 @@
 extends RefCounted
-## Pyramid of the Sunken King, inside. The way winds east, back west and up, and a lift carries you to the summit.
+## Tomb of the Sunken King, inside. The way winds east, back west and up, and a lift carries you to the summit.
 ##
 ##   EMBALMERS =flames= HALL OF SIGNS ==|== SAND PIT ==== GUARDS' VAULT        SUMMIT (off to the northeast)
 ##       |                                    |                |
@@ -8,11 +8,14 @@ extends RefCounted
 ##                         |                              TREASURY
 ##                     boulders                                |
 ##                    VIZIER'S ROOM ======== CRYPT ============+
-const NAME := "Pyramid of the Sunken King"
-const SUB := "Sand Goblins, levels 12 to 15"
+const NAME := "Tomb of the Sunken King"
+const SUB := "Sand Goblins, and their Warlord"
 const START := Vector2(-75, 21)
 const FACE := PI
-const LEVEL := 12
+const KIND := "dungeon"
+const LEVELS := [10, 13, 16, 19, 22]
+const BASE := 12
+const INK := ["#2a1030", "#d98a2c", "#fff0a0"]
 const PAR := 900.0
 const BOX := "tomb_box"
 const BLURB := "Built to keep one king in and everybody else out. The Sand Goblins moved in anyway and kept the traps running."

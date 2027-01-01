@@ -27,6 +27,13 @@ const ART := {
 	"crown": ["o...o...o", "oo.o#o.oo", "o#o###o#o", "o#######o", "o+#+#+#+o", "ooooooooo"],
 	"paw": [".#.#.", "#.#.#", ".....", ".###.", ".###."],
 }
+const CHEST_ART := {
+	"keg": ["..o.o..", ".ooooo.", "o#+#+#o", "o-----o", "o#+#+#o", "o-----o", ".ooooo."],
+	"scarab": ["o..o..o", ".o###o.", "o#+#+#o", "o##o##o", "o##o##o", ".o#o#o.", "o..o..o"],
+	"teeth": ["o...o...o...o", "#o.o#o.o#o.o#", "##o###o###o##", "+###########+", "-+-+-+-+-+-+-"],
+}
+var _wings := []                ## [pivot, which side]
+var _disc: Node3D
 var on := []                    ## sticker ids
 var _bits: Array[CPUParticles3D] = []
 var _around := []               ## [sprite, spec, which, how many]
@@ -40,7 +47,7 @@ static var _textures := {}
 static func picture(art: String, color: Color) -> ImageTexture:
 	var key := art + color.to_html()
 	if _textures.has(key): return _textures[key]
-	var rows: Array = ART[art]
+	var rows: Array = ART[art] if ART.has(art) else CHEST_ART[art]
 	var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
 	for y in rows.size(): for x in rows[y].length():
 		match rows[y][x]:
@@ -69,6 +76,8 @@ func wear(ids: Array) -> void:
 	_around.clear()
 	_flat.clear()
 	_strides.clear()
+	_wings.clear()
+	_disc = null
 	for id in ids:
 		if not Stickers.ALL.has(id): continue
 		for part in Stickers.ALL[id].fx:
@@ -78,6 +87,9 @@ func wear(ids: Array) -> void:
 				"halo": _halo(part)
 				"ring": _circle(part)
 				"steps": _strides.append(part)
+				"wings": _spread(part)
+				"disc": _rise(part)
+				"beam": _shine(part)
 
 func _drift(q: Dictionary) -> void:
 	var bands: bool = q.get("bands", false)
@@ -148,6 +160,91 @@ func _drift(q: Dictionary) -> void:
 				p.set_meta("spin", 5.0)
 		add_child(p)
 		_bits.append(p)
+
+# ---------- Chest stickers ----------
+## Glowing shapes made of triangles: [points going round, color]. They're see-through, so you never lose sight of the hero.
+func _glow(fans: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in fans:
+		for i in range(1, f[0].size() - 1):
+			for k in [0, i, i + 1]:
+				st.set_color(f[1] if f.size() < 3 or k == 0 else f[2])
+				st.add_vertex(Vector3(f[0][k].x, f[0][k].y, f[3] if f.size() > 3 else 0.0))
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = Fx.flat(Color(1, 1, 1, 0.99), true)
+	m.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+## A pair of wings on your back that beat as you go.
+func _spread(q: Dictionary) -> void:
+	var a := Color(q.colors[0])
+	var b := Color(q.colors[1])
+	for side in [-1, 1]:
+		var fans := []
+		var n := 6 if q.art == "feathered" else 4
+		for i in n: # feathers, or ragged fingers of light, fanned from the shoulder
+			var turn := lerpf(1.15, -0.55, float(i) / (n - 1))
+			var long: float = lerpf(1.55, 0.7, float(i) / (n - 1)) * (1.0 if q.art == "feathered" else 1.0 + 0.16 * (i % 2))
+			var along := Vector2(cos(turn) * side, sin(turn))
+			var across := Vector2(-along.y, along.x) * (0.13 if q.art == "feathered" else 0.2)
+			var tip := along * long
+			fans.append([[Vector2.ZERO, along * long * 0.35 + across, along * long * 0.8 + across * (0.9 if q.art == "feathered" else 0.35), tip, along * long * 0.8 - across * 0.5, along * long * 0.35 - across], Color(b, 0.85), Color(a, 0.42), 0.004 * i])
+			fans.append([[along * 0.1, along * long * 0.5 + across * 0.3, tip * 0.94, along * long * 0.5 - across * 0.3], Color(b, 0.6), Color(b, 0.25), 0.004 * i + 0.002])
+		var pivot := Node3D.new()
+		pivot.add_child(_glow(fans))
+		add_child(pivot)
+		_wings.append([pivot, side])
+
+## The sun, standing behind you with its rays turning.
+func _rise(q: Dictionary) -> void:
+	_disc = Node3D.new()
+	var a := Color(q.colors[0])
+	var b := Color(q.colors[1])
+	var round_ := []
+	for i in 29: round_.append(Vector2.ZERO if i == 0 else Vector2.from_angle((i - 1) * TAU / 27) * 0.62)
+	_disc.add_child(_glow([[round_, Color(b, 0.5), Color(a, 0.4)]]))
+	var rays := []
+	for i in 12:
+		var d := Vector2.from_angle(i * TAU / 12)
+		var side := d.orthogonal() * (0.1 if i % 2 else 0.07)
+		rays.append([[d * 0.68 + side, d * (1.15 if i % 2 else 0.95), d * 0.68 - side], Color(a, 0.75), Color(b, 0.2)])
+	var wheel := _glow(rays)
+	wheel.name = "Rays"
+	_disc.add_child(wheel)
+	add_child(_disc)
+
+## A soft pillar of light around you.
+func _shine(q: Dictionary) -> void:
+	var c := Color(q.colors[0])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20: for v in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
+		st.set_color(Color(c, 0.3 * (1 - v[1])))
+		st.add_vertex(Combat.dir((i + v[0]) * TAU / 20) * 0.95 + Vector3.UP * v[1] * 3.2)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.material_override = Fx.flat(Color(1, 1, 1, 0.99), true)
+	m.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	_flat.append([m, {"kind": "ring"}])
+
+func _behind(who: Node3D, close: bool) -> void:
+	var f: float = who.facing
+	var back := Combat.dir(f + PI)
+	for w in _wings:
+		var n: Node3D = w[0]
+		n.visible = not close
+		n.position = back * 0.16 + Combat.dir(f - PI / 2) * -0.1 * w[1] + Vector3.UP * 1.05
+		n.rotation = Vector3(0, f + w[1] * (0.35 + 0.28 * sin(_t * 3.2)), w[1] * 0.06 * sin(_t * 3.2 + 0.8))
+	if _disc:
+		_disc.visible = not close
+		_disc.position = back * 0.3 + Vector3.UP * 1.35
+		_disc.rotation.y = f
+		_disc.get_node("Rays").rotation.z = _t * 0.5
 
 func _sprite(art: String, c: Color, size: float) -> Sprite3D:
 	var s := Sprite3D.new()
@@ -220,8 +317,10 @@ func _process(delta: float) -> void:
 		var a: float = _t * (3.4 if spec.get("fast", false) else 1.5) + q[2] * TAU / q[3]
 		var r: float = spec.get("wide", 0.85)
 		s.position = Vector3(cos(a) * r, spec.get("high", 0.95) + sin(_t * 2.1 + q[2] * 2.0) * 0.12, sin(a) * r)
+		if spec.get("wild", false): s.position += Vector3(sin(_t * 3.1 + q[2] * 5.0), sin(_t * 2.3 + q[2] * 3.0) * 1.9, cos(_t * 2.7 + q[2] * 4.0)) * 0.24
 		s.visible = not close
 		if spec.art == "comet": Game.fx.burst(s.global_position, ["#fff2a8", "#a8d8ff"], 1, {"speed": 0.1, "up": 0.1, "size": 0.12, "life": 0.45, "grav": 0.0, "spread": 0.02})
+	if _wings or _disc: _behind(who, close)
 	for q in _flat:
 		var n: Node3D = q[0]
 		if q[1].kind == "ring":

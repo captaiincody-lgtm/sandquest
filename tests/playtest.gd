@@ -63,6 +63,14 @@ func _ready() -> void:
 		print("ELEMENTS: %d problems" % fails)
 		await _finish()
 		return
+	if "--places" in OS.get_cmdline_user_args():
+		await _mine()
+		await _course()
+		await _pets()
+		end()
+		print("PLACES: %d problems" % fails)
+		await _finish()
+		return
 	if "--dungeons" in OS.get_cmdline_user_args():
 		await _dungeons()
 		await _no_falling_out()
@@ -245,7 +253,7 @@ func _classes() -> void:
 ## Fights `kills` of one monster by walking up and holding attack, no dodging, potions or skills. Returns [kills, seconds, lowest health].
 func brawl(cls: String, id: String, kills: int, level := 1, gear := [], seconds := 150, careful := false) -> Array:
 	await start(cls)
-	if level >= 10: gear = gear + [Items.hoard_weapon(cls, Hero.weapon_type())]
+	if level >= 10: gear = gear + [Spoils.weapons("warren", Game.p).filter(func(k): return Items.ALL[k].weapon == Hero.weapon_type())[0]]
 	if not WorldMap.SPAWNS.any(func(q): return q.mob == id): await cross("sunscar")
 	Game.p.level = level
 	for g in gear: Hero.add_item(g); Hero.equip({"id": g, "plus": 0})
@@ -1566,7 +1574,7 @@ func _fights() -> void:
 ## Steps into a dungeon the way the door does.
 func enter(id: String) -> void:
 	var m := WorldMap.info(id)
-	Game.travel.emit(id, m.START, m.FACE)
+	Game.travel.emit(id + {"warren": ":3", "tomb": ":2"}.get(id, ""), m.START, m.FACE) # the tiers closest to what its monsters are listed as
 	await frames(2)
 	while main.crossing: await frames(1)
 	await frames(5)
@@ -1610,17 +1618,21 @@ func _dungeons() -> void:
 	await start("fighter")
 	quiet()
 	Game.player.invuln = 1e9
-	await warp(-84, 22)
-	await walk(-88.6, 22)
-	await tap("interact")
-	check(main.menu.mode == "dungeon" and main.menu.visible, "the warren's door opens a page about it")
+	await warp(0, 8)
+	await frames(4)
+	Game.player.invuln = 0
+	await walk(0, 3.0, 0, 200)
+	check(main.menu.mode == "dungeon" and main.menu.visible and main.menu.queue.dungeon == "warren", "walking up to the portal in town opens the dungeon's page")
+	check(main.menu.queue.tier == 1, "at the tier for your level")
+	main.menu.find_child("Tier2", true, false).pressed.emit()
 	main.menu.find_child("EnterDungeon", true, false).pressed.emit()
 	await frames(2)
 	while main.crossing: await frames(1)
 	await frames(5)
 	check(WorldMap.id == "warren" and delve() != null, "going in takes you to a place of its own")
 	check(world().mood.inside > 0.9, "and it's dark in there")
-	check(Game.p.map == "hearthlands" and Vector2(Game.p.pos.x, Game.p.pos.z).distance_to(Vector2(-91.6, 22)) < 6, "the save keeps you at the door")
+	check(Game.p.map == "hearthlands" and Vector2(Game.p.pos.x, Game.p.pos.z).distance_to(Vector2(0, 0)) < 6, "the save keeps you by the portal")
+	check(WorldMap.tier == 2 and Game.mobs.filter(func(m): return m.id == "goblin_warrior" and not m.superior).all(func(m): return m.def.level == 3), "at the tier you picked, with its goblins at level 3")
 	var first := delve()
 	delve().put("lever_w", true)
 	Game.player.invuln = 1e9
@@ -1632,7 +1644,7 @@ func _dungeons() -> void:
 	Input.action_release("move_up")
 	while main.crossing: await frames(1)
 	await frames(10)
-	check(WorldMap.id == "hearthlands" and Combat.flat_dist(Game.player.global_position, Vector3(-91.6, 0, 22)) < 7, "the arch inside leads back out")
+	check(WorldMap.id == "hearthlands" and Combat.flat_dist(Game.player.global_position, Vector3.ZERO) < 7 and WorldMap.tier == 0, "the arch inside leads back to town")
 	await enter("warren")
 	check(delve() != first and not delve().did("lever_w") and not is_instance_valid(first), "the next visit is a new copy")
 	await _warren()
@@ -1642,6 +1654,9 @@ func _dungeons() -> void:
 	await _boss_tomb()
 	await _boxes()
 	await _backpack()
+	await _mine()
+	await _course()
+	await _pets()
 
 func _warren() -> void:
 	print("Grubtooth Warren")
@@ -1832,8 +1847,9 @@ func _boss_warren() -> void:
 	await tap("interact")
 	await frames(200)
 	check(Hero.count("warren_box") == 3, "three Material Boxes, in one stack")
-	var prize := Items.hoard_weapon("fighter", "none")
-	check(Game.p.bag.any(func(b): return Items.ALL[b.id].get("hoard", "") == "goblin_chieftain"), "and a weapon, like %s" % Items.ALL[prize].name)
+	check(main.menu.mode == "haul" and main.menu.queue.haul.tier == 3 and delve().claimed, "and a page that shows what was in it")
+	check(Game.p.delves.warren.tiers[3].clears == 1 and Game.p.coins > 800, "the tier's own record, and %s" % Coins.text(Game.p.coins))
+	main.menu.close()
 	await warp(0, -61)
 	await walk(0, -58.4)
 	await frames(20)
@@ -1846,10 +1862,10 @@ func _tomb() -> void:
 	await cross("sunscar")
 	quiet()
 	world().weather.process_mode = Node.PROCESS_MODE_DISABLED
-	await warp(66, -8)
-	await walk(72.6, -8)
-	await tap("interact")
-	check(main.menu.mode == "dungeon" and main.menu._dungeon == "tomb", "the pyramid has a door too")
+	await warp(-93, 12)
+	await frames(4)
+	await walk(-88.7, 12, 0, 200)
+	check(main.menu.mode == "dungeon" and main.menu.queue.dungeon == "tomb", "Amberwell has a portal too")
 	main.menu.close()
 	await enter("tomb")
 	quiet()
@@ -1977,17 +1993,146 @@ func _boss_tomb() -> void:
 	await frames(5)
 	await tap("interact")
 	await frames(220)
-	check(Hero.count("tomb_box") >= 1 and Game.p.bag.any(func(b): return Items.ALL[b.id].get("hoard", "") == "sandgoblin_chieftain"), "with %d boxes and a weapon in it" % Hero.count("tomb_box"))
-	print("  every class gets something it can use")
-	for boss_id in ["goblin_chieftain", "sandgoblin_chieftain"]:
+	check(Hero.count("tomb_box") >= 1 and main.menu.mode == "haul", "with %d boxes in it" % Hero.count("tomb_box"))
+	main.menu.close()
+	_check_spoils()
+
+## Every class and tier 2 class can roll something it can use, and nothing it can't.
+func _check_spoils() -> void:
+	print("  chests")
+	var was := Game.p
+	for d in ["warren", "tomb"]:
 		for cls in Classes.ALL:
-			var who := Game.new_character(cls)
-			var was := Game.p
-			Game.p = who
-			for w in ["gloves"] if cls == "pirate" else Classes.ALL[cls].weapons:
-				var prize := Items.hoard_weapon(cls, w, boss_id)
-				check(Items.ALL[prize].classes.has(cls) and Items.ALL[prize].get("hoard", "") == boss_id, "%s with %s gets %s" % [cls, w, Items.ALL[prize].name])
-			Game.p = was
+			for job in [""] + Jobs.ALL.keys().filter(func(k): return Jobs.ALL[k].from == cls):
+				Game.p = Game.new_character(cls)
+				Game.p.level = 30
+				Game.p.job = job
+				var t := Spoils.table(d, 5)
+				var bad := t.filter(func(q): return q.kind in ["weapon", "armor"] and Hero.why_not(q.id))
+				check(bad.is_empty() and t.filter(func(q): return q.kind == "armor").size() == 5 and (t.any(func(q): return q.kind == "weapon") or d == "warren" and job), "%s %s: %d weapons and a set in the %s" % [cls, job, t.filter(func(q): return q.kind == "weapon").size(), d])
+	Game.p = Game.new_character("fighter")
+	seed(5)
+	var hits := 0
+	for i in 20000: hits += Spoils.roll("warren", 1).filter(func(q): return q.kind == "armor").size()
+	check(absf(hits / 100000.0 - Spoils.PIECE) < 0.004, "rolls match the odds on the page (%.2f%%)" % (hits / 1000.0))
+	check(Spoils.RARE[4] <= 1.3 and Spoils.level("warren", 1) == 1, "odds only creep up, and tier 1 starts at level 1")
+	for t in range(1, 5): check(Spoils.coins("tomb", t + 1) > Spoils.coins("tomb", t) and Monsters.tiered("sand_worm", "tomb", t + 1).hp > Monsters.tiered("sand_worm", "tomb", t).hp, "tier %d is harder and pays more" % (t + 1))
+	Game.p = was
+	Hero.recalc()
+
+func _mine() -> void:
+	print("Glimmerdeep Mine")
+	if main.menu.visible: main.menu.close()
+	await start("fighter")
+	quiet()
+	await warp(-84, 22)
+	await walk(-88.6, 22)
+	await tap("interact")
+	while main.crossing: await frames(1)
+	await frames(5)
+	check(WorldMap.id == "mine" and WorldMap.tier == 0 and Game.mobs.size() == 10, "the old cave is a mine, with %d pests" % Game.mobs.size())
+	var nodes := Game.things.filter(func(t): return t is GatherNode)
+	var short := WorldMap.GATHER.filter(func(g): return nodes.filter(func(n): return n.kind == g.kind).size() < g.count)
+	check(short.is_empty() and nodes.all(func(n): return WorldMap.roofed(n.position.x, n.position.z)), "%d veins, all of them in rooms" % nodes.size())
+	Game.p.life.mining.lv = 9
+	var geode: GatherNode = nodes.filter(func(n): return n.kind == "geode")[0]
+	geode.finish()
+	await frames(150)
+	check(Game.p.bag.any(func(b): return Items.ALL[b.id].has("element")), "a geode holds a raw gem")
+	await cross("hearthlands")
+
+func _course() -> void:
+	print("Trial of the Pyramid")
+	await veteran("fighter", 12)
+	await cross("sunscar")
+	world().weather.process_mode = Node.PROCESS_MODE_DISABLED
+	quiet()
+	await warp(66, -8)
+	await walk(72.6, -8)
+	await tap("interact")
+	check(main.menu.mode == "dungeon" and main.menu.queue.dungeon == "course", "the pyramid's door starts the course")
+	main.menu.find_child("EnterDungeon", true, false).pressed.emit()
+	await frames(2)
+	while main.crossing: await frames(1)
+	await frames(5)
+	var p := Game.player
+	check(WorldMap.id == "course" and Game.mobs.is_empty(), "no monsters in there")
+	await walk(0, 54.4)
+	for q in [[0, 48.8], [2.8, 45.2], [0, 41.5]]: check(await walk(q[0], q[1], 4.0) < 0.9 and p.global_position.y > 19.5, "jumps to the stone at %s" % [q])
+	p.global_position = Vector3(5, 20, 38)
+	await frames(100)
+	check(p.global_position.y > 19.5 and Game.p.hp < Game.stats.hp, "a fall costs a little health and puts you back where you jumped from")
+	var raft: Gadget = delve().gadgets.filter(func(g): return g is Climbing.Drift)[0]
+	p.global_position = raft.spot(delve().clock) + Vector3.UP * 0.1
+	var was := p.global_position.x
+	await frames(60)
+	check(absf(p.global_position.x - was) > 1.0 and absf(p.global_position.x - raft.spot(delve().clock).x) < 0.6, "a drifting slab carries you")
+	var slab: Gadget = delve().gadgets.filter(func(g): return g is Climbing.Crumble)[0]
+	p.global_position = slab.position + Vector3.UP * 0.1
+	await frames(80)
+	check(p.global_position.y < slab.position.y - 0.3 or p.global_position.x < 21, "a cracked one gives way")
+	# a blade, with and without the feet for it
+	Game.p.life.agility.lv = 1
+	Game.p.hp = Game.stats.hp
+	var hits := [0, 0]
+	seed(3)
+	for round_ in 2:
+		Game.p.life.agility.lv = [0, 25][round_]
+		for i in 200:
+			p.invuln = 0
+			Delve._missed = -9.0
+			Game.p.hp = Game.stats.hp
+			p.dead = 0
+			hits[round_] += int(Delve.sting(0.01, p.global_position + Vector3.RIGHT))
+	check(hits[0] == 200 and hits[1] > 70 and hits[1] < 130, "Agility 25 makes half the traps miss (%s of 200)" % [hits])
+	Game.p.life.agility = {"lv": 1, "exp": 0}
+	p.invuln = 1e9
+	var box: Gadget = gadget("t8")
+	await warp(box.position.x - 1.2, box.position.z)
+	await frames(6)
+	await tap("interact")
+	await frames(90)
+	check(delve().found.size() == 1, "a treasure on the way")
+	var coins: int = Game.p.coins
+	await warp(76, -135.4)
+	await frames(6)
+	await tap("interact")
+	await frames(80)
+	check(main.menu.mode == "haul" and Game.p.life.agility.lv == 2 and Game.p.life.agility.exp == 50 and Game.p.coins > coins + 4000, "the vault pays out and teaches Agility")
+	main.menu.find_child("Home", true, false).pressed.emit()
+	await frames(2)
+	while main.crossing: await frames(1)
+	check(WorldMap.id == "sunscar", "and it's back out the front door")
+	await cross("hearthlands")
+
+func _pets() -> void:
+	print("Companions and sets")
+	await start("thief")
+	quiet()
+	Hero.add_item("nibs")
+	Hero.use_item({"id": "nibs"})
+	await frames(5)
+	var pet: Companion = Game.player.pet
+	await warp(0, 20)
+	await frames(60)
+	check(is_instance_valid(pet) and Combat.flat_dist(pet.global_position, Game.player.global_position) < 3, "Nibs comes along")
+	await walk(8, 24)
+	await frames(60)
+	check(Combat.flat_dist(pet.global_position, Game.player.global_position) < 3, "and keeps up")
+	Hero.remove_item({"id": "nibs"})
+	await frames(3)
+	check(Game.p.pet == "" and not is_instance_valid(pet), "and stays behind when you give him away")
+	Game.p.level = 12
+	for s in Outfits.SLOTS: Hero.add_item("hexweaver_" + s)
+	Hero.add_item("iron_helm")
+	check(not Hero.can_wear("iron_helm") and not Hero.can_wear("leather_vest") and Hero.can_wear("hexweaver_chest") and Hero.can_wear("howling_helm"), "thieves wear light armor, and anything without a type")
+	for s in Outfits.SLOTS: Hero.equip({"id": "hexweaver_" + s, "plus": 0})
+	check(Outfits.bonus(Game.p).get("atkPct", 0) == 9 and Game.stats.resRegen > 3, "five pieces earn the whole bonus: %s" % [Outfits.bonus(Game.p)])
+	var old := Game.new_character("magician")
+	old.erase("pet")
+	old.equip.chest = {"id": "iron_cuirass", "plus": 0}
+	Game.upgrade(old)
+	check(old.equip.chest.id == "spellwoven_chest", "an old save's iron turns into the same piece in its own type")
 
 ## Drags across a page's crate the way a mouse would.
 func tear(o: BoxOpening, from: float, to: float) -> void:
@@ -2055,7 +2200,7 @@ func _backpack() -> void:
 	print("Stickers")
 	for id in Stickers.ALL:
 		if not ResourceLoader.exists("res://assets/stickers/%s.png" % id): check(false, id + " has no picture")
-		for part in Stickers.ALL[id].fx: if part.kind not in ["halo", "ring"] and not Flair.ART.has(part.art): check(false, "%s has no %s" % [id, part.art])
+		for part in Stickers.ALL[id].fx: if part.kind not in ["halo", "ring", "wings", "disc", "beam"] and not Flair.ART.has(part.art) and not Flair.CHEST_ART.has(part.art): check(false, "%s has no %s" % [id, part.art])
 	Game.p.stickers = {"golden_scarab": 2, "night_owl": 1, "boo": 1, "eye_see_you": 1}
 	Game.p.pack = []
 	Game.p.flair = []
@@ -2185,10 +2330,10 @@ func _gear_and_shop() -> void:
 	var atk: float = Game.stats.atk
 	menu._do_upgrade()
 	check(Game.p.equip.main.plus == 1 and Game.stats.atk > atk, "weapon upgrade raises attack")
-	menu._buy("leather_cap")
+	menu._buy("homespun_head")
 	menu._sell_some({"id": "oak_log", "plus": 0}, 5)
 	menu.close()
-	check(Hero.count("leather_cap") >= 1, "buying and selling")
+	check(Hero.owns("homespun_head"), "buying and selling")
 
 func _saving() -> void:
 	print("Saving")

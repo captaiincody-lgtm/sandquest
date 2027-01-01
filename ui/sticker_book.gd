@@ -162,7 +162,7 @@ func _about() -> Control:
 	var id := _shown()
 	if id == "": return Kit.panel(Kit.label("Every sticker has an effect. Three can be on at once, and only for ones on the bag.", 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
 	var s: Dictionary = Stickers.ALL[id]
-	if Stickers.owned(id) == 0: return Kit.panel(Kit.label("Not found yet. It turns up in boxes from %s." % {"warren": "the Grubtooth Warren", "tomb": "the Pyramid of the Sunken King", "both": "either dungeon"}[s.from], 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
+	if Stickers.owned(id) == 0: return Kit.panel(Kit.label("Not found yet. It turns up in %s." % {"warren": "boxes from the Grubtooth Warren", "tomb": "boxes from the Tomb of the Sunken King", "both": "boxes from either dungeon", "warren_chest": "the last chest of the Grubtooth Warren, rarely", "tomb_chest": "the last chest of the Tomb of the Sunken King, rarely"}[s.from], 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
 	return Kit.panel(Kit.row([picture(id, 64), Kit.grow(Kit.col([Kit.title(s.name, 21, Stickers.ink(id)), Kit.label("%s  •  %d owned, %d on the bag" % [s.rarity.capitalize(), Stickers.owned(id), Stickers.used(id)], 17, Kit.DIM), Kit.label("Effect: " + s.does, 18, Kit.JADE, true)], 0))], 10), Kit.frame(Kit.BG2, Stickers.ink(id), 12, 8))
 
 # ---------- Doing things ----------

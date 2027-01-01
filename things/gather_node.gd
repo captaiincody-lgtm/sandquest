@@ -137,7 +137,7 @@ func finish() -> void:
 	var p := Game.player
 	var n := 2 if randf() < Life.double(Game.p.life[skill].lv) else 1
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
-	Loot.drop(_catch(n, at) if skill == "fishing" else l.item, _haul if skill == "fishing" else n, at, true)
+	Loot.drop(_catch(n, at) if skill == "fishing" else (Gems.pick() if l.has("gems") else l.item), _haul if skill == "fishing" else n, at, true)
 	if skill == "mining": Gems.find(Gems.MINE, at)
 	Hero.gain_life(skill, l.exp)
 	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)

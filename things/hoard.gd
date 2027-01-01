@@ -1,5 +1,6 @@
 class_name Hoard extends Thing
-## A boss's chest. It rises when the boss falls and always holds a weapon made for your class. Listed in each map's HOARDS.
+## A boss's chest. It rises when the boss falls. What's in it is rolled for each player alone: see Delve.claim and data/spoils.gd.
+## Listed in each dungeon's HOARDS.
 var data: Dictionary
 var _box := Node3D.new()
 var _lid: MeshInstance3D
@@ -77,19 +78,11 @@ func interact() -> void:
 	Sfx.play("chest")
 	var at := global_position + Vector3.UP * 1.3
 	Game.fx.burst(at, ["#ffe08a", "#ffffff", "#ff9a6b"], 50, {"up": 8.0, "speed": 5.0, "life": 0.9})
-	var prize := Items.hoard_weapon(Game.p.cls, Hero.weapon_type(), data.boss)
-	Game.after(0.45, func():
+	Loot.drop_coins(37, at) # the rest is counted out on the page
+	var got := Game.delve.claim() if Game.delve else {}
+	Game.after(0.7, func():
 		Sfx.play("rare")
-		Loot.drop(prize, 1, at, true)
-		var tier: int = Items.ALL[prize].get("tier", 1)
-		Loot.drop_coins(randi_range(900, 1500) * (12 if tier > 1 else 1), at)
-		if Game.delve:
-			var why := Game.delve.boxes()
-			Loot.drop(Game.delve.info.BOX, why.size(), at, true)
-			Game.after(3.8, func(): Game.banner.emit("%d Material Box%s" % [why.size(), "es" if why.size() > 1 else ""], "  •  ".join(why), Color("#ffd98a")))
-		Loot.drop("greater_potion" if tier > 1 else "health_potion", 2, at, true)
-		Game.banner.emit(Items.ALL[prize].name, Items.ALL[prize].desc, Items.color(prize))
-		Game.save())
+		if got: Game.haul_opened.emit(got))
 
 func _process(_d: float) -> void:
 	_glow.light_energy = 2.0 + sin(Game.time * 3) * 0.4 if visible and _box.position.y > -1 else 0.0

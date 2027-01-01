@@ -3,10 +3,11 @@ class_name Life
 
 const ALL := {
 	"lumberjacking": {"name": "Lumberjacking", "verb": "Chop", "node": "Oak Tree", "item": "oak_log", "time": 1.8, "exp": 10, "respawn": 9, "anim": "chop", "sfx": "chop", "where": "Oakwhisper Grove, southwest", "chips": ["#a9713f", "#e0a94e"], "leaves": ["#a9b84a", "#d8c84f"]},
-	"mining": {"name": "Mining", "verb": "Mine", "node": "Copper Vein", "item": "copper_ore", "time": 2.0, "exp": 12, "respawn": 10, "anim": "mine", "sfx": "mine", "where": "Old Quarry, southeast", "chips": ["#9a938f", "#e08a4c"]},
+	"mining": {"name": "Mining", "verb": "Mine", "node": "Copper Vein", "item": "copper_ore", "time": 2.0, "exp": 12, "respawn": 10, "anim": "mine", "sfx": "mine", "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#e08a4c"]},
 	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 14, "respawn": 8, "anim": "fish", "sfx": "splash", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
 	"foraging": {"name": "Foraging", "verb": "Pick", "node": "Sageleaf Bush", "item": "sageleaf", "time": 1.4, "exp": 9, "respawn": 8, "anim": "forage", "sfx": "pick", "where": "Sageleaf Glade, northeast", "chips": ["#7fd08a", "#d9b3ff"]},
 	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 20, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
+	"agility": {"name": "Agility", "verb": "Run"},
 	"gemcutting": {"name": "Gemcutting", "icon": "cut_ruby", "verb": "Cut"},
 	"alchemy": {"name": "Alchemy", "icon": "health_potion", "verb": "Brew"},
 	"cooking": {"name": "Cooking", "verb": "Cook"},
@@ -23,9 +24,10 @@ const TIER_2 := {
 	"acacia": {"skill": "lumberjacking", "node": "Sun Acacia", "item": "acacia_log", "need": 13, "time": 2.6, "exp": 50, "respawn": 18, "where": "Around Carrion Shelf, the Sunscar", "chips": ["#b98a4a", "#ffe0a0"], "look": "leaf", "tint": "#ffe08a", "leaves": ["#d8b84a", "#ffe08a"], "dot": "#ffe08a"},
 	"bloodwood": {"skill": "lumberjacking", "node": "Bloodwood", "item": "bloodwood_log", "need": 16, "time": 2.8, "exp": 66, "respawn": 22, "where": "Thirsting Gardens, the Sunscar", "chips": ["#7a2c34", "#e2706a"], "look": "deadleaf", "tint": "#e05a78", "leaves": ["#a82c44", "#e2706a"], "dot": "#ff7a8a"},
 	"petrified": {"skill": "lumberjacking", "node": "Petrified Tree", "item": "petrified_log", "need": 19, "time": 3.0, "exp": 86, "respawn": 26, "where": "The Riddler's Court, the Sunscar", "chips": ["#7d7a8a", "#d8c8a8"], "look": "oak", "tint": "#b8b4cc", "leaves": ["#a9a4b8", "#d8d4e4"], "dot": "#d8d4e4"},
-	"tin": {"skill": "mining", "node": "Tin Vein", "item": "tin_ore", "need": 3, "time": 2.1, "exp": 17, "respawn": 14, "where": "Old Quarry, southeast", "chips": ["#9a938f", "#dfe7ec"], "tint": "#e6eef4", "dot": "#dfe7ec"},
-	"iron": {"skill": "mining", "node": "Iron Vein", "item": "iron_ore", "need": 6, "time": 2.3, "exp": 26, "respawn": 18, "where": "Around the Gnawed Ruins, east", "chips": ["#6a6468", "#b4573f"], "tint": "#8a5a54", "dot": "#d07a5c"},
-	"silver": {"skill": "mining", "node": "Silver Vein", "item": "silver_ore", "need": 9, "time": 2.5, "exp": 36, "respawn": 22, "where": "Bearclaw Rise, northeast", "chips": ["#77788a", "#f4f8ff"], "tint": "#c9d6ff", "dot": "#eef4ff"},
+	"tin": {"skill": "mining", "node": "Tin Vein", "item": "tin_ore", "need": 3, "time": 2.1, "exp": 17, "respawn": 14, "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#dfe7ec"], "tint": "#e6eef4", "dot": "#dfe7ec"},
+	"iron": {"skill": "mining", "node": "Iron Vein", "item": "iron_ore", "need": 6, "time": 2.3, "exp": 26, "respawn": 18, "where": "Gnawed Ruins, and Glimmerdeep Mine", "chips": ["#6a6468", "#b4573f"], "tint": "#8a5a54", "dot": "#d07a5c"},
+	"geode": {"skill": "mining", "node": "Crystal Geode", "item": "sapphire", "gems": true, "need": 7, "time": 2.6, "exp": 30, "respawn": 45, "where": "Crystal Grotto, Glimmerdeep Mine", "chips": ["#6a5a8a", "#e0a0ff"], "tint": "#d59cff", "dot": "#e0a0ff"},
+	"silver": {"skill": "mining", "node": "Silver Vein", "item": "silver_ore", "need": 9, "time": 2.5, "exp": 36, "respawn": 22, "where": "Bearclaw Rise, and Glimmerdeep Mine", "chips": ["#77788a", "#f4f8ff"], "tint": "#c9d6ff", "dot": "#eef4ff"},
 	"sunsteel": {"skill": "mining", "node": "Sunsteel Vein", "item": "sunsteel_ore", "need": 10, "time": 2.7, "exp": 42, "respawn": 13, "where": "Sunsteel Cut, the Sunscar", "chips": ["#9a7a5c", "#ffe08a"], "dot": "#ffe08a"},
 	"turquoise": {"skill": "mining", "node": "Turquoise Vein", "item": "turquoise", "need": 13, "time": 2.8, "exp": 55, "respawn": 18, "where": "Sunsteel Cut, the Sunscar", "chips": ["#8a6a4c", "#46d0c0"], "tint": "#4fe0d0", "dot": "#4fe0d0"},
 	"obsidian": {"skill": "mining", "node": "Obsidian Spire", "item": "obsidian_shard", "need": 16, "time": 3.0, "exp": 72, "respawn": 22, "where": "The Needles, the Sunscar", "chips": ["#2c2636", "#8f7ce0"], "tint": "#5a4a8a", "dot": "#a996ff"},
@@ -144,6 +146,12 @@ static func tiers(skill: String) -> Array:
 	var out := NODES.keys().filter(func(k): return NODES[k].skill == skill)
 	out.sort_custom(func(a, b): return NODES[a].need < NODES[b].need)
 	return out
+
+## Chance that a trap in a dungeon or on a course misses you.
+static func dodge(lv: int) -> float: return minf(0.5, lv * 0.02)
+## What a course's treasures are worth to you, and the chance of something extra in each.
+static func haul(lv: int) -> float: return 1.0 + (lv - 1) * 0.06
+static func extra(lv: int) -> float: return minf(0.8, 0.1 + (lv - 1) * 0.03)
 
 static func need(lv: int) -> int: return roundi(40.0 * pow(lv, 1.5))
 static func speed(lv: int) -> float: return 1.0 + (lv - 1) * 0.03

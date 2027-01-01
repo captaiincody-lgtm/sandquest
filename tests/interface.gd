@@ -153,6 +153,9 @@ func check_life() -> void:
 			Game.p.life.gemcutting = before.life.gemcutting.duplicate()
 			menu.render()
 			continue
+		if id == "agility":
+			check(menu._root.find_children("*", "Label", true, false).any(func(l): return l.text == WorldMap.info("course").NAME), "Agility lists its course")
+			continue
 		if id == "cooking":
 			check(menu._root.find_child("Cookfire", true, false) != null, "Cooking opens recipes")
 			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "cooking").size(), "Only meals on the cooking page")
@@ -435,9 +438,21 @@ func _ready() -> void:
 				await layout(slot)
 	menu.close()
 	menu.open("shop")
-	for id in WorldMap.DUNGEONS:
+	for id in ["warren", "tomb", "course"]:
 		Game.door_opened.emit(id)
 		await layout("door of " + id)
+		if id == "course": continue
+		for t in range(1, 6):
+			menu._root.find_child("Tier%d" % t, true, false).pressed.emit()
+			check(menu.queue.tier == t, "Tier %d" % t)
+		await layout("tier 5 of " + id)
+		menu._root.find_child("Drops", true, false).pressed.emit()
+		await layout("drops of " + id)
+		menu._root.find_child("Back", true, false).pressed.emit()
+	Game.haul_opened.emit({"dungeon": "warren", "tier": 2, "coins": 12345, "exp": 400, "why": ["Dungeon cleared", "Under 12 minutes", "Every monster beaten"], "time": 400.0, "haul": [
+		{"kind": "weapon", "id": "warren_splitter", "n": 1, "plus": 1, "first": true}, {"kind": "armor", "id": "ironjaw_chest", "n": 1, "first": true}, {"kind": "treasure", "id": "stolen_regalia", "n": 1}, {"kind": "elixir", "id": "elixir_hp", "n": 1}, {"kind": "pet", "id": "nibs", "n": 1, "first": true},
+		{"kind": "sticker", "sticker": "weighed_and_found_awesome", "n": 1, "first": true}, {"kind": "box", "id": "warren_box", "n": 3}, {"kind": "always", "id": "iron_ore", "n": 12}, {"kind": "always", "id": "health_potion", "n": 2}]})
+	await layout("spoils")
 	Hero.add_item("warren_box", 2)
 	menu.open_box("warren_box")
 	await layout("sealed box")

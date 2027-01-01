@@ -136,13 +136,15 @@ func _amberwell() -> void:
 	w.forge.omni_range = 9
 	w.add_child(w.forge)
 	w._smoke_at = Vector3(X - 1.8, y + 5.4, Z - 2.4)
-	# The amber well, under a little dome
-	b.add("sandstone", Shapes.cyl(1.7, 1.7, 0.25, 12), -86, y - 0.1, 12).add("sandstone", Shapes.cyl(1.25, 1.2, 0.85, 12), -86, y + 0.1, 12).add("water", Shapes.cyl(0.95, 0.95, 0.05, 12), -86, y + 0.82, 12)
+	# The amber well, under a little dome. The dungeon portal has the middle of town
+	var WX := -82.5
+	var WZ := 19.2
+	b.add("sandstone", Shapes.cyl(1.7, 1.7, 0.25, 12), WX, y - 0.1, WZ).add("sandstone", Shapes.cyl(1.25, 1.2, 0.85, 12), WX, y + 0.1, WZ).add("water", Shapes.cyl(0.95, 0.95, 0.05, 12), WX, y + 0.82, WZ)
 	for i in 4:
 		var a := i * PI / 2 + PI / 4
-		b.add("sandstone", Shapes.cyl(0.16, 0.14, 2.5, 8), -86 + cos(a) * 1.35, y + 0.1, 12 + sin(a) * 1.35)
-	b.add("sandstone", Shapes.cyl(1.75, 1.75, 0.25, 12), -86, y + 2.6, 12).add("turquoise", Shapes.blob(1.5, 0.75, 2), -86, y + 2.85, 12).add("gold", Shapes.cyl(0.09, 0.02, 0.8, 6), -86, y + 3.85, 12)
-	w.pillar(-86, 12, 1.6, 0, y + 1.1)
+		b.add("sandstone", Shapes.cyl(0.16, 0.14, 2.5, 8), WX + cos(a) * 1.35, y + 0.1, WZ + sin(a) * 1.35)
+	b.add("sandstone", Shapes.cyl(1.75, 1.75, 0.25, 12), WX, y + 2.6, WZ).add("turquoise", Shapes.blob(1.5, 0.75, 2), WX, y + 2.85, WZ).add("gold", Shapes.cyl(0.09, 0.02, 0.8, 6), WX, y + 3.85, WZ)
+	w.pillar(WX, WZ, 1.6, 0, y + 1.1)
 	# Dov and Nefra now bring their own counters and awnings.
 	_stall(b, -76, 27, PI, "awning", "leaf")
 	# The town wall, open where the roads come in

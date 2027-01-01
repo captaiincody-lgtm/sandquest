@@ -53,7 +53,17 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
 
-**Dungeons** are places of their own. Press F at the door of the Grubtooth Warren (Hearthlands) or the Pyramid of the Sunken King (Sunscar) to see what's inside and go in. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, pits, powder kegs, a puzzle and shielding idols. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **Tab → Map** shows the floor plan.
+**Dungeons** are the heart of the game. Each town has a dungeon portal in the middle of it: the Grubtooth Warren in Hearthmere (from level 1) and the Tomb of the Sunken King in Amberwell (from level 10). Walk up and its window opens. Pick one of five tiers, each with higher level monsters, more coins and EXP, slightly better odds and better weapons. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, pits, powder kegs, a puzzle and shielding idols. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **Tab → Map** shows the floor plan.
+
+**The last chest** rolls for each player alone: a five-piece armor set in your type, weapons you can hold, treasures worth a fortune, a permanent stat, a companion that follows you about, and foil stickers. Press **Drops and odds** in the portal's window for everything in there and how likely it is. Materials, potions, coins and Material Boxes come every time. Leave without opening it and it comes with you.
+
+**Armor types.** Magicians and thieves wear light armor, rangers and pirates medium, fighters heavy. Smiths stock a set for each, and chests only give you your own type. Dungeon sets have bonuses at three and five pieces. Armor with no type, such as most monster rares, fits anyone.
+
+**Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes that hold raw gems.
+
+**Agility** comes from the Trial of the Pyramid, behind the pyramid's front door: stepping stones, drifting slabs, crumbling floors, swinging blades and boulders, with eight treasures on the way and a vault at the top. Run it as often as you like, alone or with your party. Higher Agility makes more traps miss you, in dungeons too, and puts more in the course's treasures.
+
+**Friends.** Walk up to someone in your party and press F to follow them, trade, look at their gear and stats, hi-five or hug. They get a prompt, and pressing F on you accepts. In a trade you both accept, then both confirm, and any change takes back everyone's yes.
 
 **Material Boxes** are the reward for beating a dungeon's boss: one for clearing it, one more for beating the clock, and one more for leaving no monster standing. They stack. Open one from **Tab → Inventory → Consumables** by dragging along its seal, from either end. Inside are materials, something finer, and always a sticker.
 
@@ -165,6 +175,13 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Classes, weapons, skill numbers | `data/classes.gd` (what an active skill does: `actors/skills.gd`) |
 | Movement skills | `actors/utility.gd` |
 | Items, prices, upgrade costs | `data/items.gd` |
+| Armor types, sets and set bonuses | `data/outfits.gd` |
+| Dungeon tiers, chest odds, course treasure | `data/spoils.gd` |
+| How monsters scale with a tier | `data/monsters.gd`, `CURVE` |
+| Portal window, drops list, rewards page | `ui/dungeon_queue.gd` |
+| Following, trading, emotes | `autoload/friends.gd`, `ui/company.gd` |
+| Companions | `actors/companion.gd` |
+| What a course is built from | `things/climbing.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | Life skills, level 10 nodes, brewing, buried treasure | `data/life.gd` |
 | A map's regions, spawns, chests, waystones, roads, portals, dungeon doors, land shape, sky | `world/maps/<map>.gd` |
@@ -179,7 +196,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | How maps are loaded and asked about | `world/world_map.gd` |
 | Moving between maps, saves loading into them | `main.gd` (`travel`), `things/portal.gd` |
 | Amberwell and the desert's landmarks | `world/desert.gd` |
-| Dungeon furniture | `world/warren.gd`, `world/tomb.gd` |
+| Dungeon furniture | `world/warren.gd`, `world/tomb.gd`, `world/mine.gd`, `world/climb.gd` |
 | Sandstorms | `world/weather.gd` |
 | Showers, falling leaves, fireflies, water glints, bubbles and desert gusts | `world/atmosphere.gd` |
 | Fog and light in dungeons, water and storms | `world/mood.gd` |
@@ -229,7 +246,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 **Reshape a dungeon:** edit its file in `world/dungeons/`. `CAVE` has the rooms, halls, ledges and pits, `MOBS` says who stands where, and `GADGETS` lists the traps, gates and ambushes. The floor, ceiling and map follow. Torches and clutter find their own places along the walls, and set pieces are in `warren.gd` and `tomb.gd`.
 
-**Add a dungeon:** copy a file in `world/dungeons/`, list it in `WorldMap.DUNGEONS`, give it a `DOORS` entry in a map, and add its furniture class in `World.build()` and its box in `data/stickers.gd`.
+**Add a dungeon:** copy a file in `world/dungeons/`, list it in `WorldMap.DUNGEONS`, give it a `DOORS` entry in a map, and add its furniture class in `World.build()`, its box in `data/stickers.gd` and its chest in `data/spoils.gd`. `KIND` makes it a dungeon, a mine or a course.
 
 **Add a sticker:** an entry in `Stickers.ALL` and a 64 × 64 picture in `assets/stickers/`.
 

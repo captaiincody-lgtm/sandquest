@@ -9,7 +9,7 @@ const SMITH_ID := "brannoc"
 const KEEPERS := [{"id": "tilly", "x": 9.5, "z": -3.5, "turn": -0.9}, {"id": "orrin", "x": -12.5, "z": 0, "turn": 1.57}]
 
 const REGIONS := [
-	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a loud blacksmith"},
+	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a hole in the middle"},
 	{"id": "meadow", "name": "Jellygrass Meadow", "x": 2, "z": -54, "r": 27, "tile": "meadow", "sub": "Slimes, level 1"},
 	{"id": "ruins", "name": "Gnawed Ruins", "x": 66, "z": -12, "r": 25, "tile": "moss", "sub": "Giant Rats, level 2"},
 	{"id": "flats", "name": "Redfang Flats", "x": -66, "z": -46, "r": 32, "tile": "redsand", "sub": "Coyotes, level 3"},
@@ -60,7 +60,7 @@ const STONES := [
 	{"id": "flats", "name": "Redfang Flats", "x": -45, "z": -27.5},
 	{"id": "lake", "name": "Mirror Lake", "x": 24, "z": 47},
 	{"id": "duskwood", "name": "Duskwood", "x": 5, "z": -84},
-	{"id": "warren", "name": "Warren Gate", "x": -77, "z": 27.5},
+	{"id": "warren", "name": "Glimmerdeep Mine", "x": -77, "z": 27.5},
 	{"id": "gate", "name": "Sunward Gate", "x": 126, "z": 6},
 ]
 
@@ -92,8 +92,8 @@ const PATHS := [
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
 const PORTALS := [{"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
-## Ways into dungeons. "turn" is the way the door faces.
-const DOORS := [{"to": "warren", "x": -91.6, "z": 22, "turn": PI / 2}]
+## The dungeon's portal, in the middle of town, and the way into the mine. "turn" is the way each one faces.
+const DOORS := [{"to": "warren", "x": 0, "z": 0, "turn": 0.0}, {"to": "mine", "x": -91.6, "z": 22, "turn": PI / 2}]
 const TOWN := {"x": 0, "z": 0, "r": 27}
 const LAKE := Vector2(0, 68) # middle of the 64 x 60 sheet of water
 ## Tall grass that falls to any attack. It grows in patches on these tiles.
@@ -102,7 +102,7 @@ const DIG := {"digging": 16, "mossy_mound": 7, "old_grave": 6, "lost_strongbox":
 const SKY := {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}
 const STORMS := false
 
-## The mountain over the Grubtooth Warren. The goblins' halls are a map of their own: world/dungeons/warren.gd.
+## The mountain over Glimmerdeep Mine. The workings are a map of their own: world/dungeons/mine.gd.
 const MOUTH := -93.0
 const CRAGS := [[-103, 22, 7], [-121, 18, 9], [-112, 42, 8], [-116, -6, 8], [-139, 0, 8], [-141, 33, 11.5]]
 static func _crag(x: float, z: float) -> float:
@@ -134,7 +134,7 @@ static func raw_height(x: float, z: float) -> float:
 			h = maxf(h, lerpf(-1.65, h, smoothstep(1.4, 3.0, absf(x - 1.5 - sin(z * 0.4) * 0.8))))
 	var e := maxf(absf(x), absf(z)) - 140.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
 	if e > 0: h += pow(e / 10.0, 2) * 7.0 * (smoothstep(5.0, 12.0, absf(z - 12)) if x > 100 and x < 146 else 1.0) # a gap for the gate
-	if x > -157 and x < -62 and z > -32 and z < 66: # the goblins' mountain, and the cutting that leads to its door
+	if x > -157 and x < -62 and z > -32 and z < 66: # the mountain, and the cutting that leads to its door
 		var lane := WorldMap._to_line(x, z, [-80, 22], [MOUTH - 10, 22])
 		h = lerpf(1.0, h, smoothstep(4.0, 13.0, Vector2(maxf(0, absf(x + 82) - 4), z - 22).length()))
 		var under := maxf(_crag(x, z), x - MOUTH)

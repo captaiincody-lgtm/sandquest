@@ -78,8 +78,8 @@ const PATHS := [
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
 const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to": ["hearthlands", "sunward"], "text": "To the Hearthlands"}]
-## Ways into dungeons. "turn" is the way the door faces.
-const DOORS := [{"to": "tomb", "x": 75.6, "z": -8, "turn": -PI / 2}]
+## The dungeon's portal, in the middle of town, and the pyramid's front door. "turn" is the way each one faces.
+const DOORS := [{"to": "tomb", "x": -86, "z": 12, "turn": -PI / 2}, {"to": "course", "x": 75.6, "z": -8, "turn": -PI / 2}]
 const TOWN := {"x": -86, "z": 12, "r": 30}
 const LAKE := Vector2(10, 10)
 const BRUSH := {"look": "drygrass", "patches": 80, "on": ["dune", "redsand", "sand", "grass"], "chips": ["#e2c078", "#c9a25a", "#f4dfa0"]}
@@ -87,7 +87,7 @@ const DIG := {"buried_cache": 12, "caravan_wreck": 6, "priests_cache": 5, "royal
 const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
 const STORMS := true
 
-## The pyramid, from the outside. What's in it is a map of its own: world/dungeons/tomb.gd.
+## The pyramid, from the outside. What's in it is a map of its own: world/dungeons/course.gd.
 const APEX := Vector2(112, -8)
 const BASE := 36.0
 const SUMMIT := 28.5

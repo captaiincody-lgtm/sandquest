@@ -7,11 +7,23 @@ const HALF := 160
 const WATER := -1.2
 
 const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd"}
-const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd"}
-static func exists(which: String) -> bool: return MAPS.has(which) or DUNGEONS.has(which)
+## Places that are made afresh each time you step in. KIND says what sort: a "dungeon" with tiers and a boss, a "mine" or a "course".
+const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd", "mine": "res://world/dungeons/mine.gd", "course": "res://world/dungeons/course.gd"}
+## The dungeon tier you're in, 1 to 5, or 0 anywhere else. A trip to one is written "warren:3".
+static var tier := 0
+static func place(trip: String) -> String: return trip.get_slice(":", 0)
+static func exists(trip: String) -> bool:
+	var which := place(trip)
+	if MAPS.has(which): return trip == which
+	if not DUNGEONS.has(which): return false
+	return trip == which if kind(which) != "dungeon" else trip == which or (trip.get_slice_count(":") == 2 and trip.get_slice(":", 1) in ["1", "2", "3", "4", "5"])
+## This very place, tier and all.
+static func here() -> String: return "%s:%d" % [id, tier] if tier else id
+static func kind(which: String) -> String: return info(which).get("KIND", "dungeon") if DUNGEONS.has(which) else "map"
 static func file(which: String) -> String: return MAPS[which] if MAPS.has(which) else DUNGEONS[which]
 static var _info := {}
-static func info(which: String) -> Dictionary:
+static func info(trip: String) -> Dictionary:
+	var which := place(trip)
 	if not _info.has(which): _info[which] = BLANK.merged(load(file(which)).get_script_constant_map(), true)
 	return _info[which]
 ## Every place there is, in an order all computers agree on.
@@ -70,7 +82,9 @@ const BLANK := {"SMITH": Vector2.ZERO, "SMITH_ID": "", "REGIONS": [], "SPAWNS": 
 	"TOWN": {"x": 0, "z": 0, "r": 0}, "SKY": {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}}
 
 ## Switches to a map and works out its land, or takes it from memory if you've been there.
-static func use(which: String) -> void:
+static func use(trip: String) -> void:
+	var which := place(trip)
+	tier = clampi(int(trip.get_slice(":", 1)), 1, 5) if DUNGEONS.has(which) and kind(which) == "dungeon" and ":" in trip else int(kind(which) == "dungeon")
 	if id == which: return
 	id = which
 	land = load(file(which))

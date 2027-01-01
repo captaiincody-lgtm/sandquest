@@ -9,6 +9,8 @@ signal player_died(exp: int, coins: int)
 signal player_respawned
 signal shop_opened
 signal door_opened(dungeon: String)
+signal haul_opened(haul: Dictionary)  ## what was in the last chest: see Delve.claim
+signal met(peer: int)     ## you walked up to a friend and pressed F
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
 signal wove(synergy: Dictionary)  ## a synergy went off: see Synergies.of
@@ -166,6 +168,9 @@ func upgrade(d: Dictionary) -> Dictionary:
 		d.dyes = {}
 		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
 		d.erase("dye")
+	if not d.has("pet"): # armor got types at the same time. What you were wearing becomes the same piece in yours
+		d.pet = ""
+		if d.has("equip"): Outfits.refit(d)
 	for k in ["pack", "flair"]: if not d.has(k): d[k] = []
 	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed"]: if not d.has(k): d[k] = {}
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20

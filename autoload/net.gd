@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 5               ## raise this when a change would confuse an older copy of the game
+const VERSION := 6               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
@@ -242,6 +242,7 @@ func _next_try() -> void:
 
 ## Leaves or closes the party. Safe to call when there isn't one.
 func stop(why := "") -> void:
+	Friends.forget_all()
 	if state == OFF: return
 	var was_guest := guest()
 	var was_host := hosting()
@@ -286,7 +287,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active()}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "pet": p.pet if Hero.count(p.pet) else ""}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -298,7 +299,7 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else ""}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else ""}
 
 static func _stuck(v: Variant) -> Array: return v.filter(func(k): return k is String and Stickers.ALL.has(k)).slice(0, Stickers.SLOTS) if v is Array else []
 
@@ -322,13 +323,13 @@ func _hello(version: int, c: Dictionary) -> void:
 	for other in crew: _meet.rpc_id(other, id, c)
 	_welcome(id, c)
 	var at := Game.player.global_position
-	_come_in.rpc_id(id, WorldMap.id, Vector2(at.x, at.z), Game.player.facing)
+	_come_in.rpc_id(id, WorldMap.here(), Vector2(at.x, at.z), Game.player.facing)
 	tell_storm(id)
 
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -393,7 +394,7 @@ func _depart(map: String, at: Vector2, facing: float, who: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _all_aboard(who: String, map: String) -> void:
-	if WorldMap.exists(map): Game.banner.emit(MapArt.info(map).NAME, "%s found the way. The party leaves in 3 seconds" % who.left(16), Color("#e2c4ff"))
+	if WorldMap.exists(map): Game.banner.emit(WorldMap.info(map).NAME + (", Tier %s" % Spoils.NUMERALS[int(map.get_slice(":", 1)) - 1] if ":" in map else ""), "%s found the way. The party leaves in 3 seconds" % who.left(16), Color("#e2c4ff"))
 	Sfx.play("portal")
 
 @rpc("authority", "call_remote", "reliable")

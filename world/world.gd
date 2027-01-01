@@ -40,7 +40,7 @@ func build() -> void:
 	_light()
 	_land()
 	if WorldMap.in_dungeon():
-		cave = {"warren": Warren, "tomb": Tomb}[WorldMap.CAVE.look].new()
+		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb}[WorldMap.CAVE.look].new()
 		delve = Delve.new()
 	elif WorldMap.id == "sunscar": Desert.new(self).build()
 	else:
@@ -362,18 +362,20 @@ func _town() -> void:
 	forge.omni_range = 9
 	add_child(forge)
 	_smoke_at = Vector3(X - 1.6, y + 6.8, Z - 2.6)
-	# Well
-	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), 0, y - 0.1, 0).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), 0, y + 0.8, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), -1, y, 0).add("darkwood", Shapes.box(0.2, 2.2, 0.2), 1, y, 0).add("roof", Shapes.roof(1.8, 0.9, 2.8), 0, y + 2.1, 0, PI / 2)
-	pillar(0, 0, 1.2, 0, y + 0.8)
+	# Well, off to one side so the dungeon portal has the middle
+	var WX := 11.5
+	var WZ := 3.9
+	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), WX, y - 0.1, WZ).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), WX, y + 0.8, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX - 1, y, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX + 1, y, WZ).add("roof", Shapes.roof(1.8, 0.9, 2.8), WX, y + 2.1, WZ, PI / 2)
+	pillar(WX, WZ, 1.2, 0, y + 0.8)
 	# Well curb, winding drum, rope and iron-bound bucket.
 	for i in 12:
 		var a := i * TAU / 12
-		b.add("brick", Shapes.box(0.54, 0.17, 0.38), sin(a) * 1.07, y + 0.8, cos(a) * 1.07, a)
-	b.add("planks", Shapes.cyl(0.11, 0.11, 2.58, 8), -1.2, y + 1.72, 0, 0, 0, -PI / 2)
-	b.add("darkwood", Shapes.cyl(0.043, 0.043, 0.73, 6), 0, y + 0.99, 0)
-	b.add("planks", Shapes.cyl(0.19, 0.24, 0.32, 8), 0, y + 0.9, 0)
-	b.add("metal", Shapes.cyl(0.25, 0.25, 0.055, 8), 0, y + 1.18, 0)
-	b.add("darkwood", Shapes.box(0.12, 0.5, 0.12), 1.31, y + 1.28, 0)
+		b.add("brick", Shapes.box(0.54, 0.17, 0.38), WX + sin(a) * 1.07, y + 0.8, WZ + cos(a) * 1.07, a)
+	b.add("planks", Shapes.cyl(0.11, 0.11, 2.58, 8), WX - 1.2, y + 1.72, WZ, 0, 0, -PI / 2)
+	b.add("darkwood", Shapes.cyl(0.043, 0.043, 0.73, 6), WX, y + 0.99, WZ)
+	b.add("planks", Shapes.cyl(0.19, 0.24, 0.32, 8), WX, y + 0.9, WZ)
+	b.add("metal", Shapes.cyl(0.25, 0.25, 0.055, 8), WX, y + 1.18, WZ)
+	b.add("darkwood", Shapes.box(0.12, 0.5, 0.12), WX + 1.31, y + 1.28, WZ)
 	# Smithy fascia and iron hoops.
 	b.add("darkwood", Shapes.box(9.86, 0.26, 0.27), X, y + 2.98, Z + 3)
 	for dx in [-4.2, 4.2]:
@@ -696,6 +698,7 @@ func populate() -> void:
 			var d: float = sqrt(randf()) * g.r
 			var pos := Vector3(g.x + cos(a) * d, 0, g.z + sin(a) * d)
 			pos.y = h(pos.x, pos.z)
+			if cave and WorldMap.pocket(pos.x, pos.z) > -1.3: continue
 			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
 			var gap := 5.0 if skill == "lumberjacking" else 4.0
 			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)

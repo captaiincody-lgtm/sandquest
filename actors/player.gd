@@ -72,6 +72,7 @@ func _init() -> void:
 	add_child(doll)
 	add_child(flair)
 	flair.wear(Stickers.active())
+	walk_pet.call_deferred()
 	_line.mesh = ImmediateMesh.new()
 	_line.top_level = true
 	_line.material_override = Fx.flat(Color("#f4f0e6"))
@@ -87,10 +88,22 @@ func _hold(what: String) -> bool: return not Game.menu_open and Input.is_action_
 func busy() -> bool: return dead > 0 or (act and act.type != "gather")
 
 ## World angle of the held movement keys, or null.
+## Brings along the companion you picked, or none.
+var pet: Companion
+func walk_pet() -> void:
+	if is_instance_valid(pet): pet.queue_free()
+	pet = null
+	if Game.p.pet and Hero.count(Game.p.pet) and is_inside_tree():
+		pet = Companion.new(self, Game.p.pet)
+		get_parent().add_child(pet)
+
 func wish() -> Variant:
-	if Game.menu_open: return null
+	if Game.menu_open: return Friends.heading(self) if Friends.following else null
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	return null if v.length() < 0.2 else Game.cam_yaw + atan2(v.x, v.y)
+	if v.length() >= 0.2:
+		if Friends.following: Friends.follow(Friends.following)
+		return Game.cam_yaw + atan2(v.x, v.y)
+	return Friends.heading(self) if Friends.following else null
 
 ## The way the camera, and so the mouse, is pointing. Attacks go this way however you're moving.
 func look() -> float: return wrapf(Game.cam_yaw + PI, -PI, PI)
@@ -532,7 +545,26 @@ func _nearest() -> Node3D:
 		if d < t.reach and d < bd and absf(t.global_position.y - global_position.y) < 2.4:
 			bd = d
 			best = t
+	if best == null: for a: Ally in Net.allies.values(): # things first, so a friend never stands between you and a lever
+		var d := Combat.flat_dist(a.global_position, global_position)
+		if a.here and a.dead <= 0 and d < a.reach and d < bd and absf(a.global_position.y - global_position.y) < 1.6:
+			bd = d
+			best = a
 	return best
+
+## A hi-five or a hug. Both of you step in, and each computer moves its own.
+func embrace(what: String, friend: Ally) -> void:
+	if dead > 0 or swimming: return
+	var hug := what == "hug"
+	act = {"type": "emote", "what": what, "who": friend, "t": 0.0, "dur": 2.3 if hug else 1.35, "hit": 1.0 if hug else 0.72, "done": false, "fire": func():
+		if not is_instance_valid(friend): return
+		var mid := (global_position + friend.global_position) / 2 + Vector3.UP * (1.3 if hug else 1.75)
+		Sfx.play("rank" if hug else "crit")
+		if hug: Game.fx.burst(mid, ["#ff6a8a", "#ffb0c4", "#ffffff"], 18, {"grav": -2.5, "speed": 1.1, "up": 2.0, "life": 1.3, "size": 0.16})
+		else:
+			Game.fx.burst(mid, ["#ffe25a", "#ffffff", "#ffb14a"], 26, {"speed": 5.0, "up": 2.5, "life": 0.5, "size": 0.14})
+			Game.pop(mid + Vector3.UP * 0.4, "Nice!", Color("#ffe25a"), 1.2)}
+	sneaking = false
 
 # Used in bag order. The HUD shows whichever comes first.
 static var HEALS := _restores("hp")
@@ -541,7 +573,7 @@ static func _restores(what: String) -> Array: return Items.ALL.keys().filter(fun
 
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)
-	target = _nearest()
+	target = _nearest() if act.get("type") != "emote" else null
 	if _tap("interact") and target and not busy() and act.get("node") != target: target.interact()
 	if _tap("swap") and not busy(): Hero.swap()
 	if swimming: # hands are full
@@ -628,6 +660,15 @@ func _live(delta: float) -> void:
 		match act.type:
 			"roll": flat = Combat.dir(facing) * act.get("speed", 12.0) * (1 - act.t / act.dur * act.get("fade", 0.45))
 			"gather": _work()
+			"emote":
+				if not act.done and act.t >= act.hit:
+					act.done = true
+					act.fire.call()
+				if is_instance_valid(act.who):
+					var gap := Combat.flat_dist(global_position, act.who.global_position)
+					var to := Combat.angle_to(global_position, act.who.global_position)
+					facing = rotate_toward(facing, to, delta * 12)
+					if gap > Friends.EMOTES[act.what].gap and gap < 10: flat = Combat.dir(to) * clampf((gap - Friends.EMOTES[act.what].gap) * 4.0, 0.0, 5.0)
 			_:
 				if spin <= 0: speed *= (0.25 if act.type == "heavy" else 0.45) if not Jobs.ALL.get(Game.p.job, {}).get("nimble", false) else 0.85
 				if not act.done and act.t >= act.hit:
@@ -635,7 +676,7 @@ func _live(delta: float) -> void:
 					act.fire.call()
 		if act and act.type != "gather" and act.t >= act.dur: act = {}
 	var wading := global_position.y < WorldMap.WATER
-	if w != null and act.get("type") != "roll":
+	if w != null and act.get("type") not in ["roll", "emote"]:
 		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
 		if not act and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
 	if _dash_t > 0:
@@ -852,6 +893,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				var frame := gather_frame(a, act.t)
 				doll.play(a, frame)
 				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
+			"emote": # the swimmer's sheet, because everyone's hands are free in it
+				if act.what == "hug": doll.play("rise", 4 if act.t < 0.35 else (3 if act.t < 0.85 else 6))
+				else: doll.play("rise", 4 if act.t < 0.25 else (1 if absf(act.t - act.hit) > 0.14 else 2))
 			"skill":
 				if doll.bashing: doll.play("run", mini(9, int(k*10)))
 				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))

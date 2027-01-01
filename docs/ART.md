@@ -174,3 +174,14 @@ Everything works now with placeholder art.
 - **Dungeon doors**: `things/dungeon_door.gd`.
 - **Dazed and shielded monsters** only flash. Stars, or a shell of light, would read better. Named captains look like Superior monsters.
 - **Sounds** are all borrowed: gates creak, horns growl, paper tears with the plant-picking sound. A horn, a tearing sound, fire and a rolling boulder are the most wanted.
+
+## New in the dungeon portals update
+Everything here is a stand-in, and all of it can be painted over or replaced file by file. `python3 tools/placeholder_art/outfits.py` draws the icons and foil stickers.
+- **Armor sets**: twelve new sets of five (`data/outfits.gd`). Worn, they borrow the leather, iron and sunsteel sheets in a new color. Add `assets/sprites/player/worn/<set>_<slot>/`, such as `ironjaw_head`, and the game uses that instead. The six dungeon sets deserve shapes of their own most: Ironjaw, Cutpurse (`sneakthief`), Hexweaver, Sun Guard, Dune Stalker and High Priest.
+- **Tomb weapons for tier 2 classes**: `pharaohs_lance`, `ray_of_noon`, `asps_kiss`, `jackals_hush`, `crook_of_kings`, `canopic_keg`. Same idea, in `assets/sprites/player/weapon/<id>/`.
+- **Companions**: Nibs is the Goblin Warrior at half size and Riddlet is the Sphinx at a quarter. Point "sheet" in `data/items.gd` at a new creature sheet to give them their own.
+- **Foil stickers**: six in `assets/stickers/` with a rainbow edge. Their wings, sun disc and light pillars are triangles drawn in `actors/flair.gd`.
+- **Dungeon portals**: `things/dungeon_door.gd` and `things/dungeon_portal.gdshader`. Each dungeon's three colors are `INK` in its file.
+- **The mine and the pyramid course**: `world/mine.gd`, `world/climb.gd` and `things/climbing.gd`, all simple shapes.
+- **Hi-five and hug** borrow three frames of the swimmers' `rise` pose, because everyone's hands are empty in it. They need a pose of their own.
+- **Sounds wanted**: portal hum, page opening, chest fanfare, a stone slab crumbling, a blade going by, a hi-five clap, companion chirps, trade complete.

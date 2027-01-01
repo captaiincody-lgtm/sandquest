@@ -9,6 +9,8 @@ var info := {}
 var safe := Vector3.ZERO      ## the last solid ground you stood on, for climbing out of a pit
 var horde := {}               ## room -> how many of its monsters still stand. Host only
 var slain := 0
+var claimed := false         ## you've opened the last chest. Everyone has their own
+var found := {}              ## treasures you've picked up along a course
 var _ambush := {}             ## ambush id -> {"wave": n, "mobs": [...], "wait": seconds}
 var _step := {}               ## who is standing on which plate
 var _guards: Array = []       ## called by a wrong plate
@@ -21,7 +23,7 @@ func _ready() -> void:
 
 func furnish() -> void:
 	for spec in info.GADGETS:
-		if spec.kind == "bridge": _ledges.append([spec.x, spec.z, spec.hx, spec.hz])
+		if spec.kind in ["bridge", "stone"]: _ledges.append([spec.x, spec.z, spec.hx, spec.hz])
 		if spec.kind == "ambush": continue
 		if spec.kind != "kegs":
 			_add(Gadget.make(spec), spec)
@@ -73,10 +75,11 @@ func catch_up(all: Dictionary, t: float) -> void:
 	clock = t
 	for g in gadgets: g.refresh(false)
 
-## Everything still to do, as one line for the HUD.
+## Everything still to do, as one line for the HUD. A mine has nothing to do but dig.
 func goal() -> String:
+	if info.KIND == "course": return "Take the way out, or go again" if claimed else "Climb to the vault"
 	for q in info.GOALS: if not did(q[0]): return q[1]
-	return "Take what's yours and find the way out"
+	return "Open your chest" if info.KIND == "dungeon" and not claimed else "Take the portal home, or go again"
 func total() -> int: return info.MOBS.size()
 func left() -> int: return Game.mobs.filter(func(m): return m.alive() and m.zone.has("room")).size() if Net.guest() else total() - slain
 
@@ -259,9 +262,16 @@ func wake() -> Vector3:
 			break
 	return Vector3(at.x, WorldMap.height(at.x, at.y) + 0.1, at.y)
 
-## A trap catches you for a share of your health, whatever you're wearing. Returns true if it did.
+## A trap catches you for a share of your health, whatever you're wearing. Returns true if it did. Agility makes some of them miss.
+static var _missed := -9.0
 static func sting(share: float, from: Vector3, elem := "") -> bool:
 	var p := Game.player
+	if Game.time - _missed < 0.7: return false # that one already went by
+	if p.invuln <= 0 and p.dead <= 0 and from != p.global_position and randf() < Life.dodge(Game.p.life.agility.lv):
+		_missed = Game.time
+		Game.pop(p.global_position + Vector3.UP * 2.2, "Missed you!", Color("#8df0c0"), 1.0)
+		Sfx.play("roll")
+		return false
 	return Net.speak_for(p.global_position, func(): return p.hurt(Game.stats.hp * share * (60 + Game.stats.def * 2) / 60.0, from, 0, elem))
 ## And monsters for a share of theirs. Bosses mostly shrug it off.
 static func bite(m: Mob, share: float, from: Vector3, knock := 3.0) -> void:
@@ -278,6 +288,36 @@ func jolt(at: Vector3, radius: float) -> void:
 func pillar(at: Vector3, facing: float) -> bool: return info.PILLARS.any(func(q): return Vector2(at.x - q[0], at.z - q[1]).length() < 3.2 and absf(angle_difference(facing, atan2(q[0] - at.x, q[1] - at.z))) < 0.8)
 
 # ---------- The end ----------
+## Everything in your chest, rolled for you alone and put straight in your bag. Returns what it was, for the page that shows it:
+## [{"id" or "sticker", "n", "plus", "kind"}], the best of it first, then the materials.
+func claim() -> Dictionary:
+	if claimed or not did("done"): return {}
+	claimed = true
+	var id := WorldMap.id
+	var tier := WorldMap.tier
+	var why := boxes()
+	var haul := []
+	for q in Spoils.roll(id, tier, Game.stats.find):
+		if q.kind == "sticker": haul.append({"kind": q.kind, "sticker": q.id, "n": 1, "first": Stickers.owned(q.id) == 0})
+		else: haul.append({"kind": q.kind, "id": q.id, "n": 1, "plus": Spoils.plus(tier) if q.kind == "weapon" else 0, "first": not Hero.owns(q.id)})
+	haul.append({"kind": "box", "id": info.BOX, "n": why.size()})
+	for i in 2:
+		var m := Stickers._draw(Stickers.BOXES[info.BOX].plenty, haul.map(func(h): return h.get("id", "")))
+		haul.append({"kind": "always", "id": m.id, "n": m.n})
+	haul.append({"kind": "always", "id": "greater_potion" if Spoils.level(id, tier) >= 10 else "health_potion", "n": 2})
+	var coins := roundi(Spoils.coins(id, tier) * randf_range(0.85, 1.15) * (1.0 + Game.stats.coin / 100.0))
+	var xp := roundi(Spoils.xp(id, tier) * (1.0 + Game.stats.exp / 100.0))
+	for h in haul: take(h)
+	Game.p.coins += coins
+	Hero.gain_exp(xp)
+	Game.save()
+	return {"dungeon": id, "tier": tier, "haul": haul, "coins": coins, "exp": xp, "why": why, "time": flags.done.time}
+## Into the bag or the sticker book, or at your feet if there's no room.
+static func take(h: Dictionary) -> void:
+	if h.has("sticker"): return Stickers.gain(h.sticker)
+	if not Hero.add_item(h.id, h.n, h.get("plus", 0)):
+		if Game.player: Loot.drop(h.id, h.n, Game.player.global_position)
+
 func boxes() -> Array:
 	var d: Dictionary = flags.get("done", {})
 	var why := ["Dungeon cleared"]
@@ -288,6 +328,10 @@ func _finished(d: Dictionary) -> void:
 	var mine: Dictionary = Game.p.delves.get(WorldMap.id, {"clears": 0, "best": 0.0})
 	mine.clears += 1
 	mine.best = d.time if mine.best <= 0 else minf(mine.best, d.time)
+	var t: Dictionary = mine.get("tiers", {})
+	var old: Dictionary = t.get(WorldMap.tier, {"clears": 0, "best": 0.0})
+	t[WorldMap.tier] = {"clears": old.clears + 1, "best": d.time if old.best <= 0 else minf(old.best, d.time)}
+	mine.tiers = t
 	Game.p.delves[WorldMap.id] = mine
 
 static func clock_text(sec: float) -> String: return "%d:%02d" % [int(sec) / 60, int(sec) % 60]

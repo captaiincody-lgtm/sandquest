@@ -16,10 +16,13 @@ extends RefCounted
 ##                       |
 ##                      door
 const NAME := "Grubtooth Warren"
-const SUB := "Goblins, levels 5 to 8"
+const SUB := "Goblins, and the one they answer to"
 const START := Vector2(1, 107)
 const FACE := PI
-const LEVEL := 5
+const KIND := "dungeon"
+const LEVELS := [1, 3, 5, 7, 9]      ## the level each tier is meant for
+const BASE := 5                       ## what an ordinary monster in here counts as. Stronger ones stay that much stronger
+const INK := ["#0c2416", "#3f9a48", "#d6ff7a"] ## its portal: the deep, the swirl and the sparks
 const PAR := 720.0        ## seconds. Beat it for an extra box
 const BOX := "warren_box"
 const BLURB := "A mountain full of goblins, and all of them were expecting someone. Two gates, a boulder run, a chasm and a chief who wears other people's teeth."

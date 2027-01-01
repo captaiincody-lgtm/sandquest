@@ -35,7 +35,7 @@ const TABS := {
 	"cosmetics": "Cosmetics",
 }
 
-const ALL := {
+const LISTED := {
 	"training_sword": {"name": "Training Sword", "tab": "equipment", "slot": "main", "stats": {"atk": 6}, "value": 20, "rarity": "common", "weapon": "sword", "classes": ["fighter"]},
 	"hunting_bow": {"name": "Hunting Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 6}, "value": 20, "rarity": "common", "weapon": "bow", "classes": ["ranger"]},
 	"rusty_dagger": {"name": "Rusty Dagger", "tab": "equipment", "slot": "main", "stats": {"atk": 4, "crit": 1}, "value": 20, "rarity": "common", "weapon": "daggers", "classes": ["thief"], "offhand": true},
@@ -47,17 +47,17 @@ const ALL := {
 	"leather_quiver": {"name": "Leather Quiver", "tab": "equipment", "slot": "off", "stats": {"atk": 1, "crit": 2}, "value": 15, "rarity": "common", "classes": ["ranger"]},
 	"worn_tome": {"name": "Worn Tome", "tab": "equipment", "slot": "off", "stats": {"res": 15}, "value": 15, "rarity": "common", "classes": ["magician"]},
 	"lucky_compass": {"name": "Lucky Compass", "tab": "equipment", "slot": "neck", "stats": {"coin": 5}, "value": 15, "rarity": "common", "classes": ["pirate"]},
-	"leather_cap": {"name": "Leather Cap", "tab": "equipment", "slot": "head", "stats": {"def": 2, "hp": 8}, "value": 60, "rarity": "common", "shop": true},
-	"leather_vest": {"name": "Leather Vest", "tab": "equipment", "slot": "chest", "stats": {"def": 4, "hp": 12}, "value": 120, "rarity": "common", "shop": true},
-	"leather_breeches": {"name": "Leather Breeches", "tab": "equipment", "slot": "legs", "stats": {"def": 3, "hp": 8}, "value": 90, "rarity": "common", "shop": true},
-	"leather_boots": {"name": "Leather Boots", "tab": "equipment", "slot": "feet", "stats": {"def": 1, "speed": 2}, "value": 70, "rarity": "common", "shop": true},
-	"leather_gloves": {"name": "Leather Gloves", "tab": "equipment", "slot": "gloves", "stats": {"def": 1, "atkSpeed": 2}, "value": 70, "rarity": "common", "shop": true},
+	"leather_cap": {"armor": "medium", "name": "Leather Cap", "tab": "equipment", "slot": "head", "stats": {"def": 2, "hp": 8}, "value": 60, "rarity": "common", "shop": true},
+	"leather_vest": {"armor": "medium", "name": "Leather Vest", "tab": "equipment", "slot": "chest", "stats": {"def": 4, "hp": 12}, "value": 120, "rarity": "common", "shop": true},
+	"leather_breeches": {"armor": "medium", "name": "Leather Breeches", "tab": "equipment", "slot": "legs", "stats": {"def": 3, "hp": 8}, "value": 90, "rarity": "common", "shop": true},
+	"leather_boots": {"armor": "medium", "name": "Leather Boots", "tab": "equipment", "slot": "feet", "stats": {"def": 1, "speed": 2}, "value": 70, "rarity": "common", "shop": true},
+	"leather_gloves": {"armor": "medium", "name": "Leather Gloves", "tab": "equipment", "slot": "gloves", "stats": {"def": 1, "atkSpeed": 2}, "value": 70, "rarity": "common", "shop": true},
 	"traveler_cape": {"name": "Traveler's Cape", "tab": "equipment", "slot": "cape", "stats": {"def": 1, "hp": 15}, "value": 150, "rarity": "common", "shop": true},
-	"iron_helm": {"name": "Iron Helm", "tab": "equipment", "slot": "head", "stats": {"def": 5, "hp": 20}, "value": 600, "rarity": "uncommon", "shop": true, "level": 4},
-	"iron_cuirass": {"name": "Iron Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 9, "hp": 30}, "value": 1100, "rarity": "uncommon", "shop": true, "level": 4},
-	"iron_greaves": {"name": "Iron Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 7, "hp": 20}, "value": 850, "rarity": "uncommon", "shop": true, "level": 4},
-	"iron_sabatons": {"name": "Iron Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 4, "speed": 3}, "value": 650, "rarity": "uncommon", "shop": true, "level": 4},
-	"iron_gauntlets": {"name": "Iron Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"def": 4, "atk": 2}, "value": 650, "rarity": "uncommon", "shop": true, "level": 4},
+	"iron_helm": {"armor": "heavy", "name": "Iron Helm", "tab": "equipment", "slot": "head", "stats": {"def": 5, "hp": 20}, "value": 600, "rarity": "uncommon", "shop": true, "level": 4},
+	"iron_cuirass": {"armor": "heavy", "name": "Iron Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 9, "hp": 30}, "value": 1100, "rarity": "uncommon", "shop": true, "level": 4},
+	"iron_greaves": {"armor": "heavy", "name": "Iron Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 7, "hp": 20}, "value": 850, "rarity": "uncommon", "shop": true, "level": 4},
+	"iron_sabatons": {"armor": "heavy", "name": "Iron Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 4, "speed": 3}, "value": 650, "rarity": "uncommon", "shop": true, "level": 4},
+	"iron_gauntlets": {"armor": "heavy", "name": "Iron Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"def": 4, "atk": 2}, "value": 650, "rarity": "uncommon", "shop": true, "level": 4},
 	"copper_studs": {"name": "Copper Studs", "tab": "equipment", "slot": "ears", "stats": {"res": 10, "resRegen": 0.5}, "value": 200, "rarity": "uncommon"},
 	"scout_goggles": {"name": "Scout's Goggles", "tab": "equipment", "slot": "eyes", "stats": {"crit": 3, "range": 5}, "value": 300, "rarity": "uncommon"},
 	"mossy_band": {"name": "Mossy Band", "tab": "equipment", "slot": "ring", "stats": {"hpRegen": 1}, "value": 200, "rarity": "uncommon"},
@@ -141,11 +141,11 @@ const ALL := {
 	"riddle_stone": {"name": "Riddle Stone", "tab": "valuables", "value": 900, "desc": "A question is carved on it. The answer is on the back.", "rarity": "uncommon"},
 	"cracked_canopic": {"name": "Cracked Canopic Jar", "tab": "valuables", "value": 1400, "desc": "Empty. Probably best that way.", "rarity": "uncommon"},
 	"lapis_scarab": {"name": "Lapis Scarab", "tab": "valuables", "value": 9000, "desc": "Blue as the only cloud in a week.", "rarity": "rare"},
-	"sunsteel_helm": {"name": "Sunsteel Helm", "tab": "equipment", "slot": "head", "stats": {"def": 11, "hp": 55}, "value": 16000, "rarity": "rare", "shop": "zahra", "level": 10},
-	"sunsteel_cuirass": {"name": "Sunsteel Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 19, "hp": 85}, "value": 30000, "rarity": "rare", "shop": "zahra", "level": 10},
-	"sunsteel_greaves": {"name": "Sunsteel Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 15, "hp": 60}, "value": 23000, "rarity": "rare", "shop": "zahra", "level": 10},
-	"sunsteel_sabatons": {"name": "Sunsteel Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 9, "speed": 4, "hp": 20}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
-	"sunsteel_gauntlets": {"name": "Sunsteel Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"def": 9, "atk": 6}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_helm": {"armor": "heavy", "name": "Sunsteel Helm", "tab": "equipment", "slot": "head", "stats": {"def": 11, "hp": 55}, "value": 16000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_cuirass": {"armor": "heavy", "name": "Sunsteel Cuirass", "tab": "equipment", "slot": "chest", "stats": {"def": 19, "hp": 85}, "value": 30000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_greaves": {"armor": "heavy", "name": "Sunsteel Greaves", "tab": "equipment", "slot": "legs", "stats": {"def": 15, "hp": 60}, "value": 23000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_sabatons": {"armor": "heavy", "name": "Sunsteel Sabatons", "tab": "equipment", "slot": "feet", "stats": {"def": 9, "speed": 4, "hp": 20}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
+	"sunsteel_gauntlets": {"armor": "heavy", "name": "Sunsteel Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"def": 9, "atk": 6}, "value": 17000, "rarity": "rare", "shop": "zahra", "level": 10},
 	"duneweave_cape": {"name": "Duneweave Cape", "tab": "equipment", "slot": "cape", "stats": {"def": 6, "hp": 60, "speed": 2}, "value": 14000, "rarity": "rare", "shop": "zahra", "level": 10},
 	"drowned_pearl": {"name": "Drowned Pearl", "tab": "equipment", "slot": "neck", "stats": {"hp": 110, "hpRegen": 4, "res": 30}, "value": 9000, "rarity": "rare", "desc": "It was worth holding your breath for.", "level": 10},
 	"wormglass_studs": {"name": "Wormglass Studs", "tab": "equipment", "slot": "ears", "stats": {"crit": 6, "critDmg": 15, "hp": 30}, "value": 7000, "rarity": "rare", "desc": "Sand, melted by something passing underneath.", "level": 10},
@@ -172,13 +172,13 @@ const ALL := {
 	"suncaller_mantle": {"name": "Suncaller's Mantle", "tab": "equipment", "slot": "chest", "stats": {"atk": 34, "res": 120, "def": 18, "hp": 120}, "value": 1200000, "rarity": "legendary", "desc": "Noon follows you around."},
 	"warlord_seal": {"name": "Warlord's Seal", "tab": "equipment", "slot": "ring", "stats": {"atk": 26, "hp": 110, "critDmg": 20}, "value": 500000, "rarity": "epic", "desc": "Signs treaties by denting them."},
 	"colossus_gauntlets": {"name": "Colossus Gauntlets", "tab": "equipment", "slot": "gloves", "stats": {"atk": 38, "hp": 220, "def": 18, "heavy": 25}, "value": 2000000, "rarity": "legendary", "desc": "One size larger than you, always."},
-	"dynasty_khopesh": {"name": "Dynasty Khopesh", "tab": "equipment", "slot": "main", "stats": {"atk": 42, "def": 14, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Curved to hook a shield and everything behind it.", "weapon": "sword", "classes": ["fighter"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"horizon_bow": {"name": "Horizon Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 42, "range": 20, "critDmg": 35}, "value": 180000, "rarity": "legendary", "desc": "Aim where the sky starts.", "weapon": "bow", "classes": ["ranger"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"scorpion_fang": {"name": "Scorpion Fang", "tab": "equipment", "slot": "main", "stats": {"atk": 34, "crit": 10, "backstab": 30}, "value": 180000, "rarity": "legendary", "desc": "Sold in pairs. Never found in pairs. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "offhand": true, "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"sunken_scepter": {"name": "Sunken Scepter", "tab": "equipment", "slot": "main", "stats": {"atk": 46, "res": 90, "heavy": 20}, "value": 180000, "rarity": "legendary", "desc": "He ruled with it for a day and a half.", "weapon": "staff", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"ankh_wand": {"name": "Wand of Second Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "resRegen": 7, "atkSpeed": 15}, "value": 180000, "rarity": "legendary", "desc": "It is always a little too bright.", "weapon": "wand", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"pharaoh_fists": {"name": "Pharaoh's Fists", "tab": "equipment", "slot": "main", "stats": {"atk": 40, "atkSpeed": 15, "lifesteal": 3}, "value": 180000, "rarity": "legendary", "desc": "Buried with him in case of visitors.", "weapon": "gloves", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "off", "stats": {"atk": 23, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"dynasty_khopesh": {"name": "Dynasty Khopesh", "tab": "equipment", "slot": "main", "stats": {"atk": 63, "def": 14, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Curved to hook a shield and everything behind it.", "weapon": "sword", "classes": ["fighter"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"horizon_bow": {"name": "Horizon Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 63, "range": 20, "critDmg": 35}, "value": 180000, "rarity": "legendary", "desc": "Aim where the sky starts.", "weapon": "bow", "classes": ["ranger"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"scorpion_fang": {"name": "Scorpion Fang", "tab": "equipment", "slot": "main", "stats": {"atk": 51, "crit": 10, "backstab": 30}, "value": 180000, "rarity": "legendary", "desc": "Sold in pairs. Never found in pairs. Fits either hand.", "weapon": "daggers", "classes": ["thief"], "offhand": true, "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"sunken_scepter": {"name": "Sunken Scepter", "tab": "equipment", "slot": "main", "stats": {"atk": 69, "res": 90, "heavy": 20}, "value": 180000, "rarity": "legendary", "desc": "He ruled with it for a day and a half.", "weapon": "staff", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"ankh_wand": {"name": "Wand of Second Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 60, "resRegen": 7, "atkSpeed": 15}, "value": 180000, "rarity": "legendary", "desc": "It is always a little too bright.", "weapon": "wand", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"pharaoh_fists": {"name": "Pharaoh's Fists", "tab": "equipment", "slot": "main", "stats": {"atk": 60, "atkSpeed": 15, "lifesteal": 3}, "value": 180000, "rarity": "legendary", "desc": "Buried with him in case of visitors.", "weapon": "gloves", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"sandblaster": {"name": "The Sandblaster", "tab": "equipment", "slot": "off", "stats": {"atk": 34, "crit": 12, "heavy": 25}, "value": 180000, "rarity": "legendary", "desc": "Packed with desert. Plenty more where that came from.", "weapon": "pistol", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
 	# Second weapons, gathering, fish, meals, potions, gems, purses and elixirs. Consumables can be better than plain: see QUALITY.
 	"training_greatsword": {"name": "Training Greatsword", "tab": "equipment", "slot": "main", "stats": {"atk": 8}, "value": 20, "rarity": "common", "weapon": "greatsword", "classes": ["fighter"]},
 	"hunting_crossbow": {"name": "Hunting Crossbow", "tab": "equipment", "slot": "main", "stats": {"atk": 7}, "value": 20, "rarity": "common", "weapon": "crossbow", "classes": ["ranger"]},
@@ -186,9 +186,9 @@ const ALL := {
 	"warren_splitter": {"name": "Warren Splitter", "tab": "equipment", "slot": "main", "stats": {"atk": 28, "heavy": 25}, "value": 25000, "rarity": "legendary", "weapon": "greatsword", "classes": ["fighter"], "desc": "It took two goblins to carry and one to regret.", "hoard": "goblin_chieftain"},
 	"grubtooth_arbalest": {"name": "Grubtooth Arbalest", "tab": "equipment", "slot": "main", "stats": {"atk": 25, "critDmg": 30}, "value": 25000, "rarity": "legendary", "weapon": "crossbow", "classes": ["ranger"], "desc": "The trigger is a jawbone. It bites.", "hoard": "goblin_chieftain"},
 	"fingerbone_fan": {"name": "Fingerbone Fan", "tab": "equipment", "slot": "main", "stats": {"atk": 19, "crit": 8, "atkSpeed": 6}, "value": 25000, "rarity": "legendary", "weapon": "knives", "classes": ["thief"], "desc": "Ten of them. Best not to count the donors.", "hoard": "goblin_chieftain"},
-	"sun_kings_verdict": {"name": "Sun King's Verdict", "tab": "equipment", "slot": "main", "stats": {"atk": 52, "heavy": 35, "hp": 60}, "value": 180000, "rarity": "legendary", "weapon": "greatsword", "classes": ["fighter"], "desc": "Every ruling was final.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"scorpion_ballista": {"name": "Scorpion Ballista", "tab": "equipment", "slot": "main", "stats": {"atk": 47, "critDmg": 45, "range": 10}, "value": 180000, "rarity": "legendary", "weapon": "crossbow", "classes": ["ranger"], "desc": "Meant for walls. Nobody told the walls.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
-	"mirage_needles": {"name": "Mirage Needles", "tab": "equipment", "slot": "main", "stats": {"atk": 36, "crit": 12, "atkSpeed": 10}, "value": 180000, "rarity": "legendary", "weapon": "knives", "classes": ["thief"], "desc": "You throw three. They see six.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 10},
+	"sun_kings_verdict": {"name": "Sun King's Verdict", "tab": "equipment", "slot": "main", "stats": {"atk": 78, "heavy": 35, "hp": 60}, "value": 180000, "rarity": "legendary", "weapon": "greatsword", "classes": ["fighter"], "desc": "Every ruling was final.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"scorpion_ballista": {"name": "Scorpion Ballista", "tab": "equipment", "slot": "main", "stats": {"atk": 70, "critDmg": 45, "range": 10}, "value": 180000, "rarity": "legendary", "weapon": "crossbow", "classes": ["ranger"], "desc": "Meant for walls. Nobody told the walls.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
+	"mirage_needles": {"name": "Mirage Needles", "tab": "equipment", "slot": "main", "stats": {"atk": 54, "crit": 12, "atkSpeed": 10}, "value": 180000, "rarity": "legendary", "weapon": "knives", "classes": ["thief"], "desc": "You throw three. They see six.", "hoard": "sandgoblin_chieftain", "tier": 2, "level": 12},
 	"tin_ore": {"name": "Tin Ore", "tab": "valuables", "value": 8, "desc": "Soft and bright. Alchemists grind it into quick potions.", "rarity": "common"},
 	"iron_ore": {"name": "Iron Ore", "tab": "valuables", "value": 13, "desc": "Heavy for its size. Ground up, it stiffens a potion.", "rarity": "common"},
 	"silver_ore": {"name": "Silver Ore", "tab": "valuables", "value": 20, "desc": "Tarnishes if you stare at it. Prized by alchemists.", "rarity": "common"},
@@ -302,7 +302,25 @@ const ALL := {
 	"alphafang_ring": {"name": "Alphafang Ring", "tab": "equipment", "slot": "ring", "stats": {"atk": 13, "crit": 5, "speed": 4}, "value": 160000, "rarity": "epic", "desc": "It was pulled out of something that got away."},
 	"first_howl_collar": {"name": "Collar of the First Howl", "tab": "equipment", "slot": "neck", "stats": {"atk": 22, "crit": 10, "critDmg": 25, "speed": 6}, "value": 600000, "rarity": "legendary", "desc": "When you speak, dogs three valleys over sit down."},
 	"alpha_pelt": {"name": "Alpha Pelt", "tab": "valuables", "value": 320, "rarity": "uncommon", "desc": "Black, silver, and heavy as a drowned rug."},
+	# The tomb's weapons for tier 2 classes
+	"pharaohs_lance": {"name": "Lance of the First Dawn", "tab": "equipment", "slot": "main", "stats": {"atk": 76, "critDmg": 25, "hp": 60}, "value": 220000, "rarity": "legendary", "desc": "It was never thrown. Everyone else was.", "weapon": "spear", "classes": ["fighter"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 13},
+	"ray_of_noon": {"name": "Ray of Noon", "tab": "equipment", "slot": "main", "stats": {"atk": 78, "critDmg": 35, "range": 12}, "value": 220000, "rarity": "legendary", "desc": "Shadows lean away from it.", "weapon": "longbow", "classes": ["ranger"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 13},
+	"asps_kiss": {"name": "Asp's Kiss", "tab": "equipment", "slot": "main", "stats": {"atk": 74, "crit": 11, "atkSpeed": 6}, "value": 220000, "rarity": "legendary", "desc": "A queen asked for it by name.", "weapon": "tanto", "classes": ["thief"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 14},
+	"jackals_hush": {"name": "Jackal's Hush", "tab": "equipment", "slot": "main", "stats": {"atk": 74, "crit": 8, "backstab": 35}, "value": 220000, "rarity": "legendary", "desc": "For weighing hearts, in a hurry.", "weapon": "shortsword", "classes": ["thief"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 14},
+	"crook_of_kings": {"name": "Crook of Kings", "tab": "equipment", "slot": "main", "stats": {"atk": 72, "hp": 140, "resRegen": 6}, "value": 220000, "rarity": "legendary", "desc": "He called it shepherding.", "weapon": "scepter", "classes": ["magician"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 15},
+	"canopic_keg": {"name": "Canopic Keg", "tab": "equipment", "slot": "main", "stats": {"atk": 76, "heavy": 25, "hp": 60}, "value": 220000, "rarity": "legendary", "desc": "The fifth jar. It held his temper.", "weapon": "barrel", "classes": ["pirate"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 15},
+	# Dungeon treasures, worth a great deal and good for nothing else
+	"gold_tooth": {"name": "The Chieftain's Gold Tooth", "tab": "valuables", "value": 4500, "desc": "He had it in for years. He has it out now.", "rarity": "rare"},
+	"stolen_regalia": {"name": "Stolen Regalia", "tab": "valuables", "value": 18000, "desc": "A scepter, a sash and a very small crown, all from different kingdoms.", "rarity": "epic"},
+	"grubtooth_idol": {"name": "Solid Gold Grub", "tab": "valuables", "value": 75000, "desc": "The goblins prayed to it. It seems to have worked for somebody.", "rarity": "legendary"},
+	"funeral_mask": {"name": "Gilded Funeral Mask", "tab": "valuables", "value": 60000, "desc": "A good likeness, they say, though nobody who said so had met him.", "rarity": "rare"},
+	"star_lapis": {"name": "The Star of Lapis", "tab": "valuables", "value": 190000, "desc": "Hold it up and it has its own night inside.", "rarity": "epic"},
+	"heart_of_the_king": {"name": "Heart of the Sunken King", "tab": "valuables", "value": 750000, "desc": "Ruby, the size of a fist. It is warm, and it keeps time.", "rarity": "legendary"},
+	# Little companions. They follow you about and do nothing useful whatsoever: see actors/companion.gd
+	"nibs": {"name": "Nibs", "tab": "cosmetics", "value": 20000, "desc": "The smallest goblin in the Warren. He has decided you're in charge.", "rarity": "legendary", "pet": {"sheet": "goblin_warrior", "size": 0.5, "hue": 0.0, "call": "Nibs, the littlest goblin"}},
+	"riddlet": {"name": "Riddlet", "tab": "cosmetics", "value": 120000, "desc": "A sphinx kitten. She has one riddle so far, and she's forgotten the answer.", "rarity": "legendary", "pet": {"sheet": "sphinx", "size": 0.27, "hue": 0.0, "call": "Riddlet, a sphinx kitten"}},
 }
+static var ALL: Dictionary = LISTED.merged(Outfits.items())
 
 const MAX_PLUS := 10
 
@@ -383,16 +401,6 @@ static func title(inst: Dictionary) -> String:
 		var g := _grade(inst)
 		return (QUALITY[g[0]][g[1]] + " " + ALL[inst.id].name).strip_edges()
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
-
-## The boss chest weapon for this class. If two kinds fit, you get the one you don't own yet, then the kind you're holding.
-static func hoard_weapon(cls: String, holding: String, boss := "goblin_chieftain") -> String:
-	var fits := ALL.keys().filter(func(k): return ALL[k].get("hoard", "") == boss and ALL[k].classes.has(cls))
-	if Game.p.get("job", "") and Game.p.cls == cls: # something an advanced class can hold. If the hoard has nothing, a second of what they started with
-		var good := fits.filter(func(k): return Jobs.ALL[Game.p.job].weapons.has(ALL[k].weapon))
-		fits = good if good else [Jobs.ALL[Game.p.job].gift[0]]
-	fits.sort_custom(func(a, b): return ALL[a].weapon == holding and ALL[b].weapon != holding)
-	for k in fits: if Game.p.has("bag") and not Hero.owns(k): return k
-	return fits[0]
 
 ## True if the blacksmith on this map stocks it. "shop" is true for Brannoc, or another smith's id.
 static func sold_here(id: String) -> bool:

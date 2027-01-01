@@ -62,6 +62,41 @@ static func superior(id: String) -> Dictionary:
 		_superior[id] = d
 	return _superior[id]
 
+# ---------- Dungeon tiers ----------
+## What an ordinary monster of each level is worth, in between numbers filled in: [level, hp, attack, defense, exp, coins].
+## A dungeon tier moves its monsters up or down this table, and they keep whatever makes them better or worse than ordinary.
+const CURVE := [[1, 30, 12, 0, 4, 3.5], [2, 52, 22, 2, 8, 8], [3, 85, 43, 4, 13, 17], [4, 110, 54, 5, 20, 25], [5, 150, 64, 7, 27, 35], [6, 210, 80, 9, 38, 47], [8, 320, 104, 13, 60, 80],
+	[10, 680, 145, 17, 95, 185], [12, 860, 160, 18, 122, 245], [13, 1000, 172, 19, 138, 300], [15, 1400, 195, 22, 180, 420], [20, 2600, 265, 30, 330, 900], [26, 4600, 360, 40, 560, 1600]]
+static func usual(level: float, stat: int) -> float:
+	for i in CURVE.size() - 1:
+		if level <= CURVE[i + 1][0]: return lerpf(CURVE[i][stat], CURVE[i + 1][stat], clampf(inverse_lerp(CURVE[i][0], CURVE[i + 1][0], level), 0, 1))
+	return CURVE[-1][stat]
+## The level a monster fights at in a dungeon's tier. Its captains and boss stay a step or two above the rest, a little less so in tier 1.
+static func level_in(id: String, dungeon: String, tier: int) -> float:
+	var d := WorldMap.info(dungeon)
+	return d.LEVELS[tier - 1] + minf(clampi(ALL[id].level - d.BASE, 0, 3), 1.5 if tier == 1 else 3.0)
+static var _tiered := {}
+## A monster as it is right here: as listed, or made over for the dungeon tier you're in.
+static func of(id: String, up := false) -> Dictionary:
+	var base: Dictionary = superior(id) if up else ALL[id]
+	return base if WorldMap.tier == 0 else tiered(id, WorldMap.id, WorldMap.tier, up)
+static func tiered(id: String, dungeon: String, tier: int, up := false) -> Dictionary:
+	var base: Dictionary = superior(id) if up else ALL[id]
+	var key := "%s %s %d %s" % [id, dungeon, tier, up]
+	if not _tiered.has(key):
+		var d := base.duplicate()
+		var was: int = ALL[id].level
+		var now := level_in(id, dungeon, tier)
+		var k := func(stat: int) -> float: return usual(now, stat) / usual(was, stat)
+		d.level = roundi(now) + int(up)
+		d.hp = maxi(8, roundi(d.hp * k.call(1)))
+		d.atk = maxi(4, roundi(d.atk * k.call(2)))
+		d.def = roundi(d.def * k.call(3))
+		d.exp = maxi(2, roundi(d.exp * k.call(4) * Spoils.EXP[tier - 1]))
+		d.coins = d.coins.map(func(c): return maxi(1, roundi(c * k.call(5) * Spoils.COINS[tier - 1])))
+		_tiered[key] = d
+	return _tiered[key]
+
 const RARE_RATE := 1.0 / 500.0
 const SUPER_RATE := 1.0 / 2500.0
 

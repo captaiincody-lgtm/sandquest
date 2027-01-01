@@ -71,7 +71,7 @@ func _on_setting(_k: String) -> void:
 
 ## Swaps in a map, building it the first time.
 func _open_map(id: String) -> void:
-	if world and WorldMap.id == id: return
+	if world and WorldMap.id == WorldMap.place(id) and not WorldMap.in_dungeon(): return
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if world: _port.remove_child(world)
@@ -79,6 +79,7 @@ func _open_map(id: String) -> void:
 		worlds.erase(WorldMap.id)
 		world.queue_free()
 	WorldMap.use(id)
+	id = WorldMap.id
 	var fresh := not worlds.has(id)
 	if fresh:
 		world = World.new()
@@ -108,7 +109,7 @@ func _fill_map() -> void:
 
 func _add_monsters() -> void:
 	if Net.guest(): return # the host sends theirs
-	if world.delve: return world.delve.fill()
+	if world.delve: world.delve.fill()
 	for s in WorldMap.SPAWNS:
 		for i in s.count:
 			Mob.spawn(s.mob, s)
@@ -122,6 +123,13 @@ func refill() -> void:
 ## Where friends stand.
 func stage() -> Node: return _port
 
+## Nobody loses a chest by leaving without it, or because a friend left first.
+func _bring_chest() -> void:
+	if not Game.delve or Game.delve.info.KIND != "dungeon" or not Game.delve.did("done") or Game.delve.claimed: return
+	var got := Game.delve.claim()
+	while crossing: await get_tree().process_frame
+	if got and Game.playing and not Game.menu_open: Game.haul_opened.emit(got)
+
 var _next_trip := []  ## the party moved again while this map was still loading
 ## Through a portal, or home to a waystone on another map.
 func travel(map: String, at: Vector2, facing: float) -> void:
@@ -131,12 +139,14 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 	if not Game.playing: return
 	if menu.visible: menu.close()
 	crossing = true
+	_bring_chest()
 	Game.playing = false
 	var pl := Game.player
 	pl.process_mode = Node.PROCESS_MODE_DISABLED
 	pl.act = {}
 	pl.target = null
-	_cover_text.text = ("Going into the %s..." if WorldMap.DUNGEONS.has(map) else "Crossing to %s...") % WorldMap.info(map).NAME
+	var where: String = WorldMap.info(map).NAME
+	_cover_text.text = ("Going into the %s..." % where + ("\nTier %s" % Spoils.NUMERALS[int(map.get_slice(":", 1)) - 1] if ":" in map else "")) if WorldMap.DUNGEONS.has(WorldMap.place(map)) else "Crossing to %s..." % where
 	_cover.visible = true
 	Sfx.play("portal")
 	_clear_out()
@@ -180,6 +190,9 @@ func play(p: Dictionary) -> void:
 	if WorldMap.near_cave(at.x, at.z) and not WorldMap.DOORS.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12): # saved in a cave that is now a place of its own
 		var out := WorldMap.doorstep(WorldMap.DOORS[0].to)
 		at = Vector3(out.x, 0, out.y)
+	for q in WorldMap.DOORS: if WorldMap.kind(q.to) == "dungeon" and Vector2(q.x - at.x, q.z - at.z).length() < 4.0: # its portal stands here now
+		var beside := WorldMap.doorstep(q.to)
+		at = Vector3(beside.x, 0, beside.y)
 	if at.y < WorldMap.height(at.x, at.z): at.y = WorldMap.height(at.x, at.z) # the land may have changed since this save
 	pl.position = at + Vector3.UP * 0.05
 	_port.add_child(pl)

@@ -118,8 +118,10 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	var e: Dictionary = p.equip
 	var dyes: Dictionary = p.get("dyes", {})
 	var out: Array[String] = []
-	var tint := func(part: String) -> String: return "#%d" % Items.DYES[dyes[part]] if dyes.get(part, "") else ""
-	var worn := func(slot: String): if e.get(slot): out.append("worn/" + e[slot].id + tint.call(slot))
+	var tint := func(part: String) -> String:
+		if dyes.get(part, ""): return "#%d" % Items.DYES[dyes[part]]
+		return "#%d" % Items.ALL[e[part].id].hue if e.get(part) and Items.ALL[e[part].id].has("hue") and not painted(e[part].id) else ""
+	var worn := func(slot: String): if e.get(slot): out.append("worn/" + (e[slot].id if painted(e[slot].id) else Items.ALL[e[slot].id].get("look", e[slot].id)) + tint.call(slot))
 	var or_clothes := func(slot: String): if e.get(slot): worn.call(slot) else: out.append("clothes/%s_%s%s" % [p.cls, slot, "@" + dyes[slot] if dyes.get(slot, "") else ""])
 	var suffix := "_female" if p.get("variant") == "female" else ""
 	out.append("body/" + p.cls + suffix + ("@" + dyes.outfit if dyes.get("outfit", "") else ""))
@@ -142,6 +144,8 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 		if gun and sheet_name in ["base", "attack_pistol", "powder"]: out.append(_held(e.off.id) + tint.call("off"))
 	return out
 
+## True if this piece has worn art of its own, rather than borrowing another's in a new color.
+static func painted(id: String) -> bool: return ResourceLoader.exists(DIR + ("weapon/" if Items.ALL[id].has("weapon") else "worn/") + id + "/base.png")
 ## Named weapons can have their own look.
 static func _held(id: String) -> String: return "weapon/" + (id if ResourceLoader.exists(DIR + "weapon/%s/base.png" % id) else Items.ALL[id].weapon)
 

@@ -84,7 +84,7 @@ static func spawn(kind: String, where: Dictionary) -> Mob:
 
 func _init(kind: String, where: Dictionary) -> void:
 	id = kind
-	def = Monsters.ALL[id]
+	def = Monsters.of(id)
 	zone = where
 	collision_layer = 8
 	collision_mask = World.SOLID
@@ -215,7 +215,7 @@ func _sees(p: Node3D) -> bool:
 ## Turns into, or back from, the Superior kind.
 func dress(up: bool) -> void:
 	superior = up
-	def = Monsters.superior(id) if up else Monsters.ALL[id]
+	def = Monsters.of(id, up)
 	if up and zone.has("elite"): # a named captain, tougher than any other of its kind
 		def = def.duplicate()
 		def.name = zone.elite
@@ -444,9 +444,9 @@ func _die() -> void:
 ## Your share of a kill: mastery, EXP and loot. Friends each get their own.
 static func spoils(kind: String, at: Vector3, was_superior := false) -> void: Net.speak("", at, _spoils.bind(kind, at, was_superior))
 static func _spoils(id: String, at: Vector3, was_superior: bool) -> void:
-	var def: Dictionary = Monsters.superior(id) if was_superior else Monsters.ALL[id]
+	var def := Monsters.of(id, was_superior)
 	var times: int = Monsters.SUPERIOR.rewards if was_superior else 1
-	var luck: float = 1.0 + Game.stats.find / 100.0
+	var luck: float = (1.0 + Game.stats.find / 100.0) * Spoils.luck()
 	Hero.record_kill(id, was_superior)
 	Loot.drop_coins(maxi(1, roundi(randi_range(def.coins[0], def.coins[1]) * (1 + Hero.coin_bonus(id) / 100.0) * (1 + Game.stats.coin / 100.0))), at)
 	var got := func(item: String, n: int):

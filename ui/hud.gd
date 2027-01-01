@@ -205,7 +205,7 @@ func _world_labels() -> void:
 			draw_rect(Rect2(r.position, Vector2(84 * clampf(a.t / a.dur, 0, 1), 8)), Color("#7fd6a0"))
 			_txt(a.spec.node, s + Vector2(0, -7), 19, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	elif Game.player.target and Game.player.dead <= 0:
-		var n: Thing = Game.player.target
+		var n: Node3D = Game.player.target
 		var s: Variant = screen(n.global_position + Vector3.UP * n.label_height())
 		if s != null:
 			var w := _f.get_string_size(n.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 56
@@ -464,6 +464,7 @@ const PINS := {
 	"camp": ["00100","01100","01110","11210","01110","11111"],
 	"idol": ["01110","11111","12121","11111","01110"],
 	"door": ["0011100","0111110","1122211","1122211","1122211"],
+	"dungeon": ["0111110","1100011","1011101","1010101","1011001","1100011","0111110"],
 	"boss": ["1001001","1111111","0111110","0111110"],
 }
 static var _pins := {}
@@ -489,7 +490,7 @@ func _kind(t: Thing) -> String:
 	if t is Waystone: return "stone"
 	if t is DigSpot: return "dig"
 	if t is Portal: return "portal" if t.visible else ""
-	if t is DungeonDoor: return "door"
+	if t is DungeonDoor: return "dungeon" if t.kind == "dungeon" else "door"
 	if t is Gadget: return t.pin
 	return "chest"
 
@@ -553,6 +554,10 @@ func _room(at: Vector3) -> String:
 ## What to do next, under the minimap: the goal, how long you've been in here and how many monsters are left.
 func _errand() -> void:
 	var d := Game.delve
+	if d.info.KIND == "mine":
+		_errand_end = 219.0
+		return
+	var course: bool = d.info.KIND == "course"
 	var words := d.goal().split(" ")
 	var lines := [""]
 	for w in words:
@@ -563,7 +568,8 @@ func _errand() -> void:
 	for i in lines.size(): _txt(lines[i].strip_edges(), r.position + Vector2(9, 21 + i * 18), 18, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
 	var foot := r.position + Vector2(9, r.size.y - 8)
 	_txt(Delve.clock_text(d.flags.done.time if d.did("done") else d.clock), foot, 17, Kit.HOT if d.clock <= d.info.PAR or d.did("done") else Kit.DIM, HORIZONTAL_ALIGNMENT_LEFT, null, 0)
-	if not Net.guest(): _txt("%d monsters left" % d.left(), Vector2(r.end.x - 9, foot.y), 17, Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, null, 0)
+	if course: _txt("%d of %d treasures" % [d.found.size(), d.info.CACHES], Vector2(r.end.x - 9, foot.y), 17, Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, null, 0)
+	elif not Net.guest(): _txt("%d monsters left" % d.left(), Vector2(r.end.x - 9, foot.y), 17, Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, null, 0)
 	_errand_end = r.end.y
 var _errand_end := 0.0
 

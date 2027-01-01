@@ -32,6 +32,25 @@ func dress(c: Dictionary) -> void:
 	doll.who = c
 	doll.refresh()
 	flair.wear(c.get("flair", []))
+	if c.get("pet", "") != _pet and is_inside_tree():
+		_pet = c.get("pet", "")
+		if is_instance_valid(pet): pet.queue_free()
+		if _pet:
+			pet = Companion.new(self, _pet)
+			get_parent().add_child(pet)
+func _enter_tree() -> void: dress.call_deferred(who)
+var pet: Companion
+var _pet := ""
+
+# Walk up and press F.
+var reach := 2.5
+func label() -> String:
+	var w: String = Friends.wants(peer)
+	return "Trade with %s" % who.name if w == "trade" else ("%s %s!" % [Friends.EMOTES[w].name, who.name] if w else who.name)
+func label_height() -> float: return 2.5
+func interact() -> void:
+	if Friends.wants(peer): Friends.ask(peer, Friends.wants(peer))
+	else: Game.met.emit(peer)
 
 func hidden() -> bool: return sneaking or _misted
 func unseen() -> bool: return _smoked

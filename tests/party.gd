@@ -131,6 +131,8 @@ func _host() -> void:
 	await meet("won")
 	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "and out again, together", 60)
 	await until(func(): return Net.allies.values().all(func(a): return a.here), "everyone", 60)
+	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
+	if main.menu.visible: main.menu.close()
 	await meet("outside")
 	await until(func(): return Net.crew.size() == 1, "Bob leaves")
 	await until(func(): return main.hud._party.rows.size() == 1, "HUD removes Bob")
@@ -228,11 +230,13 @@ func _guest() -> void:
 		p.invuln = 9999
 	else: await until(func(): return Net.allies.values().any(func(a): return a.dead > 0), "sees Ann fall")
 	await meet("risen")
+	await _company(me)
 	if me == "ann":
 		Game.p.stickers = {"golden_scarab": 1}
 		Game.p.pack = [{"id": "golden_scarab", "at": Vector3.ZERO, "n": Vector3.BACK, "turn": 0.0, "size": 0.6}]
 		Stickers.toggle("golden_scarab")
 		Game.door_opened.emit("tomb")
+		main.menu.find_child("Tier3", true, false).pressed.emit()
 		main.menu.find_child("EnterDungeon", true, false).pressed.emit()
 	await until(func(): return WorldMap.id == "tomb" and not main.crossing, "goes into the pyramid with the party", 60)
 	p.invuln = 1e9
@@ -258,7 +262,12 @@ func _guest() -> void:
 	await meet("fallen")
 	await warp(104, -92)
 	await until(func(): return Game.delve.did("done"), "hears the Warlord fall")
+	check(WorldMap.tier == 3 and Game.mobs.all(func(m): return m.def.level >= 16), "%s: at the tier Ann picked" % me)
 	await until(func(): return Game.things.any(func(t): return t is Hoard and t.ready_to_use), "and gets a hoard of their own", 20)
+	if me == "bob": # the others leave theirs, and it comes along anyway
+		Game.things.filter(func(t): return t is Hoard)[0].interact()
+		await until(func(): return main.menu.mode == "haul", "bob: sees what was in it")
+		main.menu.close()
 	check(Game.p.delves.tomb.clears == 1, "%s: the clear counts" % me)
 	await meet("won")
 	if me == "ann":
@@ -266,6 +275,8 @@ func _guest() -> void:
 		Game.travel.emit(way.map, WorldMap.doorstep("tomb"), way.turn)
 	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "back outside", 60)
 	await until(func(): return Net.allies.values().all(func(a): return a.here), "with everyone", 60)
+	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
+	if main.menu.visible: main.menu.close()
 	await meet("outside")
 	if me == "bob":
 		await get_tree().create_timer(1.0).timeout
@@ -274,3 +285,67 @@ func _guest() -> void:
 	else: await until(func(): return Net.state == Net.OFF, "is let go when the host closes")
 	await frames(5)
 	check(Game.mobs.size() > 20 and Game.mobs.all(func(m): return not m.mirrored), "%s: has their own monsters back (%d)" % [me, Game.mobs.size()])
+
+func both(what: String) -> void:
+	note("co_" + what + "." + me)
+	await until(func(): return ["ann", "bob"].all(func(w): return seen("co_" + what + "." + w)), "both reached " + what, 60)
+
+## Ann and Bob look each other over, hi-five, and trade.
+func _company(me: String) -> void:
+	await warp(-100 if me == "ann" else -101.5, 12)
+	await both("together")
+	if me in ["ann", "bob"]:
+		var them := "bob" if me == "ann" else "ann"
+		var id: int = Net.crew.keys().filter(func(k): return Net.crew[k].name.to_lower() == them)[0]
+		await until(func(): return Combat.flat_dist(Net.allies[id].global_position, Game.player.global_position) < 2.4, "%s: stands by %s" % [me, them])
+		await frames(6)
+		check(Game.player.target == Net.allies[id], "%s: can press F on %s" % [me, them])
+		Friends.look(id)
+		await until(func(): return Friends.seen.has(id), "%s: sees %s's gear" % [me, them])
+		check(Friends.seen[id].gear.has("main") and Friends.seen[id].stats.hp > 50, "%s: and their stats" % me)
+		if me == "ann": Friends.ask(id, "five")
+		else:
+			await until(func(): return Friends.wants(id) == "five", "bob: is offered a hi-five")
+			Net.allies[id].interact()
+		await until(func(): return Game.player.act.get("type") == "emote", "%s: hi-fives" % me)
+		await until(func(): return Game.player.act.get("type") != "emote", "and is done")
+		# a trade: a socketed vest and 500 coins for ten logs
+		Game.p.coins = 1000
+		if me == "ann": Hero.add_item("sunsilk_chest", 1, 0, [{"id": "cut_ruby", "plus": 2}])
+		else: Hero.add_item("oak_log", 30)
+		await both("stocked")
+		if me == "ann": Friends.ask(id, "trade")
+		else:
+			await until(func(): return Friends.wants(id) == "trade", "bob: is asked to trade")
+			Friends.ask(id, "trade")
+		await until(func(): return not Friends.trade.is_empty() and main.menu.mode == "trade", "%s: at the table" % me)
+		if me == "ann":
+			Friends.put(Hero.find({"id": "sunsilk_chest", "gems": [{"id": "cut_ruby", "plus": 2}]}), 1)
+			Friends.put_coins(500)
+		else: Friends.put(Hero.find({"id": "oak_log"}), 20)
+		await until(func(): return Friends.trade.theirs.items.size() == 1, "%s: sees the offer" % me)
+		await both("offered")
+		if me == "ann": Friends.accept()
+		else:
+			await until(func(): return Friends.trade.their_ok == 1, "bob: sees Ann accept")
+			Friends.put({"id": "oak_log"}, -10) # a switch at the last moment
+		await until(func(): return Friends.trade.ok == 0 and Friends.trade.their_ok == 0, "%s: a change takes back the yes" % me)
+		await both("switched")
+		Friends.accept()
+		await until(func(): return Friends.trade.stage == 2, "%s: gets a last look" % me)
+		Friends.accept()
+		await until(func(): return Friends.trade.is_empty(), "%s: the trade goes through" % me)
+		if me == "ann": check(Hero.count("oak_log") == 10 and Hero.count("sunsilk_chest") == 0 and Game.p.coins == 500, "ann: ten logs, and the vest is gone")
+		else: check(Hero.find({"id": "sunsilk_chest", "gems": [{"id": "cut_ruby", "plus": 2}]}) != null and Hero.count("oak_log") == 20 and Game.p.coins == 1500, "bob: a vest with its ruby, and 500 coins")
+		if me == "bob": Friends.follow(id)
+	await both("traded")
+	if me == "ann":
+		await warp(-112, 12)
+		await both("off")
+		await both("followed")
+	else:
+		await both("off")
+		if me == "bob":
+			await until(func(): return Net.allies.values().any(func(a): return a.who.name.to_lower() == "ann" and Combat.flat_dist(a.global_position, Game.player.global_position) < 3.2), "bob: follows Ann", 20)
+			Friends.following = 0
+		await both("followed")

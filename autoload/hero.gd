@@ -3,7 +3,7 @@ extends Node
 signal improved ## your level or what you wear changed
 const BAG_SLOTS := 100 ## in each tab: equipment, consumables, valuables and cosmetics
 
-func exp_need(lv: int) -> int: return roundi(50.0 * pow(lv, 1.55))
+func exp_need(lv: int) -> int: return roundi(100.0 * pow(lv, 1.55))
 
 func stats_for(p: Dictionary) -> Dictionary:
 	var c: Dictionary = Classes.ALL[p.cls]
@@ -14,6 +14,7 @@ func stats_for(p: Dictionary) -> Dictionary:
 	add.call(c.grow, p.level - 1)
 	if p.get("job", ""): add.call(Jobs.ALL[p.job].mods, 1.0)
 	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
+	add.call(Outfits.bonus(p), 1.0)
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
 	add.call(p.get("elixirs", {}), 1.0)
 	for b in p.get("buffs", {}).values(): add.call(b.stats, 1.0)
@@ -99,6 +100,10 @@ func remove_item(inst: Dictionary, n := 1) -> bool:
 	if b == null or b.n < n: return false
 	b.n -= n
 	if b.n <= 0: Game.p.bag.erase(b)
+	if Items.ALL[inst.id].has("pet") and Game.p.pet == inst.id and not count(inst.id): # sold it, or gave it to a friend
+		Game.p.pet = ""
+		if Game.player: Game.player.walk_pet()
+		Net.share_card()
 	return true
 
 func owns(id: String) -> bool: return count(id) > 0 or (Game.p.equip.values() + Game.p.get("spare", {}).values()).any(func(e): return e and e.id == id)
@@ -122,6 +127,7 @@ func why_not(id: String) -> String:
 	var d: Dictionary = Items.ALL[id]
 	if d.has("classes") and not d.classes.has(Game.p.cls): return Classes.ALL[d.classes[0]].name + " only"
 	if d.has("weapon") and not d.weapon in Classes.of(Game.p).weapons: return "%ss don't use a %s" % [Classes.title(Game.p), Classes.WEAPONS[d.weapon].label.to_lower()]
+	if d.has("armor") and d.armor != Outfits.type_of(Game.p): return "%ss wear %s" % [Classes.ALL[Game.p.cls].name, Outfits.TYPES[Outfits.type_of(Game.p)].to_lower()]
 	return "Needs level %d" % d.level if d.get("level", 1) > Game.p.level else ""
 
 func can_wear(id: String) -> bool: return Items.ALL[id].tab == "equipment" and why_not(id) == ""
@@ -190,6 +196,13 @@ func use_item(inst: Dictionary) -> bool:
 		changed()
 		Sfx.play("level")
 		Game.banner.emit(d.name, Stats.summary(d.elixir) + ", for good", Items.color(inst.id))
+		return true
+	if d.has("pet"):
+		p.pet = "" if p.pet == inst.id else inst.id
+		if Game.player: Game.player.walk_pet()
+		Net.share_card()
+		Sfx.play("discover" if p.pet else "click")
+		Game.toast.emit("%s comes along" % d.name if p.pet else "%s waits in your bag" % d.name)
 		return true
 	if not d.has("use") and not d.has("brew"): return false
 	var e := Items.effect(inst)

@@ -496,3 +496,11 @@ func alpha(kind: String, at: Vector3, facing: float, radius: float, seconds: flo
 	art.rotation.y = facing
 	art.radius = radius
 	art.impact(at, seconds)
+
+const SphinxArt := preload("res://actors/sphinx_art.gd")
+func sphinx(kind: String, at: Vector3, facing: float, radius: float, seconds: float, relay := true) -> void:
+	if relay: Net.tell("sphinx", [kind, at, facing, radius, seconds], true)
+	var art := SphinxArt.new(kind, [])
+	art.rotation.y = facing
+	art.radius = radius
+	art.impact(at, seconds)

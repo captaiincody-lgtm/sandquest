@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--sphinx" in OS.get_cmdline_user_args():
+		await _sphinx()
+		end()
+		print("SPHINX: %d problems" % fails)
+		await _finish()
+		return
 	if "--alpha" in OS.get_cmdline_user_args():
 		await _alpha()
 		end()
@@ -1575,6 +1581,50 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _sphinx() -> void:
+	await veteran("fighter", 14)
+	await cross("sunscar")
+	quiet()
+	var p := Game.player
+	var a := boss_of("sphinx")
+	var stage := world().block(0,0,90,90,58,60)
+	for move in ["swing","slam","pounce","gaze","storm","echo"]:
+		var dist := 9.0 if move in ["pounce","gaze","echo"] else (3.0 if move=="swing" else 4.3)
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		p.invuln = 100
+		a.global_position = Vector3(0,60.05,-dist)
+		a._home = a.global_position
+		a.velocity = Vector3.ZERO
+		a.foe = p
+		a.facing = 0
+		a.state = "chase"
+		var attack: String = "gaze" if move=="echo" else move
+		a._moves = a.def.boss.near.find(attack)
+		a._fars = a.def.boss.far.find(attack)
+		a._cd = 10 if move=="storm" else 0
+		var seen := {}
+		var bolts := {}
+		for i in (168 if attack=="gaze" else 132):
+			if i==10:
+				if move=="storm": a.hp = a.def.hp*.45
+				a.process_mode = Node.PROCESS_MODE_INHERIT
+			await frames(1)
+			if i>15 and a.state=="chase": a.process_mode = Node.PROCESS_MODE_DISABLED
+			for node in Game.fx.get_children():
+				if node is Fx.SphinxArt and node.vertices.size()>0: seen[node.kind] = true
+			for node in get_tree().get_nodes_in_group("temporary"):
+				if node is Shot and node._style=="sunbolt": bolts[node.get_instance_id()] = true
+		if move=="storm":
+			check(a._turned and seen.has("storm") and world().weather.blowing, "Sphinx storm transition")
+		else:
+			check(seen.has(move) and seen.has(attack+"_hit"), "Sphinx %s warning and impact" % move)
+		if attack=="gaze": check(bolts.size()==(13 if move=="echo" else 7), "%s fired %d solar bolts" % [move, bolts.size()])
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(48)
+	stage.queue_free()
 
 func _alpha() -> void:
 	print("The Alpha Wolf")

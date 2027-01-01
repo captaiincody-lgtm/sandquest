@@ -87,6 +87,11 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 	var skill: String = s.opt.get("skill",s._style)
+	if kind == "fire" and skill == "sunbolt":
+		s._model.visible = false
+		var sun := Fx.SphinxArt.new("sunbolt", [])
+		s.add_child(sun)
+		sun.paint(0)
 	if Fx.StarterArt.PROJECTILES.has(kind) and skill==Fx.StarterArt.PROJECTILES[kind]:
 		var aura := Fx.StarterArt.new(kind,[])
 		s.add_child(aura)

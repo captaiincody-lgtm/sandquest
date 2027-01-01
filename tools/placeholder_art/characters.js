@@ -4,8 +4,8 @@ import { FISTS, POWDER, piratePose, pirateWeapon } from './pirates.js';
 export { FISTS, POWDER };
 import { castPose, castArms, castWeapon, CASTS } from './casting.js';
 export { CASTS };
-import { bladePose, bladeArms, bladeWeapon, BLADES } from './blades.js';
-export { BLADES };
+import { veilPose, bladePose, bladeArms, bladeWeapon, VEIL, BLADES } from './blades.js';
+export { BLADES, VEIL };
 import { SALVO, salvoPose, archeryPose, archeryArms, archeryWeapon, ARCHERY } from './archery.js';
 export { ARCHERY };
 import { swingPose } from './two_handed.js';
@@ -262,6 +262,7 @@ function pose(w, anim, f) {
   if (w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};
   if (w === 'martial') return {...base,...martialPose(anim,f)};
   if (w === 'casting') return { ...base, ...castPose(anim,f) };
+  if (w === 'veil') return {...base,...veilPose(anim,f)};
   if (w === 'blades') return { ...base, ...bladePose(anim,f) };
   if (w === 'salvo') return {...base,...salvoPose(anim,f)};
   if (w === 'archery') return { ...base, ...archeryPose(anim,f) };
@@ -337,7 +338,7 @@ export const dressFrame = (cls, slot, w, a, f, dye) => { const [k, ...c] = DRESS
 export function gearFrame([k,...c],w,a,f,id) {
   const g=rig(pose(w,a,f));
   if (w === 'martial' && k === 'shield') return g.p.guard ? mark(body(DUMMY,g),shield(g)) : [];
-  if (w === 'blades' && k === 'dagger_off') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,id,true)));
+  if ((w === 'veil' || w === 'blades') && k === 'dagger_off') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,id,true)));
   const parts=id==="grubtooth_shiv" ? fitReach(relic("daggers",g,true)) : id==="scorpion_fang" ? fitReach(sunRelic("daggers",g,true)) : GEAR[k](g,...c);
   if(armor.has(id)) parts.push(...trim(id,g));
   if(desert.has(id)) parts.push(...sunTrim(id,g));
@@ -348,7 +349,7 @@ export const weaponFrame = (w, a, f, named = false) => {
   if (w === 'fists'||w === 'powder') return mark(body(DUMMY,g),pirateWeapon(g,named));
   if (w === 'martial' && (!g.p.swing || g.p.swing.pole !== (named==='vanguard_spear'))) return [];
   if (w === 'casting') return mark(body(DUMMY,g),castWeapon(g,named));
-  if (w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));
+  if (w === 'veil' || w === 'blades') return mark(body(DUMMY,g),fitReach(bladeWeapon(g,named)));
   if (w === 'archery'||w === 'salvo') return mark(body(DUMMY,g),archeryWeapon(g,named));
   const parts = spares.has(named) ? spare(named, g, { rod, ball }) :
     named ? (desert.has(named) ? sunRelic(w,g) : relic(w,g)) : held(w, g);

@@ -247,7 +247,47 @@ func check_ranger_fixes() -> void:
 	for i in 8:
 		check(Weave.rain_offset(i,1.5,true).length()<=1.12,"Rain of Ruin cluster")
 
+func check_thief_skills() -> void:
+	var fx := Fx.new()
+	add_child(fx)
+	for job in ["rogue","ninja","stalker"]:
+		for id in Jobs.ALL[job].skills:
+			if Jobs.SKILLS[id].type != "active": continue
+			for tick in range(-18,ceili(100*JobSkills.SKILL_TIMES[id])):
+				var pose := JobSkills.skill_pose(id,tick*.01)
+				check(pose[1]>=0 and pose[1]<Doll.PLAYER_ANIMS[pose[0]][2],id+" frame")
+			for variant in ["male","female"]:
+				var hero := Game.new_character("thief",variant)
+				hero.job=job
+				hero.equip.main={"id":Jobs.ALL[job].gift[0]}
+				hero.equip.off={"id":"twinfang"} if job=="rogue" else null
+				for row in 8:
+					var move: String=JobSkills.skill_pose(id,.14)[0]
+					check(Doll.textures(hero,move,row).size()>=(3 if job=="rogue" else 2),id+" layers")
+	for i in 8:
+		check(JobSkills.skill_pose("flurry",.131+i*JobSkills.FLURRY_GAP)==["return_cut" if i%2 else "quick_cut",4],"Flurry "+str(i))
+	for kind in Fx.ThiefArt.LIFE:
+		fx.thief(kind,Vector3.ZERO,0.0)
+		var art := fx.get_child(-1) as Fx.ThiefArt
+		for phase in [.18,.5,.87]:
+			art.paint(phase*art._life)
+			check(art.vertices.size()>0 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" coordinates")
+		art._physics_process(art._life+.01)
+		check(art.is_queued_for_deletion(),kind+" cleanup")
+	for kind in Fx.ThiefArt.STARS:
+		var shot := Shot.new()
+		var art := Fx.ThiefArt.new(kind,[])
+		art.source=shot
+		art.impact(Vector3.ZERO,2)
+		check(art.vertices.size()>0,kind+" star")
+		shot.free()
+		art._physics_process(.01)
+		check(art.is_queued_for_deletion(),kind+" cleanup")
+	fx.free()
+
 func _ready() -> void:
+	check_thief_skills()
 	check_ranger_fixes()
 	check_ranger_art()
 	check_fighter_art()

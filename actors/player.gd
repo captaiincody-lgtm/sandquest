@@ -411,7 +411,7 @@ func quick_use(ids: Array, stat: String) -> void:
 
 # These invulnerable moves have readable silhouettes throughout the dash.
 func _blink() -> bool:
-	return invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and wheel <= 0 and doll.anim not in ["brace","plunge","lance"]
+	return invuln > 0 and _hurt <= 0 and act.get("type") != "roll" and wheel <= 0 and _skill_tail != "assassinate" and doll.anim not in ["brace","plunge","lance"]
 
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:

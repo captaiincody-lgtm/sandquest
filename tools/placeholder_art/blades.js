@@ -73,10 +73,33 @@ export function bladeWeapon(g,id,off=false) {
   q.push(...rod(at(.16),at(len-.15),w,w,steel),
     ...rod(at(len-.15),at(len,tanto ? .055 : 0),w,.01,steel),
     ...rod(at(.19,-w+.01),at(len-.15,-w+.01),.02,.02,'#ffffff'));
+  if(g.p.blades.bomb && !off) {
+    const [x,y,z]=g.L.hand;
+    q.push(ball([x,y+.08,z+.09],.16,"#514675"),ball([x,y+.25,z+.1],.054,"#ffbe48"));
+  }
   if (star && !off) {
     const h=g.L.hand;
     const point=t=>[h[0],h[1]+.08+.16*Math.sin(t),h[2]+.06+.16*Math.cos(t)];
     for(let i=0;i<4;i++) q.push(...rod([h[0],h[1]+.08,h[2]+.06],point(i*Math.PI/2+.3),.07,.01,'#d7e8ff'));
   }
   return g.up(q);
+}
+
+// Hands cross at different heights so the paired edges clear each other.
+export const VEIL=[['scissor_cut',8],['smoke_drop',8],['unfurl',8]];
+export function veilPose(move,f) {
+  const smoke=move==='smoke_drop', cut=move==='scissor_cut';
+  const sequence=cut ? [guard,[-.49,.93,.1,-42,24],pull,[-.45,1.24,.38,-28,23],
+    [-.18,1.16,.58,41,-17],[.21,.91,.45,68,-20],[.04,.74,.36,54,-14],guard] :
+    smoke ? [guard,[-.4,.81,.13,-34,10],pull,[-.65,1.16,.02,-62,18],
+    [-.58,1.01,-.22,-81,4],[-.56,.94,-.17,-63,8],[-.42,.91,.07,-28,12],guard] :
+    [guard,[-.14,.88,.37,24,30],[.05,1.11,.44,42,38],[.1,1.26,.4,53,49],
+    [-.42,1.44,.23,-32,65],[-.7,1.24,.1,-71,28],[-.63,1.04,.14,-61,10],guard];
+  const R=sequence[f],L=mirror(R);
+  if(smoke) L.splice(1,2,[.87,1.21,1.53,1.28,.62,.55,.71,.9][f],[.27,.34,.14,.39,.52,.47,.32,.24][f]);
+  else L[1]-=cut?.26:.14;
+  return {twist:(smoke?[0,17,29,13,-19,-28,-14,0]:[0,-7,-12,-9,0,8,4,0])[f],
+    crouch:(smoke?[.07,.08,.05,.13,.26,.29,.2,.1]:cut?[.1,.18,.23,.16,.09,.14,.15,.08]:[.08,.14,.21,.24,.05,.02,.06,.1])[f],
+    drive:cut?[0,-.06,-.12,.03,.22,.18,.1,0][f]:0,legs:[-37,42],flow:f===4?.96:.38,
+    blades:{R,L,bomb:smoke&&f<4}};
 }

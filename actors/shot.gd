@@ -54,6 +54,8 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 		var seen := o.duplicate()
 		if kind == "arrow" and o.get("opt",{}).get("skill","") in Fx.RangerArt.SHOTS:
 			seen.style = o.opt.skill
+		if kind=="star" and o.get("opt",{}).get("skill","") in Fx.ThiefArt.STARS:
+			seen.style=o.opt.skill
 		seen.erase("opt")
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
@@ -79,6 +81,10 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 	var skill: String = s.opt.get("skill",s._style)
+	if kind=="star" and skill in Fx.ThiefArt.STARS:
+		var star := Fx.ThiefArt.new(skill,[])
+		star.source=s
+		star.impact(from,2.0)
 	if kind == "arrow" and skill in Fx.RangerArt.SHOTS:
 		s._trace = Fx.RangerArt.new(skill,[])
 		s._trace.arrow=s

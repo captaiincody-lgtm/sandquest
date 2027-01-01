@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--thieves" in OS.get_cmdline_user_args():
+		await _jobs(["rogue","ninja","stalker"])
+		end()
+		print("THIEVES: %d problems" % fails)
+		await _finish()
+		return
 	if "--rangers" in OS.get_cmdline_user_args():
 		await _jobs(["crossbowman","bowman","longbowman"])
 		end()
@@ -2153,7 +2159,7 @@ func _gear_and_shop() -> void:
 	var geared := Doll.textures(Game.p, "idle", 0)
 	check(geared.size() > plain.size() and geared.size() <= 12, "worn gear adds layers (%d to %d)" % [plain.size(), geared.size()])
 	for a in Doll.PLAYER_ANIMS:
-		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder","martial","salvo"]: continue # Class-specific poses, tested in player_motion.
+		if Doll.PLAYER_ANIMS[a][0] in ["thrust","swing","sweep","archery","blades","casting","fists","powder","martial","salvo","veil"]: continue # Class-specific poses, tested in player_motion.
 		check(Doll.textures(Game.p, a, 4).size() >= geared.size() - 2, "gear shows during " + a)
 	var menu: Menu = main.menu
 	menu.open()

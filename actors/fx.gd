@@ -437,3 +437,14 @@ func ranger(kind: String, at: Vector3, facing: float) -> void:
 	var art := RangerArt.new(kind,[])
 	art.rotation.y = facing
 	art.impact(at,RangerArt.LIFE[kind])
+
+const ThiefArt := preload("res://actors/thief_art.gd")
+
+func thief(kind: String, at: Vector3, facing: float, beat := 0, source: Node3D = null) -> void:
+	if not ThiefArt.LIFE.has(kind): return
+	Net.tell("thief",[kind,at,facing,beat])
+	var art := ThiefArt.new(kind,[])
+	art.rotation.y = facing
+	art.beat = beat
+	if kind=="black_mist": art.source=source
+	art.impact(at,ThiefArt.LIFE[kind])

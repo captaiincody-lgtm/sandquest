@@ -34,6 +34,9 @@ static func _shake(v := 0.3) -> void: Game.add_shake(v)
 
 # Seconds from the gameplay event. Long sequences can outlive the input lock.
 const SKILL_TIMES := {
+	"flurry":.81,"open_wounds":.39,"blade_dance":.7,
+	"shuriken_spray":.28,"windmill":.37,"smoke_bomb":.38,
+	"black_mist":.55,"assassinate":.34,"night_bloom":.52,
 	"ballista_shot":.34, "explosive_bolt":.28, "repeater":1.52,
 	"arrow_fan":.28, "hawk_strike":.42, "evasive_volley":.5,
 	"skypiercer":.36, "rain_of_ruin":.41, "pinning_shot":.28,
@@ -51,7 +54,36 @@ const RANGER_POSES := {
 	"skypiercer":"loft", "rain_of_ruin":"loft", "pinning_shot":"full_draw"
 }
 
+const FLURRY_GAP := .075
+const DANCE_GAP := .16
+const THIEF_POSES := {
+	"flurry":"quick_cut","open_wounds":"scissor_cut","blade_dance":"blade_turn",
+	"shuriken_spray":"star_cast","windmill":"star_cast","smoke_bomb":"smoke_drop",
+	"black_mist":"unfurl","assassinate":"low_lunge","night_bloom":"unfurl"
+}
+
+static func thief_pose(id: String,t: float) -> Array:
+	var pose: String = THIEF_POSES[id]
+	var duration: float = SKILL_TIMES[id]
+	if id=="flurry":
+		if t<.13: return ["low_lunge",mini(3,int(clampf((t+.18)/.31,0,1)*4))]
+		var cycle := (t-.13)/FLURRY_GAP
+		var cut := mini(7,floori(cycle))
+		var frame: int = [4,5,2,3][int(fposmod(cycle,1.0)*4)]
+		if cut==7: frame=4+mini(3,int((cycle-7)*1.8))
+		return ["return_cut" if cut%2 else "quick_cut",frame]
+	if id=="blade_dance" and t>=0:
+		# Player.spin already rotates the body. Alternate the reach on each beat.
+		return [pose,[4,5,6,3][floori(t*4/DANCE_GAP)%4]]
+	if id=="black_mist":
+		return [pose,[0,1,2,3,2,1,1,0][Player.strike_frame(t+.18,.18,duration+.18)]]
+	var contact := .31 if id=="open_wounds" else .18
+	var f := Player.strike_frame(t+.18,contact,duration+.18)
+	if id=="windmill": f=[0,2,2,3,4,4,5,7][f]
+	return [pose,f]
+
 static func skill_pose(id: String,t: float) -> Array:
+	if THIEF_POSES.has(id): return thief_pose(id,t)
 	if not RANGER_POSES.has(id): return fighter_pose(id,t)
 	var pose: String = RANGER_POSES[id]
 	if id == "repeater" and t>=.01:
@@ -222,13 +254,15 @@ static func _close_in(p: Player, t: Mob, within := 12.0) -> void:
 	if d > 0: p.dash(d / 0.12, 0.12)
 static func flurry(p: Player, m: float, _r: int, t: Mob) -> void:
 	_close_in(p, t)
-	_beats(p, 8, 0.075, func(i):
+	_beats(p, 8, FLURRY_GAP, func(i):
 		if is_instance_valid(t): p.facing = Combat.angle_to(p.global_position, t.global_position)
+		Game.fx.thief("flurry",p.global_position,p.facing,i)
 		_slash(p, 2.6, 70 + i % 2 * 50, "#ffb0c0" if i % 2 else "#ffffff", _o("flurry", m, {"knock": 0.3, "light": i < 7}))
 		Sfx.play("swing"), 0.13)
 static func open_wounds(p: Player, m: float, _r: int, t: Mob) -> void:
 	_close_in(p, t)
 	Game.after(0.13, func():
+		Game.fx.thief("open_wounds",p.global_position,p.facing)
 		var near := t if is_instance_valid(t) and t.hittable() else Combat.aim(p.global_position, p.facing, 3.5)
 		Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 3, 100, Color("#ff2a4a"), 0.3, 0.3)
 		if near == null or Combat.flat_dist(near.global_position, p.global_position) > 4.5: return
@@ -237,8 +271,9 @@ static func open_wounds(p: Player, m: float, _r: int, t: Mob) -> void:
 		_shake())
 static func blade_dance(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.spin = 0.7
-	_beats(p, 4, 0.16, func(_i):
-		_slash(p, 3.6, 360, "#9ad06a", _o("blade_dance", m, {"knock": 0.8, "light": true}))
+	_beats(p, 4, DANCE_GAP, func(i):
+		Game.fx.thief("blade_dance",p.global_position,p.facing,i)
+		_slash(p, 3.6, 360, "#ffb0c0", _o("blade_dance", m, {"knock": 0.8, "light": true}))
 		Sfx.play("swing"))
 
 # ---------- Ninja ----------
@@ -249,6 +284,7 @@ static func windmill(p: Player, m: float, _r: int, _t: Mob) -> void:
 	Shot.fire("star", _hand(p), p.facing, {"speed": 22.0, "range": 13.0, "pierce": 999, "scale": 4.0, "back": true, "opt": _o("windmill", m, {"knock": 2.0})})
 	Sfx.play("heavy")
 static func smoke_bomb(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.thief("smoke_bomb",p.global_position,p.facing)
 	Combat.melee(p.global_position, 0, 4.5, 360, _o("smoke_bomb", m, {"knock": 1.0, "stun": 2.0}))
 	Weave.cast("cloud", p.global_position, 0, ["#4a4458", "#6a6480"], {}, {"big": 1.0, "life": 4.0})
 	p.grant("smoke", 4)
@@ -257,12 +293,14 @@ static func smoke_bomb(p: Player, m: float, _r: int, _t: Mob) -> void:
 
 # ---------- Stalker ----------
 static func black_mist(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Game.fx.thief("black_mist",p.global_position,p.facing,0,p)
 	p.grant("mist", 7.0 + r)
 	Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#1a1426", "#4a3468", "#0c0a14"], 50, {"speed": 3.0, "up": 3.0, "grav": -1.0, "life": 1.0, "size": 0.24})
 	Sfx.play("step")
 static func assassinate(p: Player, m: float, _r: int, t: Mob) -> void:
 	var puff := func(): Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#1a1426", "#7d55a8"], 20, {"grav": -2.0, "speed": 2.0})
 	puff.call()
+	Game.fx.thief("vanish",p.global_position,p.facing)
 	Sfx.play("step")
 	if t == null or Combat.flat_dist(t.global_position, p.global_position) > 14: return p.dash(26, 0.2)
 	var unseen := t.unaware()
@@ -272,11 +310,13 @@ static func assassinate(p: Player, m: float, _r: int, t: Mob) -> void:
 	p.facing = Combat.angle_to(p.global_position, t.global_position)
 	p.invuln = maxf(p.invuln, 0.4)
 	puff.call()
+	Game.fx.thief("assassinate",p.global_position,p.facing)
 	_slashless(p)
 	Combat.strike(t, _o("assassinate", m, {"knock": 1.0, "stun": 0.8}), p.global_position)
 	if unseen: p.cooldowns["assassinate"] = Game.time + 0.4
 static func _slashless(p: Player) -> void: Game.fx.arc(p.global_position + Vector3.UP * 0.9, p.facing, 2.8, 120, Color("#b98aff"), 0.28, 0.25)
 static func night_bloom(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.thief("night_bloom",p.global_position,p.facing)
 	Weave.cast("nova", p.global_position, p.facing, ["#7d55a8", "#1d1628"], _o("night_bloom", m, {"knock": 3.0}), {"big": 1.25})
 	for i in 12: Game.fx.bolt(p.global_position + Vector3.UP * 0.4, p.global_position + Combat.dir(i * TAU / 12) * 4.5 + Vector3.UP * 1.2, Color("#a56bff"))
 

@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--alpha" in OS.get_cmdline_user_args():
+		await _alpha()
+		end()
+		print("ALPHA: %d problems" % fails)
+		await _finish()
+		return
 	if "--starters" in OS.get_cmdline_user_args():
 		await _starters()
 		end()

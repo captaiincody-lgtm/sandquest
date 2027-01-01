@@ -488,3 +488,11 @@ func starter(kind: String, at: Vector3, facing: float, relay := true) -> void:
 	var art := StarterArt.new(kind,[])
 	art.rotation.y=facing
 	art.impact(at,StarterArt.TIMES[kind])
+
+const AlphaArt := preload("res://actors/alpha_art.gd")
+func alpha(kind: String, at: Vector3, facing: float, radius: float, seconds: float, relay := true) -> void:
+	if relay: Net.tell("alpha", [kind, at, facing, radius, seconds], true)
+	var art := AlphaArt.new(kind, [])
+	art.rotation.y = facing
+	art.radius = radius
+	art.impact(at, seconds)

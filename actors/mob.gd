@@ -509,20 +509,25 @@ func _pick_move(far: float) -> bool:
 	if _move == "slam": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
 	if _move == "pounce":
 		_mark = p.global_position
-		Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.boss.slam * 0.75, 360, Color("#ff4a3c"), _t + strike_seconds(def, _move), 0.05)
+		var duration := _t + strike_seconds(def, _move)
+		if id == "alpha_wolf": Game.fx.alpha("pounce", _mark, 0.0, def.boss.slam * .75, duration)
+		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
+	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
+		Game.fx.alpha(_move, global_position, facing, AREA.get(_move, 0.0), _t)
 	match _move:
-		"cleave": Game.fx.warn("cone", global_position, facing, AREA.cleave, _t)
-		"rush": Game.fx.warn("lane", global_position, facing, AREA.rush, _t)
-		"howl": Game.fx.warn("donut", global_position, 0, AREA.howl, _t)
 		"moonfall": for n in 6: Game.after(n * 0.42, func(): # light falls wherever you are standing
 			if not alive() or not is_instance_valid(foe): return
 			var at: Vector3 = foe.global_position + (Vector3.ZERO if n % 2 == 0 else Combat.dir(randf() * TAU) * randf_range(1.5, 3.5))
 			at.y = Game.world.floor_at(at + Vector3.UP)
-			_later(0.95, at, 2.5, 0.8))
+			_later(0.95, at, 2.5, 0.8, true))
 	_again = def.get("combo", 1) - 1 if _move == "swing" else 0
 	if _move != "swing": Sfx.play("roar")
 	return true
+const ALPHA_POSES := {
+	"swing": [0,1,2,3], "cleave": [0,1,2,2,2,3], "rush": [0,1,1,2,1,2,3],
+	"howl": [0,1,2,3,4,4,4,4], "moonfall": [0,1,3,4,4], "pounce": [0,1,2,3,3,3,3]
+}
 const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0} ## meters
 ## Attacks that commit to a direction as they start, so the red shape tells the truth.
 const LOCKED := ["cleave", "rush", "howl", "moonfall"]
@@ -669,10 +674,14 @@ func _pick_art(far: float) -> bool:
 	return false
 
 ## An eruption that shows its ring first.
-func _later(sec: float, at: Vector3, radius: float, share: float) -> void:
-	Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
+func _later(sec: float, at: Vector3, radius: float, share: float, moon := false) -> void:
+	if moon: Game.fx.alpha("moonfall", at, 0.0, radius, sec)
+	else: Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
 	var elem := element() # by the time it lands, it may be doing something else
-	Game.after(sec, func(): if alive(): _erupt(at, radius, might() * share, elem))
+	Game.after(sec, func():
+		if not alive(): return
+		if moon: Game.fx.alpha("moonfall_hit", at, 0.0, radius, .44)
+		_erupt(at, radius, might() * share, elem))
 
 ## The moment a special move lands.
 func _art_lands(at: Vector3) -> void:
@@ -740,6 +749,8 @@ func _strike_from(at: Vector3) -> void:
 	if _art:
 		_art_lands(at)
 		return
+	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
+		Game.fx.alpha(_move + "_hit", at, facing, AREA.get(_move, 0.0), .5 if _move in ["rush", "howl"] else .3)
 	if _move == "slam": _slam(def.boss.slam)
 	elif _move == "cleave":
 		Game.fx.arc(at + Vector3.UP * 0.7, facing, AREA.cleave, 115, Color("#eef4ff"), 0.3, 0.3)
@@ -940,6 +951,10 @@ func _live(delta: float) -> void:
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
+				if id == "alpha_wolf":
+					# Hold the crouch for a leap, lift the muzzle early to call the moon.
+					var keys: Array = ALPHA_POSES[_move]
+					frame = keys[clampi(int(keys.size() * (1.0 - _t / _windup_time)), 0, keys.size()-1)]
 				if buried() and _pulse <= 0:
 					_pulse = 0.08
 					Game.fx.burst(at + Vector3(randf_range(-1.6, 1.6), 0.2, randf_range(-1.6, 1.6)), ["#e8c88a", "#c98f50"], 2, {"speed": 0.8, "up": 3.0, "size": 0.16})
@@ -957,6 +972,9 @@ func _live(delta: float) -> void:
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
+				if id == "alpha_wolf" and _move == "rush":
+					anim = "move"
+					frame = int((_strike_time - _t) * 32) % 10
 				if _move in ["pounce", "leap"]:
 					var k := 1.0 - maxf(_t, 0) / _strike_time
 					air = sin(k * PI) * 2.6
@@ -976,7 +994,9 @@ func _live(delta: float) -> void:
 					for h in Net.heroes():
 						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()): _landed = true
 				if _t <= 0:
-					if _move == "pounce": _slam(def.boss.slam * 0.75)
+					if _move == "pounce":
+						if id == "alpha_wolf": Game.fx.alpha("pounce_hit", at, facing, def.boss.slam * .75, .4)
+						_slam(def.boss.slam * .75)
 					if _move == "leap": _slam(_art.radius)
 					air = 0.0 if _move in ["pounce", "leap"] else air
 					if _again > 0: # straight into the next cut

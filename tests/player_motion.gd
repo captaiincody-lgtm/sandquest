@@ -337,7 +337,42 @@ func check_thief_skills() -> void:
 		check(art.is_queued_for_deletion(),kind+" cleanup")
 	fx.free()
 
+func check_cartwheel() -> void:
+	for variant in ["male","female"]:
+		var ranger := Game.new_character("ranger",variant)
+		for row in 8:
+			check(Doll.wheel_row(row) not in [0,4],"Cartwheel keeps limbs apart")
+			var layers := Doll.layers(ranger,row in [3,4,5],"wheel")
+			for layer in layers:
+				check(not layer.begins_with("weapon/"),"Cartwheel hands free")
+				if Doll.texture(layer,"base")!=null:
+					check(Doll.texture(layer,"wheel")!=null,"Cartwheel "+layer)
+			check(Doll.textures(ranger,"cartwheel",row).size()>=2,"Cartwheel body and hood")
+
+func check_starters() -> void:
+	for cls in Classes.ALL:
+		for id in Classes.ALL[cls].skills:
+			if Classes.SKILLS[id].type!="active": continue
+			for tick in range(-18,ceili(JobSkills.SKILL_TIMES[id]*100)):
+				var pose := JobSkills.skill_pose(id,tick*.01)
+				check(pose[1]>=0 and pose[1]<Doll.PLAYER_ANIMS[pose[0]][2],id+" frame")
+			for variant in ["male","female"]:
+				var hero := Game.new_character(cls,variant)
+				if id=="shield_bash": hero.equip.main=null
+				for row in 8:
+					check(Doll.textures(hero,JobSkills.STARTER_MOVES[id],row).size()>=2,id+" layers")
+	for kind in Fx.StarterArt.TIMES.keys()+Fx.StarterArt.PROJECTILES.keys():
+		var art := Fx.StarterArt.new(kind,[])
+		art._life=Fx.StarterArt.TIMES.get(kind,0.0)
+		for t in [.02,.11,.18]:
+			art.paint(t)
+			check(art.vertices.size()>0 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" coordinates")
+		art.free()
+
 func _ready() -> void:
+	check_starters()
+	check_cartwheel()
 	check_thief_skills()
 	check_mage_skills()
 	check_ranger_fixes()

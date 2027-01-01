@@ -98,6 +98,30 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--sphinx" in OS.get_cmdline_user_args():
+		await _sphinx()
+		end()
+		print("SPHINX: %d problems" % fails)
+		await _finish()
+		return
+	if "--alpha" in OS.get_cmdline_user_args():
+		await _alpha()
+		end()
+		print("ALPHA: %d problems" % fails)
+		await _finish()
+		return
+	if "--starters" in OS.get_cmdline_user_args():
+		await _starters()
+		end()
+		print("STARTERS: %d problems" % fails)
+		await _finish()
+		return
+	if "--movement" in OS.get_cmdline_user_args():
+		await _movement()
+		end()
+		print("MOVEMENT: %d problems" % fails)
+		await _finish()
+		return
 	if "--pirates" in OS.get_cmdline_user_args():
 		await _jobs(["brawler","gunslinger","bomber"])
 		end()
@@ -186,6 +210,95 @@ func _finish() -> void:
 
 func quiet() -> void:
 	for m in Game.mobs: m.process_mode = Node.PROCESS_MODE_DISABLED
+
+func _starters() -> void:
+	var ranges := {"shield_bash":2.9,"whirlwind":2.6,"piercing_shot":8.0,"arrow_rain":6.4,
+		"shadowstep":5.0,"fan_of_knives":4.0,"fireball":6.7,"frost_nova":3.4,
+		"cannonball":9.5,"anchor_slam":3.2}
+	for cls in Classes.ALL:
+		await start(cls)
+		quiet()
+		var p := Game.player
+		var stage := world().block(0,0,90,90,58,60)
+		for id in Classes.ALL[cls].skills:
+			if not ranges.has(id): continue
+			for mob in Game.mobs: mob.queue_free()
+			Game.mobs.clear()
+			p.global_position=Vector3(0,60.1,0)
+			p.velocity=Vector3.ZERO
+			p.facing=PI
+			p.invuln=100
+			Game.cam_yaw=0
+			Game.p.res=Game.stats.res
+			Game.p.skills[id]=1
+			Game.p.binds=[id,"","","","",""]
+			var target := dummy("coyote",Vector3(0,60.1,-ranges[id]))
+			await frames(10)
+			var hits := 0
+			var hp := target.hp
+			var posed := false
+			await tap("skill_1")
+			for i in 138:
+				await frames(1)
+				if target.hp<hp: hits+=1
+				hp=target.hp
+				if p.doll.anim==JobSkills.STARTER_MOVES[id]: posed=true
+			check(posed and hits>0,id+" pose and damage ("+str(hits)+" hits)")
+			if id=="arrow_rain": check(hits==Skills.WAVES,"Six rain impacts")
+			check(not Game.fx.get_children().any(func(n): return n is Fx.StarterArt),id+" effects retire")
+		stage.queue_free()
+
+func _movement() -> void:
+	var skills := {"fighter":"leap","ranger":"cartwheel","thief":"flash_step","magician":"blink","pirate":"recoil"}
+	for cls in skills:
+		await start(cls)
+		quiet()
+		var stage := world().block(0,0,90,90,58,60)
+		var p := Game.player
+		var id: String = skills[cls]
+		Game.p.skills[id] = 1
+		Game.cam_yaw = 0.0
+		p.global_position = Vector3(0,60.1,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI/2
+		await frames(10)
+		var seen := {}
+		var highest := p.global_position.y
+		for i in 135:
+			if i==5 or (i==21 and id!="leap"): Input.action_press("jump")
+			if (i==8 and id!="leap") or i==27: Input.action_release("jump")
+			if i==14: Input.action_press("move_right")
+			if i==55: Input.action_release("move_right")
+			await frames(1)
+			highest = maxf(highest,p.global_position.y)
+			for art in Game.fx.get_children():
+				if art is Fx.MovementArt and not seen.has(art.kind):
+					seen[art.kind] = art.vertices.size()>0 and art.shades.size()==art.vertices.size()
+		var expected: Array = {"leap":["charge","leap","landing"],"blink":["blink_in","blink_out"],"recoil":["recoil","tumble"]}.get(id,[id])
+		check(expected.all(func(k): return seen.get(k,false)),id+" effects "+str(seen.keys()))
+		check(highest>60.5 and p.is_on_floor() and p.wheel==0 and not p.tumble,id+" lands upright")
+		check(not Game.fx.get_children().any(func(n): return n is Fx.MovementArt),id+" effects retire")
+		if id=="blink":
+			check(not Utility.blink(p),"Blink respects cooldown")
+			p.cooldowns.clear()
+			await tap("jump")
+			await frames(11)
+			var y := p.global_position.y
+			await tap("jump")
+			check(p.global_position.y>y+4.5,"Stationary aerial Blink goes up")
+		if id=="cartwheel":
+			Utility.cartwheel(p)
+			await frames(3)
+			var wheel := Game.fx.get_child(-1) as Fx.MovementArt
+			Game.cam_yaw += PI
+			await frames(3)
+			check(wheel!=null and p.doll.anim=="cartwheel" and p.doll.flip==0 and is_equal_approx(wheel.rotation.y,p._visual_heading()),"Wheel trail keeps its direction when the camera turns")
+			Game.cam_yaw = 0
+			await frames(40)
+			JobSkills.evasive_volley(p,1,1,null)
+			await frames(3)
+			check(p.doll.flip*Player.flip_sign(p.facing,true)>0,"Evasive Volley still flips backward")
+		stage.queue_free()
 
 func _roads() -> void:
 	print("Walking every road")
@@ -405,10 +518,10 @@ func _aiming() -> void:
 	p.facing = PI/2
 	Utility.cartwheel(p)
 	await frames(4)
-	var before := p.doll.flip
+	var before := p.doll.fixed
 	Game.cam_yaw = PI
 	await frames(4)
-	check(before * p.doll.flip > 0 and absf(p.doll.flip) < absf(before), "Camera turn preserves cartwheel direction")
+	check(p.doll.anim=="cartwheel" and p.doll.flip==0 and p.doll.fixed>before, "Camera turn preserves cartwheel direction")
 	await frames(25)
 	check(p.doll.flip == 0, "Cartwheel lands upright")
 	Game.cam_yaw = 0
@@ -1476,6 +1589,50 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _sphinx() -> void:
+	await veteran("fighter", 14)
+	await cross("sunscar")
+	quiet()
+	var p := Game.player
+	var a := boss_of("sphinx")
+	var stage := world().block(0,0,90,90,58,60)
+	for move in ["swing","slam","pounce","gaze","storm","echo"]:
+		var dist := 9.0 if move in ["pounce","gaze","echo"] else (3.0 if move=="swing" else 4.3)
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		p.invuln = 100
+		a.global_position = Vector3(0,60.05,-dist)
+		a._home = a.global_position
+		a.velocity = Vector3.ZERO
+		a.foe = p
+		a.facing = 0
+		a.state = "chase"
+		var attack: String = "gaze" if move=="echo" else move
+		a._moves = a.def.boss.near.find(attack)
+		a._fars = a.def.boss.far.find(attack)
+		a._cd = 10 if move=="storm" else 0
+		var seen := {}
+		var bolts := {}
+		for i in (168 if attack=="gaze" else 132):
+			if i==10:
+				if move=="storm": a.hp = a.def.hp*.45
+				a.process_mode = Node.PROCESS_MODE_INHERIT
+			await frames(1)
+			if i>15 and a.state=="chase": a.process_mode = Node.PROCESS_MODE_DISABLED
+			for node in Game.fx.get_children():
+				if node is Fx.SphinxArt and node.vertices.size()>0: seen[node.kind] = true
+			for node in get_tree().get_nodes_in_group("temporary"):
+				if node is Shot and node._style=="sunbolt": bolts[node.get_instance_id()] = true
+		if move=="storm":
+			check(a._turned and seen.has("storm") and world().weather.blowing, "Sphinx storm transition")
+		else:
+			check(seen.has(move) and seen.has(attack+"_hit"), "Sphinx %s warning and impact" % move)
+		if attack=="gaze": check(bolts.size()==(13 if move=="echo" else 7), "%s fired %d solar bolts" % [move, bolts.size()])
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(48)
+	stage.queue_free()
 
 func _alpha() -> void:
 	print("The Alpha Wolf")

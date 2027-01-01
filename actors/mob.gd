@@ -506,28 +506,37 @@ func _pick_move(far: float) -> bool:
 		_moves += 1
 	else: return false
 	_t = windup_seconds(def, _move) * (0.75 if hp < def.hp * 0.33 else 1.0)
-	if _move == "slam": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
+	if _move == "slam" and id != "sphinx": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
 	if _move == "pounce":
 		_mark = p.global_position
-		Game.fx.arc(_mark + Vector3.UP * 0.2, 0, def.boss.slam * 0.75, 360, Color("#ff4a3c"), _t + strike_seconds(def, _move), 0.05)
+		var duration := _t + strike_seconds(def, _move)
+		if id == "alpha_wolf": Game.fx.alpha("pounce", _mark, 0.0, def.boss.slam * .75, duration)
+		elif id == "sphinx": Game.fx.sphinx("pounce", _mark, 0.0, def.boss.slam * .75, duration)
+		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
+	if id == "sphinx" and _move != "pounce":
+		Game.fx.sphinx(_move, global_position, facing, def.boss.slam, _t)
+	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
+		Game.fx.alpha(_move, global_position, facing, AREA.get(_move, 0.0), _t)
 	match _move:
-		"cleave": Game.fx.warn("cone", global_position, facing, AREA.cleave, _t)
-		"rush": Game.fx.warn("lane", global_position, facing, AREA.rush, _t)
-		"howl": Game.fx.warn("donut", global_position, 0, AREA.howl, _t)
 		"moonfall": for n in 6: Game.after(n * 0.42, func(): # light falls wherever you are standing
 			if not alive() or not is_instance_valid(foe): return
 			var at: Vector3 = foe.global_position + (Vector3.ZERO if n % 2 == 0 else Combat.dir(randf() * TAU) * randf_range(1.5, 3.5))
 			at.y = Game.world.floor_at(at + Vector3.UP)
-			_later(0.95, at, 2.5, 0.8))
+			_later(0.95, at, 2.5, 0.8, true))
 	_again = def.get("combo", 1) - 1 if _move == "swing" else 0
 	if _move != "swing": Sfx.play("roar")
 	return true
+const ALPHA_POSES := {
+	"swing": [0,1,2,3], "cleave": [0,1,2,2,2,3], "rush": [0,1,1,2,1,2,3],
+	"howl": [0,1,2,3,4,4,4,4], "moonfall": [0,1,3,4,4], "pounce": [0,1,2,3,3,3,3]
+}
 const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0} ## meters
 ## Attacks that commit to a direction as they start, so the red shape tells the truth.
 const LOCKED := ["cleave", "rush", "howl", "moonfall"]
 func _slam(radius: float) -> void:
 	var at := global_position
+	if id == "sphinx": Game.fx.sphinx(_move + "_hit", at, facing, radius, .53)
 	Game.fx.ring(at, radius, Color("#ffb14a"), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
 	Sfx.play("boom")
@@ -559,8 +568,10 @@ static func zone_hits(kind: String, at: Vector3, size: float, dmg: float, level:
 			var a := Combat.angle_to(at, p.global_position)
 			if absf(angle_difference(facing, a)) < 0.8 and absf(p.global_position.y - at.y) < 6.0 and p.hurt(dmg, at, level, elem): p.shove(a, 32)
 func _volley(at: Vector3, count: int, spread: float, kind: String, speed: float, reach: float, dmg: float) -> void:
+	var solar := id == "sphinx" and _move == "gaze"
+	if solar: Game.fx.sphinx("gaze_hit", at, facing, 0.0, .12 if count == 7 and hp < def.hp * .5 else .28)
 	for i in count:
-		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1), "level": def.level, "elem": element()})
+		Shot.fire(kind, at + Combat.dir(facing) * 0.6 + Vector3.UP * (0.8 + 0.4 * (grow * def.size - 1.0)), facing + deg_to_rad((i - (count - 1) / 2.0) * spread) + randf_range(-0.05, 0.05), {"style": "sunbolt" if solar else "", "speed": speed, "range": reach, "foe": dmg * randf_range(0.9, 1.1), "level": def.level, "elem": element()})
 	Sfx.play("arrow" if kind in ["arrow", "needle"] else "bolt")
 ## What happens at half health.
 func _turn() -> void:
@@ -570,6 +581,7 @@ func _turn() -> void:
 		_turned = true
 		Game.pop(global_position + Vector3.UP * 5, "Wrong answer.", Color("#ffd23d"), 1.5)
 		Sfx.play("roar")
+		if id == "sphinx": Game.fx.sphinx("storm", global_position, facing, 0.0, 1.4)
 		if Game.world.weather: Game.world.weather.start()
 	elif b.has("drink") and hp < def.hp * b.drink:
 		_turned = true
@@ -669,10 +681,14 @@ func _pick_art(far: float) -> bool:
 	return false
 
 ## An eruption that shows its ring first.
-func _later(sec: float, at: Vector3, radius: float, share: float) -> void:
-	Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
+func _later(sec: float, at: Vector3, radius: float, share: float, moon := false) -> void:
+	if moon: Game.fx.alpha("moonfall", at, 0.0, radius, sec)
+	else: Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
 	var elem := element() # by the time it lands, it may be doing something else
-	Game.after(sec, func(): if alive(): _erupt(at, radius, might() * share, elem))
+	Game.after(sec, func():
+		if not alive(): return
+		if moon: Game.fx.alpha("moonfall_hit", at, 0.0, radius, .44)
+		_erupt(at, radius, might() * share, elem))
 
 ## The moment a special move lands.
 func _art_lands(at: Vector3) -> void:
@@ -740,6 +756,9 @@ func _strike_from(at: Vector3) -> void:
 	if _art:
 		_art_lands(at)
 		return
+	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
+		Game.fx.alpha(_move + "_hit", at, facing, AREA.get(_move, 0.0), .5 if _move in ["rush", "howl"] else .3)
+	if id == "sphinx" and _move == "swing": Game.fx.sphinx("swing_hit", at, facing, 0.0, .32)
 	if _move == "slam": _slam(def.boss.slam)
 	elif _move == "cleave":
 		Game.fx.arc(at + Vector3.UP * 0.7, facing, AREA.cleave, 115, Color("#eef4ff"), 0.3, 0.3)
@@ -757,7 +776,9 @@ func _strike_from(at: Vector3) -> void:
 	elif _move == "moonfall": pass
 	elif _move == "gaze":
 		_volley(at, 7, 13.0, "fire", 13.0, 17.0, hit * 0.8)
-		if hp < def.hp * 0.5: Game.after(0.35, func(): if alive(): _volley(global_position, 6, 13.0, "fire", 13.0, 17.0, hit * 0.8))
+		if hp < def.hp * 0.5:
+			if id == "sphinx": Game.fx.sphinx("echo", at, facing, 0.0, .35)
+			Game.after(0.35, func(): if alive(): _volley(global_position, 6, 13.0, "fire", 13.0, 17.0, hit * 0.8))
 	elif _move == "hex": _erupt(_mark, def.shoots.hex, hit * 1.15)
 	elif def.has("burrow"): _erupt(at, def.burrow.radius, hit)
 	elif def.has("burst"):
@@ -940,6 +961,9 @@ func _live(delta: float) -> void:
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
+				if id in ["alpha_wolf", "sphinx"]:
+					var keys: Array = ALPHA_POSES[_move] if id == "alpha_wolf" else Fx.SphinxArt.POSES[_move]
+					frame = keys[clampi(int(keys.size() * (1.0 - _t / _windup_time)), 0, keys.size()-1)]
 				if buried() and _pulse <= 0:
 					_pulse = 0.08
 					Game.fx.burst(at + Vector3(randf_range(-1.6, 1.6), 0.2, randf_range(-1.6, 1.6)), ["#e8c88a", "#c98f50"], 2, {"speed": 0.8, "up": 3.0, "size": 0.16})
@@ -957,6 +981,9 @@ func _live(delta: float) -> void:
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
+				if id == "alpha_wolf" and _move == "rush":
+					anim = "move"
+					frame = int((_strike_time - _t) * 32) % 10
 				if _move in ["pounce", "leap"]:
 					var k := 1.0 - maxf(_t, 0) / _strike_time
 					air = sin(k * PI) * 2.6
@@ -976,7 +1003,9 @@ func _live(delta: float) -> void:
 					for h in Net.heroes():
 						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()): _landed = true
 				if _t <= 0:
-					if _move == "pounce": _slam(def.boss.slam * 0.75)
+					if _move == "pounce":
+						if id == "alpha_wolf": Game.fx.alpha("pounce_hit", at, facing, def.boss.slam * .75, .4)
+						_slam(def.boss.slam * .75)
 					if _move == "leap": _slam(_art.radius)
 					air = 0.0 if _move in ["pounce", "leap"] else air
 					if _again > 0: # straight into the next cut

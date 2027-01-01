@@ -467,3 +467,40 @@ func pirate(kind: String, at: Vector3, facing: float, beat := 0, relay := true) 
 	art.rotation.y = facing
 	art.beat = beat
 	art.impact(at,PirateArt.LIFE[kind])
+
+const MovementArt := preload("res://actors/movement_art.gd")
+
+func movement(kind: String, at: Vector3, facing: float, who: Node3D) -> void:
+	if not MovementArt.LIFE.has(kind): return
+	Net.tell("movement",[kind,at,facing])
+	var art := MovementArt.new(kind,[])
+	art.rotation.y = facing
+	if kind in ["leap","cartwheel","flash_step","recoil","tumble"]:
+		art.source = who
+		art.path.append(Vector3.ZERO)
+	art.impact(at,MovementArt.LIFE[kind])
+
+const StarterArt := preload("res://actors/starter_art.gd")
+
+func starter(kind: String, at: Vector3, facing: float, relay := true) -> void:
+	if not StarterArt.TIMES.has(kind): return
+	if relay: Net.tell("starter",[kind,at,facing])
+	var art := StarterArt.new(kind,[])
+	art.rotation.y=facing
+	art.impact(at,StarterArt.TIMES[kind])
+
+const AlphaArt := preload("res://actors/alpha_art.gd")
+func alpha(kind: String, at: Vector3, facing: float, radius: float, seconds: float, relay := true) -> void:
+	if relay: Net.tell("alpha", [kind, at, facing, radius, seconds], true)
+	var art := AlphaArt.new(kind, [])
+	art.rotation.y = facing
+	art.radius = radius
+	art.impact(at, seconds)
+
+const SphinxArt := preload("res://actors/sphinx_art.gd")
+func sphinx(kind: String, at: Vector3, facing: float, radius: float, seconds: float, relay := true) -> void:
+	if relay: Net.tell("sphinx", [kind, at, facing, radius, seconds], true)
+	var art := SphinxArt.new(kind, [])
+	art.rotation.y = facing
+	art.radius = radius
+	art.impact(at, seconds)

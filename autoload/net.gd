@@ -639,6 +639,18 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 		"pirate":
 			if args.size()==4 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is int:
 				Game.fx.pirate(args[0],args[1],args[2],clampi(args[3],0,120),false)
+		"alpha":
+			if id == 1 and args.size() == 5 and args[0] is String and args[0].trim_suffix("_hit") in Fx.AlphaArt.MOVES and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is float and args[3] >= 0 and args[3] <= 16 and args[4] is float and args[4] > 0 and args[4] <= 2:
+				Game.fx.alpha(args[0], args[1], args[2], args[3], args[4], false)
+		"sphinx":
+			if id == 1 and args.size() == 5 and args[0] is String and args[0] in Fx.SphinxArt.MOVES and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is float and args[3] >= 0 and args[3] <= 16 and args[4] is float and args[4] > 0 and args[4] <= 2:
+				Game.fx.sphinx(args[0], args[1], args[2], args[3], args[4], false)
+		"starter":
+			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
+				Game.fx.starter(args[0],args[1],args[2],false)
+		"movement":
+			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
+				Game.fx.movement(args[0],args[1],args[2],allies[id])
 		"mage":
 			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
 				Game.fx.mage(args[0],args[1],args[2])

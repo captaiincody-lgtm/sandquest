@@ -34,6 +34,9 @@ static func _shake(v := 0.3) -> void: Game.add_shake(v)
 
 # Seconds from the gameplay event. Long sequences can outlive the input lock.
 const SKILL_TIMES := {
+	"shield_bash":.39,"whirlwind":.75,"piercing_shot":.33,"arrow_rain":.52,
+	"shadowstep":.37,"fan_of_knives":.42,"fireball":.44,"frost_nova":.46,
+	"cannonball":.38,"anchor_slam":.69,
 	"rushing_barrage":.89, "ground_pound":.74, "cyclone_kick":.94,
 	"fan_the_hammer":.92, "bullet_storm":1.12, "dead_eye":.87,
 	"carpet_bomb":.55, "powder_keg":.49, "minefield":.47,
@@ -131,7 +134,27 @@ static func pirate_pose(id: String,t: float) -> Array:
 	if index==b[0]-1: return [move,3+clampi(int(dt*17),0,2)]
 	return [move,3 if dt<b[1]*.36 else 4 if dt<b[1]*.68 else 2]
 
+const STARTER_MOVES := {
+	"shield_bash":"brace","whirlwind":"attack","piercing_shot":"full_draw","arrow_rain":"loft",
+	"shadowstep":"low_lunge","fan_of_knives":"blade_turn","fireball":"fire_surge",
+	"frost_nova":"storm_cast","cannonball":"draw_right","anchor_slam":"hammer_drop"
+}
+
+static func starter_pose(id: String,t: float) -> Array:
+	var move: String = STARTER_MOVES[id]
+	var f := Player.strike_frame(t+.18,.18,SKILL_TIMES[id]+.18)
+	match id:
+		"shield_bash":
+			f=[0,1,1,2,3,4,5,2][Player.strike_frame(t+.18,.28,.57)]
+		"whirlwind":
+			if t>=0: f=[4,5,6,3][floori(t*4/Skills.SPIN_GAP)%4]
+		"frost_nova","cannonball": f=[0,1,1,2,3,4,4,5][f]
+		"anchor_slam":
+			if t>=0: f=3 if t<.26 else 4 if t<Skills.DROP else 5 if t<.46 else 6 if t<.58 else 7
+	return [move,f]
+
 static func skill_pose(id: String,t: float) -> Array:
+	if STARTER_MOVES.has(id): return starter_pose(id,t)
 	var pirate := pirate_pose(id,t)
 	if pirate: return pirate
 	if MAGE_POSES.has(id):
@@ -278,6 +301,7 @@ static func evasive_volley(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.velocity.y = 6.5
 	p.shove(p.facing + PI, 26)
 	p.invuln = maxf(p.invuln, 0.45)
+	p._wheel_sign = Player.flip_sign(p.facing-Game.cam_yaw,true)
 	p.wheel = 1.0
 	p.zip = Utility.ZIP_TIME
 	Sfx.play("jump")

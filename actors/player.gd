@@ -32,7 +32,8 @@ var _dash_t := 0.0
 var _coyote := 0.0
 var _landing := 0.0
 var _last_step := -1
-var _wheel_sign := 1.0
+var _wheel_sign := 0.0 # Only Evasive Volley rotates the sprite.
+var _wheel_heading := 0.0
 var _aimed: Mob
 var _squared := 0.0        ## keeps you turned toward your aim between attacks
 var swimming := false
@@ -429,7 +430,7 @@ func _blink() -> bool:
 ## Everything friends need to draw you right now. Ally.hear reads it.
 func portrait() -> Array:
 	var flags := int(doll.bashing) | int(swimming) << 1 | int(dead > 0) << 2 | int(act.get("type") == "roll") << 3 | int(_hurt > 0) << 4 | int(_blink()) << 5 | int(sneaking) << 6 | int(boosted("mist")) << 7 | int(boosted("smoke")) << 8
-	return [global_position, facing, velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
+	return [global_position, _visual_heading(), velocity, doll.anim, doll.fixed, float(doll.rate), float(doll.flip), flags, WorldMap.id, float(Game.p.hp / Game.stats.hp), float(Game.p.res / Game.stats.res)]
 
 ## Returns true if the hit landed. `level` is the attacker's, if it's a monster.
 func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
@@ -732,6 +733,7 @@ func _jump() -> void:
 	Sfx.play("jump")
 
 func _touch_down() -> void:
+	if surge and Game.p.cls=="fighter": Game.fx.movement("landing",global_position,facing,self)
 	var rolls := tumble
 	_settle()
 	if rolls: Utility.tumble(self)
@@ -866,10 +868,12 @@ static func flip_sign(view_angle: float, backward: bool) -> float:
 	var side := 1.0 if sin(view_angle) >= 0 else -1.0
 	return -side if backward else side
 
+func _visual_heading() -> float:
+	return _wheel_heading if doll.anim=="cartwheel" else facing
+
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
-	# Lock the spin at takeoff even if the camera crosses the character midair.
-	if wheel == 1.0: _wheel_sign = flip_sign(facing-Game.cam_yaw, act.get("id") == "evasive_volley")
+	# The aerial is baked into the layered poses. Volley has its own backflip.
 	wheel = maxf(0, wheel - delta / 0.5)
 	doll.flip = wheel * TAU * _wheel_sign
 	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0
@@ -910,6 +914,8 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 		doll.play("glide", floori(_crawl))
 		doll.position.y = LYING
 	elif coil > 0.1: doll.play("jump", 3) # crouched and ready
+	elif wheel > 0 and _wheel_sign==0:
+		doll.play("cartwheel",mini(15,int((1.0-wheel)*16)))
 	elif wheel > 0: doll.play("jump", 1)
 	elif not is_on_floor() and (_coyote <= 0 or velocity.y > 1):
 		doll.play("jump", 0 if velocity.y > 3.0 else (1 if velocity.y > -2.0 else 2))
@@ -933,7 +939,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 			elif Game.p.job != "berserker": doll.play("attack", 4)
 	doll.flash(0.65 if _hurt > 0 else 0.0)
 	doll.show_body(not Game.first_person() and not (_blink() and int(Game.time * 18) % 2))
-	doll.tick(delta, facing, global_position.y if is_on_floor() else Game.world.floor_at(global_position))
+	doll.tick(delta, _visual_heading(), global_position.y if is_on_floor() else Game.world.floor_at(global_position))
 
 func _draw_line(to: Vector3, frame: int) -> void:
 	var m: ImmediateMesh = _line.mesh

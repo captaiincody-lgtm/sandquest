@@ -4,6 +4,7 @@ class_name Doll extends Node3D
 
 ## animation -> [sheet, first column, frames, fps]. fps 0 means the caller picks the frame.
 const PLAYER_ANIMS := {
+	"cartwheel": ["wheel",0,16,0.0],
 	"idle": ["base", 0, 8, 4.0], "run": ["base", 8, 10, 18.5],
 	"roll": ["base", 18, 8, 0.0], "jump": ["base", 26, 4, 0.0], "hurt": ["base", 30, 2, 0.0],
 	"tread": ["water", 0, 8, 5.0], "swim": ["water", 8, 8, 10.0],
@@ -41,7 +42,7 @@ const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
 const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
-const COLUMNS := {"base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40, "martial": 32, "salvo": 24, "veil": 24, "brawl": 16}
+const COLUMNS := {"wheel": 16, "base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40, "martial": 32, "salvo": 24, "veil": 24, "brawl": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
 
@@ -134,7 +135,7 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	worn.call("eyes")
 	worn.call("gloves")
 	if back: worn.call("cape")
-	if sheet_name == "water": return out # Keep both hands free without changing equipment.
+	if sheet_name in ["water","wheel"]: return out # Keep both hands free without changing equipment.
 	worn.call("off")
 	if sheet_name == "tools": out.append("tool")
 	else:
@@ -219,11 +220,16 @@ static func torso_row(pose: String, frame: int, row: int) -> int:
 	if not TORSO_TURNS.has(pose): return row
 	return posmod(row + TORSO_TURNS[pose][clampi(frame,0,TORSO_TURNS[pose].size()-1)], 8)
 
+# At a head-on angle the hands and feet would overlap. Show a three-quarter view.
+static func wheel_row(row: int) -> int:
+	return 1 if row==0 else 3 if row==4 else row
+
 func tick(delta: float, facing: float, floor_y: float) -> void:
 	t += delta * rate
 	var a: Array = anims[anim]
 	var f: int = fixed if fixed >= 0 else cycle_frame(t, a[3], a[2])
 	var row := posmod(roundi((facing - Game.cam_yaw) / (PI / 4)), 8)
+	if anim=="cartwheel": row=wheel_row(row)
 	if _creature == "":
 		var me := who if who else Game.p
 		var torso := torso_row(anim,f,row)

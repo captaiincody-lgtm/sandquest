@@ -9,7 +9,6 @@ const VIOLET := Color("#ae70ff")
 const ICE := Color("#64deff")
 const HOT := Color("#ff5829")
 var source: Node3D
-var spin_sign := 1.0
 var path: Array[Vector3] = []
 
 func _physics_process(delta: float) -> void:
@@ -50,11 +49,12 @@ func paint(t: float, _points := {}) -> void:
 		"cartwheel":
 			# Project the wheel into the same plane as the turning sprite.
 			var centre := here+UP*.84
-			var side := Vector3.RIGHT.rotated(UP,Game.cam_yaw-rotation.y)
+			var row := posmod(roundi((rotation.y-Game.cam_yaw)/(PI/4)),8)
+			var side := Vector3.BACK.rotated(UP,(Doll.wheel_row(row)-row)*PI/4)
 			for s in [-1,1]:
 				for i in 13:
-					var a: float = spin_sign*(t*TAU/.5-i*.17)+s*PI/2
-					var b := a-spin_sign*.17
+					var a: float = -t*TAU/.5+i*.17+s*PI/2
+					var b := a+.17
 					var d := side*cos(a)+UP*sin(a)
 					var e := side*cos(b)+UP*sin(b)
 					var k := (1-i/13.0)*minf(1,f*5)

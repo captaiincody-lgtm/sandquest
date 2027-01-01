@@ -60,6 +60,8 @@ static func leap(p: Player) -> void:
 static func cartwheel(p: Player) -> void:
 	_kick(p, Player.leap_height(Player.JUMP), WHEEL_ON)
 	p.zip = ZIP_TIME
+	p._wheel_sign = 0.0
+	p._wheel_heading = p.facing
 	p.wheel = 1.0
 	Game.fx.movement("cartwheel",p.global_position,p.facing,p)
 	Sfx.play("roll")

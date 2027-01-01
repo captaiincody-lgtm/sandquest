@@ -229,8 +229,12 @@ func _movement() -> void:
 			var wheel := Game.fx.get_child(-1) as Fx.MovementArt
 			Game.cam_yaw += PI
 			await frames(3)
-			check(wheel!=null and wheel.spin_sign*p.doll.flip<0,"Wheel trail keeps its direction when the camera turns")
+			check(wheel!=null and p.doll.anim=="cartwheel" and p.doll.flip==0 and is_equal_approx(wheel.rotation.y,p._visual_heading()),"Wheel trail keeps its direction when the camera turns")
 			Game.cam_yaw = 0
+			await frames(40)
+			JobSkills.evasive_volley(p,1,1,null)
+			await frames(3)
+			check(p.doll.flip*Player.flip_sign(p.facing,true)>0,"Evasive Volley still flips backward")
 		stage.queue_free()
 
 func _roads() -> void:
@@ -451,10 +455,10 @@ func _aiming() -> void:
 	p.facing = PI/2
 	Utility.cartwheel(p)
 	await frames(4)
-	var before := p.doll.flip
+	var before := p.doll.fixed
 	Game.cam_yaw = PI
 	await frames(4)
-	check(before * p.doll.flip > 0 and absf(p.doll.flip) < absf(before), "Camera turn preserves cartwheel direction")
+	check(p.doll.anim=="cartwheel" and p.doll.flip==0 and p.doll.fixed>before, "Camera turn preserves cartwheel direction")
 	await frames(25)
 	check(p.doll.flip == 0, "Cartwheel lands upright")
 	Game.cam_yaw = 0

@@ -71,6 +71,34 @@ function tool(kind, h, w) {
   }
 }
 
+// A lateral aerial in the Ranger's travel plane. The front hand reaches first,
+// then the trailing boot passes overhead and leads the recovery.
+export const WHEEL = [['cartwheel',16]];
+function wheelRig(p,R,L) {
+  const f=p.wheel;
+  const roll=[0,9,26,48,74,101,130,162,183,208,237,269,300,329,349,360][f];
+  const turnOut=[0,36,65,83,90,90,90,90,90,90,90,90,83,64,34,0][f];
+  const place=q=>turn(turn(q,rotZ(-roll*D),[0,.94,0]),rotY(-turnOut*D));
+  const reach=(arm,side,angle)=>{
+    const a=angle*D, len=.51+.43*Math.max(0,Math.cos(a));
+    arm.hand=[side*(.31+len*Math.sin(a)),1.06+len*Math.cos(a),.1];
+    arm.elbow=arm.hand.map((v,i)=>(v+arm.sh[i])*.5);
+    arm.elbow[0]+=side*.088;
+  };
+  const arm=[126,76,38,23,13,7,5,4,5,9,18,36,65,90,115,134];
+  reach(L,1,arm[f]);
+  reach(R,-1,arm[15-f]);
+  const spread=[12,20,34,52,69,72,68,59,48,39,30,20,16,14,11,8];
+  const legs=[-1,1].map(side=>{
+    const a=spread[side<0?f:15-f]*D;
+    const hip=[side*.14,.56,0], len=.47+.27*Math.sin(a);
+    const foot=[hip[0]+side*len*Math.sin(a),hip[1]-len*Math.cos(a),.04];
+    const knee=[(hip[0]+foot[0])*.5,(hip[1]+foot[1])*.5,.092];
+    return {hip,knee,foot};
+  });
+  return {p,R,L,legs,low:place,up:place};
+}
+
 // Works out where every joint is for a pose. `up` places upper-body shapes, `low` places legs.
 function rig(p) {
   const arm = (s, a) => { // s: -1 right, 1 left
@@ -88,6 +116,7 @@ function rig(p) {
     return { hip, knee, foot };
   };
   const R = arm(-1, p.armR), L = arm(1, p.armL);
+  if (p.wheel !== undefined) return wheelRig(p,R,L);
   if (p.grip) {
     R.hand[0] *= 0.38;
     L.hand = [0.035, R.hand[1] - Math.cos(p.w*D)*p.grip, R.hand[2] + Math.sin(p.w*D)*p.grip];
@@ -260,6 +289,7 @@ const WORK = {
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
 function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
+  if (w === 'wheel') return {...base,wheel:f};
   if (w === 'brawl'||w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};
   if (w === 'martial') return {...base,...martialPose(anim,f)};
   if (w === 'casting') return { ...base, ...castPose(anim,f) };

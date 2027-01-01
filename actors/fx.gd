@@ -474,7 +474,6 @@ func movement(kind: String, at: Vector3, facing: float, who: Node3D) -> void:
 	if not MovementArt.LIFE.has(kind): return
 	Net.tell("movement",[kind,at,facing])
 	var art := MovementArt.new(kind,[])
-	art.spin_sign = -Player.flip_sign(facing-Game.cam_yaw,false)
 	art.rotation.y = facing
 	if kind in ["leap","cartwheel","flash_step","recoil","tumble"]:
 		art.source = who

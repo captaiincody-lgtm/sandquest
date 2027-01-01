@@ -337,7 +337,20 @@ func check_thief_skills() -> void:
 		check(art.is_queued_for_deletion(),kind+" cleanup")
 	fx.free()
 
+func check_cartwheel() -> void:
+	for variant in ["male","female"]:
+		var ranger := Game.new_character("ranger",variant)
+		for row in 8:
+			check(Doll.wheel_row(row) not in [0,4],"Cartwheel keeps limbs apart")
+			var layers := Doll.layers(ranger,row in [3,4,5],"wheel")
+			for layer in layers:
+				check(not layer.begins_with("weapon/"),"Cartwheel hands free")
+				if Doll.texture(layer,"base")!=null:
+					check(Doll.texture(layer,"wheel")!=null,"Cartwheel "+layer)
+			check(Doll.textures(ranger,"cartwheel",row).size()>=2,"Cartwheel body and hood")
+
 func _ready() -> void:
+	check_cartwheel()
 	check_thief_skills()
 	check_mage_skills()
 	check_ranger_fixes()

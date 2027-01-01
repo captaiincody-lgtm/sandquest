@@ -278,6 +278,7 @@ static func evasive_volley(p: Player, m: float, _r: int, _t: Mob) -> void:
 	p.velocity.y = 6.5
 	p.shove(p.facing + PI, 26)
 	p.invuln = maxf(p.invuln, 0.45)
+	p._wheel_sign = Player.flip_sign(p.facing-Game.cam_yaw,true)
 	p.wheel = 1.0
 	p.zip = Utility.ZIP_TIME
 	Sfx.play("jump")

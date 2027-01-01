@@ -51,7 +51,7 @@ func _ready() -> void:
 	Friends.changed.connect(func():
 		if not visible or mode not in ["friend", "profile", "trade"]: return
 		if mode == "trade" and not Friends.trade: close()
-		else: render.call_deferred())
+		else: (func(): if visible and mode: render()).call_deferred()) # it may have closed by then
 	Net.changed.connect(func(): _stale = true)
 
 func open(m := "menu") -> void:

@@ -570,7 +570,7 @@ func embrace(what: String, friend: Ally) -> void:
 # Used in bag order. The HUD shows whichever comes first.
 static var HEALS := _restores("hp")
 static var TONICS := _restores("res")
-static func _restores(what: String) -> Array: return Items.ALL.keys().filter(func(k): return Items.ALL[k].get("use", {}).has(what))
+static func _restores(what: String) -> Array: return Items.LISTED.keys().filter(func(k): return Items.LISTED[k].get("use", {}).has(what))
 
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)

@@ -874,6 +874,7 @@ func _arms() -> void:
 
 func _cooking_games() -> void:
 	print("Brewing and cooking by hand")
+	check(Life.RARE_FISH.size() > 5 and not Player.HEALS.is_empty() and not Player.TONICS.is_empty(), "the tables made from the item list aren't empty: %d rare fish, %d healing, %d restoring" % [Life.RARE_FISH.size(), Player.HEALS.size(), Player.TONICS.size()])
 	await start("fighter")
 	quiet()
 	Game.p.life.cooking.lv = 5

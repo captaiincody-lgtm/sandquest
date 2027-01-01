@@ -137,7 +137,7 @@ static func fish_in(r: Dictionary) -> String:
 static var RARE_FISH := _rare_fish() ## ordinary fish -> its rare cousin
 static func _rare_fish() -> Dictionary:
 	var out := {}
-	for id in Items.ALL: if Items.ALL[id].has("rare_of"): out[Items.ALL[id].rare_of] = id
+	for id in Items.LISTED: if Items.LISTED[id].has("rare_of"): out[Items.LISTED[id].rare_of] = id
 	return out
 const RARE_CATCH := 0.06
 

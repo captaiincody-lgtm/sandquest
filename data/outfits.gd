@@ -189,7 +189,7 @@ static func refit(d: Dictionary) -> void:
 	var bag := []
 	for b in d.get("bag", []):
 		if Items.ALL.has(b.id) and Items.ALL[b.id].has("armor"): b.id = twin(b.id, want, d)
-		var same := bag.filter(func(q): return Hero.same(q, b))
+		var same := bag.filter(func(q): return q.id == b.id and q.get("plus", 0) == b.get("plus", 0) and q.get("gems", []) == b.get("gems", [])) # not Hero.same: the item table is built from this file, so it can't wait on the hero
 		if same: same[0].n += b.n
 		else: bag.append(b)
 	d.bag = bag

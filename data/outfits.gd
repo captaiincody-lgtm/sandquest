@@ -1,7 +1,7 @@
 class_name Outfits
 ## Armor in matching sets of five, and who can wear it. Every item in here is added to Items.ALL.
-## Light is for magicians and thieves, medium for rangers and pirates, heavy for fighters. Armor with no type (most monster rares,
-## and everything worn on the back, face, ears, neck and fingers) fits anybody.
+## Light is for magicians and thieves, medium for rangers and pirates, heavy for fighters. Monster rares come in all three: see RARES.
+## What goes on the back, face, ears, neck and fingers fits anybody.
 const TYPES := {"light": "Light armor", "medium": "Medium armor", "heavy": "Heavy armor"}
 const WEARS := {"fighter": "heavy", "ranger": "medium", "thief": "light", "magician": "light", "pirate": "medium"}
 const SLOTS := ["head", "chest", "legs", "feet", "gloves"]
@@ -100,14 +100,96 @@ static func bonus_lines(set_id: String) -> Array:
 	var b: Dictionary = SETS[set_id].get("bonus", {})
 	return b.keys().map(func(at): return [at, "%d pieces: %s" % [at, Stats.summary(b[at])]])
 
+# ---------- Monster rares ----------
+## Rare armor from monsters. Each is listed in data/items.gd as its "own" type, and the other two are made from it here, with
+## the same look, the same odds and these names. You only ever find yours.
+const RARES := {
+	"slime_king_crown": {"own": "light", "medium": "Slime King's Cap", "heavy": "Slime King's Helm"},
+	"direclaw_gauntlets": {"own": "heavy", "light": "Direclaw Wraps", "medium": "Direclaw Gloves"},
+	"howling_helm": {"own": "heavy", "light": "Howling Hood", "medium": "Howling Cowl"},
+	"bearhide_cuirass": {"own": "heavy", "light": "Bearhide Robe", "medium": "Bearhide Jerkin"},
+	"pickpocket_gloves": {"own": "light", "medium": "Pickpocket's Grips", "heavy": "Pickpocket's Gauntlets"},
+	"warpaint_greaves": {"own": "heavy", "light": "Warpaint Wrappings", "medium": "Warpaint Chaps"},
+	"gorehorn_helm": {"own": "heavy", "light": "Gorehorn Hood", "medium": "Gorehorn Mask"},
+	"bulwark_sabatons": {"own": "heavy", "light": "Bulwark Slippers", "medium": "Bulwark Boots"},
+	"unbroken_cuirass": {"own": "heavy", "light": "Unbroken Robe", "medium": "Unbroken Jerkin"},
+	"crown_of_teeth": {"own": "heavy", "light": "Circlet of Teeth", "medium": "Mask of Teeth"},
+	"saguaro_crown": {"own": "light", "medium": "Saguaro Hat", "heavy": "Saguaro Helm"},
+	"duneswallower_plate": {"own": "heavy", "light": "Duneswallower Robe", "medium": "Duneswallower Coat"},
+	"scarab_greaves": {"own": "heavy", "light": "Scarab Regent's Kilt", "medium": "Scarab Regent's Leggings"},
+	"sphinx_nemes": {"own": "light", "medium": "Mask of the Sphinx", "heavy": "Helm of the Sphinx"},
+	"jackal_sandals": {"own": "light", "medium": "Jackal Boots", "heavy": "Jackal Sabatons"},
+	"falconer_grips": {"own": "medium", "light": "Falconer's Wraps", "heavy": "Falconer's Gauntlets"},
+	"bronzebound_greaves": {"own": "heavy", "light": "Bronzebound Kilt", "medium": "Bronzebound Leggings"},
+	"bastion_helm": {"own": "heavy", "light": "Bastion Hood", "medium": "Bastion Cap"},
+	"suncaller_mantle": {"own": "light", "medium": "Suncaller's Coat", "heavy": "Suncaller's Plate"},
+	"colossus_gauntlets": {"own": "heavy", "light": "Colossus Wraps", "medium": "Colossus Gloves"},
+}
+## How much of a heavy piece's defense and health the lighter types keep. What they give up comes back as attack.
+const BULK := {"heavy": [1.0, 1.0], "medium": [0.74, 0.8], "light": [0.55, 0.62]}
+const TRADE := [0.35, 0.045]   ## attack for each point of defense and of health
+const TINT := {"light": 16, "medium": 17, "heavy": 18}
+## Adds the other types to the whole item list, and returns it.
+static func with_rares(all: Dictionary) -> Dictionary:
+	for id: String in RARES:
+		var own: String = RARES[id].own
+		var base: Dictionary = all[id].duplicate()
+		base.armor = own
+		base.kin = id
+		base.stats = base.stats.duplicate()
+		var far: bool = base.value >= 250000 and id not in ["howling_helm", "bearhide_cuirass", "gorehorn_helm", "unbroken_cuirass", "crown_of_teeth"] # from the desert
+		var plain: float = base.stats.get("atk", 0) # before any trade
+		if own == "light" and not plain and base.stats.has("def"): # paid up front for the bulk its heavier kin have
+			for i in 2: base.stats.atk = base.stats.get("atk", 0) + roundi(base.stats.get(["def", "hp"][i], 0) * (1.0 / BULK.light[i] - 1.0) * TRADE[i])
+		all[id] = base
+		for type: String in TYPES:
+			if type == own: continue
+			var d := base.duplicate()
+			var s: Dictionary = base.stats.duplicate()
+			var atk := 0.0
+			for i in 2:
+				var k: String = ["def", "hp"][i]
+				var now: float = s.get(k, 0) * BULK[type][i] / BULK[own][i]
+				atk += (s.get(k, 0) - now) * TRADE[i]
+				if s.has(k): s[k] = roundi(now)
+			var hit := roundi(maxf(plain * 0.5, s.get("atk", 0) + atk))
+			if hit > 0: s.atk = hit
+			_flavor(s, type, far)
+			d.name = RARES[id][type]
+			d.armor = type
+			d.stats = s
+			d.look = id
+			d.hue = TINT[type]
+			all[id + "_" + type] = d
+		if not base.stats.has("def") or own != "heavy": _flavor(base.stats, own, far)
+	return all
+## A little of what a type is for.
+static func _flavor(s: Dictionary, type: String, far: bool) -> void:
+	match type:
+		"light": s["resRegen"] = s.get("resRegen", 0) + (3 if far else 1.5)
+		"medium": s["crit"] = s.get("crit", 0) + (4 if far else 2)
+		"heavy": s["def"] = s.get("def", 0) + (6 if far else 3)
+## This rare in the type `who` can wear. Anything else comes back as it was.
+static func fit(id: String, who := {}) -> String:
+	var kin: String = Items.ALL[id].get("kin", "")
+	if not kin: return id
+	var want := type_of(who if who else Game.p)
+	return kin if RARES[kin].own == want else kin + "_" + want
+
 ## The same piece in the type you can wear, for characters from before armor had types.
 const TWINS := {
 	"leather": {"light": "homespun", "heavy": "militia"}, "iron": {"light": "spellwoven", "medium": "studded"}, "sunsteel": {"light": "sunsilk", "medium": "dunehide"},
 }
+static func twin(id: String, want: String, who: Dictionary) -> String:
+	for look in TWINS: if WORN[look].has(id): return id_of(TWINS[look][want], SLOTS[WORN[look].find(id)]) if TWINS[look].has(want) else id
+	return fit(id, who)
 static func refit(d: Dictionary) -> void:
-	var want: String = WEARS[d.cls]
-	for look in TWINS:
-		if not TWINS[look].has(want): continue
-		for i in SLOTS.size():
-			var it: Variant = d.equip.get(SLOTS[i])
-			if it and it.id == WORN[look][i]: it.id = id_of(TWINS[look][want], SLOTS[i])
+	var want := type_of(d)
+	for slot in SLOTS: if d.equip.get(slot) and Items.ALL.has(d.equip[slot].id): d.equip[slot].id = twin(d.equip[slot].id, want, d)
+	var bag := []
+	for b in d.get("bag", []):
+		if Items.ALL.has(b.id) and Items.ALL[b.id].has("armor"): b.id = twin(b.id, want, d)
+		var same := bag.filter(func(q): return Hero.same(q, b))
+		if same: same[0].n += b.n
+		else: bag.append(b)
+	d.bag = bag

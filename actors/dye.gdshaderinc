@@ -19,6 +19,10 @@ vec3 dyed(vec3 c, float code) {
 	else if (n == 14) { lo = vec3(0.04, 0.12, 0.17); mid = vec3(0.10, 0.44, 0.46); hi = vec3(1.0, 0.84, 0.42); } // dune stalker
 	else if (n == 15) { lo = vec3(0.16, 0.24, 0.46); mid = vec3(0.86, 0.86, 0.84); hi = vec3(1.0, 0.99, 0.90); } // high priest
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	if (n >= 16) { // the other types of a monster rare keep their colors, leaning toward linen, hide or steel
+		vec3 lean = n == 16 ? vec3(1.12, 1.02, 1.18) : (n == 17 ? vec3(1.08, 0.86, 0.62) : vec3(0.84, 0.94, 1.1));
+		return clamp(mix(c, lean * (l * 0.9 + 0.08), 0.45), 0.0, 1.0);
+	}
 	vec3 r = l < 0.5 ? mix(lo, mid, l * 2.0) : mix(mid, hi, l * 2.0 - 1.0);
 	return mix(c, r, n > 3 ? 0.76 : 0.9); // sets keep some of their trim
 }

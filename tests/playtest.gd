@@ -2288,14 +2288,27 @@ func _pets() -> void:
 	Game.p.level = 12
 	for s in Outfits.SLOTS: Hero.add_item("hexweaver_" + s)
 	Hero.add_item("iron_helm")
-	check(not Hero.can_wear("iron_helm") and not Hero.can_wear("leather_vest") and Hero.can_wear("hexweaver_chest") and Hero.can_wear("howling_helm"), "thieves wear light armor, and anything without a type")
+	check(not Hero.can_wear("iron_helm") and not Hero.can_wear("leather_vest") and Hero.can_wear("hexweaver_chest") and not Hero.can_wear("howling_helm") and Hero.can_wear("howling_helm_light"), "thieves wear light armor and nothing heavier")
+	check(Items.ALL.keys().all(func(k): return Items.ALL[k].get("slot", "") not in Outfits.SLOTS or Items.ALL[k].has("armor")), "every piece of armor has a type")
+	for kin in Outfits.RARES:
+		var three: Array = Outfits.TYPES.keys().map(func(t): return Items.ALL[Outfits.fit(kin, {"cls": {"light": "thief", "medium": "pirate", "heavy": "fighter"}[t]})])
+		if three[0].armor != "light" or three[1].armor != "medium" or three[2].armor != "heavy" or not (three[0].stats.get("def", 0) <= three[1].stats.get("def", 0) and three[1].stats.get("def", 0) < three[2].stats.def): check(false, "%s in three types: %s" % [kin, three.map(func(q): return q.stats)])
+		for a in three: for b in three: if a != b and b.stats.keys().all(func(k): return a.stats.get(k, 0) >= b.stats[k]): check(false, "%s %s is better than %s in everything %s" % [a.name, a.stats, b.name, b.stats])
+	Game.stats.find = 1e6 # every roll comes up
+	Mob.spoils("bear", Game.player.global_position)
+	await frames(150)
+	check(Game.p.best.bear.found.get("bearhide_cuirass", 0) == 1 and Hero.count("bearhide_cuirass") == 0, "one on the bear's page")
+	Hero.recalc()
+	check(Hero.count("bearhide_cuirass_light") == 1, "a thief finds the light one")
 	for s in Outfits.SLOTS: Hero.equip({"id": "hexweaver_" + s, "plus": 0})
 	check(Outfits.bonus(Game.p).get("atkPct", 0) == 9 and Game.stats.resRegen > 3, "five pieces earn the whole bonus: %s" % [Outfits.bonus(Game.p)])
 	var old := Game.new_character("magician")
-	old.erase("pet")
+	old.erase("fitted")
+	old.bag = [{"id": "gorehorn_helm", "n": 1, "plus": 0}, {"id": "gorehorn_helm_light", "n": 1, "plus": 0}]
 	old.equip.chest = {"id": "iron_cuirass", "plus": 0}
 	Game.upgrade(old)
 	check(old.equip.chest.id == "spellwoven_chest", "an old save's iron turns into the same piece in its own type")
+	check(old.bag.size() == 1 and old.bag[0].id == "gorehorn_helm_light" and old.bag[0].n == 2, "and so do rares in the bag")
 
 ## Drags across a page's crate the way a mouse would.
 func tear(o: BoxOpening, from: float, to: float) -> void:

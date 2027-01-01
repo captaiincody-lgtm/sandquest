@@ -46,6 +46,19 @@ for m in re.finditer(r'^\t"(\w+)": \{"type".*?"look": "(\w+)", "hue": (\d+)',src
     for i,slot in enumerate(SLOTS): crest(dye(Image.open(I+WORN[m[2]][i]+'.png'),int(m[3])),m[1],slot).save(I+'%s_%s.png'%(m[1],slot))
 for new,old,n in [('pharaohs_lance','vanguard_spear',13),('ray_of_noon','stormreach',13),('asps_kiss','moonlit_tanto',14),('jackals_hush','hushblade',14),('crook_of_kings','dawn_scepter',15),('canopic_keg','powder_barrel',15)]:
     dye(Image.open(I+old+'.png'),n,.8).save(I+new+'.png')
+# monster rares in their other types: the lean at the end of dyed(), the same way
+LEAN={'light':(1.12,1.02,1.18),'medium':(1.08,.86,.62),'heavy':(.84,.94,1.1)}
+for m in re.finditer(r'^\t"(\w+)": \{"own": "(\w+)"',src,re.M):
+    for t,k in LEAN.items():
+        if t==m[2]: continue
+        im=Image.open(I+m[1]+'.png').convert('RGBA'); p=im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r,g,b,a=p[x,y]
+                if not a or r+g+b<150: continue
+                l=(r*.3+g*.55+b*.15)/255*.9+.08
+                p[x,y]=tuple(max(0,min(255,int(c*.55+v*l*255*.45))) for c,v in zip((r,g,b),k))+(a,)
+        im.save(I+'%s_%s.png'%(m[1],t))
 # ---------- small drawings, made large and shrunk
 S=8
 def cv(n=32): im=Image.new('RGBA',(n*S,n*S)); return im,ImageDraw.Draw(im)

@@ -116,17 +116,21 @@ func _drops() -> Control:
 		var m := Monsters.tiered(id, dungeon, tier)
 		rows.append(Kit.heading("%s, level %d" % [m.name, m.level]))
 		for q in m.drops: rows.append(_line(menu.tipped(Kit.icon(q.id, 28), {"id": q.id, "plus": 0}), Items.ALL[q.id].name, Items.ALL[q.id].rarity, "", Spoils.percent(minf(1, q.rate * luck))))
-		for q in [[m.rare, Monsters.RARE_RATE], [m.superRare, Monsters.SUPER_RATE]]: rows.append(_line(menu.tipped(Kit.icon(q[0], 28), {"id": q[0], "plus": 0}), Items.ALL[q[0]].name, Items.ALL[q[0]].rarity, "", "%.2f%%" % (q[1] * luck * 100)))
+		for q in [[Outfits.fit(m.rare), Monsters.RARE_RATE], [Outfits.fit(m.superRare), Monsters.SUPER_RATE]]: rows.append(_line(menu.tipped(Kit.icon(q[0], 28), {"id": q[0], "plus": 0}), Items.ALL[q[0]].name, Items.ALL[q[0]].rarity, "", "%.2f%%" % (q[1] * luck * 100)))
 	rows.append(Kit.heading("Any ordinary monster"))
 	for q in Treasure.TABLE: rows.append(_line(Kit.icon(q[0], 28), Items.ALL[q[0]].name, Items.ALL[q[0]].rarity, "", "%.2f%%" % (Treasure.CHANCE * q[1] / Treasure.total() * luck * 100)))
 	rows.append(_line(Kit.icon("elixir_hp", 28), "An elixir, any of them", "legendary", "", "%.2f%%" % (Treasure.ELIXIR * luck * 100)))
 	# what other classes find
 	rows.append(Kit.title("For other classes", 23, Kit.HOT))
-	rows.append(Kit.label("You won't be given these. They're here so you know what your friends are after.", 19, Kit.DIM, true))
+	rows.append(Kit.label("You won't be given these. They're here so you know what your friends are after. Rare armor from monsters comes in every type too.", 19, Kit.DIM, true))
+	for t in Outfits.TYPES:
+		if t == type: continue
+		var k := Spoils.outfit(dungeon, t)
+		var who := Outfits.WEARS.keys().filter(func(c): return Outfits.WEARS[c] == t).map(func(c): return Classes.ALL[c].name.to_lower().replace("thief", "thieve") + "s")
+		rows.append(Kit.heading("%s: the %s set, for %s" % [Outfits.TYPES[t], Outfits.SETS[k].name.trim_suffix("'s"), " and ".join(who)]))
+		rows.append(Kit.row(Outfits.SLOTS.map(func(slot): return menu.tipped(Kit.icon(Outfits.id_of(k, slot), 40), {"id": Outfits.id_of(k, slot), "plus": 0})) + [Kit.label(", ".join(Outfits.bonus_lines(k).map(func(q): return q[1])), 18, Kit.DIM)], 8))
+	rows.append(Kit.heading("Weapons"))
 	var others := []
-	for t in Outfits.TYPES: if t != type: for slot in Outfits.SLOTS:
-		var id := Outfits.id_of(Spoils.outfit(dungeon, t), slot)
-		others.append(menu.tipped(Kit.icon(id, 32), {"id": id, "plus": 0}))
 	for id in Spoils.weapons(dungeon): if not table.any(func(q): return q.id == id): others.append(menu.tipped(Kit.icon(id, 32), {"id": id, "plus": 0}))
 	rows.append(Kit.grid(others, 20, 6))
 	var pick := Kit.row([Kit.label("Tier", 20, Kit.DIM)], 5)

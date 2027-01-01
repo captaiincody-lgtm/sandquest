@@ -185,3 +185,4 @@ Everything here is a stand-in, and all of it can be painted over or replaced fil
 - **The mine and the pyramid course**: `world/mine.gd`, `world/climb.gd` and `things/climbing.gd`, all simple shapes.
 - **Hi-five and hug** borrow three frames of the swimmers' `rise` pose, because everyone's hands are empty in it. They need a pose of their own.
 - **Sounds wanted**: portal hum, page opening, chest fanfare, a stone slab crumbling, a blade going by, a hi-five clap, companion chirps, trade complete.
+- **Monster rares by type**: twenty pieces, such as `bearhide_cuirass`, now have two more types each (`bearhide_cuirass_light`, `bearhide_cuirass_medium`). They wear the original's art leaning toward linen, hide or steel. A folder named for the variant in `worn/` replaces that.

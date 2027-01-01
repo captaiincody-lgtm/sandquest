@@ -1234,10 +1234,10 @@ func _bestiary() -> Control:
 	if b.get("superior", 0): kids.insert(5, Kit.label("%d of those were Superior" % b.superior, 19, Kit.HOT))
 	var drops := []
 	for d in m.drops: drops.append([d.id, "%d%%" % roundi(d.rate * 100), ""])
-	drops.append([m.rare, "1 in %d" % roundi(1 / Monsters.RARE_RATE), "Rare"])
-	drops.append([m.superRare, "1 in %d" % roundi(1 / Monsters.SUPER_RATE), "Super rare"])
+	drops.append([Outfits.fit(m.rare), "1 in %d" % roundi(1 / Monsters.RARE_RATE), "Rare"])
+	drops.append([Outfits.fit(m.superRare), "1 in %d" % roundi(1 / Monsters.SUPER_RATE), "Super rare"])
 	for d in drops:
-		var found: int = b.found.get(d[0], 0)
+		var found: int = b.found.get(Items.ALL[d[0]].get("kin", d[0]), 0)
 		var f := Kit.label("Found %d" % found if found else "Not found", 19, Kit.DIM)
 		f.custom_minimum_size.x = 100
 		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

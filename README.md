@@ -57,7 +57,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **The last chest** rolls for each player alone: a five-piece armor set in your type, weapons you can hold, treasures worth a fortune, a permanent stat, a companion that follows you about, and foil stickers. Press **Drops and odds** in the portal's window for everything in there and how likely it is. Materials, potions, coins and Material Boxes come every time. Leave without opening it and it comes with you.
 
-**Armor types.** Magicians and thieves wear light armor, rangers and pirates medium, fighters heavy. Smiths stock a set for each, and chests only give you your own type. Dungeon sets have bonuses at three and five pieces. Armor with no type, such as most monster rares, fits anyone.
+**Armor types.** Magicians and thieves wear light armor, rangers and pirates medium, fighters heavy. Smiths stock a set for each, and chests only give you your own type. Dungeon sets have bonuses at three and five pieces. Rare armor from monsters comes in all three types as well, and you only find yours.
 
 **Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes that hold raw gems.
 

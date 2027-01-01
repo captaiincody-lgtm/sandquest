@@ -168,8 +168,9 @@ func upgrade(d: Dictionary) -> Dictionary:
 		d.dyes = {}
 		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
 		d.erase("dye")
-	if not d.has("pet"): # armor got types at the same time. What you were wearing becomes the same piece in yours
-		d.pet = ""
+	if not d.has("pet"): d.pet = ""
+	if not d.has("fitted"): # armor got types. Whatever you own becomes the same piece in yours, once
+		d.fitted = true
 		if d.has("equip"): Outfits.refit(d)
 	for k in ["pack", "flair"]: if not d.has(k): d[k] = []
 	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed"]: if not d.has(k): d[k] = {}

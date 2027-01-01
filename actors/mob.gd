@@ -452,9 +452,10 @@ static func _spoils(id: String, at: Vector3, was_superior: bool) -> void:
 	var got := func(item: String, n: int):
 		Loot.drop(item, n, at)
 		var f: Dictionary = Game.p.best[id].found
-		f[item] = f.get(item, 0) + n
+		var kind: String = Items.ALL[item].get("kin", item) # the bestiary counts every type as one
+		f[kind] = f.get(kind, 0) + n
 	for r in def.drops: if randf() < r.rate * luck: got.call(r.id, (randi_range(r.n[0], r.n[1]) if r.has("n") else 1) * times)
-	for r in [[def.rare, Monsters.RARE_RATE], [def.superRare, Monsters.SUPER_RATE]]:
+	for r in [[Outfits.fit(def.rare), Monsters.RARE_RATE], [Outfits.fit(def.superRare), Monsters.SUPER_RATE]]:
 		if randf() < r[1] * luck * times:
 			got.call(r[0], 1)
 			Sfx.play("rare")

@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 4
-const VERSION := 6               ## raise this when a change would confuse an older copy of the game
+const VERSION := 7               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share in a kill
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}

@@ -320,7 +320,7 @@ const LISTED := {
 	"nibs": {"name": "Nibs", "tab": "cosmetics", "value": 20000, "desc": "The smallest goblin in the Warren. He has decided you're in charge.", "rarity": "legendary", "pet": {"sheet": "goblin_warrior", "size": 0.5, "hue": 0.0, "call": "Nibs, the littlest goblin"}},
 	"riddlet": {"name": "Riddlet", "tab": "cosmetics", "value": 120000, "desc": "A sphinx kitten. She has one riddle so far, and she's forgotten the answer.", "rarity": "legendary", "pet": {"sheet": "sphinx", "size": 0.27, "hue": 0.0, "call": "Riddlet, a sphinx kitten"}},
 }
-static var ALL: Dictionary = LISTED.merged(Outfits.items())
+static var ALL: Dictionary = Outfits.with_rares(LISTED.merged(Outfits.items()))
 
 const MAX_PLUS := 10
 

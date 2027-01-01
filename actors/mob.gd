@@ -594,7 +594,14 @@ func _turn() -> void:
 		Sfx.play("drink")
 		Game.pop(global_position + Vector3.UP * 3.6, "Glug glug glug", Color("#b6ff6a"), 1.3)
 const DRINK := 2.4
+func _warlord_impact(at: Vector3, weight: float) -> void:
+	Game.fx.warlord_slam(at, weight)
+	# The normal hurt jolt and this one share a maximum. Whirl gets a softer pulse.
+	Game.add_shake(.26 + weight*.18)
+	Sfx.play("boom", -10.0 if weight < 1 else -5.0)
+
 func _swell() -> void:
+	if id == "sandgoblin_chieftain": _warlord_impact(global_position, 1.55)
 	Game.fx.warlord(self, "grow", .73)
 	_grow_to = def.boss.grow
 	power = def.boss.power
@@ -842,6 +849,7 @@ func _stagger() -> void:
 	_cd = 1.0
 	stun = 3.2
 	Game.fx.warlord(self, "dazed", stun)
+	if id == "sandgoblin_chieftain": Game.fx.warlord_slam(global_position, 1.65)
 	_mark_with("expose", 5.0)
 	_push = Combat.dir(facing + PI) * 6
 	Sfx.play("boom")
@@ -1010,7 +1018,11 @@ func _live(delta: float) -> void:
 				else: go = Combat.dir(facing) * (28.0 if _move == "rush" else 0.0 if _landed and (_move in ["cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
 				if not _landed:
 					for h in Net.heroes():
-						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()): _landed = true
+						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()):
+							if not _landed and id == "sandgoblin_chieftain":
+								var weight := (.8 if _move == "whirl" else 1.0) * (1.0 + .52*(grow-1))
+								_warlord_impact(h.global_position, weight)
+							_landed = true
 				if _t <= 0:
 					if _move == "pounce":
 						if id == "alpha_wolf": Game.fx.alpha("pounce_hit", at, facing, def.boss.slam * .75, .4)

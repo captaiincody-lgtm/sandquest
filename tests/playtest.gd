@@ -1601,7 +1601,8 @@ func _warlord() -> void:
 		p.global_position = Vector3(0,60.05,0)
 		p.velocity = Vector3.ZERO
 		p.facing = PI
-		p.invuln = 100
+		_sturdy()
+		p.invuln = 100 if move=="dazed" else 0
 		a.global_position = Vector3(0,60.05,-dist)
 		a._home = a.global_position
 		a.velocity = Vector3.ZERO
@@ -1613,6 +1614,7 @@ func _warlord() -> void:
 		a._cd = 10 if move=="drink" else 0
 		var seen := {}
 		var lingering_charge := false
+		var impacts := {}
 		var length := 216 if move=="drink" else (162 if attack=="whirl" else 122)
 		for i in length:
 			if i==10:
@@ -1625,7 +1627,11 @@ func _warlord() -> void:
 			for node in Game.fx.get_children():
 				if node is Fx.WarlordArt and not node.is_queued_for_deletion() and node.vertices.size()>0:
 					seen[node.kind] = true
+					if node.kind=="slam":
+						if not impacts.has(node): impacts[node] = node.global_position
+						elif impacts[node]!=node.global_position: check(false, "Slam moved after contact")
 					if move=="dazed" and i>70 and node.kind=="charge_hit": lingering_charge = true
+		check(not impacts.is_empty(), "%s grounded impact" % move)
 		if move=="drink":
 			check(seen.has("drink") and seen.has("grow") and a.grow==2, "Potion and growth")
 		elif move=="dazed":

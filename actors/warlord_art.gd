@@ -11,6 +11,7 @@ const KINDS := ["swing","charge","whirl","swing_hit","charge_hit","whirl_hit","d
 var boss: Mob
 
 func _physics_process(delta: float) -> void:
+	if kind=="slam": return super(delta)
 	if not is_instance_valid(boss) or not boss.alive() or boss.state=="home":
 		queue_free()
 		return
@@ -32,6 +33,7 @@ func paint(t: float, _points := {}) -> void:
 	var fade := 1-p*p
 	var ease := 1.0-pow(1-p,3)
 	match kind:
+		"slam": _slam(p)
 		"swing","swing_hit":
 			for side: int in [-1,1]:
 				if kind=="swing":
@@ -103,3 +105,34 @@ func paint(t: float, _points := {}) -> void:
 				shard(q,X*.22,.07,WHITE)
 				shard(q,F*.22,.07,WHITE)
 	upload()
+
+## A fast compression ring, then split stone and slower ballistic debris.
+## Stays where the hit landed even after the charge runs past.
+func _slam(p: float) -> void:
+	var burst := minf(1, p*4.5)
+	var fade := 1.0-smoothstep(.27,1.0,p)
+	var wave := 1.0-pow(1.0-minf(p*1.55,1),3)
+	var ground := UP*.12
+	for i in 10:
+		var a := TAU*i/10
+		var d := Combat.dir(a)
+		var side := Combat.dir(a+PI/2)
+		var reach := 1.25+.18*((i*7)%5)
+		var knee := ground+(d*.62+side*.16)*burst
+		var tip := ground+d*reach*burst
+		line(ground,knee,.071*fade,Color("#411f25",fade))
+		line(knee,tip,.045*fade,Color("#411f25",fade))
+		line(knee+UP*.03,tip+UP*.03,.025*fade,Color(GOLD,fade))
+		if p<.64:
+			arc(ground+UP*.06,.32+2.1*wave,a,.66,.42*(1-wave)+.08,Color(WHITE,1-p/.64))
+			arc(ground,.22+2.0*wave,a,.66,.49,Color(RED,.86*(1-p/.64)))
+		if p<.22:
+			var flash := 1-p/.22
+			shard(ground+d*(.2+burst*.64), (d+UP*(1.1+i%3*.45))*flash,.19*flash,WHITE if i%2 else GOLD)
+		var k := minf(p*(1.0+.13*(i%4)),1)
+		var lift := 4*k*(1-k)
+		var rock := ground+d*(.32+reach*k)+UP*lift*(.62+.27*(i%3))
+		shard(rock,(d*.21+UP*(.39-k*.62))*fade,.16*fade,Color("#ad6151") if i%2 else Color("#704049"))
+		var dust := ground+d*(.45+wave*reach)+UP*.29*lift
+		shard(dust,side*.44*fade,.24*fade,Color("#db9d64",fade*.72))
+		shard(rock+side*.25+UP*.23,(d+UP*(1-2*k))*.2*fade,.055*fade,GOLD)

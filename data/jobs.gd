@@ -89,7 +89,7 @@ const SKILLS := {
 	"falconry": {"name": "Falconry", "type": "passive", "max": 5, "mods": {"hawk": 14}, "desc": "Your hawk hits harder."},
 	"light_feet": {"name": "Light Feet", "type": "passive", "max": 5, "mods": {"speed": 3, "atkSpeed": 3}, "desc": "Faster on your feet and on the string."},
 	# Longbowman
-	"skypiercer": {"element": "air", "name": "Skypiercer", "type": "active", "max": 5, "cost": 30, "cd": 5, "power": [4.4, 0.7], "show": "line", "desc": "An arrow that flies 48 meters through anything alive."},
+	"skypiercer": {"element": "air", "name": "Skypiercer", "type": "active", "max": 5, "cost": 30, "cd": 5, "power": [4.4, 0.7], "show": "line", "desc": "An arrow arcs onto the aim point, then pierces forward for up to 48 meters in total."},
 	"rain_of_ruin": {"element": "lightning", "name": "Rain of Ruin", "type": "active", "max": 5, "cost": 40, "cd": 8, "power": [1.1, 0.16], "times": 7, "show": "target", "desc": "Heavy arrows pour down on a spot up to 36 meters away."},
 	"pinning_shot": {"element": "ice", "name": "Pinning Shot", "type": "active", "max": 5, "cost": 26, "cd": 6, "power": [2.4, 0.4], "show": "target", "desc": "Pins your target and anything within 3 meters of it for 2 seconds, then slows them."},
 	"far_sight": {"name": "Far Sight", "type": "passive", "max": 5, "mods": {"range": 4, "far": 5}, "desc": "Shoot farther, and get more from the distance."},

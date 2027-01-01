@@ -235,7 +235,20 @@ func check_ranger_art() -> void:
 		check(art.is_queued_for_deletion(),kind+" cleanup")
 	fx.free()
 
+func check_ranger_fixes() -> void:
+	for angle in [-PI/2,PI/2]:
+		var sign_back := Player.flip_sign(angle,true)
+		var top := Basis(Vector3.BACK,sign_back*TAU*.75)*Vector3.UP
+		check(top.x*sin(angle)<0 and sign_back==-Player.flip_sign(angle,false),"Volley backflip")
+	for drop in [Vector2(2,0),Vector2(14,-2),Vector2(36,3)]:
+		check(Shot.sky_path(drop,0)==Vector2.ZERO,"Skypiercer release")
+		check(Shot.sky_path(drop,.5).y>maxf(drop.y,0),"Skypiercer apex")
+		check(Shot.sky_path(drop,1).is_equal_approx(drop),"Skypiercer descent")
+	for i in 8:
+		check(Weave.rain_offset(i,1.5,true).length()<=1.12,"Rain of Ruin cluster")
+
 func _ready() -> void:
+	check_ranger_fixes()
 	check_ranger_art()
 	check_fighter_art()
 	check_fighter_skills()

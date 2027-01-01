@@ -12,6 +12,7 @@ var roll := 0.0         ## how fast it travels ahead
 var hops := 5           ## enemies a chain can reach
 var beat := 0.0         ## seconds between hops
 var form := ""
+var focused := false
 var facing := 0.0
 var parts := {}         ## element -> damage of one strike
 var boon := ""
@@ -78,6 +79,7 @@ func _shape(more: Dictionary) -> void:
 	big = clampf(more.get("big", 1.0), 0.2, 3.0)
 	life = clampf(more.get("life", 0.0), 0.0, 15.0)
 	roll = clampf(more.get("roll", 0.0), 0.0, 12.0)
+	focused = more.get("focused",0) == 1
 	hops = more.get("hops", 5)
 	beat = more.get("beat", 0.0)
 
@@ -247,6 +249,12 @@ func _every(sec: float, delta: float) -> bool:
 	_beat += sec
 	return true
 
+# A tight, repeatable pattern for Rain of Ruin. Ordinary gem rain still scatters.
+static func rain_offset(index: int, size: float, clustered: bool) -> Vector3:
+	if index == 0: return Vector3.ZERO
+	var distance := (.55+.28*(index%3)) if clustered else randf_range(.8,3.4)*size
+	return Combat.dir(index*2.4)*distance
+
 func _step(delta: float) -> void:
 	t += delta
 	match form:
@@ -291,7 +299,7 @@ func _step(delta: float) -> void:
 				if t > 1.9: queue_free()
 				return
 			if not _every(0.19, delta): return
-			var at := global_position + (Vector3.ZERO if _n == 0 else Combat.dir(_n * 2.4) * randf_range(0.8, 3.4) * big)
+			var at := global_position + rain_offset(_n,big,focused)
 			at.y = Game.world.floor_at(at + Vector3.UP)
 			if opt.get("skill") == "rain_of_ruin":
 				Net.speak("hero",at,Game.fx.ranger.bind("rain_of_ruin",at,facing))

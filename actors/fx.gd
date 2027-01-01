@@ -432,7 +432,7 @@ func fighter(kind: String, at: Vector3, facing: float, beat := 0, source: Node3D
 const RangerArt := preload("res://actors/ranger_art.gd")
 
 func ranger(kind: String, at: Vector3, facing: float) -> void:
-	if kind not in ["hawk_strike","launch","rain_of_ruin"]: return
+	if kind not in ["hawk_strike","rain_mark","rain_of_ruin"]: return
 	Net.tell("ranger",[kind,at,facing])
 	var art := RangerArt.new(kind,[])
 	art.rotation.y = facing

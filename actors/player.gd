@@ -821,10 +821,14 @@ func _water_motion(delta: float) -> void:
 		splash.y = WorldMap.WATER + .04
 		Game.fx.burst(splash, ["#bfe6f0", "#edffff"], 3, {"speed": .65, "up": 1.6, "life": .28, "size": .065})
 
+static func flip_sign(view_angle: float, backward: bool) -> float:
+	var side := 1.0 if sin(view_angle) >= 0 else -1.0
+	return -side if backward else side
+
 func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	_line.visible = false
 	# Lock the spin at takeoff even if the camera crosses the character midair.
-	if wheel == 1.0: _wheel_sign = 1.0 if sin(facing - Game.cam_yaw) >= 0 else -1.0
+	if wheel == 1.0: _wheel_sign = flip_sign(facing-Game.cam_yaw, act.get("id") == "evasive_volley")
 	wheel = maxf(0, wheel - delta / 0.5)
 	doll.flip = wheel * TAU * _wheel_sign
 	var pace := Doll.stride(get_real_velocity(), RUN, facing) if moving and is_on_floor() else 0.0

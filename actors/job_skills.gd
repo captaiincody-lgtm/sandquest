@@ -48,7 +48,7 @@ const REPEATER_GAP := .15
 const RANGER_POSES := {
 	"ballista_shot":"siege", "explosive_bolt":"bolt_shot", "repeater":"bolt_shot",
 	"arrow_fan":"triple_shot", "hawk_strike":"hawk_call", "evasive_volley":"snap_shot",
-	"skypiercer":"full_draw", "rain_of_ruin":"loft", "pinning_shot":"full_draw"
+	"skypiercer":"loft", "rain_of_ruin":"loft", "pinning_shot":"full_draw"
 }
 
 static func skill_pose(id: String,t: float) -> Array:
@@ -197,14 +197,19 @@ static func evasive_volley(p: Player, m: float, _r: int, _t: Mob) -> void:
 	for i in 5: Shot.fire("arrow", _hand(p, 1.2), p.facing + (i - 2) * 0.1, {"speed": 38.0, "range": 18.0, "opt": _o("evasive_volley", m, {"knock": 4.0, "light": i > 0})})
 
 # ---------- Longbowman ----------
-static func skypiercer(p: Player, m: float, _r: int, _t: Mob) -> void:
-	Shot.fire("arrow", _hand(p), p.facing, {"speed": 80.0, "range": 48.0, "pierce": 99, "scale": 2.6, "tint": "#c8d8ff", "opt": _o("skypiercer", m, {"knock": 6.0})})
+static func skypiercer(p: Player, m: float, _r: int, t: Mob) -> void:
+	var at := _spot(p,t,14)
+	var angle := Combat.angle_to(p.global_position,at) if t else p.facing
+	p.facing = angle
+	var drop := Vector2(maxf(.25,Combat.flat_dist(p.global_position,at)-.5),at.y-p.global_position.y)
+	Shot.fire("arrow", _hand(p), angle, {"drop":drop,"speed": 80.0, "range": 48.0, "pierce": 99, "scale": 2.6, "tint": "#c8d8ff", "opt": _o("skypiercer", m, {"knock": 6.0})})
 	Game.fx.ring(p.global_position + Vector3.UP * 0.6, 2, Color("#c8d8ff"), 0.3)
 	Sfx.play("arrow")
 	_shake()
 static func rain_of_ruin(p: Player, m: float, _r: int, t: Mob) -> void:
-	Game.fx.ranger("launch",_hand(p),p.facing)
-	Weave.cast("rain", _spot(p, t, 14), p.facing, ["#c8d8ff", "#ffe08a"], _o("rain_of_ruin", m, {"knock": 1.0, "slow": 0.8, "light": true}), {"big": 1.5})
+	var center := _spot(p,t,14)
+	Game.fx.ranger("rain_mark",center,p.facing)
+	Weave.cast("rain", center, p.facing, ["#c8d8ff", "#ffe08a"], _o("rain_of_ruin", m, {"knock": 1.0, "slow": 0.8, "light": true}), {"big": 1.5, "focused": 1})
 	Sfx.play("arrow")
 static func pinning_shot(p: Player, m: float, _r: int, t: Mob) -> void:
 	Shot.fire("arrow", _hand(p), p.facing, {"speed": 64.0, "range": 38.0, "splash": 3.0, "scale": 1.6, "tint": "#8fe9ff", "opt": _o("pinning_shot", m, {"knock": 0.0, "stun": 2.0, "slow": 5.0})})

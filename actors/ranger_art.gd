@@ -2,7 +2,7 @@ extends "res://actors/weave_art.gd"
 ## Trails follow the projectile each tick. Impacts fade at 30 Hz. +Z points downrange.
 const LIFE := {"ballista_shot":.46,"explosive_bolt":.25,"repeater":.16,
 	"arrow_fan":.35,"evasive_volley":.41,"skypiercer":.5,"pinning_shot":.32,
-	"detonate":.66,"snare":1.12,"hawk_strike":.73,"rain_of_ruin":.47,"launch":.44}
+	"detonate":.66,"snare":1.12,"hawk_strike":.73,"rain_of_ruin":.47,"rain_mark":1.78}
 const F := Vector3.BACK
 const X := Vector3.RIGHT
 const AMBER := Color("#ffad35")
@@ -12,6 +12,7 @@ const ICE := Color("#6addff")
 const VIOLET := Color("#a78aff")
 const SHOTS := ["ballista_shot","explosive_bolt","repeater","arrow_fan","evasive_volley","skypiercer","pinning_shot"]
 var arrow: Node3D
+var _path := PackedVector3Array()
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(arrow):
@@ -38,34 +39,34 @@ func paint(t: float, _points := {}) -> void:
 		"detonate": _blast(p)
 		"snare": _snare(p)
 		"hawk_strike": _hawk(p)
-		"launch": _launch(p)
+		"rain_mark": _mark(p)
+		"skypiercer": _sky(p)
 		"rain_of_ruin": _rain(p)
 		_: _trail(p)
 	upload()
 
 func _trail(p: float) -> void:
 	# Leave a short afterimage even if a point-blank arrow dies in one tick.
-	var long := kind=="skypiercer"
 	var heavy := kind=="ballista_shot"
-	var tint := VIOLET if long else AMBER
+	var tint := AMBER
 	if kind=="pinning_shot": tint=ICE
 	elif kind=="explosive_bolt": tint=FLAME
 	elif kind in ["arrow_fan","evasive_volley"]: tint=JADE if kind=="arrow_fan" else ICE
-	var width := (.16 if heavy or long else .064)*(1-p)
+	var width := (.16 if heavy else .064)*(1-p)
 	var head := _end
 	var start := head*maxf(p*.84,1.0-12/maxf(.01,head.length()))
 	line(start,head,width,tint)
 	line(start,head,width*.34,WHITE)
-	shard(head,F*(.51 if heavy or long else .29)*(1-p),width*1.5,WHITE)
-	if heavy or long:
+	shard(head,F*(.51 if heavy else .29)*(1-p),width*1.5,WHITE)
+	if heavy:
 		for i in 2:
 			var prev := start
 			for j in range(1,21):
 				var a := i*PI+j*.49+p*5
 				var u := j*.05
-				var r := (.49 if heavy else .32)*sin(PI*u)
+				var r := .49*sin(PI*u)
 				var pos := start.lerp(head,u)+(X*cos(a)+UP*sin(a))*r
-				line(prev,pos,width*.28,ICE if long else AMBER)
+				line(prev,pos,width*.28,AMBER)
 				prev=pos
 		for j in 3:
 			var center := start.lerp(head,.16+j*.3)
@@ -73,7 +74,7 @@ func _trail(p: float) -> void:
 			for i in 12:
 				var a := i*TAU/12+p
 				var d := UP*cos(a)+X*sin(a)
-				shard(center+d*r,d*(.26 if long and i%3==0 else .1),width*.36,tint)
+				shard(center+d*r,d*.1,width*.36,tint)
 	elif kind=="evasive_volley":
 		arc(-UP*.68,1.45,p*4,3.1,.22,JADE,-.62,1.26)
 	elif kind=="repeater":
@@ -135,18 +136,36 @@ func _hawk(p: float) -> void:
 	shard(center, F*.57-UP*.32,.23,WHITE)
 	arc(UP*.22,3.5*sqrt(p),p*5,TAU,.28,JADE)
 
-func _launch(p:float) -> void:
-	for i in range(-2,3):
-		var d := Vector3(i*.18,1,.55)
-		var tip := d*(1+6*p)
-		line(d*3*p,tip,.059*(1-p),VIOLET)
-		shard(tip,d*.38,.095,WHITE)
+# The glowing shaft follows the actual arc, including the level exit after impact.
+func _sky(p: float) -> void:
+	if _path.is_empty(): _path.append(Vector3.ZERO)
+	if not _path[-1].is_equal_approx(_end): _path.append(_end)
+	if _path.size()>25: _path.remove_at(0)
+	if _path.size()<2: return
+	var axis := _path[-2].direction_to(_end)
+	for i in range(1,_path.size()):
+		var a := _path[i-1]
+		var b := _path[i]
+		var w := float(i)/_path.size()*(1-p)
+		line(a,b,.135*w,VIOLET)
+		line(a,b,.052*w,WHITE)
+		if i%3==0:
+			var d := X*cos(i*2.4)+UP*sin(i*2.4)
+			shard(b+d*(.47-.28*w),UP*.14,.064*w,ICE)
+	shard(_end,axis*.72,.23*(1-p),ICE)
+	line(_end-axis*.7,_end+axis*.52,.051*(1-p),WHITE)
+
+func _mark(p: float) -> void:
+	for i in 8:
+		var a := i*PI/4+p*1.6
+		arc(UP*.12,2.55,a,.68,.14,VIOLET)
+		shard(Combat.dir(a)*2.55+UP*.2,UP*.23,.08,ICE)
 
 func _rain(p:float) -> void:
 	for i in 5:
 		var d := Combat.dir(i*TAU/5)
 		var k := clampf(p*2.4-i*.12,0,1)
-		var tip := d*(1.36 if i else 0.0)+UP*(.12+5.2*(1-k)*(1-k))
+		var tip := d*(1.06 if i else 0.0)+UP*(.12+5.2*(1-k)*(1-k))
 		var shaft := Vector3(.16,1,-.34)
 		line(tip,tip+shaft*1.72,.038,WHITE)
 		line(tip+shaft,tip+shaft*(1.72+1.65*(1-k)),.086,VIOLET)

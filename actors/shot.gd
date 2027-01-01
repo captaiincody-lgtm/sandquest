@@ -28,6 +28,26 @@ var _tt := 0.0
 var _model: MeshInstance3D
 var _spin := false
 var _trace: Fx.RangerArt
+var _drop := Vector2.ZERO # Horizontal distance and height change to Skypiercer's aim point.
+var _airtime := 0.0
+var _flight := 0.0
+var _exit_speed := 0.0
+
+static func sky_path(drop: Vector2, t: float) -> Vector2:
+	var height := 4.4+minf(3.0,drop.x*.115)
+	return drop*t+Vector2(0,4*height*t*(1-t))
+
+func _arc_step(delta: float) -> void:
+	var dir := Combat.dir(rotation.y)
+	if _flight >= _airtime:
+		_airtime = 0
+		v = dir*_exit_speed
+		return
+	var start := sky_path(_drop,_flight/_airtime)
+	_flight = minf(_airtime,_flight+delta)
+	var step := sky_path(_drop,_flight/_airtime)-start
+	v = (dir*step.x+Vector3.UP*step.y)/delta
+
 
 static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> void:
 	if Net.voice:
@@ -45,6 +65,11 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s._kind = kind
 	s.trail = o.get("tint", Gems.ink_name(s.elem) if s.elem else LOOKS[kind][2])
 	s._style = o.get("style","")
+	var drop: Variant = o.get("drop")
+	if kind=="arrow" and drop is Vector2 and drop.is_finite() and drop.x>0:
+		s._drop = drop.clamp(Vector2(.25,-48),Vector2(48,48))
+		s._airtime = .57+s._drop.x*.012
+		s._exit_speed = s.v.length()
 	s._model = model(kind,s._style)
 	s._model.scale = Vector3.ONE * s.fat
 	s._spin = kind in ["fire", "bolt", "spark", "ball", "holy", "cluster", "bomb"]
@@ -62,11 +87,12 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 
 func _physics_process(delta: float) -> void:
 	if _down >= 0: return _burn(delta)
+	if _airtime>0: _arc_step(delta)
 	if _kind == "star": _model.rotation.y += delta * 26
 	if _spin: _model.rotation.z += delta * 8
 	if _kind != "star": _model.rotation.x = -atan2(v.y, Vector2(v.x, v.z).length())
 	var ground := Vector2(v.x, v.z).length()
-	var n := maxi(1, ceili(ground * delta / 0.4))
+	var n := maxi(1, ceili((v.length() if _airtime>0 else ground) * delta / 0.4))
 	for k in n:
 		var was := position
 		v.y -= grav * delta / n
@@ -98,6 +124,7 @@ func _physics_process(delta: float) -> void:
 				return _end()
 			for a in Net.allies.values(): if a.here and a.dead <= 0 and not a.act and Combat.flat_dist(a.global_position, position) < 0.55 and absf(a.global_position.y + 0.8 - position.y) < 1.1: return _end()
 			continue
+		if _airtime>0 and _flight<_airtime*.5: continue
 		if not ghost: Game.world.brush.cut(position, 0.3)
 		if fuse > 0: continue # a bomb on a timer lands first, whoever is in the way
 		for m: Mob in Game.mobs:

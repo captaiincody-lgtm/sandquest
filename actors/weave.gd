@@ -75,7 +75,9 @@ static func cast(kind: String, at: Vector3, angle: float, ink: Array, strike: Di
 	w._shape(more)
 	Game.world.add_child(w)
 	return w
+var _mage := false
 func _shape(more: Dictionary) -> void:
+	_mage = more.get("mage",0)==1 and form in ["pool","cloud","vortex"]
 	big = clampf(more.get("big", 1.0), 0.2, 3.0)
 	life = clampf(more.get("life", 0.0), 0.0, 15.0)
 	roll = clampf(more.get("roll", 0.0), 0.0, 12.0)
@@ -160,7 +162,11 @@ func _tracker() -> Node3D:
 	return point
 
 func _open() -> void:
-	if form in ["wave", "pool", "vortex", "orbit", "aura", "seekers", "brand", "beam"]:
+	if _mage:
+		_art = Fx.MageArt.new(form,inks)
+		add_child(_art)
+		_art.scale = Vector3.ONE * big
+	elif form in ["wave", "pool", "vortex", "orbit", "aura", "seekers", "brand", "beam"]:
 		_art = Art.new(form, inks)
 		add_child(_art)
 		_art.scale = Vector3.ONE * big
@@ -195,6 +201,7 @@ func _open() -> void:
 				_aims.append(null)
 			Sfx.play("bolt")
 		"cloud":
+			if _mage: return
 			for i in 11: _mesh(_ball(randf_range(0.8, 1.5) * big), ink(i), Combat.dir(i * 2.4) * (0.4 + i * 0.32) * big + Vector3.UP * randf_range(0.4, 1.5), 0.26)
 			_mesh(_plate(4.5 * big, 4.25 * big), ink(0), Vector3.UP * 0.1, 0.6)
 		"keg":
@@ -290,6 +297,8 @@ func _step(delta: float) -> void:
 			if m == null: return _end()
 			var to := m.global_position + Vector3.UP * (0.9 + m.air)
 			Net.speak("hero", from, func(): Game.fx.bolt(from, to, ink(_n)))
+			if opt.get("skill") == "chain_lightning":
+				Net.speak("hero",to,Game.fx.mage.bind("chain_lightning",to,facing))
 			_hit[m] = t
 			_aims.append(to)
 			_n += 1

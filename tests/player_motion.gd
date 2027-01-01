@@ -121,6 +121,28 @@ func check_thief_moves() -> void:
 	check(fx.get_child_count() == 1,"Blade trails retired")
 	fx.queue_free()
 
+func check_mage_skills() -> void:
+	for job in Shot.MAGIC:
+		for id in Jobs.ALL[job].skills:
+			if Jobs.SKILLS[id].type != "active": continue
+			for tick in range(-18,ceili(100*JobSkills.SKILL_TIMES[id])):
+				var pose := JobSkills.skill_pose(id,tick*.01)
+				check(pose[1]>=0 and pose[1]<Doll.PLAYER_ANIMS[pose[0]][2],id+" frame")
+			for variant in ["male","female"]:
+				var hero := Game.new_character("magician",variant)
+				hero.job=job
+				hero.equip.main={"id":Jobs.ALL[job].gift[0]}
+				for row in 8:
+					check(Doll.textures(hero,JobSkills.skill_pose(id,0)[0],row).size()>=2,id+" layers")
+	for kind in Fx.MageArt.LIFE.keys()+["pool","cloud","vortex","glacial_lances"]:
+		var art := Fx.MageArt.new(kind,[])
+		art._life=Fx.MageArt.LIFE.get(kind,1.0)
+		for phase in [.0,.18,.5,.87]:
+			art.paint(phase*art._life)
+			check(art.vertices.size()>0 and art.vertices.size()==art.shades.size(),kind+" mesh")
+			check(Array(art.vertices).all(func(v:Vector3): return v.is_finite()),kind+" coordinates")
+		art.free()
+
 func check_magic() -> void:
 	for job in Shot.MAGIC:
 		for kind in Jobs.ALL[job].weapons:
@@ -288,6 +310,7 @@ func check_thief_skills() -> void:
 
 func _ready() -> void:
 	check_thief_skills()
+	check_mage_skills()
 	check_ranger_fixes()
 	check_ranger_art()
 	check_fighter_art()

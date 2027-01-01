@@ -448,3 +448,12 @@ func thief(kind: String, at: Vector3, facing: float, beat := 0, source: Node3D =
 	art.beat = beat
 	if kind=="black_mist": art.source=source
 	art.impact(at,ThiefArt.LIFE[kind])
+
+const MageArt := preload("res://actors/mage_art.gd")
+
+func mage(kind: String, at: Vector3, facing: float) -> void:
+	if not MageArt.LIFE.has(kind): return
+	Net.tell("mage",[kind,at,facing])
+	var art := MageArt.new(kind,[])
+	art.rotation.y = facing
+	art.impact(at,MageArt.LIFE[kind])

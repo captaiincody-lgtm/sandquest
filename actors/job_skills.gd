@@ -34,6 +34,9 @@ static func _shake(v := 0.3) -> void: Game.add_shake(v)
 
 # Seconds from the gameplay event. Long sequences can outlive the input lock.
 const SKILL_TIMES := {
+	"wildfire":.42,"toxic_cloud":.41,"cinder_cyclone":.54,
+	"chain_lightning":.37,"glacial_lances":.31,"tidal_burst":.46,
+	"mending_light":.52,"blessing":.62,"condemn":.38,"radiant_burst":.5,
 	"flurry":.81,"open_wounds":.39,"blade_dance":.7,
 	"shuriken_spray":.28,"windmill":.37,"smoke_bomb":.38,
 	"black_mist":.55,"assassinate":.34,"night_bloom":.52,
@@ -52,6 +55,20 @@ const RANGER_POSES := {
 	"ballista_shot":"siege", "explosive_bolt":"bolt_shot", "repeater":"bolt_shot",
 	"arrow_fan":"triple_shot", "hawk_strike":"hawk_call", "evasive_volley":"snap_shot",
 	"skypiercer":"loft", "rain_of_ruin":"loft", "pinning_shot":"full_draw"
+}
+
+# Four anticipation beats, then release and recovery on the casting sheets.
+const MAGE_POSES := {
+	"wildfire":["fire_surge",[0,1,2,3,4,5,6,7]],
+	"toxic_cloud":["ember_cast",[0,1,1,2,3,3,4,5]],
+	"cinder_cyclone":["fire_surge",[0,1,2,3,4,3,4,7]],
+	"chain_lightning":["storm_cast",[0,1,2,2,3,4,3,5]],
+	"glacial_lances":["spark_cast",[0,1,1,2,3,3,4,5]],
+	"tidal_burst":["storm_cast",[0,1,1,2,3,3,4,5]],
+	"mending_light":["sun_cast",[0,0,1,1,2,2,1,0]],
+	"blessing":["sun_smite",[0,1,2,2,3,3,3,7]],
+	"condemn":["sun_smite",[0,1,2,3,4,5,6,7]],
+	"radiant_burst":["sun_cast",[0,1,2,2,3,3,4,5]]
 }
 
 const FLURRY_GAP := .075
@@ -83,6 +100,10 @@ static func thief_pose(id: String,t: float) -> Array:
 	return [pose,f]
 
 static func skill_pose(id: String,t: float) -> Array:
+	if MAGE_POSES.has(id):
+		var keys: Array = MAGE_POSES[id]
+		var f := Player.strike_frame(t+.18,.18,SKILL_TIMES[id]+.18)
+		return [keys[0],keys[1][f]]
 	if THIEF_POSES.has(id): return thief_pose(id,t)
 	if not RANGER_POSES.has(id): return fighter_pose(id,t)
 	var pose: String = RANGER_POSES[id]
@@ -322,13 +343,13 @@ static func night_bloom(p: Player, m: float, _r: int, _t: Mob) -> void:
 
 # ---------- Blaze Mage ----------
 static func wildfire(p: Player, m: float, _r: int, t: Mob) -> void:
-	Weave.cast("pool", _spot(p, t, 7), p.facing, ["#ff5a1a", "#ffb03a", "#ff8a2e"], _o("wildfire", m, {"knock": 0.0, "light": true}), {"big": 1.3, "life": 8.0})
+	Weave.cast("pool", _spot(p, t, 7), p.facing, ["#ff5a1a", "#ffb03a", "#ff8a2e"], _o("wildfire", m, {"knock": 0.0, "light": true}), {"big": 1.3, "life": 8.0, "mage": 1})
 	Sfx.play("boom")
 static func toxic_cloud(p: Player, m: float, _r: int, t: Mob) -> void:
-	Weave.cast("cloud", _spot(p, t, 7), p.facing, ["#5fae3a", "#9ae05a", "#3f7a3a"], _o("toxic_cloud", m, {"knock": 0.0, "slow": 0.8, "light": true}), {"big": 1.0, "life": 10.0})
+	Weave.cast("cloud", _spot(p, t, 7), p.facing, ["#5fae3a", "#9ae05a", "#3f7a3a"], _o("toxic_cloud", m, {"knock": 0.0, "slow": 0.8, "light": true}), {"big": 1.0, "life": 10.0, "mage": 1})
 	Sfx.play("splash")
 static func cinder_cyclone(p: Player, m: float, _r: int, _t: Mob) -> void:
-	Weave.cast("vortex", p.global_position + Combat.dir(p.facing) * 3, p.facing, ["#ff7a3a", "#e4fff4", "#ffc84a"], _o("cinder_cyclone", m, {"knock": 3.0, "light": true}), {"big": 0.85, "life": 6.0, "roll": 2.6})
+	Weave.cast("vortex", p.global_position + Combat.dir(p.facing) * 3, p.facing, ["#ff7a3a", "#e4fff4", "#ffc84a"], _o("cinder_cyclone", m, {"knock": 3.0, "light": true}), {"big": 0.85, "life": 6.0, "mage": 1, "roll": 2.6})
 	Sfx.play("swing")
 
 # ---------- Blitz Mage ----------
@@ -345,28 +366,33 @@ static func glacial_lances(p: Player, m: float, _r: int, t: Mob) -> void:
 		Shot.fire("lance", _hand(p, 1.3), a, {"speed": 58.0, "range": 20.0, "pierce": 1, "opt": _o("glacial_lances", m, {"knock": 1.0, "slow": 2.5, "stun": 1.0 if randf() < 0.25 else 0.0, "light": i > 0})})
 	Sfx.play("frost")
 static func tidal_burst(p: Player, m: float, _r: int, _t: Mob) -> void:
+	Game.fx.mage("tidal_burst",p.global_position,p.facing)
 	Weave.cast("nova", p.global_position, p.facing, ["#4f9dff", "#c8f0ff"], _o("tidal_burst", m, {"knock": 9.0}), {"big": 6.0 / 3.6})
 	Game.fx.ring(p.global_position, 6, Color("#4f9dff"), 0.6)
 	Sfx.play("splash")
 
 # ---------- Cleric ----------
 static func mending_light(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Game.fx.mage("mending_light",p.global_position,p.facing)
 	Net.aid("heal", p.global_position, 14, (0.19 + 0.05 * r) * (1.0 + Game.stats.get("mend", 0.0) / 100.0), Game.stats.hp)
 	Game.fx.ring(p.global_position, 14, Color("#fff0a8"), 0.7)
 	Game.fx.burst(p.global_position + Vector3.UP, ["#fff0a8", "#9aff9a"], 40, {"speed": 6.0, "up": 6.0, "grav": -2.0, "life": 0.9})
 	Sfx.play("rare")
 static func blessing(p: Player, _m: float, r: int, _t: Mob) -> void:
+	Game.fx.mage("blessing",p.global_position,p.facing)
 	Net.aid("blessing", p.global_position, 14, 16.0 + 4 * r, 0.0)
 	Game.fx.ring(p.global_position, 14, Color("#ffd23d"), 0.7)
 	Sfx.play("level")
 static func condemn(p: Player, m: float, _r: int, t: Mob) -> void:
 	var at := _spot(p, t)
+	Game.fx.mage("condemn",at,p.facing)
 	Game.fx.ring(at, 5, Color("#a56bff"), 0.5)
 	Game.fx.ring(at, 3, Color("#fff0a8"), 0.5)
 	for q: Mob in Game.mobs.duplicate(): if q.hittable() and Combat.flat_dist(q.global_position, at) < 5 + 0.4 * q.girth(): Combat.strike(q, _o("condemn", m, {"knock": 0.5, "slow": 5.0, "light": true, "marks": {"expose": 1.0, "holy": 0.01}}), p.global_position)
 	Sfx.play("frost")
 static func radiant_burst(p: Player, m: float, _r: int, t: Mob) -> void:
 	var at := _spot(p, t)
+	Game.fx.mage("radiant_burst",at,p.facing)
 	for i in 3: Game.fx.bolt(at + Vector3(randf_range(-0.6, 0.6), 8, randf_range(-0.6, 0.6)), at, Color("#fff6cf"))
 	Weave.cast("nova", at, p.facing, ["#fff0a8", "#ffffff"], _o("radiant_burst", m, {"knock": 4.0}), {"big": 1.25})
 

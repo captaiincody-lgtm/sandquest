@@ -33,6 +33,28 @@ func paint(t: float, _points := {}) -> void:
 		"radiant_burst": _sun(p)
 	upload()
 
+# A wide base splits into two tapering tongues. Phase lags toward the tips.
+func _flame(at: Vector3, h: float, phase: float, lean: float) -> void:
+	var side := Vector3.RIGHT.rotated(UP,Game.cam_yaw)
+	var bend := side*(.16*sin(phase)+lean)
+	var tip := at+(UP+bend+side*.15*sin(phase-2))*h
+	var waist := at+(UP*.52+bend*.57+side*.11*sin(phase+1))*h
+	var foot := at+UP*.16*h
+	var w := side*h*.25
+	var red := Color("#ff3815")
+	var hot := Color("#ff9516")
+	tri(at-w*.64,foot-w,waist,red)
+	tri(at+w*.64,foot+w,waist,red)
+	tri(at-w*.64,at+w*.64,waist,hot)
+	tri(foot-w,foot+w,waist+w*.47,AMBER)
+	tri(foot-w,waist-w*.5,waist+w*.47,AMBER)
+	tri(waist-w*.5,waist+w*.47,tip,AMBER)
+	tri(foot-w,foot,waist-w*(.86+.4*cos(phase)),hot)
+	tri(foot-w*.71,foot+w*.8,waist+w*.17,hot)
+	tri(foot,waist+w*.24,tip.lerp(waist,.33),hot)
+	tri(at-w*.49,at+w*.49,waist+UP*h*.09,GOLD)
+	tri(at-w*.31,at+w*.31,foot+UP*h*.14,WHITE)
+
 func _fire(t: float) -> void:
 	for i in 3:
 		arc(UP*.1,3.2,i*TAU/3-t,2.12,.18,GOLD)
@@ -41,10 +63,9 @@ func _fire(t: float) -> void:
 		var d := Combat.dir(i*2.4)
 		var k := fposmod(i*.382+t*(1.25+i%4*.16),1)
 		var base := d*(.42+2.5*sqrt(fposmod(i*.73,1)))+UP*.16
-		var h := sin(k*PI)*(.74+.31*sin(i*4.2+t*5))
-		var axis := UP*h+d*.24*h+d.cross(UP)*sin(t*9+i)*h*.34
-		shard(base+UP*h*.34,axis,.25*h,AMBER)
-		shard(base+UP*h*.24,axis*.65,.18*h,GOLD)
+		var phase := i*4.2+t*(8+i%5)
+		var h := (.91+.32*sin(phase)+.21*sin(phase*1.7))*(.79+.09*(i%5))
+		_flame(base,h,phase,.07*cos(i))
 		shard(base+UP*(.4+k*2)+d*k*.32,UP*.11,.054*(1-k),WHITE)
 
 func _venom(t: float) -> void:
@@ -76,7 +97,10 @@ func _twister(t: float) -> void:
 	for i in 33:
 		var k := fposmod(i*.377+t*.81,1)
 		var d := Combat.dir(i*2.4+k*7.8-t*7)
-		shard(d*(.65+k*2.79)+UP*(.16+k*4.8),UP*.31-d.cross(UP)*.36,.11,WHITE if i%4==0 else GOLD)
+		var base := d*(.49+k*2.58)+UP*(.31+k*4.48)
+		var flow := d.cross(UP).dot(Vector3.RIGHT.rotated(UP,Game.cam_yaw))
+		_flame(base,sin(PI*k)*(1.22+.31*sin(i*2+t*11)),i+t*10,flow*.81)
+		shard(base+d*.32+UP*.65,UP*.14,.046,WHITE if i%4==0 else GOLD)
 
 func _crack(p: float) -> void:
 	var a := UP*5

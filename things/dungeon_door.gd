@@ -96,8 +96,8 @@ func _portal() -> void:
 	beam.material_override = Fx.flat(Color(Color(ink[1]), 0.13))
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beam)
-	_sign("DUNGEON", 8.0, 110, Color(ink[2]))
-	_sign(info.NAME, 7.25, 84, Color.WHITE)
+	_sign("DUNGEON", 8.45, 110, Color(ink[2]))
+	_sign(info.NAME, 7.7, 84, Color.WHITE)
 	_light.light_color = Color(ink[1]).lightened(0.2)
 	_light.omni_range = 13
 	_light.position = Vector3(0, 3, 2)

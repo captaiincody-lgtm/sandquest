@@ -504,3 +504,19 @@ func sphinx(kind: String, at: Vector3, facing: float, radius: float, seconds: fl
 	art.rotation.y = facing
 	art.radius = radius
 	art.impact(at, seconds)
+
+const WarlordArt := preload("res://actors/warlord_art.gd")
+func warlord(boss: Mob, kind: String, seconds: float, relay := true) -> void:
+	if boss.id != "sandgoblin_chieftain": return
+	if relay: Net.tell("warlord", [boss.nid, kind, seconds], true)
+	var art := WarlordArt.new(kind, [])
+	art.boss = boss
+	art.rotation.y = boss.facing
+	art.scale = Vector3.ONE*boss.grow
+	art.impact(boss.global_position, seconds)
+
+func warlord_slam(at: Vector3, weight: float, relay := true) -> void:
+	if relay: Net.tell("warlord_slam", [at, weight], true)
+	var art := WarlordArt.new("slam", [])
+	art.scale = Vector3.ONE*weight
+	art.impact(at, .43+.06*weight)

@@ -99,6 +99,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--warlord" in OS.get_cmdline_user_args():
+		await _warlord()
+		end()
+		print("WARLORD: %d problems" % fails)
+		await _finish()
+		return
 	if "--sphinx" in OS.get_cmdline_user_args():
 		await _sphinx()
 		end()
@@ -1592,6 +1598,59 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _warlord() -> void:
+	await veteran("fighter", 15)
+	quiet()
+	var p := Game.player
+	var a := Mob.spawn("sandgoblin_chieftain", {"x":0,"z":0,"r":3})
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	var stage := world().block(0,0,90,90,58,60)
+	for move in ["swing","charge","whirl","drink","big_swing","big_charge","big_whirl","dazed"]:
+		var attack: String = move.trim_prefix("big_") if move!="dazed" else "charge"
+		var dist := 9.0 if attack=="charge" else (4.2 if a.grow>1 else 2.65)
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		_sturdy()
+		p.invuln = 100 if move=="dazed" else 0
+		a.global_position = Vector3(0,60.05,-dist)
+		a._home = a.global_position
+		a.velocity = Vector3.ZERO
+		a.foe = p
+		a.facing = 0
+		a.state = "chase"
+		a._moves = a.def.boss.near.find(attack)
+		a._fars = a.def.boss.far.find(attack)
+		a._cd = 10 if move=="drink" else 0
+		var seen := {}
+		var lingering_charge := false
+		var impacts := {}
+		var length := 216 if move=="drink" else (162 if attack=="whirl" else 122)
+		for i in length:
+			if i==10:
+				if move=="drink": a.hp = a.def.hp*.45
+				a.process_mode = Node.PROCESS_MODE_INHERIT
+			if move=="dazed" and i==68: a._stagger()
+			await frames(1)
+			if i>15 and a.state=="chase" and move not in ["drink","dazed"]:
+				a.process_mode = Node.PROCESS_MODE_DISABLED
+			for node in Game.fx.get_children():
+				if node is Fx.WarlordArt and not node.is_queued_for_deletion() and node.vertices.size()>0:
+					seen[node.kind] = true
+					if node.kind=="slam":
+						if not impacts.has(node): impacts[node] = node.global_position
+						elif impacts[node]!=node.global_position: check(false, "Slam moved after contact")
+					if move=="dazed" and i>70 and node.kind=="charge_hit": lingering_charge = true
+		check(not impacts.is_empty(), "%s grounded impact" % move)
+		if move=="drink":
+			check(seen.has("drink") and seen.has("grow") and a.grow==2, "Potion and growth")
+		elif move=="dazed":
+			check(seen.has("charge_hit") and seen.has("dazed") and not lingering_charge, "Stagger replaces charge trails with stars")
+		else: check(seen.has(attack) and seen.has(attack+"_hit"), "%s warning and strike" % move)
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(48)
+	stage.queue_free()
 
 func _sphinx() -> void:
 	await veteran("fighter", 14)

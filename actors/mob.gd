@@ -514,6 +514,7 @@ func _pick_move(far: float) -> bool:
 		elif id == "sphinx": Game.fx.sphinx("pounce", _mark, 0.0, def.boss.slam * .75, duration)
 		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
+	if id == "sandgoblin_chieftain": Game.fx.warlord(self, _move, _t)
 	if id == "sphinx" and _move != "pounce":
 		Game.fx.sphinx(_move, global_position, facing, def.boss.slam, _t)
 	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
@@ -589,10 +590,12 @@ func _turn() -> void:
 		state = "drink"
 		_t = DRINK
 		_again = 0
+		Game.fx.warlord(self, "drink", DRINK)
 		Sfx.play("drink")
 		Game.pop(global_position + Vector3.UP * 3.6, "Glug glug glug", Color("#b6ff6a"), 1.3)
 const DRINK := 2.4
 func _swell() -> void:
+	Game.fx.warlord(self, "grow", .73)
 	_grow_to = def.boss.grow
 	power = def.boss.power
 	haste = def.boss.haste
@@ -758,6 +761,7 @@ func _strike_from(at: Vector3) -> void:
 		return
 	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
 		Game.fx.alpha(_move + "_hit", at, facing, AREA.get(_move, 0.0), .5 if _move in ["rush", "howl"] else .3)
+	if id == "sandgoblin_chieftain": Game.fx.warlord(self, _move + "_hit", .32 if _move == "swing" else _strike_time)
 	if id == "sphinx" and _move == "swing": Game.fx.sphinx("swing_hit", at, facing, 0.0, .32)
 	if _move == "slam": _slam(def.boss.slam)
 	elif _move == "cleave":
@@ -837,6 +841,7 @@ func _stagger() -> void:
 	state = "chase"
 	_cd = 1.0
 	stun = 3.2
+	Game.fx.warlord(self, "dazed", stun)
 	_mark_with("expose", 5.0)
 	_push = Combat.dir(facing + PI) * 6
 	Sfx.play("boom")
@@ -961,8 +966,12 @@ func _live(delta: float) -> void:
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
-				if id in ["alpha_wolf", "sphinx"]:
-					var keys: Array = ALPHA_POSES[_move] if id == "alpha_wolf" else Fx.SphinxArt.POSES[_move]
+				if id in ["alpha_wolf", "sphinx", "sandgoblin_chieftain"]:
+					var keys: Array
+					match id:
+						"alpha_wolf": keys = ALPHA_POSES[_move]
+						"sphinx": keys = Fx.SphinxArt.POSES[_move]
+						"sandgoblin_chieftain": keys = Fx.WarlordArt.POSES[_move]
 					frame = keys[clampi(int(keys.size() * (1.0 - _t / _windup_time)), 0, keys.size()-1)]
 				if buried() and _pulse <= 0:
 					_pulse = 0.08
@@ -981,7 +990,7 @@ func _live(delta: float) -> void:
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
-				if id == "alpha_wolf" and _move == "rush":
+				if (id == "alpha_wolf" and _move == "rush") or (id == "sandgoblin_chieftain" and _move == "charge"):
 					anim = "move"
 					frame = int((_strike_time - _t) * 32) % 10
 				if _move in ["pounce", "leap"]:
@@ -989,13 +998,13 @@ func _live(delta: float) -> void:
 					air = sin(k * PI) * 2.6
 					go = Combat.dir(Combat.angle_to(at, _mark)) * minf(24, Combat.flat_dist(at, _mark) / maxf(_t, delta))
 				elif _move == "whirl":
-					frame = 4 + int(_t * 14) % 2
+					frame = (6 if id == "sandgoblin_chieftain" else 4) + int(_t * 14) % 2
 					go = Combat.dir(to_player) * minf(5.0 * haste, far * 3.0)
 					facing += delta * 19
 					if _pulse <= 0:
 						_pulse = 0.35
 						_landed = false
-						Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
+						if id != "sandgoblin_chieftain": Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
 						Sfx.play("heavy")
 				elif _art and _move != "barrel": pass
 				else: go = Combat.dir(facing) * (28.0 if _move == "rush" else 0.0 if _landed and (_move in ["cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))

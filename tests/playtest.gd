@@ -90,6 +90,12 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--starters" in OS.get_cmdline_user_args():
+		await _starters()
+		end()
+		print("STARTERS: %d problems" % fails)
+		await _finish()
+		return
 	if "--movement" in OS.get_cmdline_user_args():
 		await _movement()
 		end()
@@ -184,6 +190,43 @@ func _finish() -> void:
 
 func quiet() -> void:
 	for m in Game.mobs: m.process_mode = Node.PROCESS_MODE_DISABLED
+
+func _starters() -> void:
+	var ranges := {"shield_bash":2.9,"whirlwind":2.6,"piercing_shot":8.0,"arrow_rain":6.4,
+		"shadowstep":5.0,"fan_of_knives":4.0,"fireball":6.7,"frost_nova":3.4,
+		"cannonball":9.5,"anchor_slam":3.2}
+	for cls in Classes.ALL:
+		await start(cls)
+		quiet()
+		var p := Game.player
+		var stage := world().block(0,0,90,90,58,60)
+		for id in Classes.ALL[cls].skills:
+			if not ranges.has(id): continue
+			for mob in Game.mobs: mob.queue_free()
+			Game.mobs.clear()
+			p.global_position=Vector3(0,60.1,0)
+			p.velocity=Vector3.ZERO
+			p.facing=PI
+			p.invuln=100
+			Game.cam_yaw=0
+			Game.p.res=Game.stats.res
+			Game.p.skills[id]=1
+			Game.p.binds=[id,"","","","",""]
+			var target := dummy("coyote",Vector3(0,60.1,-ranges[id]))
+			await frames(10)
+			var hits := 0
+			var hp := target.hp
+			var posed := false
+			await tap("skill_1")
+			for i in 138:
+				await frames(1)
+				if target.hp<hp: hits+=1
+				hp=target.hp
+				if p.doll.anim==JobSkills.STARTER_MOVES[id]: posed=true
+			check(posed and hits>0,id+" pose and damage ("+str(hits)+" hits)")
+			if id=="arrow_rain": check(hits==Skills.WAVES,"Six rain impacts")
+			check(not Game.fx.get_children().any(func(n): return n is Fx.StarterArt),id+" effects retire")
+		stage.queue_free()
 
 func _movement() -> void:
 	var skills := {"fighter":"leap","ranger":"cartwheel","thief":"flash_step","magician":"blink","pirate":"recoil"}

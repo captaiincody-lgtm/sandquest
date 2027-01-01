@@ -35,7 +35,7 @@ func paint(t: float, _points := {}) -> void:
 
 # A wide base splits into two tapering tongues. Phase lags toward the tips.
 func _flame(at: Vector3, h: float, phase: float, lean: float) -> void:
-	var side := Vector3.RIGHT.rotated(UP,Game.cam_yaw)
+	var side := Vector3.RIGHT.rotated(UP,Game.cam_yaw-rotation.y)
 	var bend := side*(.16*sin(phase)+lean)
 	var tip := at+(UP+bend+side*.15*sin(phase-2))*h
 	var waist := at+(UP*.52+bend*.57+side*.11*sin(phase+1))*h

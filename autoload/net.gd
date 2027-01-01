@@ -638,6 +638,9 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 		"pirate":
 			if args.size()==4 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is int:
 				Game.fx.pirate(args[0],args[1],args[2],clampi(args[3],0,120),false)
+		"starter":
+			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
+				Game.fx.starter(args[0],args[1],args[2],false)
 		"movement":
 			if args.size()==3 and args[0] is String and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]):
 				Game.fx.movement(args[0],args[1],args[2],allies[id])

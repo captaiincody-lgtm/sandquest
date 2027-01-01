@@ -479,3 +479,12 @@ func movement(kind: String, at: Vector3, facing: float, who: Node3D) -> void:
 		art.source = who
 		art.path.append(Vector3.ZERO)
 	art.impact(at,MovementArt.LIFE[kind])
+
+const StarterArt := preload("res://actors/starter_art.gd")
+
+func starter(kind: String, at: Vector3, facing: float, relay := true) -> void:
+	if not StarterArt.TIMES.has(kind): return
+	if relay: Net.tell("starter",[kind,at,facing])
+	var art := StarterArt.new(kind,[])
+	art.rotation.y=facing
+	art.impact(at,StarterArt.TIMES[kind])

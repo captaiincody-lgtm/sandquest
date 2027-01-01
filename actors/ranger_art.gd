@@ -1,6 +1,6 @@
 extends "res://actors/weave_art.gd"
 ## Trails follow the projectile each tick. Impacts fade at 30 Hz. +Z points downrange.
-const LIFE := {"ballista_shot":.46,"explosive_bolt":.25,"repeater":.16,
+const LIFE := {"piercing_shot":.32,"ballista_shot":.46,"explosive_bolt":.25,"repeater":.16,
 	"arrow_fan":.35,"evasive_volley":.41,"skypiercer":.5,"pinning_shot":.32,
 	"detonate":.66,"snare":1.12,"hawk_strike":.73,"rain_of_ruin":.47,"rain_mark":1.78}
 const F := Vector3.BACK
@@ -10,7 +10,7 @@ const FLAME := Color("#ff491a")
 const JADE := Color("#51efbb")
 const ICE := Color("#6addff")
 const VIOLET := Color("#a78aff")
-const SHOTS := ["ballista_shot","explosive_bolt","repeater","arrow_fan","evasive_volley","skypiercer","pinning_shot"]
+const SHOTS := ["piercing_shot","ballista_shot","explosive_bolt","repeater","arrow_fan","evasive_volley","skypiercer","pinning_shot"]
 var arrow: Node3D
 var _path := PackedVector3Array()
 
@@ -49,7 +49,8 @@ func _trail(p: float) -> void:
 	# Leave a short afterimage even if a point-blank arrow dies in one tick.
 	var heavy := kind=="ballista_shot"
 	var tint := AMBER
-	if kind=="pinning_shot": tint=ICE
+	if kind=="piercing_shot": tint=JADE
+	elif kind=="pinning_shot": tint=ICE
 	elif kind=="explosive_bolt": tint=FLAME
 	elif kind in ["arrow_fan","evasive_volley"]: tint=JADE if kind=="arrow_fan" else ICE
 	var width := (.16 if heavy else .064)*(1-p)
@@ -75,6 +76,12 @@ func _trail(p: float) -> void:
 				var a := i*TAU/12+p
 				var d := UP*cos(a)+X*sin(a)
 				shard(center+d*r,d*.1,width*.36,tint)
+	elif kind=="piercing_shot":
+		for i in 3:
+			var at := head-F*(.46+i*.53)
+			for d in [UP,X]:
+				line(at,at+(-F+d)*.39,.052*(1-p),JADE)
+				line(at,at-(F+d)*.39,.052*(1-p),WHITE)
 	elif kind=="evasive_volley":
 		arc(-UP*.68,1.45,p*4,3.1,.22,JADE,-.62,1.26)
 	elif kind=="repeater":

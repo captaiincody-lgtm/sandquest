@@ -60,6 +60,8 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 			seen.style="glacial_lances"
 		if kind=="bullet" and o.get("opt",{}).get("skill","") in Fx.PirateArt.GUNS:
 			seen.style=o.opt.skill
+		if Fx.StarterArt.PROJECTILES.has(kind) and o.get("opt",{}).get("skill","")==Fx.StarterArt.PROJECTILES[kind]:
+			seen.style=o.opt.skill
 		seen.erase("opt")
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
@@ -85,6 +87,10 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 	var skill: String = s.opt.get("skill",s._style)
+	if Fx.StarterArt.PROJECTILES.has(kind) and skill==Fx.StarterArt.PROJECTILES[kind]:
+		var aura := Fx.StarterArt.new(kind,[])
+		s.add_child(aura)
+		aura.paint(0)
 	if kind=="bullet" and skill in Fx.PirateArt.GUNS:
 		Game.fx.pirate(skill,from,angle,0,false)
 		var tracer := Fx.PirateArt.new("tracer",[])
@@ -177,6 +183,8 @@ func _end() -> void:
 			var tag := "detonate" if _trace.kind=="explosive_bolt" else "snare"
 			var art := Fx.RangerArt.new(tag,[])
 			art.impact(Vector3(position.x,Game.world.floor_at(position),position.z),Fx.RangerArt.LIFE[tag])
+	if _kind in ["ball","fire"] and opt.get("skill",_style)==Fx.StarterArt.PROJECTILES[_kind]:
+		Game.fx.starter("shell" if _kind=="ball" else "fireball",Vector3(position.x,Game.world.floor_at(position),position.z),rotation.y,false)
 	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))
 	elif _kind in ["bolt","spark"]:
 		Game.fx.eruption(position, _style if MAGIC.has(_style) else _kind, .85*fat)

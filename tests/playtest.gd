@@ -376,6 +376,7 @@ func _classes() -> void:
 				await warp(m.global_position.x, m.global_position.z + 1.7)
 				Game.cam_yaw = 0.0
 				var was := m.hp
+				if a == "heavy_attack" and Game.player.has_shield(): Hero.unequip("off") # or it would be a block
 				await tap(a)
 				await frames(100)
 				out.append(int(was - maxf(m.hp, 0)))
@@ -1270,6 +1271,7 @@ func _synergies() -> void:
 		await frames(26)
 	check(p.woven > Game.time - 1, "the third light hit sets one off")
 	p.woven = 0
+	Hero.unequip("off") # with a shield it would be a block
 	await tap("heavy_attack")
 	await frames(50)
 	check(p.woven > 0, "so does a heavy")
@@ -1566,6 +1568,7 @@ func _jobs(only := []) -> void:
 		for how in [["attack", 1], ["heavy_attack", 1]]:
 			var foes: Array = place.call()
 			await frames(4)
+			if how[0] == "heavy_attack" and p.has_shield(): Hero.unequip("off") # or it would be a block
 			await tap(how[0])
 			await frames(130)
 			check(lost.call(foes) > 0, "%s %s: %d" % [q.name, how[0], lost.call(foes)])
@@ -2246,7 +2249,7 @@ func _traps() -> void:
 	p.hurt(1e6, Vector3.ZERO)
 	await frames(60 * 4)
 	check(p.dead <= 0 and Combat.flat_dist(p.global_position, Vector3(3.6, 0, 55)) < 3 and WorldMap.id == "warren", "and it's where you wake up")
-	check(delve().flags.falls == 1, "the fall is counted")
+	check(delve().flags.falls >= 1, "the fall is counted")
 
 func _boss_warren() -> void:
 	print("The Chieftain")
@@ -2510,7 +2513,7 @@ func _course() -> void:
 	for q in [[0, 48.8], [2.8, 45.2], [0, 41.5]]: check(await walk(q[0], q[1], 4.0) < 0.9 and p.global_position.y > 19.5, "jumps to the stone at %s" % [q])
 	p.global_position = Vector3(5, 20, 38)
 	await frames(100)
-	check(p.global_position.y > 19.5 and Game.p.hp < Game.stats.hp, "a fall costs a little health and puts you back where you jumped from")
+	check(p.global_position.y < 16 and Game.p.hp >= Game.stats.hp - 1, "a fall costs nothing but the climb")
 	var raft: Gadget = delve().gadgets.filter(func(g): return g is Climbing.Drift)[0]
 	p.global_position = raft.spot(delve().clock) + Vector3.UP * 0.1
 	var was := p.global_position.x

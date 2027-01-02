@@ -42,6 +42,7 @@ var _again := 0          ## strikes left in a combo
 var _spry := 0.0         ## seconds until it can dodge again
 var _flip := 0.0
 var _pulse := 0.0
+var _wake_at := Vector3.INF
 var ails := {}           ## element -> {"left": seconds, "per": damage a second, "n": how many times over}. "expose" is one too
 var _mask := 0           ## the same for a mirrored one, a bit each
 var _ache := 0.0
@@ -548,11 +549,13 @@ func _slam(radius: float) -> void:
 	Net.zone("slam", at, radius, might() * 1.25, def.level, 0.0, element())
 	if Game.delve: Game.delve.jolt(at, radius)
 ## Sand bursting out of the ground in a circle.
-func _erupt(at: Vector3, radius: float, dmg: float, elem := element()) -> void:
-	Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
+func _erupt(at: Vector3, radius: float, dmg: float, elem := element(), ripple := false) -> void:
+	if id=="sand_worm":
+		Game.fx.worm("spout" if ripple else "breach", at, radius, .51)
+	else: Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
 	Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
 	Sfx.play("boom")
-	Game.add_shake(0.35)
+	Game.add_shake((.21 if ripple else .53) if id=="sand_worm" else .35)
 	if elem: Game.fx.burst(at + Vector3.UP * 0.3, [Gems.ink_name(elem)], 14, {"speed": radius * 2.0, "up": 6.0, "size": 0.16})
 	Net.zone("erupt", at, radius, dmg, def.level, 0.0, elem)
 ## Whether a blast caught you. Every computer checks only its own player.
@@ -638,7 +641,8 @@ func _draw_bead() -> void:
 	_move = ""
 	_again = def.get("combo", 1) - 1
 	if def.has("burrow"):
-		Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.burrow.radius, 360, Color("#ff4a3c"), _t, 0.05)
+		if id=="sand_worm": Game.fx.worm("ambush", global_position, def.burrow.radius, _t)
+		else: Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.burrow.radius, 360, Color("#ff4a3c"), _t, 0.05)
 		Sfx.play("dig")
 	if def.has("shoots") and def.shoots.has("hex"):
 		_casts += 1
@@ -697,13 +701,14 @@ func _pick_art(far: float) -> bool:
 
 ## An eruption that shows its ring first.
 func _later(sec: float, at: Vector3, radius: float, share: float, moon := false) -> void:
-	if moon: Game.fx.alpha("moonfall", at, 0.0, radius, sec)
+	if id=="sand_worm": Game.fx.worm("ripple", at, radius, sec)
+	elif moon: Game.fx.alpha("moonfall", at, 0.0, radius, sec)
 	else: Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
 	var elem := element() # by the time it lands, it may be doing something else
 	Game.after(sec, func():
 		if not alive(): return
 		if moon: Game.fx.alpha("moonfall_hit", at, 0.0, radius, .44)
-		_erupt(at, radius, might() * share, elem))
+		_erupt(at, radius, might() * share, elem, id=="sand_worm"))
 
 ## The moment a special move lands.
 func _art_lands(at: Vector3) -> void:
@@ -880,6 +885,13 @@ func _walk(a: float, speed: float, delta: float) -> Vector3:
 func _physics_process(delta: float) -> void:
 	if mirrored: _show(delta)
 	else: Net.speak("mob", global_position, _live.bind(delta))
+	# Local trail from actual travel on both host and mirrors. No packet per ridge.
+	if id=="sand_worm" and alive() and visible:
+		if not buried() or state=="windup":
+			_wake_at = Vector3.INF
+		elif global_position.distance_squared_to(_wake_at) > .38:
+			Game.fx.worm("wake", global_position, 0.0, .48, false, facing)
+			_wake_at = global_position
 
 func _live(delta: float) -> void:
 	if _dead > 0:
@@ -992,6 +1004,9 @@ func _live(delta: float) -> void:
 						"goblin_chieftain": keys = Fx.WarrenArt.POSES[_move]
 						"sandgoblin_chieftain": keys = Fx.WarlordArt.POSES[_move]
 					frame = keys[clampi(int(keys.size() * (1.0 - _t / _windup_time)), 0, keys.size()-1)]
+				if id=="sand_worm" and _move=="ripple":
+					# It is already vulnerable throughout this cast.
+					frame = 6 if _t > .48 else (7 if _t > .2 else 4)
 				if buried() and _pulse <= 0:
 					_pulse = 0.08
 					Game.fx.burst(at + Vector3(randf_range(-1.6, 1.6), 0.2, randf_range(-1.6, 1.6)), ["#e8c88a", "#c98f50"], 2, {"speed": 0.8, "up": 3.0, "size": 0.16})
@@ -1051,6 +1066,7 @@ func _live(delta: float) -> void:
 					else:
 						state = "recover"
 						_t = recovery_seconds(def) if not _art or _move in ["leap", "barrel"] else 0.12
+						if id=="sand_worm" and _move=="ripple": Game.fx.worm("sink", at, 0.0, .36)
 						if _move == "vanish": _cd = 0.0
 						if _burst > 0:
 							_burst = 0.0
@@ -1058,7 +1074,10 @@ func _live(delta: float) -> void:
 			"recover":
 				anim = "attack"
 				frame = 6 + clampi(int(3.0 * (1.0 - _t / RECOVERY)), 0, 2)
-				if def.has("burrow"): frame = 8 if _t < 0.25 else 6 + int(Game.time * 5) % 2 # sways in the open, then sinks
+				if def.has("burrow"):
+					frame = 8 if _t < .25 else 6 + int(Game.time * 5) % 2
+					if id=="sand_worm" and _move!="ripple" and _t<=.25 and _t+delta>.25:
+						Game.fx.worm("sink", at, 0.0, .54)
 				if _t <= 0:
 					state = "chase"
 					_cd = 0.0 if _move == "vanish" else def.cooldown / haste * (1.5 if ailing("air") else 1.0) * (0.65 if spurred > 0 else 1.0) * randf_range(0.8, 1.2) * (0.6 if def.has("boss") and hp < def.hp * 0.33 else 1.0)
@@ -1143,6 +1162,9 @@ func _live(delta: float) -> void:
 	if superior and visible and _pulse <= 0:
 		_pulse = 0.35
 		Game.fx.burst(at + Vector3.UP * girth() * 0.8, ["#ffe08a", "#fff6cf"], 1, {"grav": -2.0, "speed": 0.5, "up": 1.2, "life": 0.8, "size": 0.1, "spread": 0.5})
+	if id=="sand_worm" and buried() and state!="windup":
+		anim = "move"
+		frame = -1
 	if _flip > 0:
 		anim = "move"
 		frame = 2

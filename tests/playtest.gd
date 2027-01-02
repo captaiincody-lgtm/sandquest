@@ -106,6 +106,12 @@ func _ready() -> void:
 		print("CHIEF: %d problems" % fails)
 		await _finish()
 		return
+	if "--worm" in OS.get_cmdline_user_args():
+		await _worm()
+		end()
+		print("WORM: %d problems" % fails)
+		await _finish()
+		return
 	if "--warlord" in OS.get_cmdline_user_args():
 		await _warlord()
 		end()
@@ -1605,6 +1611,56 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _worm() -> void:
+	await veteran("fighter", 12)
+	quiet()
+	var p := Game.player
+	var stage := world().block(0,0,90,90,58,60)
+	await frames(3)
+	for move in ["ambush","ripple"]:
+		var a := Mob.spawn("sand_worm", {"x":0,"z":0,"r":3})
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		_sturdy()
+		p.invuln = 0
+		a.global_position = Vector3(0,60.05,-8)
+		a._home = a.global_position
+		a.foe = p
+		a.state = "chase"
+		a._cd = 0
+		a._next_art = 10 if move=="ambush" else 0
+		if move=="ripple": a._rest.fill(0.0) # Skip the randomized spawn cooldown for this cast.
+		var seen := {}
+		var exposed := false
+		var windup := false
+		var closed := false
+		var hp: float = Game.p.hp
+		for i in (335 if move=="ambush" else 145):
+			await frames(1)
+			if a.state=="windup" and not windup:
+				windup = true
+				check(a.hittable()==(move=="ripple"), move+" windup vulnerability")
+			if a.state=="recover" and a.hittable(): exposed = true
+			if exposed and a.buried():
+				closed = true
+				a._cd = 10
+				a._next_art = 10
+			for node in Game.fx.get_children():
+				if node is Fx.WormArt and node.vertices.size()>0 and not seen.has(node.get_instance_id()):
+					seen[node.get_instance_id()] = node.kind
+		var effects := seen.values()
+		check(windup and exposed and closed and effects.has("sink"), move+" surfaces and burrows again")
+		check(Game.p.hp < hp, move+" deals damage")
+		if move=="ambush":
+			check(effects.count("wake")>=5 and effects.count("ambush")==1 and effects.count("breach")==1, "Approach and eruption")
+		else:
+			check(effects.count("ripple")==5 and effects.count("spout")==5, "Five warnings and five blasts")
+		Game.mobs.erase(a)
+		a.queue_free()
+		await frames(40)
+	stage.queue_free()
 
 func _chief() -> void:
 	await veteran("fighter", 9)

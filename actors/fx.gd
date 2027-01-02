@@ -531,3 +531,11 @@ func warren(chief: Mob, kind: String, seconds: float, at := Vector3.INF, relay :
 	art.rotation.y = chief.facing
 	art.radius = chief.def.boss.slam
 	art.impact(at, seconds)
+
+const WormArt := preload("res://actors/worm_art.gd")
+func worm(kind: String, at: Vector3, radius: float, seconds: float, relay := true, facing := 0.0) -> void:
+	if relay: Net.tell("worm", [kind, at, radius, seconds], true)
+	var art := WormArt.new(kind, [])
+	art.radius = radius
+	art.rotation.y = facing
+	art.impact(at, seconds)

@@ -642,6 +642,9 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 		"alpha":
 			if id == 1 and args.size() == 5 and args[0] is String and args[0].trim_suffix("_hit") in Fx.AlphaArt.MOVES and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is float and args[3] >= 0 and args[3] <= 16 and args[4] is float and args[4] > 0 and args[4] <= 2:
 				Game.fx.alpha(args[0], args[1], args[2], args[3], args[4], false)
+		"worm":
+			if id == 1 and args.size()==4 and args[0] is String and args[0] in Fx.WormArt.KINDS and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[2]>=0 and args[2]<=4 and args[3] is float and args[3]>0 and args[3]<=2:
+				Game.fx.worm(args[0], args[1], args[2], args[3], false)
 		"warren":
 			if id == 1 and args.size()==4 and args[0] is int and args[1] is String and args[1] in Fx.WarrenArt.KINDS and args[2] is float and args[2]>0 and args[2]<=3.2 and args[3] is Vector3 and args[3].is_finite():
 				var chief := mob(args[0])

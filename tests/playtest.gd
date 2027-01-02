@@ -112,11 +112,29 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--sandband" in OS.get_cmdline_user_args():
+		await _sandband()
+		end()
+		print("SAND BAND: %d problems" % fails)
+		await _finish()
+		return
+	if "--desert-attacks" in OS.get_cmdline_user_args():
+		await _desert_attacks()
+		end()
+		print("DESERT ATTACKS: %d problems" % fails)
+		await _finish()
+		return
 	if "--chief" in OS.get_cmdline_user_args():
 		await _chief()
 		if "--arena" not in OS.get_cmdline_user_args(): await _boss_warren()
 		end()
 		print("CHIEF: %d problems" % fails)
+		await _finish()
+		return
+	if "--worm" in OS.get_cmdline_user_args():
+		await _worm()
+		end()
+		print("WORM: %d problems" % fails)
 		await _finish()
 		return
 	if "--warlord" in OS.get_cmdline_user_args():
@@ -2154,6 +2172,201 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _sandband() -> void:
+	await veteran("fighter", 13)
+	quiet()
+	var p := Game.player
+	var stage := world().block(0,0,90,90,58,60)
+	await frames(3)
+	# Role, range, special slot, release effect, number of releases.
+	var cases := {
+		"knife":[0,3.2,-1,"cut",2], "vanish":[0,5.6,0,"enter",1], "cross":[0,6.2,1,"cross",1],
+		"draw":[1,7.6,-1,"reed",3], "rain":[1,7.3,0,"shaft",4],
+		"hammer":[2,3.7,-1,"crush",1], "quake":[2,6.4,0,"quake",1], "rally":[2,6.8,1,"banner",2],
+		"kindle":[3,7.6,-1,"ember",1], "hex":[3,7.1,-1,"spire",1], "ward":[3,7.6,0,"aegis",1]}
+	for move: String in cases:
+		var spec: Array = cases[move]
+		var a := Mob.spawn(Fx.Sandband.ROLES[spec[0]],{"x":0,"z":0,"r":3})
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		p.global_position=Vector3(0,60.05,0)
+		p.velocity=Vector3.ZERO
+		p.facing=PI
+		_sturdy()
+		p.invuln=0
+		a.global_position=Vector3(0,60.05,-spec[1])
+		a._home=a.global_position
+		a.foe=p
+		a.facing=0
+		a.state="chase"
+		a._cd=0
+		a._next_art=0
+		a._rest.fill(10.0)
+		if spec[2]>=0: a._rest[spec[2]]=0.0
+		if move=="hex": a._casts=1
+		var ally: Mob
+		if move in ["ward","rally"]:
+			ally=Mob.spawn("sandgoblin_rogue",{"x":0,"z":0,"r":3})
+			ally.process_mode=Node.PROCESS_MODE_DISABLED
+			ally.global_position=Vector3(0,60.05,-3.4)
+			ally.state="chase"
+			ally.foe=p
+			ally.hp-=10
+			ally.facing=0
+			ally.doll.play("idle",0)
+		var seen := {}
+		var contacts := []
+		var fired := {}
+		var planted := true
+		var sustained := false
+		for i in (404 if move=="ward" else 142):
+			if i==12: a.process_mode=Node.PROCESS_MODE_INHERIT
+			await frames(1)
+			if move=="ward" and ally.warded>0:
+				# The fixture is frozen so tick the buff as the live mob would.
+				ally.warded-=1.0/60
+				if i==300: sustained=is_instance_valid(ally._aegis)
+			if move=="quake" and (a.air>.01 or absf(a.position.z+spec[1])>.25): planted=false
+			if i>16 and a.state=="chase": a.process_mode=Node.PROCESS_MODE_DISABLED
+			for node in Game.fx.get_children():
+				if node is Fx.Sandband and node.vertices.size()>0:
+					if node.kind=="pierce" and not seen.has(node.get_instance_id()):
+						contacts.append(a.position.z-p.position.z)
+						seen[node.get_instance_id()]=true
+					seen[node.kind]=true
+					if node.kind==spec[3]: fired[node.get_instance_id()]=true
+			for shot in get_tree().get_nodes_in_group("temporary"):
+				if shot is Shot and shot._style==spec[3]: fired[shot.get_instance_id()]=true
+		check(seen.has(move) and fired.size()==spec[4], "%s produced %d %s" % [move,fired.size(),spec[3]])
+		if move=="knife": check(contacts.size()==2 and contacts[0]<0 and contacts[1]>0,"Two hits from opposite sides "+str(contacts))
+		if move=="quake": check(planted and seen.has("fault") and Game.p.hp<1e6,"Grounded rupture reaches target")
+		if ally:
+			if move=="ward": check(sustained and not is_instance_valid(ally._aegis),"Orbit lasts through buff and clears at expiry")
+			else: check(ally.spurred>0,"Rally applied to ally")
+			Game.mobs.erase(ally)
+			ally.queue_free()
+		Game.mobs.erase(a)
+		a.queue_free()
+		await frames(30)
+	stage.queue_free()
+
+func _desert_attacks() -> void:
+	await veteran("fighter", 11)
+	quiet()
+	var p := Game.player
+	var stage := world().block(0,0,90,90,58,60)
+	await frames(3)
+	var strikes := {"burst":"quills","volley":"quills","spring":"bloom","swoop":"claws","gust":"wind","dive":"talons"}
+	for move: String in strikes:
+		var cactus := move in ["burst","volley","spring"]
+		var a := Mob.spawn("cactoid" if cactus else "vulture", {"x":0,"z":0,"r":3})
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		_sturdy()
+		p.invuln = 0
+		var distance: float = {"burst":3.2,"volley":8.0,"spring":6.8,"swoop":3.8,"gust":4.1,"dive":7.6}[move]
+		a.global_position = Vector3(0,60.05,-distance)
+		a._home = a.global_position
+		a.foe = p
+		a.facing = 0
+		a.state = "chase"
+		a._cd = 0
+		a._next_art = 0
+		a._rest.fill(10.0)
+		if move in ["spring","dive"]: a._rest[0] = 0.0
+		if move in ["gust","volley"]: a._rest[1] = 0.0
+		var seen := {}
+		var shots := {}
+		var burst_angle := 0.0
+		var peak := 0.0
+		var prev := a.air
+		var biggest_drop := 0.0
+		for i in 142:
+			if i==12: a.process_mode = Node.PROCESS_MODE_INHERIT
+			await frames(1)
+			if i>16 and a.state=="chase": a.process_mode = Node.PROCESS_MODE_DISABLED
+			peak = maxf(peak,a.air)
+			biggest_drop = maxf(biggest_drop,prev-a.air)
+			prev = a.air
+			for node in Game.fx.get_children():
+				if node is Fx.DesertArt and node.vertices.size()>0:
+					seen[node.kind] = true
+					if node.kind=="burst": burst_angle = node.rotation.y
+			for shot in get_tree().get_nodes_in_group("temporary"):
+				if shot is Shot and shot._style=="spine": shots[shot.get_instance_id()] = shot.rotation.y
+		check(seen.has(move) and seen.has(strikes[move]), move+" warning and strike")
+		if move in ["burst","volley"]:
+			check(shots.size()==(12 if move=="burst" else 5), "%s launched %d spines" % [move,shots.size()])
+		if move=="burst":
+			var aligned := true
+			for angle in shots.values():
+				if absf(wrapf(angle-burst_angle,-PI/12,PI/12))>.001: aligned = false
+			check(aligned, "All radial spines follow the warning")
+		if move=="dive": check(peak>3 and biggest_drop<.4, "Vulture arcs down without snapping")
+		if move=="gust": check(Game.p.hp<1e6, "Gust hits in its marked cone")
+		Game.mobs.erase(a)
+		a.queue_free()
+		await frames(40)
+	for angle: float in [.79,.81]:
+		var origin := Vector3(0,60,0)
+		p.global_position = origin+Combat.dir(angle)*5
+		p.invuln = 0
+		_sturdy()
+		Mob.zone_hits("gust",origin,7,20,11,0.0)
+		check((Game.p.hp<1e6)==(angle<.8), "Gust boundary at %.2f radians" % angle)
+	stage.queue_free()
+
+func _worm() -> void:
+	await veteran("fighter", 12)
+	quiet()
+	var p := Game.player
+	var stage := world().block(0,0,90,90,58,60)
+	await frames(3)
+	for move in ["ambush","ripple"]:
+		var a := Mob.spawn("sand_worm", {"x":0,"z":0,"r":3})
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		_sturdy()
+		p.invuln = 0
+		a.global_position = Vector3(0,60.05,-8)
+		a._home = a.global_position
+		a.foe = p
+		a.state = "chase"
+		a._cd = 0
+		a._next_art = 10 if move=="ambush" else 0
+		if move=="ripple": a._rest.fill(0.0) # Skip the randomized spawn cooldown for this cast.
+		var seen := {}
+		var exposed := false
+		var windup := false
+		var closed := false
+		var hp: float = Game.p.hp
+		for i in (335 if move=="ambush" else 145):
+			await frames(1)
+			if a.state=="windup" and not windup:
+				windup = true
+				check(a.hittable()==(move=="ripple"), move+" windup vulnerability")
+			if a.state=="recover" and a.hittable(): exposed = true
+			if exposed and a.buried():
+				closed = true
+				a._cd = 10
+				a._next_art = 10
+			for node in Game.fx.get_children():
+				if node is Fx.WormArt and node.vertices.size()>0 and not seen.has(node.get_instance_id()):
+					seen[node.get_instance_id()] = node.kind
+		var effects := seen.values()
+		check(windup and exposed and closed and effects.has("sink"), move+" surfaces and burrows again")
+		check(Game.p.hp < hp, move+" deals damage")
+		if move=="ambush":
+			check(effects.count("wake")>=5 and effects.count("ambush")==1 and effects.count("breach")==1, "Approach and eruption")
+		else:
+			check(effects.count("ripple")==5 and effects.count("spout")==5, "Five warnings and five blasts")
+		Game.mobs.erase(a)
+		a.queue_free()
+		await frames(40)
+	stage.queue_free()
 
 func _chief() -> void:
 	await veteran("fighter", 9)

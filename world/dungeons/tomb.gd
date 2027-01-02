@@ -115,3 +115,10 @@ static func raw_height(x: float, z: float) -> float:
 static func pick_tile(x: float, z: float) -> String:
 	if WorldMap.height(x, z) < 12.0: return "dune"
 	return "sandstone" if WorldMap.slope(x, z) > 0.95 else "paving"
+
+# Paint left by the patrol. Keep the plate puzzle in the Hall of Signs clear.
+# x, z, sign (standard, eye, fang), yaw, stroke scale
+const PATROL_MARKS := [
+	[-79,3,0,-.3,.21],[-73,-3,1,.2,.18],[-80,-39,1,.4,.23],[-70,-34,2,.9,.15],
+	[45,-39,0,-1.4,.24],[52,-33,0,-1.7,.21],[49,40,2,-.2,.18],
+	[-35,43,1,1.6,.31],[-30,48,1,1.2,.17],[-29,5,2,2.4,.15],[3,2,0,-1.6,.28]]

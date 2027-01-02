@@ -531,3 +531,28 @@ func warren(chief: Mob, kind: String, seconds: float, at := Vector3.INF, relay :
 	art.rotation.y = chief.facing
 	art.radius = chief.def.boss.slam
 	art.impact(at, seconds)
+
+const WormArt := preload("res://actors/worm_art.gd")
+func worm(kind: String, at: Vector3, radius: float, seconds: float, relay := true, facing := 0.0) -> void:
+	if relay: Net.tell("worm", [kind, at, radius, seconds], true)
+	var art := WormArt.new(kind, [])
+	art.radius = radius
+	art.rotation.y = facing
+	art.impact(at, seconds)
+
+const DesertArt := preload("res://actors/desert_art.gd")
+func desert(m: Mob, kind: String, at: Vector3, facing: float, radius: float, seconds: float, relay := true) -> void:
+	if relay: Net.tell("desert", [m.nid,kind,at,facing,radius,seconds], true)
+	var art := DesertArt.new(kind, [])
+	art.source = m
+	art.rotation.y = facing
+	art.radius = radius
+	art.impact(at, seconds)
+
+const Sandband := preload("res://actors/sandband.gd")
+func band(m: Mob, kind: String, at: Vector3, seconds: float, radius := 0.0, relay := true) -> void:
+	if relay: Net.tell("band", [m.nid,kind,at,seconds,radius], true)
+	var art := Sandband.new(kind, [])
+	art.source=m
+	art.radius=radius
+	art.impact(at,seconds)

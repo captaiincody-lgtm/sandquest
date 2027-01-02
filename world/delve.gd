@@ -20,7 +20,23 @@ func _ready() -> void:
 	info = WorldMap.info(WorldMap.id)
 	_ledges = info.get("WALKWAYS", []).duplicate()
 
+func _patrol_marks() -> void:
+	for mark in info.get("PATROL_MARKS",[]):
+		var paint := Fx.Sandband.new("pigment",[])
+		add_child(paint)
+		paint.global_position=Vector3(mark[0],WorldMap.ground(mark[0],mark[1]),mark[1])
+		paint.rotation.y=mark[3]
+		var ink := Color("#b35432") if info.CAVE.id=="tomb" else Color("#995434")
+		paint.rune(mark[2],Vector3.ZERO,Vector3.RIGHT*mark[4],Vector3.FORWARD*mark[4],ink)
+		# Conform each stroke to the floor, including sloping cavern triangles.
+		for i in paint.vertices.size():
+			var q := paint.to_global(paint.vertices[i])
+			q.y=WorldMap.ground(q.x,q.z)+.045
+			paint.vertices[i]=paint.to_local(q)
+		paint.upload()
+
 func furnish() -> void:
+	_patrol_marks()
 	for spec in info.GADGETS:
 		if spec.kind in ["bridge", "stone"]: _ledges.append([spec.x, spec.z, spec.hx, spec.hz])
 		if spec.kind == "ambush": continue

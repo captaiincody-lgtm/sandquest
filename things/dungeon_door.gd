@@ -7,8 +7,8 @@ var data: Dictionary
 var info := {}
 var kind := ""
 var _armed := false     ## you have to step away once after arriving or closing the page
-var _mouth := MeshInstance3D.new()
-var _ring := Node3D.new()
+var _mouth: MeshInstance3D
+var _ring: Node3D
 var _light := OmniLight3D.new()
 
 func _init(d: Dictionary) -> void:
@@ -33,6 +33,8 @@ func _ready() -> void:
 		_: _stone()
 
 func _portal() -> void:
+	_mouth = MeshInstance3D.new()
+	_ring = Node3D.new()
 	var b := Shapes.Batch.new()
 	var goblins: bool = data.to == "warren"
 	var stone := "ruin" if goblins else "sandstone"

@@ -11,7 +11,7 @@ const SOLID := LAND | PROPS | DETAIL
 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
-var forge := OmniLight3D.new()
+var forge: OmniLight3D
 var solid := StaticBody3D.new()
 var small := StaticBody3D.new()
 var brush: Brush
@@ -357,6 +357,7 @@ func _town() -> void:
 	block(x + 1.5, z - 1.1, 0.5, 0.3, 0, y + 1.1)
 	block(X + 2.4, Z - 2, 1.2, 0.7, 0, y + 1.1)
 	pillar(x + 4.4, z + 0.6, 0.2, 0, 4)
+	forge = OmniLight3D.new()
 	forge.position = Vector3(X - 1.6, y + 2, Z - 1)
 	forge.light_color = Color("#ff8a3c")
 	forge.omni_range = 9

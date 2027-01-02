@@ -99,6 +99,13 @@ func _ready() -> void:
 		print("WATER: %d problems" % fails)
 		await _finish()
 		return
+	if "--chief" in OS.get_cmdline_user_args():
+		await _chief()
+		if "--arena" not in OS.get_cmdline_user_args(): await _boss_warren()
+		end()
+		print("CHIEF: %d problems" % fails)
+		await _finish()
+		return
 	if "--warlord" in OS.get_cmdline_user_args():
 		await _warlord()
 		end()
@@ -1598,6 +1605,52 @@ func _superior() -> void:
 	m.damage(50, 0, 0, 0, 0)
 	check(Game.p.exp >= Monsters.ALL.wolf.exp * 3 and Game.p.best.wolf.superior == 1, "it pays triple and the bestiary remembers")
 	Mob.superior_rate = 0.0
+
+func _chief() -> void:
+	await veteran("fighter", 9)
+	quiet()
+	var p := Game.player
+	var a := Mob.spawn("goblin_chieftain", {"x":0,"z":0,"r":3})
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	var stage := world().block(0,0,90,90,58,60)
+	for move in ["swing","slam","charge","dazed","rally","second"]:
+		var attack: String = "charge" if move=="dazed" else move
+		var call_wave: bool = move in ["rally","second"]
+		var dist := 9.0 if attack=="charge" else (2.5 if attack=="swing" else 3.9)
+		p.global_position = Vector3(0,60.05,0)
+		p.velocity = Vector3.ZERO
+		p.facing = PI
+		_sturdy()
+		p.invuln = 100 if move=="dazed" else 0
+		a.global_position = Vector3(0,60.05,-dist)
+		a._home = a.global_position
+		a.velocity = Vector3.ZERO
+		a.foe = p
+		a.facing = 0
+		a.stun = 0
+		a.state = "chase"
+		a._moves = a.def.boss.near.find(attack)
+		a._fars = 0
+		a._cd = 10 if call_wave else 0
+		var seen := {}
+		var arrivals := {}
+		for i in 135:
+			if i==10:
+				if call_wave: a.hp = a.def.hp*(.64 if move=="rally" else .31)
+				a.process_mode = Node.PROCESS_MODE_INHERIT
+			if move=="dazed" and i==68: a._stagger()
+			await frames(1)
+			if i>15 and a.state=="chase" and move!="dazed": a.process_mode = Node.PROCESS_MODE_DISABLED
+			for node in Game.fx.get_children():
+				if node is Fx.WarrenArt and not node.is_queued_for_deletion() and node.vertices.size()>0:
+					seen[node.kind] = true
+					if node.kind=="arrival": arrivals[node] = true
+		if call_wave: check(seen.has("rally") and arrivals.size()==2, move + " calls two helpers")
+		elif move=="dazed": check(seen.has("dazed"), "Pillar stagger")
+		else: check(seen.has(attack) and seen.has(attack+"_hit"), move + " warning and release")
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+		await frames(36)
+	stage.queue_free()
 
 func _warlord() -> void:
 	await veteran("fighter", 15)

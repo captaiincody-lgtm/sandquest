@@ -520,3 +520,14 @@ func warlord_slam(at: Vector3, weight: float, relay := true) -> void:
 	var art := WarlordArt.new("slam", [])
 	art.scale = Vector3.ONE*weight
 	art.impact(at, .43+.06*weight)
+
+const WarrenArt := preload("res://actors/warren_art.gd")
+func warren(chief: Mob, kind: String, seconds: float, at := Vector3.INF, relay := true) -> void:
+	if chief.id != "goblin_chieftain": return
+	if at == Vector3.INF: at = chief.global_position
+	if relay: Net.tell("warren", [chief.nid, kind, seconds, at], true)
+	var art := WarrenArt.new(kind, [])
+	art.source = chief
+	art.rotation.y = chief.facing
+	art.radius = chief.def.boss.slam
+	art.impact(at, seconds)

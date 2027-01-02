@@ -507,7 +507,7 @@ func _pick_move(far: float) -> bool:
 		_moves += 1
 	else: return false
 	_t = windup_seconds(def, _move) * (0.75 if hp < def.hp * 0.33 else 1.0)
-	if _move == "slam" and id != "sphinx": Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
+	if _move == "slam" and id not in ["sphinx","goblin_chieftain"]: Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
 	if _move == "pounce":
 		_mark = p.global_position
 		var duration := _t + strike_seconds(def, _move)
@@ -515,6 +515,7 @@ func _pick_move(far: float) -> bool:
 		elif id == "sphinx": Game.fx.sphinx("pounce", _mark, 0.0, def.boss.slam * .75, duration)
 		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
+	if id == "goblin_chieftain": Game.fx.warren(self, _move, _t)
 	if id == "sandgoblin_chieftain": Game.fx.warlord(self, _move, _t)
 	if id == "sphinx" and _move != "pounce":
 		Game.fx.sphinx(_move, global_position, facing, def.boss.slam, _t)
@@ -538,6 +539,7 @@ const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0} ## meters
 const LOCKED := ["cleave", "rush", "howl", "moonfall"]
 func _slam(radius: float) -> void:
 	var at := global_position
+	if id == "goblin_chieftain": Game.fx.warren(self, "slam_hit", .53)
 	if id == "sphinx": Game.fx.sphinx(_move + "_hit", at, facing, radius, .53)
 	Game.fx.ring(at, radius, Color("#ffb14a"), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
@@ -619,11 +621,13 @@ func _swell() -> void:
 func _call_help() -> void:
 	if _called >= def.boss.calls.size() or hp > def.hp * def.boss.calls[_called]: return
 	_called += 1
+	if id == "goblin_chieftain": Game.fx.warren(self, "rally", 1.05)
 	Sfx.play("roar")
 	Game.pop(global_position + Vector3.UP * 3.4, def.boss.get("shout", "To me!"), Color("#ffd23d"), 1.3)
 	for k in def.boss.get("helpers", ["goblin_rogue", "goblin_warrior" if _called == 1 else "goblin_ranger"]):
 		var m := Mob.spawn(k, {"x": zone.x + 3, "z": zone.z, "r": 7, "called": true})
 		m.state = "chase"
+		if id == "goblin_chieftain": Game.fx.warren(self, "arrival", .68, m.global_position)
 		Game.fx.burst(m.global_position + Vector3.UP * 0.6, ["#5a4a52", "#8a8590"], 16)
 
 ## Starts an ordinary attack.
@@ -769,6 +773,8 @@ func _strike_from(at: Vector3) -> void:
 		return
 	if id == "alpha_wolf" and _move in ["swing", "cleave", "rush", "howl"]:
 		Game.fx.alpha(_move + "_hit", at, facing, AREA.get(_move, 0.0), .5 if _move in ["rush", "howl"] else .3)
+	if id == "goblin_chieftain" and _move in ["charge","swing"]:
+		Game.fx.warren(self, _move + "_hit", .31 if _move=="swing" else _strike_time)
 	if id == "sandgoblin_chieftain": Game.fx.warlord(self, _move + "_hit", .32 if _move == "swing" else _strike_time)
 	if id == "sphinx" and _move == "swing": Game.fx.sphinx("swing_hit", at, facing, 0.0, .32)
 	if _move == "slam": _slam(def.boss.slam)
@@ -849,6 +855,9 @@ func _stagger() -> void:
 	state = "chase"
 	_cd = 1.0
 	stun = 3.2
+	if id == "goblin_chieftain":
+		Game.fx.warren(self, "dazed", stun)
+		Game.fx.warlord_slam(global_position, 1.12)
 	Game.fx.warlord(self, "dazed", stun)
 	if id == "sandgoblin_chieftain": Game.fx.warlord_slam(global_position, 1.65)
 	_mark_with("expose", 5.0)
@@ -975,11 +984,12 @@ func _live(delta: float) -> void:
 			"windup":
 				anim = "attack"
 				frame = clampi(int(4.0 * (1.0 - _t / _windup_time)), 0, 3)
-				if id in ["alpha_wolf", "sphinx", "sandgoblin_chieftain"]:
+				if id in ["alpha_wolf", "sphinx", "sandgoblin_chieftain", "goblin_chieftain"]:
 					var keys: Array
 					match id:
 						"alpha_wolf": keys = ALPHA_POSES[_move]
 						"sphinx": keys = Fx.SphinxArt.POSES[_move]
+						"goblin_chieftain": keys = Fx.WarrenArt.POSES[_move]
 						"sandgoblin_chieftain": keys = Fx.WarlordArt.POSES[_move]
 					frame = keys[clampi(int(keys.size() * (1.0 - _t / _windup_time)), 0, keys.size()-1)]
 				if buried() and _pulse <= 0:
@@ -999,7 +1009,7 @@ func _live(delta: float) -> void:
 			"strike":
 				anim = "attack"
 				frame = 4 if _t > _strike_time * 0.5 else 5
-				if (id == "alpha_wolf" and _move == "rush") or (id == "sandgoblin_chieftain" and _move == "charge"):
+				if (id == "alpha_wolf" and _move == "rush") or (id in ["sandgoblin_chieftain","goblin_chieftain"] and _move == "charge"):
 					anim = "move"
 					frame = int((_strike_time - _t) * 32) % 10
 				if _move in ["pounce", "leap"]:
@@ -1020,6 +1030,8 @@ func _live(delta: float) -> void:
 				if not _landed:
 					for h in Net.heroes():
 						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()):
+							if not _landed and id == "goblin_chieftain":
+								_warlord_impact(h.global_position, 1.0 if _move=="charge" else .8)
 							if not _landed and id == "sandgoblin_chieftain":
 								var weight := (.8 if _move == "whirl" else 1.0) * (1.0 + .52*(grow-1))
 								_warlord_impact(h.global_position, weight)

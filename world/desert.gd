@@ -131,6 +131,7 @@ func _amberwell() -> void:
 	w.pillar(X - 1.8, Z - 2.0, 1.45, 0, 4)
 	w.block(x + 1.5, z - 1.1, 0.5, 0.3, 0, y + 1.1)
 	w.block(X + 2.9, Z - 2.4, 1.3, 0.5, 0, y + 1.1)
+	w.forge = OmniLight3D.new()
 	w.forge.position = Vector3(X - 1.8, y + 2, Z - 0.6)
 	w.forge.light_color = Color("#ff8a3c")
 	w.forge.omni_range = 9

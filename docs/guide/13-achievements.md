@@ -1,6 +1,6 @@
 # Achievements and titles
 
-75 achievements. Most come with a title for under your name.
+79 achievements. Most come with a title for under your name.
 
 
 ## Hunting
@@ -67,6 +67,8 @@
 | Top of the Tree | Clear the Hollow Jianmu on Tier V | Branch Manager | 40 gold |  |
 | Turned Over a New Leaf | Clear the Hollow Jianmu 25 times | Honorary Serpent | 50 gold | Bamboozled |
 | Watch Your Step | Finish the pyramid course |  | 1 gold |  |
+| Branching Out | Climb the Ladder Tree | Treetopper | 4 gold |  |
+| Out on a Limb | Climb the Ladder Tree 25 times | Happy Camper | 25 gold |  |
 | Light on Your Feet | Finish the pyramid course 25 times | Untouchable | 8 gold |  |
 
 
@@ -106,6 +108,8 @@
 
 | Achievement | How | Title | Coins | Sticker |
 | --- | --- | --- | --- | --- |
+| Well Wisher | Give 10 gold to the gods at a Worship Well | Faithful |  |  |
+| Friend in High Places | Give 10 platinum to the gods | Patron of the Gods |  |  |
 | Double Digits | Reach level 10 | Adventurer | 50 silver |  |
 | Coming of Age | Reach level 20 | Hero | 5 gold | Hot Stuff |
 | Wanderlust | Set foot in 20 named places | Wanderer | 1 gold, 50 silver |  |

@@ -9,6 +9,8 @@ var info := {}
 var horde := {}               ## room -> how many of its monsters still stand. Host only
 var slain := 0
 var claimed := false         ## you've opened the last chest. Everyone has their own
+var perch := 0              ## how many platforms up a climb you've been, and where the last one is
+var roost := Vector3.ZERO
 var found := {}              ## treasures you've picked up along a course
 var _ambush := {}             ## ambush id -> {"wave": n, "mobs": [...], "wait": seconds}
 var _step := {}               ## who is standing on which plate
@@ -92,7 +94,7 @@ func catch_up(all: Dictionary, t: float) -> void:
 
 ## Everything still to do, as one line for the HUD. A mine has nothing to do but dig.
 func goal() -> String:
-	if info.KIND == "course": return "Take the way out, or go again" if claimed else "Climb to the vault"
+	if info.KIND == "course": return "Take the way out, or go again" if claimed else info.get("GOAL", "Climb to the vault")
 	if busy("encore"): return "Beat what got up, or take your chest and run"
 	for q in info.GOALS: if not did(q[0]): return q[1]
 	return "Open your chest" if info.KIND == "dungeon" and not claimed else "Take the portal home, or go again"

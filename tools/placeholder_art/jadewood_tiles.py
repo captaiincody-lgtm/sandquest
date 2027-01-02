@@ -190,3 +190,9 @@ for y in range(32):
         if abs(u)>3-v*.6: f=.62
         t.p[x,y]=sh(hx('#e8f4e4'),f)
 t.save('serpent')
+def peach(d): # a low bough with fruit on it. Level 30
+    for y in range(12,24): d(11,y,'#7a4a30' if y%2 else '#9a6240',2)
+    for k in range(7): d(10-k,13-k,'#7a4a30',2); d(13+k,13-k,'#7a4a30',2); d(12,12-k,'#7a4a30')
+    for i,(x,y) in enumerate(((1,5),(6,2),(10,2),(15,3),(18,7),(2,10),(16,11),(7,6),(12,7),(19,3))): d(x,y+1,'#3f9048' if i%3 else '#5fb858',5,2); d(x+1,y,'#86d068' if i%2 else '#5fb858',3)
+    for x,y in((4,8),(14,9),(10,5)): d(x,y,'#ff8a98',4,4); d(x+1,y-1,'#ff9aa4',2); d(x+1,y+4,'#e05a6a',2); d(x+1,y+1,'#ffe8e0')
+card('peach',24,24,peach)

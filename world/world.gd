@@ -41,7 +41,7 @@ func build() -> void:
 	_light()
 	_land()
 	if WorldMap.in_dungeon():
-		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb, "jianmu": Jianmu}[WorldMap.CAVE.look].new()
+		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb, "jianmu": Jianmu, "canopy": Canopy}[WorldMap.CAVE.look].new()
 		delve = Delve.new()
 	elif WorldMap.id == "sunscar": Desert.new(self).build()
 	elif WorldMap.id == "homestead": Homestead.new(self).build()
@@ -779,6 +779,14 @@ func populate() -> void:
 	if WorldMap.SMITH_ID: _place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	for q in WorldMap.info(WorldMap.id).WELLS: _place(OfferingWell.new(q), Vector3(q.x, h(q.x, q.z), q.z))
+	if Worship.SITES.has(WorldMap.id):
+		var site: Dictionary = Worship.SITES[WorldMap.id]
+		_place(WorshipWell.new(), Vector3(site.well[0], h(site.well[0], site.well[1]), site.well[1]))
+		for i in site.banners.size():
+			var q: Array = site.banners[i]
+			var flag := GodBanner.new(Worship.GODS.keys()[i % Worship.GODS.size()], q[2])
+			flag.position = Vector3(q[0], h(q[0], q[1]), q[1])
+			add_child(flag)
 	brush = Brush.new()
 	add_child(brush)
 	for kind in WorldMap.DIG: for i in WorldMap.DIG[kind]:

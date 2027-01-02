@@ -147,7 +147,7 @@ func _course() -> Control:
 	var mine: Dictionary = Game.p.delves.get(dungeon, {"clears": 0, "best": 0.0})
 	var left := Kit.col([Kit.title(d.NAME, 33, Kit.HOT), Kit.label(d.SUB + ". No monsters, so any level will do", 20, Kit.DIM), Kit.label(d.BLURB, 21, Kit.INK, true)] + d.TIPS.map(func(t): return Kit.label("•  " + t, 20, Kit.JADE, true)), 10)
 	var side := [Kit.row([Kit.icon("agility", 56), Kit.col([Kit.title("Agility", 24, Kit.HOT), Kit.label("Level %d" % s.lv, 21)], 0)], 12), Kit.meter(float(s.exp) / Life.need(s.lv), Color("#498557"), "%d / %d XP" % [s.exp, Life.need(s.lv)])]
-	for q in [["Traps miss you", "%d%%" % roundi(Life.dodge(s.lv) * 100)], ["Treasure is worth", "+%d%%" % roundi((Life.haul(s.lv) - 1) * 100)], ["Something extra in each", "%d%%" % roundi(Life.extra(s.lv) * 100)], ["XP for finishing", "+%d" % Spoils.COURSE.exp], ["XP per treasure found", "+%d" % Spoils.COURSE.per_cache], ["Finished", "%d times" % mine.clears if mine.clears != 1 else "Once"], ["Best time", Delve.clock_text(mine.best) if mine.clears else "-"]]:
+	for q in [["Traps miss you", "%d%%" % roundi(Life.dodge(s.lv) * 100)], ["Treasure is worth", "+%d%%" % roundi((Life.haul(s.lv) - 1) * 100)], ["Something extra in each", "%d%%" % roundi(Life.extra(s.lv) * 100)], ["XP for finishing", "+%d" % Spoils.COURSES[dungeon].exp], ["XP per treasure found", "+%d" % Spoils.COURSES[dungeon].per_cache], ["Finished", "%d times" % mine.clears if mine.clears != 1 else "Once"], ["Best time", Delve.clock_text(mine.best) if mine.clears else "-"]]:
 		side.append(Kit.row([Kit.label(q[0], 20, Kit.DIM), Kit.gap(), Kit.label(q[1], 20)]))
 	var right := Kit.panel(Kit.col(side, 9), Kit.frame(Kit.BG2, Kit.BRASS, 16, 14))
 	right.custom_minimum_size.x = 340

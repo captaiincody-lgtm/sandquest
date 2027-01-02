@@ -32,6 +32,7 @@ const TABS := {
 	"equipment": "Equipment",
 	"consumables": "Consumables",
 	"valuables": "Valuables",
+	"gems": "Gems",
 	"cosmetics": "Cosmetics",
 }
 
@@ -249,26 +250,26 @@ const LISTED := {
 	"sages_insight": {"name": "Sage's Insight", "tab": "consumables", "value": 520, "rarity": "rare", "brew": {"exp": 25}, "minutes": 25},
 	"pharaohs_fortune": {"name": "Pharaoh's Fortune", "tab": "consumables", "value": 640, "rarity": "rare", "brew": {"coin": 50, "find": 30}, "minutes": 30},
 	# Gems. A cut one keeps its quality in "plus": see data/gems.gd.
-	"sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "water", "desc": "Blue, cold and worth a good dinner."},
-	"aquamarine": {"name": "Aquamarine", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "ice", "desc": "Leaves a ring of frost on whatever you set it on."},
-	"tigers_eye": {"name": "Tiger's Eye", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "earth", "desc": "It blinks. Everyone agrees not to discuss it."},
-	"emerald": {"name": "Emerald", "tab": "valuables", "value": 180, "rarity": "uncommon", "element": "poison", "desc": "Greener than anybody watching you hold it."},
-	"ruby": {"name": "Ruby", "tab": "valuables", "value": 200, "rarity": "rare", "element": "fire", "desc": "Sellers call the color \"pigeon blood\". Pigeons object."},
-	"topaz": {"name": "Topaz", "tab": "valuables", "value": 200, "rarity": "rare", "element": "lightning", "desc": "Rub it on a sleeve and stand well back."},
-	"diamond": {"name": "Diamond", "tab": "valuables", "value": 400, "rarity": "rare", "element": "air", "desc": "Scratches everything, including friendships."},
-	"opal": {"name": "Opal", "tab": "valuables", "value": 450, "rarity": "rare", "element": "holy", "desc": "Every color at once, and somehow polite about it."},
-	"onyx": {"name": "Onyx", "tab": "valuables", "value": 450, "rarity": "rare", "element": "dark", "desc": "So dark it seems to have a hole in it."},
-	"dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 1200, "rarity": "epic", "element": "dragon", "desc": "Something is asleep in the middle of it."},
-	"cut_sapphire": {"name": "Sapphire", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "water"},
-	"cut_aquamarine": {"name": "Aquamarine", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "ice"},
-	"cut_tigers_eye": {"name": "Tiger's Eye", "tab": "valuables", "value": 150, "rarity": "uncommon", "element": "earth"},
-	"cut_emerald": {"name": "Emerald", "tab": "valuables", "value": 180, "rarity": "uncommon", "element": "poison"},
-	"cut_ruby": {"name": "Ruby", "tab": "valuables", "value": 200, "rarity": "rare", "element": "fire"},
-	"cut_topaz": {"name": "Topaz", "tab": "valuables", "value": 200, "rarity": "rare", "element": "lightning"},
-	"cut_diamond": {"name": "Diamond", "tab": "valuables", "value": 400, "rarity": "rare", "element": "air"},
-	"cut_opal": {"name": "Opal", "tab": "valuables", "value": 450, "rarity": "rare", "element": "holy"},
-	"cut_onyx": {"name": "Onyx", "tab": "valuables", "value": 450, "rarity": "rare", "element": "dark"},
-	"cut_dragonstone": {"name": "Dragonstone", "tab": "valuables", "value": 1200, "rarity": "epic", "element": "dragon"},
+	"sapphire": {"name": "Sapphire", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "water", "desc": "Blue, cold and worth a good dinner."},
+	"aquamarine": {"name": "Aquamarine", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "ice", "desc": "Leaves a ring of frost on whatever you set it on."},
+	"tigers_eye": {"name": "Tiger's Eye", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "earth", "desc": "It blinks. Everyone agrees not to discuss it."},
+	"emerald": {"name": "Emerald", "tab": "gems", "value": 180, "rarity": "uncommon", "element": "poison", "desc": "Greener than anybody watching you hold it."},
+	"ruby": {"name": "Ruby", "tab": "gems", "value": 200, "rarity": "rare", "element": "fire", "desc": "Sellers call the color \"pigeon blood\". Pigeons object."},
+	"topaz": {"name": "Topaz", "tab": "gems", "value": 200, "rarity": "rare", "element": "lightning", "desc": "Rub it on a sleeve and stand well back."},
+	"diamond": {"name": "Diamond", "tab": "gems", "value": 400, "rarity": "rare", "element": "air", "desc": "Scratches everything, including friendships."},
+	"opal": {"name": "Opal", "tab": "gems", "value": 450, "rarity": "rare", "element": "holy", "desc": "Every color at once, and somehow polite about it."},
+	"onyx": {"name": "Onyx", "tab": "gems", "value": 450, "rarity": "rare", "element": "dark", "desc": "So dark it seems to have a hole in it."},
+	"dragonstone": {"name": "Dragonstone", "tab": "gems", "value": 1200, "rarity": "epic", "element": "dragon", "desc": "Something is asleep in the middle of it."},
+	"cut_sapphire": {"name": "Sapphire", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "water"},
+	"cut_aquamarine": {"name": "Aquamarine", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "ice"},
+	"cut_tigers_eye": {"name": "Tiger's Eye", "tab": "gems", "value": 150, "rarity": "uncommon", "element": "earth"},
+	"cut_emerald": {"name": "Emerald", "tab": "gems", "value": 180, "rarity": "uncommon", "element": "poison"},
+	"cut_ruby": {"name": "Ruby", "tab": "gems", "value": 200, "rarity": "rare", "element": "fire"},
+	"cut_topaz": {"name": "Topaz", "tab": "gems", "value": 200, "rarity": "rare", "element": "lightning"},
+	"cut_diamond": {"name": "Diamond", "tab": "gems", "value": 400, "rarity": "rare", "element": "air"},
+	"cut_opal": {"name": "Opal", "tab": "gems", "value": 450, "rarity": "rare", "element": "holy"},
+	"cut_onyx": {"name": "Onyx", "tab": "gems", "value": 450, "rarity": "rare", "element": "dark"},
+	"cut_dragonstone": {"name": "Dragonstone", "tab": "gems", "value": 1200, "rarity": "epic", "element": "dragon"},
 	"warren_box": {"name": "Grubtooth Material Box", "tab": "consumables", "value": 900, "rarity": "rare", "box": "warren", "desc": "Nailed shut by goblins and packed by somebody with taste. Materials, something finer, and always a sticker."},
 	"tomb_box": {"name": "Sunken Material Box", "tab": "consumables", "value": 7000, "rarity": "epic", "box": "tomb", "desc": "Sealed with the Sunken King's own wax. Desert materials, something finer, and always a sticker."},
 	"purse_tiny": {"name": "Tiny Coin Purse", "tab": "consumables", "value": 40, "rarity": "common", "purse": [20, 60]},
@@ -367,7 +368,7 @@ const MAX_PLUS := 10
 ## cook with a rare fish makes them Extravagant.
 ## Logs, ore and plants can turn up Superior or Perfect. They sell for more, and one works down into several ordinary ones.
 const RAW := ["oak_log", "elm_log", "maple_log", "pine_log", "ironpalm_log", "acacia_log", "bloodwood_log", "petrified_log", "copper_ore", "tin_ore", "iron_ore", "silver_ore", "sunsteel_ore", "turquoise", "obsidian_shard", "sunstone", "sageleaf", "redcap", "moonpetal", "starroot", "sunbloom", "ember_aloe", "ghost_orchid", "sun_lotus", "fieldstone",
-	"bamboo_log", "camphor_log", "spiritwood_log", "raw_jade", "cinnabar", "moonsilver_ore", "lingzhi", "spirit_ginseng", "snow_lotus"]
+	"bamboo_log", "camphor_log", "spiritwood_log", "raw_jade", "cinnabar", "moonsilver_ore", "lingzhi", "spirit_ginseng", "snow_lotus", "heavenwood_log", "dragonvein_ore", "immortal_peach"]
 const GRADES := ["", "Superior", "Perfect"]
 const WORTH := [1, 3, 10]    ## ordinary ones in each
 const QUALITY := {"brew": ["", "Potent"], "food": ["", "Perfect", "Superior", "Extravagant"]}

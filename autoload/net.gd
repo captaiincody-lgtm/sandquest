@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 8
-const VERSION := 11               ## raise this when a change would confuse an older copy of the game
+const VERSION := 12               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share the EXP for a kill
 const LOOT := 40.0               ## and to have it drop something for you
 
@@ -262,6 +262,8 @@ func stop(why := "") -> void:
 		main.refill() # the monsters were the host's
 		home = {}
 		_see_home.call_deferred()
+		faith = Worship.clean(null)
+		_feel_faith.call_deferred()
 		for t in Game.things: if t is DigSpot and not t.ready_to_use: t.reset()
 	if why and Game.playing: Game.banner.emit("Party over", why, Color("#ffcf8a"))
 	if Game.menu_open: get_tree().paused = true
@@ -330,6 +332,7 @@ func _hello(version: int, c: Dictionary) -> void:
 	var at := Game.player.global_position
 	_come_in.rpc_id(id, WorldMap.here(), Vector2(at.x, at.z), Game.player.facing, soil)
 	_home.rpc_id(id, Game.p.house, "", "")
+	_faith.rpc_id(id, Game.p.faith, "", "")
 	tell_storm(id)
 
 static func _wire(c: Dictionary) -> Dictionary:
@@ -684,6 +687,41 @@ func _see_home() -> void:
 func _cheer(done: String, who: String) -> void:
 	Sfx.play("level")
 	Game.banner.emit(House.plan(done).name, "Finished%s. The house is looking good" % (", and %s brought the last of it" % who if on() and who else ""), Color("#ffd98a"))
+
+# ---------- The gods ----------
+var faith := {"gods": {}, "donors": {}} ## the host's, while you're in their party
+## Coins for a god. They're already out of your purse. The host's computer adds them up and sends back any that weren't needed.
+func worship(god: String, n: int) -> void:
+	if guest(): _worship.rpc_id(1, god, n)
+	else: _accept(god, n, card().name)
+	Game.save()
+func _accept(god: String, n: int, who: String) -> int:
+	var r := Worship.receive(god, n, who)
+	if hosting(): _faith.rpc(Game.p.faith, god if r.tier else "", who)
+	_feel_faith(god if r.tier else "", who)
+	return r.back
+@rpc("any_peer", "call_remote", "reliable")
+func _worship(god: String, n: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not hosting() or not crew.has(id) or not Worship.GODS.has(god) or n <= 0: return
+	var back := _accept(god, mini(n, 1000000000), crew[id].name)
+	if back: _change.rpc_id(id, {"coins": back})
+	Game.save()
+@rpc("authority", "call_remote", "reliable")
+func _faith(f: Dictionary, god: String, who: String) -> void:
+	if state not in [JOINING, JOINED]: return
+	faith = Worship.clean(f)
+	_feel_faith(god if Worship.GODS.has(god) else "", who.left(16))
+## Everyone's stats follow the gods. `god` is one that just rose.
+func _feel_faith(god := "", who := "") -> void:
+	if Game.p.has("cls"): Hero.changed()
+	Game.faith_changed.emit()
+	changed.emit()
+	if not god: return
+	var t := Worship.tier(god)
+	var new := t % Worship.STEP == 0
+	Sfx.play("discover" if new else "rank")
+	Game.banner.emit("%s, tier %d" % [Worship.GODS[god].name, t], "%s for everyone%s%s" % [Worship.at(god, t), ", thanks to " + who if on() and who else "", ". New banners are up" if new else ""], Color(Worship.GODS[god].ink))
 
 func returned(id: String) -> void: if hosting(): _returned.rpc(id)
 @rpc("authority", "call_remote", "reliable")

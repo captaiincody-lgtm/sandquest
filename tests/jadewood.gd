@@ -62,13 +62,13 @@ func _wood() -> void:
 	for k in Game.p.life: Game.p.life[k].lv = 40
 	for s in WorldMap.GATHER: await _gather_one(s)
 	var g: Grove = world().grove
-	for k in ["bamboo", "camphor", "spiritwood"]:
+	for k in ["bamboo", "camphor", "spiritwood", "heavenwood"]:
 		check(g.kinds.count(k) >= 12, "%d %s to cut" % [g.kinds.count(k), k])
 		for n in g.kinds.size(): if g.kinds[n] == k: g.rouse(n)
 		for t in Game.things: if t is GatherNode and t.kind == k: t.dot_range = 9.0
 		await _gather_one({"kind": k, "count": 1})
 	var spots := Game.things.filter(func(t): return t is DigSpot)
-	check(spots.size() == 24, "%d places to dig" % spots.size())
+	check(spots.size() == 28, "%d places to dig" % spots.size())
 
 func _beasts() -> void:
 	print("What lives there")

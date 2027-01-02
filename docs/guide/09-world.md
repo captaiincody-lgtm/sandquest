@@ -92,6 +92,7 @@ Level 20 and up.
 | Foxfire Glade | Field boss: Jiuwei, level 30. It's snowing in here |
 | Galecrest Terrace | Field boss: Dijiang, level 31. Hold on to something |
 | The Jianmu | The tree that holds the sky up. It's hollow |
+| The Ladder Tree | Somebody hammered rungs into it. They only go up |
 | Jadecut Terraces | Mining |
 | Mistgarden | Foraging |
 | The Empty Hermitage | The kettle is still warm |
@@ -173,9 +174,25 @@ Everyone rolls for themselves. Each line rolls separately. Odds are for Tier I.
 | The Hollow Jianmu | 6% | 12% | Imperial Jade Seal 10%, Dragon Pearl 3.5%, Tear of Nuwa 1% | 2% | Noodle 1.2% | Many Happy Returns 2%, Koi to the City 1.2%, Mandate of Heaven 0.6% |
 
 
-## Trial of the Pyramid
+## Agility courses
 
-The Agility course. The old king built his front door to keep people out, then filled it with treasure so they'd keep trying. Jump, dodge and climb to the vault. There's no one in here to fight, unless you count the floor. It has 8 treasures along the way.
+
+### Trial of the Pyramid
+
+The old king built his front door to keep people out, then filled it with treasure so they'd keep trying. Jump, dodge and climb to the vault. There's no one in here to fight, unless you count the floor. It has 8 treasures along the way.
+
+- A fall costs you nothing but time. The steps are back at the start of each room
+- Cracked slabs hold for less than a second
+- Treasures sit off the main path. Higher Agility puts more in them
+
+
+### The Ladder Tree
+
+Somebody climbed this tree once to see if there was still a sky. There is. They liked it so much that they left a campfire going. Sixty meters, no ladder. It has 6 treasures along the way.
+
+- A fall costs you nothing. Pull a vine at the bottom and it takes you back to the last platform you reached
+- Springcaps do the jumping for you. Steer while you're up there
+- At the top, sit on a log by the fire: half an hour of +10% speed, coins and EXP
 
 
 ## Glimmerdeep Mine

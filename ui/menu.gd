@@ -55,6 +55,10 @@ func _ready() -> void:
 	Game.well_opened.connect(func():
 		DevotionPage.said = ""
 		open("well"))
+	Game.altar_opened.connect(func():
+		WorshipPage.said = ""
+		open("worship"))
+	Game.faith_changed.connect(func(): (func(): if visible and mode == "worship": render()).call_deferred())
 	Game.met.connect(func(peer): # a minus is a trade both of you have agreed to
 		company.peer = absi(peer)
 		open("trade" if peer < 0 else "friend"))
@@ -116,6 +120,8 @@ func close() -> void:
 	mode = ""
 	_game = null
 	_candidate = {}
+	var pour_ := get_node_or_null("PursePour")
+	if pour_: pour_.free()
 	visible = false
 	Game.menu_open = false
 	get_tree().paused = false
@@ -124,8 +130,12 @@ func close() -> void:
 
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
+	if has_node("PursePour"): # any key does for it what a click would
+		get_viewport().set_input_as_handled()
+		get_node("PursePour")._hurry()
+		return
 	if get_viewport().gui_get_focus_owner() is LineEdit and not e.is_action("menu"): return
-	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon", "well"] and e.is_action("interact")) or (mode == "menu" and page == "life" and _trade == "devotion" and e.is_action("bless")) or (mode == "menu" and page == "map" and e.is_action("map")):
+	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon", "well", "worship"] and e.is_action("interact")) or (mode == "menu" and page == "life" and _trade == "devotion" and e.is_action("bless")) or (mode == "menu" and page == "map" and e.is_action("map")):
 		get_viewport().set_input_as_handled()
 		close()
 	elif e.is_action("camera_left") and e.physical_keycode == KEY_Q or e.is_action("camera_right") and e.physical_keycode == KEY_E:
@@ -190,11 +200,11 @@ func render() -> void:
 		nav.add_child(b)
 	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
 	if mode == "box": nav.add_child(Kit.title("  Material Box", 22, Kit.HOT))
-	var heads := {"well": "  Offering Well", "house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
+	var heads := {"well": "  Offering Well", "worship": "  Worship Well", "house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
 	if heads.has(mode): nav.add_child(Kit.title(heads[mode], 22, Kit.HOT))
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "well": func(): return DevotionPage.new(self, true), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "well": func(): return DevotionPage.new(self, true), "worship": func(): return WorshipPage.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
@@ -274,7 +284,19 @@ func _card(i: Dictionary, worn: bool) -> Control:
 				var v: float = st.get(k, 0) - o.get(k, 0)
 				if v: kids.append(Kit.label(Stats.line(k, v), 20, Kit.GOOD if v > 0 else Kit.BAD))
 	kids.append(Kit.row([Kit.label("Sells for", 18, Kit.DIM), Kit.coins(Items.sell_price(i), 18)], 7))
+	kids.append_array(_found_at(i.id, 250))
 	return Kit.col(kids, 0)
+
+## "Where to find it", for the bottom of a tooltip or a page. Empty for what nothing gives.
+func _found_at(id: String, wide := 0, most := 4) -> Array:
+	var all := Sources.lines(id, most)
+	if all.is_empty(): return []
+	var out := [Kit.label("Where to find it", 18, Kit.JADE)]
+	for s in all:
+		var l := Kit.label(s, 17, Kit.DIM, true)
+		if wide: l.custom_minimum_size.x = wide
+		out.append(l)
+	return out
 
 func _mats(m: Dictionary) -> Control:
 	var kids := []
@@ -842,7 +864,8 @@ func _supply_details(id: String, plus := 0) -> Control:
 		var on: Variant = Game.p.buffs.get(id)
 		if on: rows.append(Kit.label("Working now, %d minutes left. Another starts the time over" % ceili(on.left / 60), 19, Kit.JADE, true))
 		if item.has("elixir"): rows.append(Kit.label("So far: " + (Stats.summary(Game.p.elixirs) if Game.p.elixirs else "none"), 19, Kit.DIM, true))
-		rows.append(Kit.row([Kit.gap(), Kit.primary("Open" if item.has("purse") else "Drink", act(_consume.bind(id, plus)), count == 0)]))
+		if item.has("purse"): rows.append(_purse_buttons(id, count))
+		else: rows.append(Kit.row([Kit.gap(), Kit.primary("Drink", act(_consume.bind(id, plus)), count == 0)]))
 	else:
 		rows.append(Kit.label(Items.describe(id, plus),20,Kit.DIM,true))
 		if plus and id in Items.RAW:
@@ -851,10 +874,33 @@ func _supply_details(id: String, plus := 0) -> Control:
 			rows.append(Kit.row([Kit.label("%d ordinary each" % Items.WORTH[plus], 20, Kit.JADE), Kit.gap(), one, all]))
 		if Game.p.fish.has(id): rows.append(Kit.label("Caught %d. Your biggest is %d cm" % [Game.p.fish[id].n, Game.p.fish[id].best], 20, Kit.HOT))
 		if not item.has("element"): rows.append_array(_materials(item.get("rare_of", id)))
-		else: rows.append(Kit.label("%s. %s" % [Gems.ELEMENTS[item.element].ail, Gems.ELEMENTS[item.element].does], 20, Gems.ink(item.element), true))
+		if item.has("element") and not Gems.is_cut(id): rows.append(Kit.row([Kit.gap(), Kit.primary("Cut it", func():
+			gems.raw = id
+			gems.planning = false
+			_trade = "gemcutting"
+			go("life"), count == 0)]))
+		if item.has("element"): rows.append(Kit.label("%s. %s" % [Gems.ELEMENTS[item.element].ail, Gems.ELEMENTS[item.element].does], 20, Gems.ink(item.element), true))
 	rows.append(_money_line("Sell one",price))
 	if count > 1: rows.append(_money_line("Stack of %d" % count,price*count))
+	rows.append_array(_found_at(id, 0, 8))
 	return Kit.panel(Kit.scroll(Kit.col(rows,10)),Kit.frame(Kit.BG2,Kit.BRASS,16,14))
+
+func _purse_buttons(id: String, n: int) -> Control:
+	var all := Hero.purses()
+	var total: int = all.reduce(func(t, q): return t + q[1], 0)
+	var one := Kit.primary("Open", pour.bind([[id, 1]]), n == 0)
+	one.name = "OpenPurse"
+	var stack := Kit.button("Open all %d" % n, pour.bind([[id, n]]), n < 2)
+	stack.name = "OpenAll"
+	var every := Kit.button("Open every purse  ×%d" % total, pour.bind(all), total == n or total < 2)
+	every.name = "OpenEvery"
+	return Kit.row([Kit.gap(), every, stack, one], 8)
+## Empties purses and shows it happening. The coins are yours before the first one hits the table.
+func pour(list: Array) -> void:
+	var got := Hero.open_purses(list)
+	if not got.total: return Sfx.play("deny")
+	render()
+	add_child(PursePour.new(got, func(): if visible: render()))
 
 func _supplies(bag: Array) -> Control:
 	var items := bag.filter(func(b): return Items.ALL[b.id].tab == bag_tab)
@@ -872,7 +918,7 @@ func _supplies(bag: Array) -> Control:
 		if sub == "": sub = "Trade goods"
 		var card := Tile.make(_item_row(item, sub, [Kit.label("×%d" % item.n,21,Kit.HOT)]), act(_inspect_supply.bind(id, item.plus)), id == _inspected and item.plus == _inspected_plus)
 		card.name = "Supply_" + id + (str(item.plus) if item.plus else "")
-		cards.append(card)
+		cards.append(tipped(card, item))
 	if not cards: cards.append(Kit.label("No consumables left.",20,Kit.DIM))
 	var list := Kit.scroll(Kit.col(cards,6),bag_tab)
 	list.custom_minimum_size.x = 400
@@ -882,11 +928,12 @@ func _supplies(bag: Array) -> Control:
 func _inventory() -> Control:
 	var bag: Array = Game.p.bag
 	var top := []
-	for k in Items.TABS: top.append(Kit.toggle("%s  %d" % [Items.TABS[k], bag.filter(func(b): return Items.ALL[b.id].tab == k).size()], bag_tab == k, act(func():
+	for k in Items.TABS: top.append(Kit.toggle("%s  %d" % [Items.TABS[k], bag.reduce(func(t, b): return t + (b.n if k == "gems" else 1) * int(Items.ALL[b.id].tab == k), 0)], bag_tab == k, act(func():
 		bag_tab = k
 		_recovered = 0
 		Sfx.play("click"))))
-	top.append_array([Kit.gap(), Kit.label("%d / %d slots" % [Hero.used(bag_tab), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
+	top.append_array([Kit.gap(), Kit.label("No limit" if bag_tab == "gems" else "%d / %d slots" % [Hero.used(bag_tab), Hero.BAG_SLOTS]), Kit.coins(Game.p.coins)])
+	if bag_tab == "gems": return Kit.col([Kit.row(top), Kit.grow(GemPouch.new(self), true)], 16)
 	if bag_tab == "cosmetics": return Kit.col([Kit.row(top), Kit.grow(_wardrobe(), true)], 16)
 	if bag_tab in ["consumables","valuables"]: return Kit.col([Kit.row(top), Kit.grow(_supplies(bag),true)],16)
 	var cells := []
@@ -1126,13 +1173,14 @@ func _life() -> Control:
 ## Agility isn't worked at a node: it comes from running courses.
 func _agility() -> Control:
 	var s: Dictionary = Game.p.life.agility
-	var mine: Dictionary = Game.p.delves.get("course", {"clears": 0, "best": 0.0})
 	var rows := [Kit.row([Kit.icon("agility", 96), Kit.col([Kit.title("Agility   Lv. %d" % s.lv, 26, Kit.HOT), Kit.label("%d XP to level %d" % [Life.need(s.lv) - s.exp, s.lv + 1], 21, Kit.JADE)], 2)], 18),
 		Kit.label("Run a course from start to vault to earn it, alone or with your party. The quicker your feet, the more traps miss you, in dungeons too, and the better a course's treasures get.", 20, Kit.INK, true)]
 	for q in [["Traps miss you", Life.dodge(s.lv), Life.dodge(s.lv + 1)], ["Course treasure is worth", Life.haul(s.lv) - 1, Life.haul(s.lv + 1) - 1], ["Something extra in each treasure", Life.extra(s.lv), Life.extra(s.lv + 1)]]:
 		rows.append(Kit.row([Kit.label(q[0], 20, Kit.DIM), Kit.gap(), Kit.label("%d%%" % roundi(q[1] * 100), 21), Kit.label(">", 18, Kit.DIM), Kit.label("%d%%" % roundi(q[2] * 100), 21, Kit.JADE)]))
 	rows.append(Kit.title("Courses", 21, Kit.HOT))
-	rows.append(Kit.row([Kit.grow(Kit.col([Kit.label(WorldMap.info("course").NAME, 21), Kit.label("The pyramid's front door, east in the Sunscar", 18, Kit.DIM)], -2)), Kit.label("Finished %d times, best %s" % [mine.clears, Delve.clock_text(mine.best)] if mine.clears else "Not finished yet", 20, Kit.JADE if mine.clears else Kit.DIM)]))
+	for c in Spoils.COURSES:
+		var mine: Dictionary = Game.p.delves.get(c, {"clears": 0, "best": 0.0})
+		rows.append(Kit.row([Kit.grow(Kit.col([Kit.label(WorldMap.info(c).NAME, 21), Kit.label({"course": "The pyramid's front door, east in the Sunscar", "canopy": "Between Whispering Bamboo and the Gnarled Weald, in the Jadewood"}[c], 18, Kit.DIM)], -2)), Kit.label("Finished %d times, best %s" % [mine.clears, Delve.clock_text(mine.best)] if mine.clears else "Not finished yet", 20, Kit.JADE if mine.clears else Kit.DIM)]))
 	return Kit.panel(Kit.scroll(Kit.col(rows, 14)))
 
 var _recipe := 0
@@ -1390,7 +1438,7 @@ func _map() -> Control:
 		if _map_id == WorldMap.id: bar.append_array([Kit.button("Unstuck", unstick), Kit.button("Find me", func(): _view.find_me())])
 		bar.append_array([Kit.button("-", func(): _view.set_zoom(_view.zoom * 0.8)), Kit.button("+", func(): _view.set_zoom(_view.zoom * 1.25))])
 	var legend := []
-	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["well", "Offering Well", "#9fe8ff"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
+	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["well", "Offering Well", "#9fe8ff"], ["well", "Worship Well", "#ffd25a"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
 		var pic := TextureRect.new()
 		pic.texture = Hud.pin(q[0], Color(q[2]))
 		pic.custom_minimum_size = pic.texture.get_size() * 2

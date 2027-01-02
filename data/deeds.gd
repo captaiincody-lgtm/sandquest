@@ -58,6 +58,10 @@ const ALL := {
 	"jianmu_5": {"group": "delve", "name": "Top of the Tree", "desc": "Clear the Hollow Jianmu on Tier V", "of": ["clears", "jianmu", 5], "n": 1, "title": "Branch Manager", "coins": 400000},
 	"jianmu_25": {"group": "delve", "name": "Turned Over a New Leaf", "desc": "Clear the Hollow Jianmu 25 times", "of": ["clears", "jianmu", 1], "n": 25, "title": "Honorary Serpent", "coins": 500000, "sticker": "bamboozled"},
 	"course": {"group": "delve", "name": "Watch Your Step", "desc": "Finish the pyramid course", "of": ["clears", "course", 0], "n": 1, "coins": 10000},
+	"canopy": {"group": "delve", "name": "Branching Out", "desc": "Climb the Ladder Tree", "of": ["clears", "canopy", 0], "n": 1, "title": "Treetopper", "coins": 40000},
+	"canopy_25": {"group": "delve", "name": "Out on a Limb", "desc": "Climb the Ladder Tree 25 times", "of": ["clears", "canopy", 0], "n": 25, "title": "Happy Camper", "coins": 250000},
+	"worship_1": {"group": "self", "name": "Well Wisher", "desc": "Give 10 gold to the gods at a Worship Well", "of": ["worship"], "n": 100000, "title": "Faithful"},
+	"worship_2": {"group": "self", "name": "Friend in High Places", "desc": "Give 10 platinum to the gods", "of": ["worship"], "n": 10000000, "title": "Patron of the Gods"},
 	"course_25": {"group": "delve", "name": "Light on Your Feet", "desc": "Finish the pyramid course 25 times", "of": ["clears", "course", 0], "n": 25, "title": "Untouchable", "coins": 80000},
 	"lumberjacking": {"group": "life", "name": "Timber", "desc": "Reach Lumberjacking 15", "of": ["life", "lumberjacking"], "n": 15, "title": "Lumberjack", "coins": 15000},
 	"mining": {"group": "life", "name": "Ore Else", "desc": "Reach Mining 15", "of": ["life", "mining"], "n": 15, "title": "Prospector", "coins": 15000},
@@ -112,6 +116,7 @@ static func count(id: String, p: Dictionary = Game.p) -> int:
 		"pets": return p.bag.filter(func(b): return Items.ALL[b.id].has("pet")).size()
 		"coins": return p.coins
 		"bones": return p.given.keys().reduce(func(t, k): return t + (p.given[k] if k != "coins" else 0), 0)
+		"worship": return p.get("tithed", 0)
 		"tithe": return p.given.get("coins", 0)
 	return 0
 

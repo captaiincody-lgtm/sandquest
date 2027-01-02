@@ -61,6 +61,8 @@ Each level helps: you work faster, get two or three at once more often, and find
 
 **Devotion** comes from giving things up. Every monster leaves bones, and which kind depends on what it is: Beast Bones from wolves and bears, Demi-Human Bones from goblins, Carapaces from anything with a shell, Sacred Bones from nearly everything in the Jadewood, and seven more. Stronger ones leave more, and bosses six times as many. Take them to the **Offering Well** in any of the three towns. Coins work too, at 1 XP for each silver.
 
+**Worship Wells.** Every town has a second well, with gold light standing out of it. Coins dropped there go to one of eight gods, and each tier is a small bonus for everyone in the world: coins, EXP, speed, attack, health and defense, gathering speed, life skill XP or rare finds. A god stops at tier 25 for good, which is +25% for coins and 5 to 15% for the rest, and costs about 16 platinum. At tiers 5, 10, 15, 20 and 25 its three banners in every town go up, then get finer. Like the house, the gods belong to whoever hosts: friends feel the bonuses and can give, and the most generous are listed.
+
 There are 25 **blessings**, the first at level 1 and the last at 60: attack, defense and health, jumping, swimming and sneaking, every gathering skill, crafting XP, coins, drops, oaths against particular kinds of monster, and a Guardian Spirit that takes one killing blow for you. Press **B** to activate them anywhere. Each lasts 10 minutes and can be activated again after 5. They grow a tenth stronger for every 10 levels past their own, up to half again. Time only counts while you play. One tile beside your potions shows how many you have and when the next one fades.
 
 **Achievements**, under Tab, pay coins, titles and the odd sticker. Your title shows under your name, starting with your class. Some stickers dress up your nametag instead of adding an effect, and the Stickers and Achievements pages show you yours.
@@ -88,6 +90,8 @@ There are 25 **blessings**, the first at level 1 and the last at 60: attack, def
 **Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes, and 1 in 8 of those holds a raw gem.
 
 **Agility** comes from the Trial of the Pyramid, behind the pyramid's front door: stepping stones, drifting slabs, crumbling floors, swinging blades and boulders, with eight treasures on the way and a vault at the top. Run it as often as you like, alone or with your party. Higher Agility makes more traps miss you, in dungeons too, and puts more in the course's treasures.
+
+**The Ladder Tree** is the second course, in the Jadewood between Whispering Bamboo and the Gnarled Weald. Climb sixty meters of fungus shelves, boughs, drifting leaves, rotten wood and springy mushrooms, through a hole in the leaves and out on top of the canopy. Falling costs nothing, and the vines at the bottom take you back to the last platform you reached. At the top, sit on a log by the fire for half an hour of +10% speed, coins and EXP.
 
 **Friends.** Walk up to someone in your party and press F to follow them, trade, look at their gear and stats, hi-five or hug. They get a prompt, and pressing F on you accepts. In a trade you both accept, then both confirm, and any change takes back everyone's yes.
 
@@ -182,7 +186,7 @@ Select a slot and choose **Try** beside an item to compare your current gear wit
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
 At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
 
-Each inventory tab has its own 150 slots.
+Each inventory tab has its own 150 slots. **Gems** have a tab without any: they're sorted by kind, with a count for the raw ones and for every quality. Coin purses can be opened one at a time, a stack at a time or all at once. Every item's tooltip says where to find it.
 
 In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
 
@@ -213,6 +217,10 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | The house: parts, prices, woods, furniture, spots | `data/house.gd`. How it's built: `things/home.gd`. Its pages: `ui/house_page.gd` |
 | Devotion: bones, XP, every blessing, how long they last | `data/devotion.gd`. Its page: `ui/devotion_page.gd`. The wells: `things/offering_well.gd`, and `WELLS` in each map |
+| Gods, bonuses, prices, where the Worship Wells and banners stand | `data/worship.gd`. Its page: `ui/worship_page.gd`. The well and banners: `things/worship_well.gd`, `things/god_banner.gd` |
+| Where each item comes from, for tooltips | `data/sources.gd`, worked out from the shops, drops, chests and recipes |
+| The Ladder Tree | The route: `tools/canopy_route.py`, which writes `world/dungeons/canopy.gd`. Its pieces: `things/treetop.gd`. The forest and the sky: `world/canopy.gd` |
+| The gem pouch and emptying purses | `ui/gem_pouch.gd`, `ui/purse_pour.gd` |
 | What kind of thing a monster is | `TAGS` in `data/monsters.gd` |
 | Achievements and titles | `data/deeds.gd`, `ui/deed_book.gd` |
 | Nametags | `ui/nametag.gd`, and `tag` in `data/stickers.gd` |
@@ -308,6 +316,8 @@ godot --headless --fixed-fps 60 -- --playtest --news    checks achievements, nam
 godot --headless -- --guide     writes the reference tables in docs/guide from the game's own data (see the README there)
 godot --headless --fixed-fps 60 -- --jadewood     checks the Jadewood, its monsters and bosses, the Jianmu from door to hoard, and what you bring home
 godot --headless --fixed-fps 60 -- --devotion     checks bones, tags, the three wells and all 25 blessings
+godot --headless --fixed-fps 60 -- --worship     checks the Worship Wells, banners, gods and their limits, the gem pouch, purses and item sources
+godot --headless --fixed-fps 60 -- --canopy     climbs the whole Ladder Tree, falls off it, rests at the camp and opens the vault
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection
 godot --headless --fixed-fps 60 -- --playtest --elements    checks damage, resistance and shared ailment animations

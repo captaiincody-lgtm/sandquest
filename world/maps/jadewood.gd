@@ -21,6 +21,7 @@ const REGIONS := [
 	{"id": "foxfire", "name": "Foxfire Glade", "x": 114, "z": 112, "r": 20, "tile": "jademoss", "sub": "Field boss: Jiuwei, level 30. It's snowing in here"},
 	{"id": "galecrest", "name": "Galecrest Terrace", "x": 112, "z": -108, "r": 20, "tile": "flagstone", "sub": "Field boss: Dijiang, level 31. Hold on to something"},
 	{"id": "jianmu", "name": "The Jianmu", "x": 122, "z": -10, "r": 25, "tile": "jademoss", "sub": "The tree that holds the sky up. It's hollow"},
+	{"id": "ladder", "name": "The Ladder Tree", "x": -3, "z": -69, "r": 13, "tile": "jademoss", "sub": "Somebody hammered rungs into it. They only go up"},
 	{"id": "jadecut", "name": "Jadecut Terraces", "x": -112, "z": -88, "r": 18, "tile": "gravel", "sub": "Mining"},
 	{"id": "mistgarden", "name": "Mistgarden", "x": -112, "z": 92, "r": 17, "tile": "jademoss", "sub": "Foraging"},
 	{"id": "hermitage", "name": "The Empty Hermitage", "x": -34, "z": -130, "r": 11, "tile": "jadegrass", "sub": "The kettle is still warm"},
@@ -46,6 +47,11 @@ const GATHER := [
 	{"kind": "cinnabar", "x": 66, "z": 36, "r": 30, "count": 4},
 	{"kind": "moonsilver", "x": 34, "z": -98, "r": 30, "count": 5},
 	{"kind": "moonsilver", "x": 112, "z": -108, "r": 24, "count": 4},
+	{"kind": "dragonvein", "x": 112, "z": -108, "r": 27, "count": 5},
+	{"kind": "dragonvein", "x": 114, "z": 112, "r": 25, "count": 4},
+	{"kind": "moon_koi", "x": 10, "z": 4, "r": 22, "count": 3},
+	{"kind": "immortal_peach", "x": -34, "z": -130, "r": 15, "count": 4},
+	{"kind": "immortal_peach", "x": -2, "z": -62, "r": 17, "count": 5},
 	{"kind": "jadefin", "x": 10, "z": 4, "r": 22, "count": 6},
 	{"kind": "lanternfish", "x": 10, "z": 4, "r": 22, "count": 4},
 	{"kind": "dragonfish", "x": 10, "z": 4, "r": 22, "count": 3},
@@ -85,16 +91,17 @@ const PATHS := [
 	[[66, 48], [60, 60], [58, 62]],
 	[[-84, 6], [-92, -24], [-104, -50], [-110, -74]],
 	[[-84, 6], [-94, 36], [-106, 60], [-110, 78]],
+	[[8, -44], [4, -52], [0, -60]],
 	[[-44, -40], [-44, -88], [-36, -118]],
 	[[-8, 36], [6, 70], [24, 100], [33, 116]],
 ]
 
 const PORTALS := [{"id": "moongate", "x": -138.5, "z": 6, "turn": PI / 2, "to": ["sunscar", "eastward"], "text": "To the Sunscar"}]
-const DOORS := [{"to": "jianmu", "x": -84, "z": 6, "turn": -PI / 2}]
+const DOORS := [{"to": "jianmu", "x": -84, "z": 6, "turn": -PI / 2}, {"to": "canopy", "x": -2, "z": -66, "turn": 0.4}]
 const TOWN := {"x": -84, "z": 6, "r": 30}
 const LAKE := Vector2(10, 4)
 const BRUSH := {"look": "jadebrush", "patches": 150, "on": ["jadegrass", "jademoss"], "chips": ["#2f9a5c", "#6cd87c", "#1f6a4a"]}
-const DIG := {"ancestor_urn": 12, "talisman_chest": 7, "emperors_cache": 5}
+const DIG := {"ancestor_urn": 12, "talisman_chest": 7, "emperors_cache": 5, "dragon_hoard": 4}
 ## "leaves" closes the sky over with branches: see world/sky.gdshader.
 const SKY := {"haze": "#699c82", "zenith": "#1f4a3c", "far": "#3f6e62", "near": "#2c5450", "clouds": 0.0, "ramp": 0.6, "depth": 1.25, "sun": "#f2ffc8", "ambient": "#a8dcc4", "light": 0.58, "leaves": 1.0}
 
@@ -125,6 +132,7 @@ static func raw_height(x: float, z: float) -> float:
 	h = WorldMap._flat(h, x, z, "jianmu", 2.0, 0.9, 1.3)
 	if WorldMap._reaches(x, z, "jadecut", 1.4): h = WorldMap._flat(h, x, z, "jadecut", 1.0 + floorf(clampf((-76 - z) / 6.0, 0, 3)) * 1.1, 0.85, 1.4)
 	if WorldMap._reaches(x, z, "mistgarden", 1.3): h = WorldMap._flat(h, x, z, "mistgarden", 0.8 + WorldMap.noise(x * 0.1, z * 0.1) * 0.7, 0.7, 1.3)
+	h = WorldMap._flat(h, x, z, "ladder", 1.8, 0.9, 1.5)
 	h = WorldMap._flat(h, x, z, "hermitage", 2.0, 0.8, 1.6)
 	h = WorldMap._flat(h, x, z, "teahouse", 1.6, 0.8, 1.6)
 	var od := Vector2(x - LAKE.x, z - LAKE.y).length()

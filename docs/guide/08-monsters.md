@@ -9,42 +9,42 @@ The five at level 2 that get up while you gather are as strong as the node was h
 
 | Monster | Level | HP | Attack | Defense | EXP | Kind | Where |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Slime | 1 | 30 | 12 | 0 | 5 | Slime | The Hearthlands |
-| Buried Mimic | 2 | 85 | 24 | 3 | 40 | Construct | Gets up while digging |
-| Bloomkin | 2 | 75 | 21 | 2 | 40 | Plant | Gets up while foraging |
-| Tidecrab | 2 | 80 | 21 | 4 | 40 | Insectoid | Gets up while fishing |
-| Treant | 2 | 90 | 22 | 3 | 40 | Plant | Gets up while lumberjacking |
-| Ore Golem | 2 | 90 | 22 | 3 | 40 | Construct | Gets up while mining |
-| Giant Rat | 2 | 52 | 22 | 2 | 10 | Beast | The Hearthlands |
-| Coyote | 3 | 85 | 43 | 4 | 16 | Beast | The Hearthlands |
-| Wolf | 4 | 110 | 54 | 5 | 25 | Beast | The Hearthlands |
-| Goblin Rogue | 5 | 105 | 60 | 4 | 33 | Demi-Human | Grubtooth Warren |
-| Goblin Warrior | 5 | 170 | 72 | 8 | 36 | Demi-Human | Grubtooth Warren |
-| Goblin Ranger | 5 | 100 | 52 | 4 | 34 | Demi-Human | Grubtooth Warren |
-| Goblin Tank | 6 | 260 | 88 | 12 | 48 | Demi-Human | Grubtooth Warren |
-| Direwolf | 6 | 200 | 78 | 9 | 48 | Beast | The Hearthlands |
-| Bear | 8 | 340 | 104 | 14 | 80 | Beast | The Hearthlands |
-| Cactoid | 10 | 720 | 145 | 18 | 115 | Plant | The Sunscar |
-| Vulture | 11 | 580 | 150 | 12 | 128 | Winged | The Sunscar |
-| Sand Goblin Rogue | 12 | 600 | 146 | 12 | 148 | Demi-Human | Tomb of the Sunken King |
-| Sand Goblin Ranger | 12 | 540 | 118 | 10 | 148 | Demi-Human | Tomb of the Sunken King |
-| Sand Worm | 12 | 1000 | 180 | 16 | 165 | Insectoid | The Sunscar |
-| Golden Beetle | 13 | 860 | 160 | 24 | 160 | Insectoid | The Sunscar |
-| Sand Goblin Tank | 13 | 1250 | 182 | 24 | 183 | Demi-Human | Tomb of the Sunken King |
-| Sand Goblin Mage | 13 | 520 | 160 | 8 | 173 | Demi-Human | Tomb of the Sunken King |
-| Jingwei | 21 | 1350 | 345 | 16 | 480 | Sacred, Spirit, Winged | The Jadewood |
-| Wupo | 24 | 3100 | 310 | 28 | 640 | Sacred, Spirit | The Jadewood |
-| Jiangshi Archer | 26 | 3000 | 318 | 24 | 680 | Sacred, Serpent | The Hollow Jianmu |
-| Tengshe | 26 | 2900 | 355 | 26 | 620 | Sacred, Serpent | The Hollow Jianmu |
-| Vermilion Bird | 26 | 5600 | 345 | 34 | 980 | Sacred, Winged | The Jadewood |
-| Jiangshi Bruiser | 27 | 7400 | 392 | 44 | 820 | Sacred, Serpent | The Hollow Jianmu |
-| Jiangshi Caster | 27 | 2900 | 375 | 20 | 740 | Sacred, Serpent | The Hollow Jianmu |
-| White Tiger | 27 | 6600 | 330 | 42 | 1050 | Sacred, Beast | The Jadewood |
-| Black Tortoise | 27 | 8400 | 335 | 62 | 1080 | Sacred, Beast | The Jadewood |
-| Aqua Centipede | 28 | 8300 | 398 | 48 | 980 | Insectoid | The Hollow Jianmu |
-| Azure Dragon | 28 | 7400 | 360 | 46 | 1150 | Sacred, Dragon | The Jadewood |
-| Head of Xiangliu | 29 | 4700 | 405 | 44 | 420 | Sacred, Serpent | The Hollow Jianmu |
-| Shuyao | 29 | 9800 | 375 | 52 | 1350 | Sacred, Plant | The Jadewood |
+| Slime | 1 | 30 | 12 | 0 | 4 | Slime | The Hearthlands |
+| Buried Mimic | 2 | 85 | 24 | 3 | 32 | Construct | Gets up while digging |
+| Bloomkin | 2 | 75 | 21 | 2 | 32 | Plant | Gets up while foraging |
+| Tidecrab | 2 | 80 | 21 | 4 | 32 | Insectoid | Gets up while fishing |
+| Treant | 2 | 90 | 22 | 3 | 32 | Plant | Gets up while lumberjacking |
+| Ore Golem | 2 | 90 | 22 | 3 | 32 | Construct | Gets up while mining |
+| Giant Rat | 2 | 52 | 22 | 2 | 8 | Beast | The Hearthlands |
+| Coyote | 3 | 85 | 43 | 4 | 13 | Beast | The Hearthlands |
+| Wolf | 4 | 110 | 54 | 5 | 20 | Beast | The Hearthlands |
+| Goblin Rogue | 5 | 105 | 60 | 4 | 26 | Demi-Human | Grubtooth Warren |
+| Goblin Warrior | 5 | 170 | 72 | 8 | 29 | Demi-Human | Grubtooth Warren |
+| Goblin Ranger | 5 | 100 | 52 | 4 | 27 | Demi-Human | Grubtooth Warren |
+| Goblin Tank | 6 | 260 | 88 | 12 | 38 | Demi-Human | Grubtooth Warren |
+| Direwolf | 6 | 200 | 78 | 9 | 38 | Beast | The Hearthlands |
+| Bear | 8 | 340 | 104 | 14 | 64 | Beast | The Hearthlands |
+| Cactoid | 10 | 720 | 145 | 18 | 92 | Plant | The Sunscar |
+| Vulture | 11 | 580 | 150 | 12 | 102 | Winged | The Sunscar |
+| Sand Goblin Rogue | 12 | 600 | 146 | 12 | 118 | Demi-Human | Tomb of the Sunken King |
+| Sand Goblin Ranger | 12 | 540 | 118 | 10 | 118 | Demi-Human | Tomb of the Sunken King |
+| Sand Worm | 12 | 1000 | 180 | 16 | 132 | Insectoid | The Sunscar |
+| Golden Beetle | 13 | 860 | 160 | 24 | 128 | Insectoid | The Sunscar |
+| Sand Goblin Tank | 13 | 1250 | 182 | 24 | 146 | Demi-Human | Tomb of the Sunken King |
+| Sand Goblin Mage | 13 | 520 | 160 | 8 | 138 | Demi-Human | Tomb of the Sunken King |
+| Jingwei | 21 | 1350 | 345 | 16 | 384 | Sacred, Spirit, Winged | The Jadewood |
+| Wupo | 24 | 3100 | 310 | 28 | 512 | Sacred, Spirit | The Jadewood |
+| Jiangshi Archer | 26 | 3000 | 318 | 24 | 544 | Sacred, Serpent | The Hollow Jianmu |
+| Tengshe | 26 | 2900 | 355 | 26 | 496 | Sacred, Serpent | The Hollow Jianmu |
+| Vermilion Bird | 26 | 5600 | 345 | 34 | 784 | Sacred, Winged | The Jadewood |
+| Jiangshi Bruiser | 27 | 7400 | 392 | 44 | 656 | Sacred, Serpent | The Hollow Jianmu |
+| Jiangshi Caster | 27 | 2900 | 375 | 20 | 592 | Sacred, Serpent | The Hollow Jianmu |
+| White Tiger | 27 | 6600 | 330 | 42 | 840 | Sacred, Beast | The Jadewood |
+| Black Tortoise | 27 | 8400 | 335 | 62 | 864 | Sacred, Beast | The Jadewood |
+| Aqua Centipede | 28 | 8300 | 398 | 48 | 784 | Insectoid | The Hollow Jianmu |
+| Azure Dragon | 28 | 7400 | 360 | 46 | 920 | Sacred, Dragon | The Jadewood |
+| Head of Xiangliu | 29 | 4700 | 405 | 44 | 336 | Sacred, Serpent | The Hollow Jianmu |
+| Shuyao | 29 | 9800 | 375 | 52 | 1080 | Sacred, Plant | The Jadewood |
 
 
 ## Bosses
@@ -53,18 +53,18 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 
 | Monster | Level | HP | Attack | Defense | EXP | Kind | Where |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Goblin Chieftain | 8 | 2000 | 112 | 14 | 400 | Demi-Human | Grubtooth Warren |
-| Grubtooth the Deathless | 8 | 4200 | 142 | 18 | 1200 | Undead, Demi-Human | Grubtooth Warren, Tier V |
-| Alpha Wolf | 9 | 3400 | 118 | 16 | 650 | Beast | The Hearthlands |
-| The Sphinx | 14 | 7600 | 190 | 26 | 1375 | Mythic, Beast | The Sunscar |
-| The Sunken King | 15 | 17500 | 198 | 34 | 3600 | Undead, Demi-Human | Tomb of the Sunken King, Tier V |
-| Sand Goblin Chieftain | 15 | 8600 | 162 | 28 | 1875 | Demi-Human | Tomb of the Sunken King |
-| Cinder Drake | 17 | 14000 | 228 | 29 | 2250 | Dragon | The Hearthlands |
-| Scorchmaw | 18 | 17500 | 236 | 30 | 2600 | Insectoid | The Sunscar |
-| Xiangliu | 30 | 9000 | 425 | 46 | 5600 | Sacred, Serpent | The Hollow Jianmu |
-| Gonggong | 30 | 76000 | 445 | 54 | 15500 | Sacred, Mythic | The Hollow Jianmu, Tier V |
-| Jiuwei, the Nine-Tailed | 30 | 78000 | 395 | 46 | 7400 | Sacred, Beast | The Jadewood |
-| Dijiang | 31 | 82000 | 405 | 48 | 7900 | Sacred, Beast | The Jadewood |
+| Goblin Chieftain | 8 | 2000 | 112 | 14 | 320 | Demi-Human | Grubtooth Warren |
+| Grubtooth the Deathless | 8 | 4200 | 142 | 18 | 960 | Undead, Demi-Human | Grubtooth Warren, Tier V |
+| Alpha Wolf | 9 | 3400 | 118 | 16 | 520 | Beast | The Hearthlands |
+| The Sphinx | 14 | 7600 | 190 | 26 | 1100 | Mythic, Beast | The Sunscar |
+| The Sunken King | 15 | 17500 | 198 | 34 | 2880 | Undead, Demi-Human | Tomb of the Sunken King, Tier V |
+| Sand Goblin Chieftain | 15 | 8600 | 162 | 28 | 1500 | Demi-Human | Tomb of the Sunken King |
+| Cinder Drake | 17 | 14000 | 228 | 29 | 1800 | Dragon | The Hearthlands |
+| Scorchmaw | 18 | 17500 | 236 | 30 | 2080 | Insectoid | The Sunscar |
+| Xiangliu | 30 | 9000 | 425 | 46 | 4480 | Sacred, Serpent | The Hollow Jianmu |
+| Gonggong | 30 | 76000 | 445 | 54 | 12400 | Sacred, Mythic | The Hollow Jianmu, Tier V |
+| Jiuwei, the Nine-Tailed | 30 | 78000 | 395 | 46 | 5920 | Sacred, Beast | The Jadewood |
+| Dijiang | 31 | 82000 | 405 | 48 | 6320 | Sacred, Beast | The Jadewood |
 
 
 ## Elements

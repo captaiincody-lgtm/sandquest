@@ -8,7 +8,7 @@ const WATER := -1.2
 
 const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd", "homestead": "res://world/maps/homestead.gd", "jadewood": "res://world/maps/jadewood.gd"}
 ## Places that are made afresh each time you step in. KIND says what sort: a "dungeon" with tiers and a boss, a "mine" or a "course".
-const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd", "mine": "res://world/dungeons/mine.gd", "course": "res://world/dungeons/course.gd", "jianmu": "res://world/dungeons/jianmu.gd"}
+const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd", "mine": "res://world/dungeons/mine.gd", "course": "res://world/dungeons/course.gd", "jianmu": "res://world/dungeons/jianmu.gd", "canopy": "res://world/dungeons/canopy.gd"}
 ## The dungeon tier you're in, 1 to 5, or 0 anywhere else. A trip to one is written "warren:3".
 static var tier := 0
 static func place(trip: String) -> String: return trip.get_slice(":", 0)

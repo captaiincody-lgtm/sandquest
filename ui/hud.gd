@@ -527,7 +527,7 @@ func _kind(t: Thing) -> String:
 	if t is Smith: return "smith"
 	if t is Keeper: return "shop" if t.who.trade == "General Merchant" else "flask"
 	if t is Waystone: return "stone"
-	if t is OfferingWell: return "well"
+	if t is OfferingWell or t is WorshipWell: return "well"
 	if t is DigSpot: return "dig"
 	if t is Portal: return "portal" if t.visible else ""
 	if t is DungeonDoor: return "dungeon" if t.kind == "dungeon" else "door"

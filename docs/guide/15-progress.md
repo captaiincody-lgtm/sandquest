@@ -37,4 +37,4 @@ You lose 5 to 10% of the level's EXP and 2 to 4% of your coins, and wake at the 
 
 ## Your bag
 
-150 slots in each of the four tabs. Six skill keys, and two weapons with X to swap.
+150 slots in each of the four tabs, and gems have a pouch of their own that never fills up. Six skill keys, and two weapons with X to swap.

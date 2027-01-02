@@ -232,3 +232,15 @@ Placeholder again, made by `python3 tools/placeholder_art/devotion_icons.py`:
 - **Blessings**: `bless_<id>`, 25 of them. Each is a gold halo on a color for its group (red for battle, blue for body, green for work, gold for fortune) with an existing icon shrunk into the middle. Pictures of their own would help, above all for the six that borrow potion bottles.
 - **offering**: the emblem of the skill itself, also used on the HUD.
 - **The wells**: the stonework is part of each town. `things/offering_well.gd` adds the candles, the bowl of bones and the glow.
+
+## Worship Wells and the Ladder Tree
+
+Placeholder, made by `python3 tools/placeholder_art/worship.py`:
+
+- `assets/icons/god_<id>.png`, 32 x 32: a symbol for each of the eight gods. It's also in the middle of their banners. `worship.png` is the well itself.
+- `assets/worship/<id>_<1 to 5>.png`, 40 x 80: each god's banner at tiers 5, 10, 15, 20 and 25, from plain cloth to gold edges and rays. Transparent outside the cloth. Redraw them freely at the same size.
+- `assets/icons/canopy_rest.png`: what resting at the camp gives you.
+
+From `jadewood_icons.py` and `jadewood_tiles.py`: the level 30 finds (`heavenwood_log`, `dragonvein_ore`, `moon_koi`, `eclipse_koi`, `immortal_peach`), what's made from them, and `assets/tiles/peach.png`, 24 x 24, the plant you pick peaches from.
+
+Sounds from `tools/placeholder_audio/generate.py`: `clink.wav`, one coin landing, and `pour.wav`, a purse being emptied.

@@ -90,28 +90,34 @@ static func percent(rate: float) -> String:
 # ---------- Agility courses ----------
 ## What a treasure along the way holds, before Agility: coins, and one pick from "loot" ([item, weight, fewest, most]).
 ## The vault has more coins, three picks, and its own chances at something rare. Agility adds coins, picks and luck: see Life.
-const COURSE := {"exp": 160, "per_cache": 20, "cache": [700, 1400], "vault": [5000, 7500],
-	"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 3, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
-	"rare": [["tomb_box", 0.25], ["funeral_mask", 0.05], ["elixir", 0.012], ["star_lapis", 0.012]]}
+const COURSES := {
+	"course": {"exp": 160, "per_cache": 20, "cache": [700, 1400], "vault": [5000, 7500],
+		"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 3, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
+	"rare": [["tomb_box", 0.25], ["funeral_mask", 0.05], ["elixir", 0.012], ["star_lapis", 0.012]]},
+	"canopy": {"exp": 620, "per_cache": 70, "cache": [6000, 12000], "vault": [60000, 95000],
+		"loot": [["raw_jade", 12, 2, 5], ["cinnabar", 10, 2, 4], ["bamboo_log", 9, 2, 5], ["camphor_log", 8, 2, 4], ["spirit_ginseng", 8, 2, 4], ["spirit_potion", 13, 1, 3], ["spirit_tonic", 10, 1, 3], ["purse_moderate", 10, 1, 3], ["purse_big", 8, 1, 1], ["celadon_bowl", 7, 1, 2], ["gem", 4, 1, 1], ["purse_huge", 1, 1, 1]],
+		"rare": [["jianmu_box", 0.25], ["imperial_seal", 0.05], ["elixir", 0.015], ["dragon_pearl", 0.01]]},
+}
+static func prizes() -> Dictionary: return COURSES.get(WorldMap.id, COURSES.course)
 static func _picks(n: int) -> Array:
 	var out := []
 	for i in n:
-		var q := Stickers._draw(COURSE.loot)
+		var q := Stickers._draw(prizes().loot)
 		out.append([q.id, q.n])
 	return out
 static func cache(lv: int) -> Dictionary:
-	return {"coins": roundi(randf_range(COURSE.cache[0], COURSE.cache[1]) * Life.haul(lv)), "loot": _picks(1 + int(randf() < Life.extra(lv)))}
+	return {"coins": roundi(randf_range(prizes().cache[0], prizes().cache[1]) * Life.haul(lv)), "loot": _picks(1 + int(randf() < Life.extra(lv)))}
 ## Opens the vault: EXP for the climb, and everything in it.
 static func vault(d: Delve) -> Dictionary:
 	var lv: int = Game.p.life.agility.lv
 	var haul := []
-	for q in COURSE.rare: if randf() < q[1] * Life.haul(lv): haul.append({"kind": "treasure", "id": q[0] if q[0] != "elixir" else Treasure.elixirs().pick_random(), "n": 1})
+	for q in prizes().rare: if randf() < q[1] * Life.haul(lv): haul.append({"kind": "treasure", "id": q[0] if q[0] != "elixir" else Treasure.elixirs().pick_random(), "n": 1})
 	for q in _picks(3 + int(randf() < Life.extra(lv)) + int(randf() < Life.extra(lv) * 0.5)):
 		var same := haul.filter(func(h): return h.id == q[0])
 		if same: same[0].n += q[1]
 		else: haul.append({"kind": "always", "id": q[0], "n": q[1]})
-	var coins := roundi(randf_range(COURSE.vault[0], COURSE.vault[1]) * Life.haul(lv))
-	var xp: int = COURSE.exp + COURSE.per_cache * d.found.size()
+	var coins := roundi(randf_range(prizes().vault[0], prizes().vault[1]) * Life.haul(lv))
+	var xp: int = prizes().exp + prizes().per_cache * d.found.size()
 	for h in haul: Delve.take(h)
 	Game.p.coins += coins
 	var mine: Dictionary = Game.p.delves.get(WorldMap.id, {"clears": 0, "best": 0.0})

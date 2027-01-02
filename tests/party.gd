@@ -452,6 +452,43 @@ func _home_together() -> void:
 	var lv: int = Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000
 	await until(func(): return Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000 >= lv and get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot and n.item == "maple_log") or Hero.count("maple_log") > 0, "and everyone gets a share of the maple", 15)
 	await meet("felled")
+	await _gods_together()
+	await _up_together()
+
+## The host's gods. Ann gives, and everyone is better off.
+func _gods_together() -> void:
+	var speed: float = Game.stats.speed
+	check(Worship.tier("sorrel") == 0, "%s: nobody has given anything yet" % me)
+	Game.p.coins = 50000
+	await meet("purses")
+	if me == "ann": check(Worship.give("sorrel", 45000) == 45000 and Game.p.coins == 5000, "ann: gives to the god of the road")
+	await until(func(): return Worship.tier("sorrel") >= 2 and is_equal_approx(Game.stats.speed, speed + 0.2 * Worship.tier("sorrel")), "everyone walks a little faster", 15)
+	await get_tree().create_timer(0.5).timeout
+	check(Worship.now().donors.size() == 1 and Worship.now().donors.values()[0] == 45000, "%s: and Ann's name is on the list" % me)
+	check(Game.p.faith.gods.has("sorrel") == (me == "host"), "%s: they're the host's gods" % me)
+	await meet("prayed")
+
+## The top of the Ladder Tree, where three of them share a fire.
+func _up_together() -> void:
+	if me == "host": Game.travel.emit("canopy", WorldMap.info("canopy").START, WorldMap.info("canopy").FACE)
+	await until(func(): return WorldMap.id == "canopy" and not main.crossing, "goes to the Ladder Tree", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "with everyone", 60)
+	await meet("roots")
+	var logs := Game.things.filter(func(t): return t is Treetop.Seat)
+	var mine: Thing = logs[{"host": 0, "ann": 2, "bob": 4}[me]]
+	Game.player.global_position = mine.position + Vector3.UP * 0.3
+	Game.player.reset_physics_interpolation()
+	await frames(20)
+	mine.interact()
+	await until(func(): return Game.p.buffs.has("canopy_rest"), "sits down and warms up", 12)
+	await until(func(): return Net.allies.values().all(func(a): return logs.any(func(l): return Combat.flat_dist(l.position, a.global_position) < 0.5) and a.doll.anim == "jump"), "and sees the others sitting", 12)
+	await meet("sat")
+	if me == "host":
+		var out := Portal.exit("homestead", "greengate")
+		Game.travel.emit("homestead", out[0], out[1])
+	await until(func(): return WorldMap.id == "homestead" and not main.crossing and Game.world.home != null, "and back to the homestead", 60)
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "all of them", 60)
+	await meet("back")
 
 ## Xiangliu, seen from three rafts at once. Only the host runs it: the others see heads, necks and water.
 func _nine_heads() -> void:

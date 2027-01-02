@@ -26,7 +26,9 @@ func _ready() -> void:
 	match kind:
 		"dungeon": _portal()
 		"mine": _timber()
-		_: _stone()
+		_:
+			if data.to == "canopy": _rungs()
+			else: _stone()
 
 func _portal() -> void:
 	_mouth = MeshInstance3D.new()
@@ -161,6 +163,28 @@ func _stone() -> void: # the porch around it is part of the desert
 	for s in [-1, 1]: b.add("turquoise", Shapes.box(0.2, 4.7, 0.5), s * 2.9)
 	add_child(b.node())
 	_hole(Shapes.Batch.new().add("darkwood", Shapes.box(6.0, 4.8, 0.1), 0, 0, -0.4), Color("#ff9a4a"))
+
+## The foot of the Ladder Tree: a trunk as wide as a house with a doorway of roots, and the first few rungs somebody hammered in.
+func _rungs() -> void:
+	var b := Shapes.Batch.new()
+	var was := Vector3(0, -1.5, -4.6)
+	for i in 8:
+		var at := Vector3(sin(i * 0.8) * 0.3, 2.0 + i * 5.0, -4.6 + cos(i * 0.9) * 0.3)
+		Jade.strut(b, "giantbark", was, at, 4.3 - i * 0.14, 4.16 - i * 0.14, 14)
+		was = at
+	for i in 9:
+		var a := PI / 2 + 0.62 + i * (TAU - 1.24) / 8
+		var d := Vector3(cos(a), 0, sin(a))
+		Jade.root(b, d * 3.4 + Vector3(0, 3.0, -4.6), d * (7.6 + i % 3) + Vector3(0, -0.6, -4.6), 1.1, 0.6)
+	for s in [-1, 1]:
+		Jade.strut(b, "giantbark", Vector3(s * 2.5, -0.4, 0.5), Vector3(s * 1.9, 3.2, -0.3), 0.6, 0.45, 7)
+		Jade.strut(b, "giantbark", Vector3(s * 1.9, 3.2, -0.3), Vector3(0, 4.3, -0.4), 0.45, 0.4, 7)
+		Jade.lantern(b, s * 1.5, 3.4, 0.5, 1.0)
+	for i in 12: b.add("planks", Shapes.box(1.3, 0.14, 0.3), 2.5 + 0.12 * (i % 2), 4.4 + i * 1.3, -1.1 - 0.02 * i, 0.55, 0, 0.1 * sin(i * 2.0))
+	b.add("planks", Shapes.box(2.4, 0.7, 0.14), 0, 4.75, 0.35, 0, 0, 0.05).add("gold", Shapes.cyl(0.0, 0.3, 0.45, 3), 0, 4.9, 0.44, 0, 0, 0)
+	add_child(b.node())
+	Game.world.harden(_moved(b))
+	_hole(Shapes.Batch.new().add("darkwood", Shapes.box(3.6, 3.6, 0.1), 0, 0, -0.25), Color("#b8ff8a"))
 
 func _process(delta: float) -> void:
 	_light.light_energy = 1.8 + sin(Game.time * 2.6) * 0.3

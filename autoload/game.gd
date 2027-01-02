@@ -12,6 +12,8 @@ signal door_opened(dungeon: String)
 signal haul_opened(haul: Dictionary)  ## what was in the last chest: see Delve.claim
 signal house_opened(spot: String) ## the plans, or an empty place in the house
 signal craft_opened(skill: String) ## you sat down at a worktable
+signal altar_opened      ## you leaned over a Worship Well
+signal faith_changed     ## a god rose a tier, or you joined a world with other ones
 signal well_opened       ## you leaned over an Offering Well
 signal met(peer: int)     ## you walked up to a friend and pressed F
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
@@ -181,6 +183,7 @@ func upgrade(d: Dictionary) -> Dictionary:
 	if not d.has("house"): d.house = {"parts": {}, "finish": {}, "owned": {}, "spots": {}, "fund": {}}
 	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed", "deeds"]: if not d.has(k): d[k] = {}
 	Devotion.clean(d)
+	d.faith = Worship.clean(d.get("faith"))
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
 		d.job = ""
 		d.asked = false

@@ -49,8 +49,13 @@ class Drift extends Gadget:
 		c.position.y = -0.25
 		_raft.add_child(c)
 		var b := Shapes.Batch.new()
-		Climbing.slab(b, spec.half, spec.half, 0.5)
-		b.add("ember", Shapes.cyl(0.5, 0.05, 0.9, 7), 0, -1.35, 0)
+		if _leafy(): # a fallen leaf the size of a boat
+			b.add("meadow", Shapes.cyl(spec.half * 1.0, spec.half * 1.12, 0.1, 10), 0, -0.1).add("leaf", Shapes.cyl(spec.half * 0.7, spec.half * 1.1, 0.22, 10), 0, -0.32).add("moss", Shapes.box(0.1, 0.05, spec.half * 2.2), 0, 0)
+			for i in 6: b.add("moss", Shapes.box(0.06, 0.04, spec.half), cos(i / 3 * PI) * 0.45, 0, -0.9 + (i % 3) * 0.8, cos(i / 3 * PI) * 0.9)
+			b.add("moss", Shapes.cyl(0.05, 0.09, 1.2, 5), 0, -0.2, spec.half + 0.5, 0, 1.1)
+		else:
+			Climbing.slab(b, spec.half, spec.half, 0.5)
+			b.add("ember", Shapes.cyl(0.5, 0.05, 0.9, 7), 0, -1.35, 0)
 		_raft.add_child(_model(b))
 		add_child(_raft)
 		_raft.global_position = spot(0.0)
@@ -68,7 +73,10 @@ class Crumble extends Gadget:
 	var _state := ""
 	func _build() -> void:
 		var b := Shapes.Batch.new()
-		b.add("ruin", Shapes.box(HALF * 2, 0.34, HALF * 2), 0, -0.34)
+		if _leafy():
+			for i in 5: b.add("bark" if i % 2 else "deepwood", Shapes.box(HALF * 0.38, 0.28, HALF * 2 - 0.16 * (i % 3)), (i - 2) * HALF * 0.4, -0.3)
+			Jade.strut(b, "giantbark", Vector3(-position.x, 0, -position.z).normalized() * (Vector2(position.x, position.z).length() - 2.8) + Vector3.DOWN * 2.2, Vector3.DOWN * 0.3, 0.34, 0.12, 6)
+		else: b.add("ruin", Shapes.box(HALF * 2, 0.34, HALF * 2), 0, -0.34)
 		for i in 5: b.add("rock", Shapes.blob(0.24, 0.7, 0), cos(i * 1.3) * 0.7, -0.42, sin(i * 1.3) * 0.7)
 		for i in 3: b.add("deepwood", Shapes.box(1.5 - i * 0.3, 0.02, 0.06), -0.2 + i * 0.3, -0.005, -0.5 + i * 0.5, 0.5 + i * 1.1)
 		body.add_child(_model(b))
@@ -107,12 +115,19 @@ class Blade extends Gadget:
 	var _arm := Node3D.new()
 	func _build() -> void:
 		var b := Shapes.Batch.new()
-		b.add("metal", Shapes.cyl(0.08, 0.08, LONG - 0.9, 6), 0, -LONG + 0.9)
-		b.add("metal", Shapes.cyl(1.15, 1.15, 0.14, 16), 0, -LONG + 0.75, -0.07, 0, PI / 2).add("gold", Shapes.cyl(0.45, 0.45, 0.22, 12), 0, -LONG + 0.75, -0.11, 0, PI / 2)
+		b.add("moss" if _leafy() else "metal", Shapes.cyl(0.08, 0.08, LONG - 0.9, 6), 0, -LONG + 0.9)
+		if _leafy(): # a log on a vine
+			b.add("bark", Shapes.cyl(0.62, 0.58, 2.3, 9), 0, -LONG + 0.75, -1.15, 0, PI / 2).add("heartwood", Shapes.cyl(0.5, 0.5, 2.36, 9), 0, -LONG + 0.75, -1.18, 0, PI / 2)
+		else: b.add("metal", Shapes.cyl(1.15, 1.15, 0.14, 16), 0, -LONG + 0.75, -0.07, 0, PI / 2).add("gold", Shapes.cyl(0.45, 0.45, 0.22, 12), 0, -LONG + 0.75, -0.11, 0, PI / 2)
 		_arm.add_child(_model(b))
 		_arm.position.y = LONG + 0.35
 		body.add_child(_arm)
 		var h := Shapes.Batch.new()
+		if _leafy():
+			Jade.strut(h, "giantbark", Vector3(-1.5, LONG + 0.6, 0), Vector3(1.5, LONG + 0.4, 0), 0.34, 0.26, 7)
+			for s in [-1, 1]: h.add("leaf", Shapes.blob(1.0, 0.6, 1), s * 1.7, LONG + 0.6, 0)
+			body.add_child(_model(h))
+			return
 		h.add("sandstone", Shapes.box(1.2, 0.5, 0.9), 0, LONG + 0.2).add("gold", Shapes.cyl(0.3, 0.3, 1.1, 10), 0, LONG + 0.35, -0.55, 0, PI / 2)
 		for s in [-1, 1]: h.add("darkwood", Shapes.box(0.3, 4.0, 0.3), s * 0.5, LONG + 0.6)
 		body.add_child(_model(h))

@@ -35,6 +35,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Spirit Bamboo | Spirit Bamboo | 216 | 3.0 | All over the Jadewood |
 | 25 | Blossoming Camphor | Camphor Log | 270 | 3.3 | Clearings in the Jadewood. Look for pink |
 | 28 | Spiritwood | Spiritwood Log | 336 | 3.5 | The Gnarled Weald and Foxfire Glade, the Jadewood |
+| 30 | Heavenwood | Heavenwood Log | 372 | 3.7 | Around the Ladder Tree and Galecrest Terrace, the Jadewood |
 
 
 ## Mining
@@ -54,6 +55,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Jade Seam | Raw Jade | 236 | 3.3 | Jadecut Terraces, the Jadewood |
 | 25 | Cinnabar Vein | Cinnabar | 296 | 3.5 | Jadecut Terraces, and around the shrine |
 | 28 | Moonsilver Vein | Moonsilver Ore | 368 | 3.7 | The Gnarled Weald and Galecrest Terrace, the Jadewood |
+| 30 | Dragonvein | Dragonvein Ore | 408 | 3.9 | Galecrest Terrace and Foxfire Glade, the Jadewood |
 
 
 ## Fishing
@@ -71,6 +73,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Jadefin | Raw Jadefin, rarely Raw Imperial Jadefin | 276 | 4.2 | Moonmirror Pond, the Jadewood |
 | 25 | Lanternfish | Raw Lanternfish, rarely Raw Festival Lanternfish | 346 | 4.4 | Moonmirror Pond, the Jadewood |
 | 28 | Little Dragonfish | Raw Little Dragonfish, rarely Raw True Dragonfish | 432 | 4.6 | Moonmirror Pond, the Jadewood |
+| 30 | Moon Koi | Raw Moon Koi, rarely Raw Eclipse Koi | 478 | 4.8 | Moonmirror Pond, the Jadewood |
 
 
 ## Foraging
@@ -88,6 +91,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Lingzhi | Lingzhi | 180 | 2.3 | Mistgarden, the Jadewood |
 | 25 | Spirit Ginseng | Spirit Ginseng | 226 | 2.4 | Mistgarden and Talisman Hollow, the Jadewood |
 | 28 | Snow Lotus | Snow Lotus | 284 | 2.6 | Around the hot springs and Foxfire Glade, the Jadewood |
+| 30 | Immortal Peach | Immortal Peach | 314 | 2.8 | The Empty Hermitage and around the Ladder Tree, the Jadewood |
 
 
 ## Digging
@@ -105,6 +109,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Ancestor's Urn | Coins and loot | 366 | 3.8 | Anywhere in the Jadewood. Look for a jade pennant |
 | 25 | Warded Chest | Coins and loot | 458 | 4.0 | Anywhere in the Jadewood. Look for a yellow pennant |
 | 28 | Emperor's Cache | Coins and loot | 572 | 4.2 | Anywhere in the Jadewood. Look for a red pennant |
+| 30 | Dragon's Hoard | Coins and loot | 634 | 4.4 | Anywhere in the Jadewood. Look for a violet pennant |
 
 
 ## Carpentry
@@ -124,6 +129,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Bamboo Slats | 2 Spirit Bamboo | 118 |
 | 25 | Camphor Boards | 2 Camphor Log | 148 |
 | 28 | Spiritwood Boards | 2 Spiritwood Log | 184 |
+| 30 | Heavenwood Boards | 2 Heavenwood Log | 204 |
 
 
 ## Cooking
@@ -145,6 +151,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 22 | Jadefin Congee | 1 Raw Jadefin, 1 Lingzhi, 1 Spirit Bamboo | 340 |
 | 25 | Lantern Hotpot | 1 Raw Lanternfish, 1 Spirit Ginseng, 1 Camphor Log | 430 |
 | 28 | Longevity Noodles | 1 Raw Little Dragonfish, 1 Snow Lotus, 1 Spiritwood Log | 540 |
+| 30 | Banquet of the Immortals | 1 Raw Moon Koi, 1 Immortal Peach, 1 Heavenwood Log | 610 |
 
 
 ## Alchemy
@@ -174,6 +181,7 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 | 26 | Black Turtle Brew | 2 Spirit Ginseng, 2 Raw Jade, 1 Serpent Scale | 350 |
 | 27 | Crane-Step Tea | 1 Spirit Ginseng, 1 Snow Lotus, 1 Spirit Plume | 380 |
 | 28 | Nine Suns Draught | 2 Snow Lotus, 2 Moonsilver Ore | 440 |
+| 30 | Peach Garden Wine | 2 Immortal Peach, 1 Dragonvein Ore | 500 |
 
 
 ## Gemcutting
@@ -183,7 +191,9 @@ Cutting a raw gem gives XP and a cut one at the best quality your level allows. 
 
 ## Agility
 
-Earned on the Trial of the Pyramid: 160 XP for the vault and 20 for each treasure.
+**Trial of the Pyramid:** 160 XP for the vault and 20 for each of its 8 treasures.
+
+**The Ladder Tree:** 620 XP for the vault and 70 for each of its 6 treasures.
 
 | Agility | Traps miss you | Course treasure is worth | Something extra in each |
 | --- | --- | --- | --- |

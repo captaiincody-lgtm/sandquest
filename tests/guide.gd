@@ -3,7 +3,6 @@ extends Node
 ##   godot --headless -- --guide
 ## tools/guide/to_docx.py turns those into Word files the document can take in. See docs/guide/README.md.
 var _out := PackedStringArray()
-var _from := {} ## item -> where it comes from
 
 func line(s := "") -> void: _out.append(s)
 func h(s: String) -> void:
@@ -41,14 +40,12 @@ func pct(v: float) -> String: return "%s%%" % Stats.num(snappedf(v * 100, 0.1))
 func cap(s: String) -> String: return s.substr(0, 1).to_upper() + s.substr(1)
 func stats(d: Dictionary) -> String: return Stats.summary(d)
 func odds(r: float) -> String: return pct(r) if r >= 0.01 else "1 in %d" % roundi(1 / r)
-func note(id: String, where: String) -> void:
-	if not _from.has(id): _from[id] = []
-	if where not in _from[id]: _from[id].append(where)
-func from(id: String) -> String: return ", ".join(_from.get(id, []).slice(0, 6)) + (" and more" if _from.get(id, []).size() > 6 else "")
+func from(id: String) -> String:
+	var all := Sources.short(id)
+	return ", ".join(all.slice(0, 6)) + (" and more" if all.size() > 6 else "")
 
 func _ready() -> void:
 	Game.p = {"level": 1, "life": {"devotion": {"lv": 1}}, "blessings": {}}
-	_sources()
 	_classes()
 	_jobs()
 	_combat()
@@ -60,49 +57,13 @@ func _ready() -> void:
 	_world()
 	_life()
 	_devotion()
+	_worship()
 	_house()
 	_deeds()
 	_collect()
 	_progress()
 	print("GUIDE: written to docs/guide")
 	get_tree().quit()
-
-func _sources() -> void:
-	for id in Items.ALL:
-		var s: Variant = Items.ALL[id].get("shop", false)
-		if s: note(id, "sold by %s" % (Smith.WHO[s].name if s is String else "Brannoc"))
-	for k in Keeper.WHO: for q in Keeper.WHO[k].stock: note(q[0], "sold by %s" % Keeper.WHO[k].name)
-	for m in Monsters.ALL:
-		var d: Dictionary = Monsters.ALL[m]
-		note(Devotion.bone_of(m), d.name)
-		for q in d.drops: note(q.id, d.name)
-		note(d.rare, "%s (rare)" % d.name)
-		note(d.superRare, "%s (super rare)" % d.name)
-		if d.has("pet"): note(d.pet[0], d.name)
-	for c in Classes.ALL:
-		for s in Classes.ALL[c].start.equip: note(Classes.ALL[c].start.equip[s], "starting gear")
-		note(Classes.ALL[c].start.get("spare", ""), "starting gear")
-	for j in Jobs.ALL: for g in Jobs.ALL[j].gift: note(g, "becoming a %s" % Jobs.ALL[j].name)
-	for m in WorldMap.MAPS: for c in WorldMap.info(m).CHESTS: for id in c.loot: note(id, "chest in %s" % WorldMap.info(m).NAME)
-	for m in Spoils.TABLE:
-		var name_: String = WorldMap.info(m).NAME
-		for q in Spoils.TABLE[m].treasure: note(q[0], name_)
-		note(Spoils.TABLE[m].pet[0], name_ + " chest")
-		note(Spoils.ENCORE[m].pet[0], mob(Spoils.ENCORE[m].boss))
-		for id in Spoils.weapons(m): note(id, name_)
-		for c in WorldMap.info(m).CHESTS: for id in c.loot: note(id, "chest in %s" % name_)
-	for id in Items.ALL: if Items.ALL[id].has("set") and Outfits.SETS[Items.ALL[id].set].has("from"): note(id, WorldMap.info(Outfits.SETS[Items.ALL[id].set].from).NAME)
-	for k in Life.NODES:
-		var n: Dictionary = Life.NODES[k]
-		if n.has("item"): note(n.item, n.node)
-		if n.has("rare"): note(n.rare, "%s (rare catch)" % n.node)
-		for q in n.get("loot", []): note(q[0], n.node)
-	for q in Life.DIG_LOOT: note(q[0], "Disturbed Earth")
-	for r in Life.RECIPES: note(r.out, "made with %s" % Life.ALL[r.skill].name)
-	for b in Stickers.BOXES: for g in ["plenty", "fine"]: for q in Stickers.BOXES[b][g]: if q[0] not in ["gem", "elixir"]: note(q[0], item(b))
-	for q in Spoils.COURSE.loot + Spoils.COURSE.rare: if q[0] not in ["gem", "elixir"]: note(q[0], "pyramid course")
-	for q in Treasure.TABLE: note(q[0], "rare drop table")
-	note("fiber", "tall grass")
 
 # ---------- Classes ----------
 func _power(s: Dictionary) -> String:
@@ -292,7 +253,7 @@ func _supplies() -> void:
 		var b: String = w + "_plank"
 		if not used.has(b): used[b] = {}
 		used[b]["the house"] = true
-	var vals := ids.filter(func(id): return Items.ALL[id].tab == "valuables" and not Items.ALL[id].has("element") and not Items.ALL[id].has("purse") and not Items.ALL[id].has("elixir") and not Items.ALL[id].has("box"))
+	var vals := ids.filter(func(id): return Items.ALL[id].tab == "valuables" and not Items.ALL[id].has("purse") and not Items.ALL[id].has("elixir") and not Items.ALL[id].has("box"))
 	var row := func(id): return [item(id), cap(Items.ALL[id].rarity), money(Items.ALL[id].value), cap(", ".join(used.get(id, {}).keys())), from(id)]
 	table(["Material", "Rarity", "Value", "Used for", "From"], vals.filter(func(id): return used.has(id)).map(row))
 	h("Treasures to sell")
@@ -368,9 +329,12 @@ func _world() -> void:
 	table(["Dungeon", "Each armor piece", "Weapons, shared", "Treasures", "Elixir", "Companion", "Stickers"], Spoils.TABLE.keys().map(func(d):
 		var t: Dictionary = Spoils.TABLE[d]
 		return [WorldMap.info(d).NAME, pct(Spoils.PIECE), pct(Spoils.WEAPON), ", ".join(t.treasure.map(func(q): return "%s %s" % [item(q[0]), pct(q[1])])), pct(Spoils.ELIXIR), "%s %s" % [item(t.pet[0]), pct(t.pet[1])], ", ".join(t.stickers.map(func(q): return "%s %s" % [Stickers.ALL[q[0]].name, pct(q[1])]))]))
-	h("Trial of the Pyramid")
-	var c := WorldMap.info("course")
-	para("The Agility course. %s It has %d treasures along the way." % [c.BLURB, c.CACHES])
+	h("Agility courses")
+	for k in Spoils.COURSES:
+		var c := WorldMap.info(k)
+		sub(c.NAME)
+		para("%s It has %d treasures along the way." % [c.BLURB, c.CACHES])
+		list(c.TIPS)
 	h("Glimmerdeep Mine")
 	para("A mining cave under the Hearthlands: %s." % ", ".join(WorldMap.info("mine").ROOMS.map(func(r): return r[0])))
 	save("09-world")
@@ -395,7 +359,7 @@ func _life() -> void:
 	h("Gemcutting")
 	para("Cutting a raw gem gives XP and a cut one at the best quality your level allows. The qualities are in the Combat tab.")
 	h("Agility")
-	para("Earned on the Trial of the Pyramid: %d XP for the vault and %d for each treasure." % [Spoils.COURSE.exp, Spoils.COURSE.per_cache])
+	for c in Spoils.COURSES: para("**%s:** %d XP for the vault and %d for each of its %d treasures." % [WorldMap.info(c).NAME, Spoils.COURSES[c].exp, Spoils.COURSES[c].per_cache, WorldMap.info(c).CACHES])
 	table(["Agility", "Traps miss you", "Course treasure is worth", "Something extra in each"], [1, 10, 20, 30].map(func(l): return [l, pct(Life.dodge(l)), "x%s" % Life.haul(l), pct(Life.extra(l))]))
 	save("10-life-skills")
 func _devotion() -> void:
@@ -408,6 +372,23 @@ func _devotion() -> void:
 	para("A monster leaves one more for every %d levels it is above the level shown. Bosses leave %d times as many." % [Devotion.STEP, Devotion.BOSS])
 	table(["Bones", "XP each", "One from level", "Left by"], Devotion.BONES.keys().map(func(b): return [item(b), Devotion.BONES[b][0], Devotion.BONES[b][1], ", ".join(Monsters.ALL.keys().filter(func(m): return Devotion.bone_of(m) == b).map(mob))]))
 	save("11-devotion")
+
+# ---------- Worship ----------
+func _worship() -> void:
+	line("# Worship Wells")
+	line()
+	para("There's one in each town. Coins given there raise a god, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier %d for good." % Worship.TIERS)
+	h("The gods")
+	table(["God", "Of", "Each tier", "The most", "About"], Worship.GODS.keys().map(func(g): return [Worship.GODS[g].name, Worship.GODS[g].of.get_slice(" of ", 1), Worship.at(g, 1), Worship.at(g, Worship.TIERS), Worship.GODS[g].desc]))
+	h("What it costs")
+	var sum := 0
+	var rows := []
+	for n in range(1, Worship.TIERS + 1):
+		sum += Worship.cost(n)
+		if n in [1, 2, 3, 5, 8, 10, 15, 20, 25]: rows.append([n, money(Worship.cost(n)), money(sum)])
+	table(["Tier", "From the one before", "From nothing"], rows)
+	para("At tiers 5, 10, 15, 20 and 25 the god's three banners in every town go up, then get finer.")
+	save("16-worship")
 func _house() -> void:
 	line("# The house")
 	line()
@@ -467,5 +448,5 @@ func _progress() -> void:
 	h("Falling in battle")
 	para("You lose 5 to 10% of the level's EXP and 2 to 4% of your coins, and wake at the nearest waystone you know.")
 	h("Your bag")
-	para("%d slots in each of the four tabs. Six skill keys, and two weapons with X to swap." % Hero.BAG_SLOTS)
+	para("%d slots in each of the four tabs, and gems have a pouch of their own that never fills up. Six skill keys, and two weapons with X to swap." % Hero.BAG_SLOTS)
 	save("15-progress")

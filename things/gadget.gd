@@ -15,7 +15,7 @@ static func make(s: Dictionary) -> Thing:
 		var out: Dictionary = {"turn": s.turn, "leave": true, "text": "Leave"}
 		if s.has("when"): out.when = s.when
 		return Portal.new(out)
-	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "steps": Climbing.Steps, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift}[s.kind].new()
+	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "steps": Climbing.Steps, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift, "shelf": Treetop.Shelf, "pad": Treetop.Pad, "deck": Treetop.Deck, "beam": Treetop.Beam, "cap": Treetop.Cap, "vine": Treetop.Vine, "hearth": Treetop.Hearth}[s.kind].new()
 	g.spec = s
 	g.id = s.get("id", "")
 	g.ready_to_use = false
@@ -43,6 +43,7 @@ func _model(b: Shapes.Batch, materials := {}) -> MeshInstance3D:
 ## A wall across a hall, on or off.
 func _barrier(half: float, tall: float) -> CollisionShape3D: return Game.world.block(position.x, position.z, half, 0.3, position.y - 1, position.y + tall, rotation.y)
 func _at(x: float, z: float) -> Vector3: return global_transform * Vector3(x, 0, z)
+func _leafy() -> bool: return WorldMap.CAVE.look == "canopy"
 func _tomb() -> bool: return WorldMap.CAVE.look in ["tomb", "course"]
 
 # ---------- Gates ----------

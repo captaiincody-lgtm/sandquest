@@ -1,5 +1,5 @@
-"""Renders every placeholder sound to ../../assets/audio. Needs numpy, and ffmpeg for the music."""
-import numpy as np, wave, os, subprocess
+"""Renders every placeholder sound to ../../assets/audio. Needs numpy, and ffmpeg for the music. Name some to make only those."""
+import numpy as np, wave, os, subprocess, sys
 R = 32000; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/audio'); rng = np.random.default_rng(4)
 def tone(kind, f0, f1, dur, v=.2, at=0.):
     n = int(dur * R); t = np.arange(n) / R; f = f0 * (max(20, f1) / f0) ** (t / dur); ph = np.cumsum(f) / R
@@ -24,6 +24,11 @@ S = {
  'rare': arp([523,659,784,1047,1319,1568],.1,'square',.1), 'chest': [noise(300,.2,.3,'lowpass'), *arp([440,554,659,880],.09,'triangle',.17)], 'discover': arp([294,440,587,740],.18,'triangle',.18),
  'portal': [noise(300,1.0,.3,f1=2400), *arp([196,294,392,587,784],.12,'sine',.18), tone('triangle',98,392,1.1,.2)],
 }
+# Coins: a few tones that don't belong together, ringing briefly, the way small metal does.
+dice = np.random.default_rng(11)
+def ting(at=0., v=.2, pitch=1.): return [tone('sine', f * pitch, f * pitch * .997, d, v * k, at) for f, d, k in [(3150,.16,.5), (4720,.12,.4), (6890,.07,.3), (2210,.05,.25)]] + [(at, dice.uniform(-1, 1, 90) * np.linspace(v * .5, 0, 90))]
+S['clink'] = ting()
+S['pour'] = [q for i in range(26) for q in ting(.02 + .6 * (i / 26) ** .85 + dice.uniform(0, .02), .05 + .07 * np.sin(np.pi * i / 26), dice.uniform(.8, 1.3))] + [(0., noise(5200,.6,.07,'highpass')[1])]
 def mix(parts, length=0):
     n = max([int(a * R) + len(w) for a, w in parts] + [length]); o = np.zeros(n)
     for a, w in parts: i = int(a * R); o[i:i+len(w)] += w
@@ -31,7 +36,9 @@ def mix(parts, length=0):
 def write(name, x):
     with wave.open(name, 'wb') as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(R); f.writeframes((np.clip(x, -1, 1) * 32000).astype('<i2').tobytes())
 os.makedirs(OUT, exist_ok=True)
-for k, p in S.items(): write(f'{OUT}/{k}.wav', mix(p))
+for k, p in S.items():
+    if len(sys.argv) < 2 or k in sys.argv: write(f'{OUT}/{k}.wav', mix(p))
+if len(sys.argv) > 1: sys.exit()
 # Wind for sandstorms: filtered noise with slow gusts, crossfaded so it loops.
 n = R * 6; x = rng.uniform(-1, 1, n + R); t = np.arange(n + R) / R; lo = bp = 0.; y = np.zeros(n + R)
 for i in range(n + R):

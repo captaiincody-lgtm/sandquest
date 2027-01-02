@@ -39,6 +39,7 @@ Refacing one surface takes 120 boards. Surfaces: floors, walls, beams and doors,
 | Spirit Bamboo | 23 | 1 platinum, 50 gold |
 | Camphor | 26 | 2 platinum, 20 gold |
 | Spiritwood | 29 | 3 platinum, 20 gold |
+| Heavenwood | 31 | 4 platinum, 20 gold |
 
 
 ## Furniture

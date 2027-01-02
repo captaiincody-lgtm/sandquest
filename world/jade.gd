@@ -490,7 +490,7 @@ func _giants() -> void:
 		var p := Vector2(r(-150, 150), r(-150, 150))
 		if WorldMap.path_dist(p.x, p.y) < 8.5 or WorldMap.slope(p.x, p.y) > 0.9 or h(p.x, p.y) < 0.4 or WorldMap.near_cave(p.x, p.y): continue
 		if p.distance_to(Vector2(WorldMap.TOWN.x, WorldMap.TOWN.z)) < 33 or p.distance_to(WorldMap.LAKE) < 32: continue
-		if WorldMap.REGIONS.any(func(q): return p.distance_to(Vector2(q.x, q.z)) < (q.r + 4.0 if q.id in ["shrine", "foxfire", "galecrest", "jianmu", "moongate", "hermitage", "teahouse"] else q.r * 0.55)): continue
+		if WorldMap.REGIONS.any(func(q): return p.distance_to(Vector2(q.x, q.z)) < (q.r + 4.0 if q.id in ["shrine", "foxfire", "galecrest", "jianmu", "moongate", "hermitage", "teahouse", "ladder"] else q.r * 0.55)): continue
 		if (WorldMap.STONES + WorldMap.CHESTS + WorldMap.PORTALS).any(func(q): return p.distance_to(Vector2(q.x, q.z)) < 11): continue
 		if _trunks.any(func(q): return q.distance_to(p) < 21.0): continue
 		_trunks.append(p)
@@ -538,7 +538,7 @@ func _free(x: float, z: float, room: float) -> bool:
 func _thicket() -> void:
 	var b := Shapes.Batch.new()
 	var used: Array[Vector2] = []
-	var open := ["shrine", "foxfire", "galecrest", "moongate", "hermitage", "teahouse"].map(WorldMap.region)
+	var open := ["shrine", "foxfire", "galecrest", "moongate", "hermitage", "teahouse", "ladder"].map(WorldMap.region)
 	for i in 3400:
 		var x := r(-150, 150)
 		var z := r(-150, 150)
@@ -555,6 +555,7 @@ func _thicket() -> void:
 		var t := Transform3D(Basis(Vector3.UP, r() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z))
 		var clump := WorldMap.noise(x * 0.05 + 9, z * 0.05) > 0.52
 		if grove or (clump and k < 0.75): w.grove.plant("bamboo", t, w.pillar(x, z, 0.6 * s, y - 1, y + 5))
+		elif (at.distance_to(Vector2(-3, -69)) < 36 or at.distance_to(Vector2(112, -108)) < 40) and k < 0.6: w.grove.plant("heavenwood", t, w.pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 		elif weald and k < 0.5 or k > 0.94 or at.distance_to(Vector2(114, 112)) < 34 and k < 0.6: w.grove.plant("spiritwood", t, w.pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 		elif k < 0.55: w.grove.plant("camphor", t, w.pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 		elif k < 0.8: # roots breaking the surface, low enough to run over

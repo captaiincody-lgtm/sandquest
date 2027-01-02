@@ -2,7 +2,7 @@ extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
 signal improved ## your level or what you wear changed
 const AURA := 40.0 ## how near a friend has to be for your party skills to reach each other
-const BAG_SLOTS := 150 ## in each tab: equipment, consumables, valuables and cosmetics
+const BAG_SLOTS := 150 ## in each tab: equipment, consumables, valuables and cosmetics. Gems have a pouch with no end to it
 
 ## EXP for the next level. It climbs gently to level STEEP and faster from there, because dungeon tiers pay more and more.
 const STEEP := 8.0
@@ -24,6 +24,7 @@ func stats_for(p: Dictionary) -> Dictionary:
 	add.call(p.get("elixirs", {}), 1.0)
 	for b in p.get("buffs", {}).values(): add.call(b.stats, 1.0)
 	if p.get("blessings", {}): add.call(Devotion.stats(p), 1.0)
+	add.call(Worship.stats(), 1.0)
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
 	return s
 
@@ -101,7 +102,7 @@ func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("
 ## Slots used in one tab of the bag.
 func used(tab: String) -> int: return Game.p.bag.reduce(func(t, b): return t + int(Items.ALL[b.id].tab == tab), 0)
 ## True if a new stack of this item has nowhere to go.
-func full(id: String) -> bool: return used(Items.ALL[id].tab) >= BAG_SLOTS
+func full(id: String) -> bool: return Items.ALL[id].tab != "gems" and used(Items.ALL[id].tab) >= BAG_SLOTS
 
 func find(inst: Dictionary) -> Variant:
 	for b in Game.p.bag: if same(b, inst): return b
@@ -213,12 +214,9 @@ func use_item(inst: Dictionary) -> bool:
 	var held: Variant = find(inst)
 	if held == null: return false
 	if d.has("purse"):
-		var n := roundi(randi_range(d.purse[0], d.purse[1]) * purse_scale(p.level))
-		remove_item(inst)
-		p.coins += n
+		var got := open_purses([[inst.id, 1]])
 		Sfx.play("coin")
-		Game.coins_gained.emit(n)
-		Game.toast.emit("%s: %s" % [d.name, Coins.text(n)])
+		Game.toast.emit("%s: %s" % [d.name, Coins.text(got.total)])
 		return true
 	if d.has("elixir"):
 		remove_item(inst)
@@ -250,6 +248,22 @@ func use_item(inst: Dictionary) -> bool:
 	Sfx.play("drink")
 	return true
 
+## Empties purses, given as [[id, how many], ...]. Returns {"total": coins, "each": [[id, how many, coins], ...]}.
+func open_purses(list: Array) -> Dictionary:
+	var out := {"total": 0, "each": []}
+	for q in list:
+		var d: Dictionary = Items.ALL[q[0]]
+		if not d.has("purse") or not remove_item({"id": q[0], "plus": 0}, q[1]): continue
+		var n := 0
+		for i in q[1]: n += roundi(randi_range(d.purse[0], d.purse[1]) * purse_scale(Game.p.level) * (1.0 + Game.stats.coin / 100.0))
+		out.total += n
+		out.each.append([q[0], q[1], n])
+	Game.p.coins += out.total
+	if out.total: Game.coins_gained.emit(out.total)
+	return out
+## Every purse you're carrying, smallest first.
+func purses() -> Array: return Items.ALL.keys().filter(func(id): return Items.ALL[id].has("purse") and count(id) > 0).map(func(id): return [id, count(id)])
+
 ## Purses keep up with you, so a small one still matters in the desert.
 func purse_scale(lv: int) -> float: return 1.0 + lv * lv / 20.0
 
@@ -260,7 +274,7 @@ func wear_off(delta: float) -> void:
 		Game.p.buffs[k].left -= delta
 		if Game.p.buffs[k].left <= 0: gone.append(k)
 	for k in gone:
-		Game.toast.emit(Items.title(Game.p.buffs[k]) + " has worn off")
+		Game.toast.emit((Game.p.buffs[k].name if Game.p.buffs[k].has("name") else Items.title(Game.p.buffs[k])) + " has worn off")
 		Game.p.buffs.erase(k)
 	if gone: changed()
 
@@ -494,6 +508,7 @@ func record_kill(id: String, was_superior := false) -> void:
 func gain_life(skill: String, n: int) -> void:
 	var l: Dictionary = Game.p.life[skill]
 	if skill in Life.GROUPS.Crafting: n = roundi(n * (1.0 + Devotion.perk("craft")))
+	n = roundi(n * (1.0 + Worship.perk("lesson")))
 	l.exp += n
 	while l.exp >= Life.need(l.lv):
 		l.exp -= Life.need(l.lv)

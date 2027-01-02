@@ -65,7 +65,7 @@ def beads(n,cs,mid,draw=None):
 beads('tigerseye_mala',[hx('#f2f2ff'),BK],hx('#ffd24a')); beads('heartwood_mala',[hx('#a8683a'),hx('#7a4a2a')],hx('#7ad05a')); beads('tengshe_fang',[hx('#5a8a3a'),hx('#86c84a')],0,lambda d:(P(d,[(12,20),(20,20),(18,31),(16,26)],hx('#fff4d8')),P(d,[(12,20),(15,20),(16,26)],WH),E(d,18,30.6,1.2,1.2,hx('#9fe04a'))))
 beads('moongate_pendant',[hx('#8fa8b0'),hx('#c8d8dc')],0,lambda d:(E(d,16,23,6.4,6.4,hx('#e8f4f0')),E(d,16,23,3.4,3.4,hx('#3f8a7a')),E(d,15,22,1,1,hx('#c0fff0'))))
 # wood and boards
-for n,c,bk,leaf in(('bamboo_log','#9ccc5a','#5f8a3a',1),('camphor_log','#b0705a','#7a4438',0),('spiritwood_log','#e8ecff','#a8b0dc',0)):
+for n,c,bk,leaf in(('bamboo_log','#9ccc5a','#5f8a3a',1),('camphor_log','#b0705a','#7a4438',0),('spiritwood_log','#e8ecff','#a8b0dc',0),('heavenwood_log','#ffd86a','#b8782a',0)):
     c,bk=hx(c),hx(bk); im,d=cv()
     for k,(x,y) in enumerate(((2,15),(6,8),(5,21))):
         P(d,[(x,y),(x+19,y-5),(x+21,y+1),(x+3,y+7)],mx(c,BK,.12*k)); P(d,[(x,y),(x+19,y-5),(x+19.6,y-3),(x+1,y+2)],mx(c,WH,.4)); E(d,x+1.5,y+3.4,2.6,3.6,bk); E(d,x+1.5,y+3.4,1.4,2,mx(bk,WH,.5) if not leaf else BK)
@@ -78,7 +78,8 @@ def ore(n,rock,c,hi):
     im,d=cv(); P(d,[(3,20),(8,10),(18,8),(27,13),(29,22),(22,28),(8,28)],rock); P(d,[(8,10),(18,8),(20,14),(10,17)],mx(rock,WH,.25)); P(d,[(22,28),(29,22),(27,13),(21,18)],mx(rock,BK,.3))
     for x,y,r in((10,18,4),(18,15,5),(20,23,4),(12,25,2.6)): P(d,[(x-r,y),(x-r*.3,y-r*1.3),(x+r,y-r*.3),(x+r*.5,y+r*.9)],c); P(d,[(x-r,y),(x-r*.3,y-r*1.3),(x,y)],hi)
     icon(n,im)
-ore('raw_jade',hx('#5f7068'),hx('#3fd08a'),hx('#c0ffe0')); ore('cinnabar',hx('#6a5458'),hx('#e8402f'),hx('#ffb08a')); ore('moonsilver_ore',hx('#4f5478'),hx('#c8d8ff'),WH)
+ore('raw_jade',hx('#5f7068'),hx('#3fd08a'),hx('#c0ffe0')); ore('cinnabar',hx('#6a5458'),hx('#e8402f'),hx('#ffb08a')); ore('moonsilver_ore',hx('#4f5478'),hx('#c8d8ff'),WH); ore('dragonvein_ore',hx('#4a3a48'),hx('#ff5a3a'),hx('#ffd08a'))
+im,d=cv(); L(d,[(16,10),(17,3)],1.6,hx('#7a4a30')); P(d,[(17,6),(27,2),(25,9)],hx('#5fb05a')); E(d,13,18,8.6,10,hx('#ff8a90')); E(d,19,18,8.6,10,hx('#ffa8a0')); E(d,12,14,3.4,4,hx('#ffe0d4')); L(d,[(16,9),(17.4,18),(16,27)],1.1,hx('#d8586a')); icon('immortal_peach',im)
 im,d=cv(); [ (B(d,x-2,y,x+2,29,hx('#b0543c'),1),E(d,x,y,w,w*.55,hx('#b8302c')),E(d,x,y-1,w*.9,w*.4,hx('#f08058')),E(d,x,y+w*.35,w*.9,1,hx('#f6e2b0'))) for x,y,w in((10,17,7.5),(21,9,8.5)) ]; icon('lingzhi',im)
 im,d=cv(); P(d,[(12,11),(20,11),(22,18),(20,24),(23,31),(18,27),(15,31),(13,26),(8,30),(11,22),(9,17)],hx('#f0cf90')); L(d,[(11,15),(5,20)],2,hx('#f0cf90')); L(d,[(21,15),(28,19)],2,hx('#f0cf90')); L(d,[(13,19),(18,18.6)],1,hx('#b88a4a')); E(d,14,15.4,.9,1.1,BK); E(d,18,15.4,.9,1.1,BK); [P(d,[(16,11),(16+x,3-abs(x)*.1),(16+x*.5,9)],hx('#4fa05a')) for x in(-9,-5,5,9)]; E(d,16,4,2.6,2.6,hx('#e8402f')); icon('spirit_ginseng',im)
 im,d=cv(); E(d,16,26,12,3.6,hx('#3f9a80')); [P(d,[(16,25),(16+x,y),(16+x*.45,y-1.5)],c) for x,y,c in((-13,16,hx('#a8d8ff')),(13,16,hx('#a8d8ff')),(-9,10,hx('#dff2ff')),(9,10,hx('#dff2ff')))]; [P(d,[(16+x,25),(16+x*1.3-4,14),(16+x*1.3,5),(16+x*1.3+4,14)],c) for x,c in((-5,hx('#e8f6ff')),(5,hx('#e8f6ff')),(0,WH))]; E(d,16,21,3,2.4,hx('#ffe27a')); icon('snow_lotus',im)
@@ -87,15 +88,15 @@ def fish(n,c,fin,extra=None):
     if extra: extra(d)
     icon(n,im)
 lan=lambda d:(L(d,[(6,10),(4,4),(8,2)],1.2,hx('#8a5a3a')),E(d,8.6,3.4,3,3,hx('#ffe27a')),E(d,8,3,1.2,1.2,WH)); wh=lambda d:(L(d,[(3.5,18),(1,23),(4,27)],1.2,hx('#ffe9a0')),L(d,[(5,19.6),(6,25),(9,27)],1.2,hx('#ffe9a0')),L(d,[(8,10),(10,4),(8,1)],1.4,hx('#e8d8b0')))
-fish('jadefin',hx('#3fbf80'),hx('#1f8a6a')); fish('imperial_jadefin',hx('#5fe8a8'),G); fish('lanternfish',hx('#c8763a'),hx('#e8a04a'),lan); fish('festival_lanternfish',hx('#e8402f'),G,lan); fish('little_dragonfish',hx('#e0583c'),hx('#ffb04a'),wh); fish('true_dragonfish',hx('#ffc83a'),hx('#e8402f'),wh)
+fish('jadefin',hx('#3fbf80'),hx('#1f8a6a')); fish('imperial_jadefin',hx('#5fe8a8'),G); fish('lanternfish',hx('#c8763a'),hx('#e8a04a'),lan); fish('festival_lanternfish',hx('#e8402f'),G,lan); fish('little_dragonfish',hx('#e0583c'),hx('#ffb04a'),wh); fish('true_dragonfish',hx('#ffc83a'),hx('#e8402f'),wh); sp=lambda c:(lambda d:[E(d,x,y,r,r*.7,c) for x,y,r in((14,12.6,2.6),(19,16,2.2),(9,11.6,1.8))]); fish('moon_koi',hx('#e8ecff'),hx('#b8c4ff'),sp(hx('#8fa0f0'))); fish('eclipse_koi',hx('#2c2448'),hx('#ff8a3a'),sp(hx('#ffc84a')))
 def bottle(n,c,tie,lab=None):
     im,d=cv(); E(d,16,21,9.5,9.5,mx(c,BK,.25)); E(d,15.4,20.4,9,9,c); B(d,12.5,6,19.5,13,mx(c,WH,.2),1); B(d,11,4,21,7.5,hx('#8a5a3a'),1); B(d,11.5,10,20.5,12.5,tie,1); E(d,12,17,2.2,3.4,mx(c,WH,.75)); B(d,14,17,22,26,hx('#f6e2a8'),.6); L(d,[(16,19.4),(20,19.4)],1.1,hx('#c02a2a')); L(d,[(18,19),(18,24.5)],1.1,hx('#c02a2a')); L(d,[(16,22.4),(20,22.4)],1.1,hx('#c02a2a')); icon(n,im)
-bottle('spirit_potion',hx('#f04a5a'),G); bottle('spirit_tonic',hx('#4a9af0'),G); bottle('black_turtle_soup',hx('#5a4a9a'),hx('#5fe0d0')); bottle('nine_suns_elixir',hx('#ffc23a'),hx('#e8402f'))
+bottle('spirit_potion',hx('#f04a5a'),G); bottle('spirit_tonic',hx('#4a9af0'),G); bottle('black_turtle_soup',hx('#5a4a9a'),hx('#5fe0d0')); bottle('nine_suns_elixir',hx('#ffc23a'),hx('#e8402f')); bottle('peach_wine',hx('#ff9aa8'),hx('#7ad05a'))
 im,d=cv(); E(d,16,20,13,8.5,hx('#7a2a1c')); E(d,16,18,13,8.5,hx('#e8a02e')); E(d,16,17.4,10.6,6.6,hx('#ffd870')); [L(d,[(x,13),(x+1.6,16),(x-.4,21)],2,BK) for x in(11,16,21)]; icon('tiger_balm',im)
 def bowl(n,c,fill,top):
     im,d=cv(); top(d); P(d,[(2,15),(30,15),(25,27),(7,27)],c); B(d,10,26,22,29,mx(c,BK,.3),1); E(d,16,15,14,3.8,mx(c,WH,.5)); E(d,16,15.2,12,2.8,fill); L(d,[(6,20),(26,20)],1.4,G); icon(n,im)
 st=lambda d:[L(d,[(x,12),(x-2,8),(x+1,5),(x-1,1)],1.5,(236,246,255,255)) for x in(11,17,22)]
-bowl('crane_tea',hx('#f0f4f4'),hx('#a8c86a'),st); bowl('jadefin_congee',hx('#3f9a7a'),hx('#fff8e6'),st); bowl('lantern_hotpot',hx('#b8302c'),hx('#ff9a4a'),lambda d:(st(d),E(d,11,13,3,2.4,hx('#f6e2b0')),E(d,20,13,3.4,2.4,hx('#7ad05a')))); bowl('longevity_noodles',hx('#3f5aa8'),hx('#f6d88a'),lambda d:(L(d,[(20,15),(29,1)],1.4,hx('#8a4a2a')),L(d,[(23,15),(31,3)],1.4,hx('#8a4a2a')),[L(d,[(8+x*3,14),(9+x*3,9),(20,8)],1.3,hx('#ffe9a8')) for x in range(4)]))
+bowl('crane_tea',hx('#f0f4f4'),hx('#a8c86a'),st); bowl('jadefin_congee',hx('#3f9a7a'),hx('#fff8e6'),st); bowl('lantern_hotpot',hx('#b8302c'),hx('#ff9a4a'),lambda d:(st(d),E(d,11,13,3,2.4,hx('#f6e2b0')),E(d,20,13,3.4,2.4,hx('#7ad05a')))); bowl('immortal_banquet',hx('#d8a83a'),hx('#ffb8a8'),lambda d:(st(d),E(d,11,13,3.6,2.8,hx('#ff8a90')),E(d,20,13,3.6,2.6,hx('#dfe4ff')),E(d,15.6,11.6,2.6,2,hx('#7ad05a')))); bowl('longevity_noodles',hx('#3f5aa8'),hx('#f6d88a'),lambda d:(L(d,[(20,15),(29,1)],1.4,hx('#8a4a2a')),L(d,[(23,15),(31,3)],1.4,hx('#8a4a2a')),[L(d,[(8+x*3,14),(9+x*3,9),(20,8)],1.3,hx('#ffe9a8')) for x in range(4)]))
 im,d=cv(); P(d,[(2,13),(30,13),(25,25),(7,25)],hx('#8fc8a8')); B(d,11,24,21,28,hx('#5f9a80'),1); E(d,16,13,14,3.6,hx('#c8f0d8')); E(d,16,13.4,12,2.6,hx('#4f8a72')); P(d,[(24,11.6),(28,11),(26,16)],(0,0,0,0)); L(d,[(8,18),(12,22),(14,18)],1,hx('#4f8a72')); icon('celadon_bowl',im)
 im,d=cv(); E(d,16,15,12.5,12.5,hx('#8a6a2a')); E(d,16,15,11,11,hx('#d8a84a')); E(d,16,15,8,8,hx('#a8e0d0')); P(d,[(11,20),(19,9),(21,11),(13,22)],hx('#e8fff6')); L(d,[(16,27),(16,31)],2.4,hx('#d8352f')); icon('bronze_mirror',im)
 def plume(n,c,tip,eye=None,bend=6):

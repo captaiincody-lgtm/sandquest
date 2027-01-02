@@ -30,7 +30,7 @@ func _volumes() -> void:
 		AudioServer.set_bus_mute(i, v <= 0.0)
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 
-func play(n: String, quieter := 0.0) -> void:
+func play(n: String, quieter := 0.0, pitch := 1.0) -> void:
 	if not n in Net.PRIVATE: Net.tell("sound", [n])
 	if not _cache.has(n):
 		var f := "res://assets/audio/%s.wav" % n
@@ -40,6 +40,6 @@ func play(n: String, quieter := 0.0) -> void:
 		if not p.playing:
 			p.stream = _cache[n]
 			p.volume_db = quieter
-			p.pitch_scale = randf_range(0.96, 1.04)
+			p.pitch_scale = randf_range(0.96, 1.04) * pitch
 			p.play()
 			return

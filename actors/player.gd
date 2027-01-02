@@ -406,7 +406,7 @@ func gather(node: Node3D, kind: String) -> void:
 	var spec: Dictionary = Life.NODES[kind]
 	var skill: String = spec.skill
 	facing = Combat.angle_to(global_position, node.global_position)
-	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv, spec.need) / (1.0 + Devotion.perk("speed:" + skill)), "beat": 0}
+	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv, spec.need) / (1.0 + Devotion.perk("speed:" + skill) + Worship.perk("gather")), "beat": 0}
 
 # ---------- Blocking ----------
 const BLOCKS := 0.5        ## share of a hit that a raised shield takes
@@ -641,6 +641,16 @@ func _nearest() -> Node3D:
 			best = a
 	return best
 
+## Takes a seat and stays there until you move, jump or swing at something.
+func sit(at: Vector3, face: float) -> void:
+	if dead > 0 or swimming: return
+	act = {"type": "sit", "t": 0.0, "dur": INF, "at": at}
+	facing = face
+	velocity = Vector3.ZERO
+	sneaking = false
+	global_position = at
+	Sfx.play("land", -6)
+
 ## A hi-five or a hug. Both of you step in, and each computer moves its own.
 func embrace(what: String, friend: Ally) -> void:
 	if dead > 0 or swimming: return
@@ -662,7 +672,7 @@ static func _restores(what: String) -> Array: return Items.BASE.keys().filter(fu
 
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)
-	target = _nearest() if act.get("type") != "emote" else null
+	target = _nearest() if act.get("type") not in ["emote", "sit"] else null
 	if _tap("interact") and target and not busy() and act.get("node") != target: target.interact()
 	if _tap("swap") and not busy(): Hero.swap()
 	if swimming: # hands are full
@@ -728,6 +738,10 @@ func _live(delta: float) -> void:
 	_brace()
 	var w: Variant = wish()
 	if act and act.type == "gather" and (w != null or _tap("jump")): act = {}
+	if act and act.type == "sit":
+		global_position = act.at
+		velocity = Vector3.ZERO
+		if w != null or _tap("jump") or _tap("attack") or _tap("interact") and act.t > 0.3: act = {}
 	var speed: float = RUN * (1 + s.speed / 100)
 	zip -= delta
 	_squared -= delta
@@ -753,6 +767,7 @@ func _live(delta: float) -> void:
 		match act.type:
 			"roll": flat = Combat.dir(facing) * act.get("speed", 12.0) * (1 - act.t / act.dur * act.get("fade", 0.45))
 			"gather": _work()
+			"sit": pass
 			"emote":
 				if not act.done and act.t >= act.hit:
 					act.done = true
@@ -769,7 +784,7 @@ func _live(delta: float) -> void:
 					act.fire.call()
 		if act and act.type != "gather" and act.t >= act.dur: act = {}
 	var wading := global_position.y < WorldMap.WATER
-	if w != null and act.get("type") not in ["roll", "emote"]:
+	if w != null and act.get("type") not in ["roll", "emote", "sit"]:
 		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
 		if not act and not blocking and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
 	if _dash_t > 0:
@@ -989,6 +1004,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				var frame := gather_frame(a, act.t)
 				doll.play(a, frame)
 				if a == "fish" and act.t >= 0.4: _draw_line(act.node.global_position, frame)
+			"sit": doll.play("jump", 3) # knees bent, which is most of sitting
 			"emote": # the swimmer's sheet, because everyone's hands are free in it
 				if act.what == "hug": doll.play("rise", 4 if act.t < 0.35 else (3 if act.t < 0.85 else 6))
 				else: doll.play("rise", 4 if act.t < 0.25 else (1 if absf(act.t - act.hit) > 0.14 else 2))

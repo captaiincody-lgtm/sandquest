@@ -323,6 +323,7 @@ static func sting(share: float, from: Vector3, elem := "") -> bool:
 		Game.pop(p.global_position + Vector3.UP * 2.2, "Missed you!", Color("#8df0c0"), 1.0)
 		Sfx.play("roll")
 		return false
+	share *= 1.0 - minf(0.6, Devotion.perk("trap"))
 	return Net.speak_for(p.global_position, func(): return p.hurt(Game.stats.hp * share * (60 + Game.stats.def * 2) / 60.0, from, 0, elem))
 ## And monsters for a share of theirs. Bosses mostly shrug it off.
 static func bite(m: Mob, share: float, from: Vector3, knock := 3.0) -> void:

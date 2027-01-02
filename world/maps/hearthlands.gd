@@ -8,6 +8,8 @@ const SMITH_ID := "brannoc"
 ## Everyone else with a stall. Who they are is in things/keeper.gd.
 const KEEPERS := [{"id": "tilly", "x": 9.5, "z": -3.5, "turn": -0.9}, {"id": "orrin", "x": -12.5, "z": 0, "turn": 1.57}]
 
+## The Offering Well: middle, how wide its rim is and how high. What it does is in things/offering_well.gd.
+const WELLS := [{"x": 11.5, "z": 3.9, "r": 1.2, "rim": 0.95}]
 const REGIONS := [
 	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a hole in the middle"},
 	{"id": "meadow", "name": "Jellygrass Meadow", "x": 2, "z": -54, "r": 27, "tile": "meadow", "sub": "Slimes, level 1"},

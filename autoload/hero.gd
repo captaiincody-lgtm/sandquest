@@ -21,6 +21,7 @@ func stats_for(p: Dictionary) -> Dictionary:
 	for id in shared: add.call(Classes.SKILLS[id].mods, shared[id])
 	add.call(p.get("elixirs", {}), 1.0)
 	for b in p.get("buffs", {}).values(): add.call(b.stats, 1.0)
+	if p.get("blessings", {}): add.call(Devotion.stats(p), 1.0)
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
 	return s
 
@@ -490,6 +491,7 @@ func record_kill(id: String, was_superior := false) -> void:
 
 func gain_life(skill: String, n: int) -> void:
 	var l: Dictionary = Game.p.life[skill]
+	if skill in Life.GROUPS.Crafting: n = roundi(n * (1.0 + Devotion.perk("craft")))
 	l.exp += n
 	while l.exp >= Life.need(l.lv):
 		l.exp -= Life.need(l.lv)

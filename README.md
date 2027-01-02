@@ -20,6 +20,7 @@ The earlier browser version is on the `web-prototype` branch.
 | C | Crawl, to sneak. Dive while swimming |
 | X | Swap weapons |
 | J | Class Advancement Quest, from level 20 |
+| B | Your blessings |
 | Shift | Sprint |
 | Space | Jump. Swim up. Your class's movement skill, once learned |
 | 1 to 6 | Skills |
@@ -57,6 +58,10 @@ Each level helps: you work faster, get two or three at once more often, and find
 **Some things get up.** About 1 in 70 nodes turns into a monster when you take it: an Iron Golem, an Oak Treant, a Tidecrab, a Bloomkin or a Mimic, as strong as the node was hard. It has 3 to 5 layers. Empty its health and it slumps over. Work it with F before it recovers and a layer comes off, smaller and angrier each time. The last one leaves a pile of material, Superior pieces and XP.
 
 **Carpentry and the house.** The south gate of the Hearthlands leads to **Greenhollow**, a meadow where nothing fights you. Saw logs into boards at the carpentry table, mine fieldstone, and press F on the plans by the plot. The house has 13 parts, each needing materials, coins and a Carpentry level, handed in a bit at a time if you like. Then reface its floors, walls, beams and roofs in any of eleven woods, and furnish 19 spots. A worktable at home teaches 25% more XP. The house belongs to whoever hosts: friends see it, walk round it and can hand things in, and it stays with the host when they leave.
+
+**Devotion** comes from giving things up. Every monster leaves bones, and which kind depends on what it is: Beast Bones from wolves and bears, Demi-Human Bones from goblins, Carapaces from anything with a shell, Sacred Bones from nearly everything in the Jadewood, and seven more. Stronger ones leave more, and bosses six times as many. Take them to the **Offering Well** in any of the three towns. Coins work too, at 1 XP for each silver.
+
+There are 25 **blessings**, the first at level 1 and the last at 60: attack, defense and health, jumping, swimming and sneaking, every gathering skill, crafting XP, coins, drops, oaths against particular kinds of monster, and a Guardian Spirit that takes one killing blow for you. Press **B** to activate them anywhere. Each lasts 10 minutes and can be activated again after 5. They grow a tenth stronger for every 10 levels past their own, up to half again. Time only counts while you play. One tile beside your potions shows how many you have and when the next one fades.
 
 **Achievements**, under Tab, pay coins, titles and the odd sticker. Your title shows under your name, starting with your class. Some stickers dress up your nametag instead of adding an effect, and the Stickers and Achievements pages show you yours.
 
@@ -207,6 +212,8 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | What a course is built from | `things/climbing.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
 | The house: parts, prices, woods, furniture, spots | `data/house.gd`. How it's built: `things/home.gd`. Its pages: `ui/house_page.gd` |
+| Devotion: bones, XP, every blessing, how long they last | `data/devotion.gd`. Its page: `ui/devotion_page.gd`. The wells: `things/offering_well.gd`, and `WELLS` in each map |
+| What kind of thing a monster is | `TAGS` in `data/monsters.gd` |
 | Achievements and titles | `data/deeds.gd`, `ui/deed_book.gd` |
 | Nametags | `ui/nametag.gd`, and `tag` in `data/stickers.gd` |
 | What gets up when you gather | `RISEN` in `data/monsters.gd`, layers in `actors/mob.gd`, working on one in `things/husk.gd` |
@@ -272,7 +279,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Combat status icons, buff timers and synergy notices | `ui/combat_hud.gd` |
 | Art and sound | `docs/ART.md` |
 
-**Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, and a line in `SPAWNS` in a map. The bestiary picks it up by itself. The notes at the top of `monsters.gd` list the tricks a monster can use, such as burrowing, flying or dodging.
+**Add a monster:** an entry in `monsters.gd`, a sheet in `assets/sprites/creatures/`, its tags in `TAGS` (they decide its bones), and a line in `SPAWNS` in a map. The bestiary picks it up by itself. The notes at the top of `monsters.gd` list the tricks a monster can use, such as burrowing, flying or dodging.
 
 **Add a map:** copy a file in `world/maps/`, list it in `WorldMap.MAPS` and `PLACES`, and give each map a `PORTALS` entry pointing at the other. For its own buildings, add a branch in `World.build()`.
 
@@ -288,6 +295,8 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 **Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
+**Add a blessing:** an entry in `Devotion.BLESSINGS` and an icon called `bless_<id>`. "stats" can be anything in `data/stats.gd`. For anything else, name a perk and ask `Devotion.perk()` for it where it matters.
+
 **Add a skill:** an entry in `Classes.SKILLS`, its id in the class's `skills` list, and for active skills a function of the same name in `actors/skills.gd`.
 
 ## Check that nothing broke
@@ -297,6 +306,7 @@ godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and r
 godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counters and shop access in both towns
 godot --headless --fixed-fps 60 -- --playtest --news    checks achievements, nametags, what gets up, Scorchmaw, the second acts and the house
 godot --headless --fixed-fps 60 -- --jadewood     checks the Jadewood, its monsters and bosses, the Jianmu from door to hoard, and what you bring home
+godot --headless --fixed-fps 60 -- --devotion     checks bones, tags, the three wells and all 25 blessings
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection
 godot --headless --fixed-fps 60 -- --playtest --elements    checks damage, resistance and shared ailment animations

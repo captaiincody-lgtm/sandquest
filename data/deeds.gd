@@ -69,7 +69,11 @@ const ALL := {
 	"alchemy": {"group": "life", "name": "Stirring Stuff", "desc": "Reach Alchemy 15", "of": ["life", "alchemy"], "n": 15, "title": "Alchemist", "coins": 15000},
 	"gemcutting": {"group": "life", "name": "A Cut Above", "desc": "Reach Gemcutting 15", "of": ["life", "gemcutting"], "n": 15, "title": "Gem Cutter", "coins": 15000},
 	"agility": {"group": "life", "name": "On Your Toes", "desc": "Reach Agility 15", "of": ["life", "agility"], "n": 15, "title": "Acrobat", "coins": 15000},
-	"trades": {"group": "life", "name": "Jack of All Trades", "desc": "Reach level 5 in every life skill", "of": ["trades", 5], "n": 10, "title": "Jack of All Trades", "coins": 30000, "sticker": "touch_wood"},
+	"devotion": {"group": "life", "name": "Well Wisher", "desc": "Reach Devotion 15", "of": ["life", "devotion"], "n": 15, "title": "Devout", "coins": 15000},
+	"devotion_40": {"group": "life", "name": "Holier Than Thou", "desc": "Reach Devotion 40", "of": ["life", "devotion"], "n": 40, "title": "High Priest", "coins": 250000},
+	"bones_500": {"group": "life", "name": "No Bones About It", "desc": "Offer 500 bones to a well", "of": ["bones"], "n": 500, "title": "Bone Collector", "coins": 20000},
+	"tithe": {"group": "life", "name": "Throwing Money at It", "desc": "Offer a platinum coin's worth to a well", "of": ["tithe"], "n": 1000000, "title": "Benefactor", "coins": 0},
+	"trades": {"group": "life", "name": "Jack of All Trades", "desc": "Reach level 5 in every life skill", "of": ["trades", 5], "n": 11, "title": "Jack of All Trades", "coins": 30000, "sticker": "touch_wood"},
 	"total_150": {"group": "life", "name": "Gainfully Employed", "desc": "Reach a total life level of 150", "of": ["total"], "n": 150, "title": "Master of Most", "coins": 200000, "sticker": "evergreen"},
 	"footing": {"group": "home", "name": "Solid Ground", "desc": "See a foundation laid on your own plot", "of": ["house", ["foundation"]], "n": 1, "title": "Settler", "coins": 5000},
 	"roofed": {"group": "home", "name": "A Roof Over Your Head", "desc": "Finish the great hall, chimney and all", "of": ["house", ["foundation", "floor", "frame", "walls", "roof", "doors", "hearth"]], "n": 7, "title": "Homeowner", "coins": 50000},
@@ -107,6 +111,8 @@ static func count(id: String, p: Dictionary = Game.p) -> int:
 		"stickers": return p.stickers.size()
 		"pets": return p.bag.filter(func(b): return Items.ALL[b.id].has("pet")).size()
 		"coins": return p.coins
+		"bones": return p.given.keys().reduce(func(t, k): return t + (p.given[k] if k != "coins" else 0), 0)
+		"tithe": return p.given.get("coins", 0)
 	return 0
 
 static func done(id: String, p: Dictionary = Game.p) -> bool: return p.deeds.has(id)

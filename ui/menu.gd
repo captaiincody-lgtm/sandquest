@@ -52,6 +52,9 @@ func _ready() -> void:
 		page = "life"
 		_trade = skill
 		open())
+	Game.well_opened.connect(func():
+		DevotionPage.said = ""
+		open("well"))
 	Game.met.connect(func(peer): # a minus is a trade both of you have agreed to
 		company.peer = absi(peer)
 		open("trade" if peer < 0 else "friend"))
@@ -88,6 +91,12 @@ func open(m := "menu") -> void:
 	Sfx.play("click")
 	render()
 
+## B: straight to your blessings.
+func open_blessings() -> void:
+	page = "life"
+	_trade = "devotion"
+	open()
+
 ## M: straight to the map you're on. Dungeons are shown whole.
 func open_map() -> void:
 	page = "map"
@@ -116,7 +125,7 @@ func close() -> void:
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
 	if get_viewport().gui_get_focus_owner() is LineEdit and not e.is_action("menu"): return
-	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon"] and e.is_action("interact")) or (mode == "menu" and page == "map" and e.is_action("map")):
+	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon", "well"] and e.is_action("interact")) or (mode == "menu" and page == "life" and _trade == "devotion" and e.is_action("bless")) or (mode == "menu" and page == "map" and e.is_action("map")):
 		get_viewport().set_input_as_handled()
 		close()
 	elif e.is_action("camera_left") and e.physical_keycode == KEY_Q or e.is_action("camera_right") and e.physical_keycode == KEY_E:
@@ -181,11 +190,11 @@ func render() -> void:
 		nav.add_child(b)
 	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
 	if mode == "box": nav.add_child(Kit.title("  Material Box", 22, Kit.HOT))
-	var heads := {"house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
+	var heads := {"well": "  Offering Well", "house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
 	if heads.has(mode): nav.add_child(Kit.title(heads[mode], 22, Kit.HOT))
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "well": func(): return DevotionPage.new(self, true), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
@@ -1085,6 +1094,7 @@ func _skills_panel() -> Control:
 func _life() -> Control:
 	var list := _skills_panel()
 	if _trade == "agility": return Kit.row([list, Kit.grow(_agility())], 12)
+	if _trade == "devotion": return Kit.row([list, Kit.grow(DevotionPage.new(self, false))], 12)
 	if _trade == "gemcutting": return Kit.row([list, Kit.grow(gems.cutting())], 12)
 	if not Life.ALL[_trade].has("node"): return Kit.row([list, Kit.grow(_cauldron())], 12)
 	var l: Dictionary = Life.ALL[_trade]
@@ -1202,7 +1212,7 @@ func _cauldron() -> Control:
 	var craft: String = Life.ALL[_trade].name
 	var blocked := _brew_block(r, _batch)
 	var amounts := Kit.row([Kit.label("Uses", 19, Kit.DIM), Kit.grow(_mats_wrapped(_costs(r, _batch)))], 10)
-	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d %s XP" % [roundi(r.exp*_batch*(1.0 + House.bonus(_trade))), craft], 19, Kit.JADE)], 7)
+	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d %s XP" % [roundi(r.exp*_batch*(1.0 + House.bonus(_trade))*(1.0 + Devotion.perk("craft"))), craft], 19, Kit.JADE)], 7)
 	var verb: String = Life.ALL[_trade].verb
 	var quick := Kit.button("Quick " + verb.to_lower(), act(_brew.bind(r, plain)), blocked != "")
 	quick.tooltip_text = "Skip the minigame for an ordinary batch"
@@ -1290,7 +1300,7 @@ func _bestiary() -> Control:
 		stats.append(Kit.grow(Kit.panel(cell, Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3))))
 	var study := preload("res://ui/beast_study.gd").new(beast)
 	var details := Kit.col([
-		Kit.title(m.name, 26), Kit.label(m.desc, 20, Kit.INK, true), Kit.grid(stats, 3, 5),
+		Kit.title(m.name, 26), Kit.row(Monsters.TAGS[beast].map(func(t): return Kit.panel(Kit.label(Devotion.KINDS[t].name, 17, Kit.JADE), Kit.box(Kit.BG3, Color.TRANSPARENT, 0, 8, 1))), 6), Kit.label(m.desc, 20, Kit.INK, true), Kit.grid(stats, 3, 5),
 		Kit.row([Kit.label("Coins", 20, Kit.DIM), Kit.coins(m.coins[0], 20), Kit.label("to", 20, Kit.DIM), Kit.coins(m.coins[1], 20)], 8),
 		Kit.row([Kit.label("Windup", 19, Kit.HOT), Kit.label("Release" if m.has("shoots") else "Strike", 19, Kit.BAD), Kit.label("Recovery", 19, Kit.JADE)], 20),
 		Kit.label(study.field_note(), 19, Kit.DIM, true)
@@ -1308,6 +1318,7 @@ func _bestiary() -> Control:
 		Kit.row([Kit.label("+%d%% coins" % Hero.coin_bonus(beast), 20, Kit.GOOD), Kit.label("%d defeated.%s" % [b.kills, " Next rank: +%d%%." % ((r + 1) * Monsters.COIN_PER_RANK) if nx else ""], 20)], 6), Kit.title("Drops", 19)]
 	if b.get("superior", 0): kids.insert(5, Kit.label("%d of those were Superior" % b.superior, 19, Kit.HOT))
 	var drops := []
+	drops.append([Devotion.bone_of(beast), "Always", "%d" % Devotion.pile(beast, m.level) if Devotion.pile(beast, m.level) > 1 else ""])
 	for d in m.drops: drops.append([d.id, "%d%%" % roundi(d.rate * 100), ""])
 	drops.append([Outfits.fit(m.rare), "1 in %d" % roundi(1 / Monsters.RARE_RATE / Monsters.luck_of(beast)), "Rare"])
 	drops.append([Outfits.fit(m.superRare), "1 in %d" % roundi(1 / Monsters.SUPER_RATE / Monsters.luck_of(beast)), "Super rare"])
@@ -1379,7 +1390,7 @@ func _map() -> Control:
 		if _map_id == WorldMap.id: bar.append_array([Kit.button("Unstuck", unstick), Kit.button("Find me", func(): _view.find_me())])
 		bar.append_array([Kit.button("-", func(): _view.set_zoom(_view.zoom * 0.8)), Kit.button("+", func(): _view.set_zoom(_view.zoom * 1.25))])
 	var legend := []
-	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
+	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["well", "Offering Well", "#9fe8ff"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
 		var pic := TextureRect.new()
 		pic.texture = Hud.pin(q[0], Color(q[2]))
 		pic.custom_minimum_size = pic.texture.get_size() * 2
@@ -1747,6 +1758,7 @@ func _uses(id: String) -> String:
 		if Items.upgrade_cost(rank).mats.has(id) or Items.upgrade_cost(rank, "dynasty_khopesh").mats.has(id) or Items.upgrade_cost(rank, "jade_jian").mats.has(id):
 			uses.append("weapon upgrades")
 			break
+	if Devotion.worth(id): return "Offer it at an Offering Well for %d Devotion XP." % Devotion.worth(id)
 	if Gems.is_cut(id): return "Set it in a weapon or armor."
 	if Gems.element(id): return "%s gem. Cut it under Life." % Gems.ELEMENTS[Gems.element(id)].name
 	if Life.RECIPES.any(func(r): return r.mats.has(id)): uses.append("brewing" if Life.RECIPES.any(func(r): return r.mats.has(id) and r.skill == "alchemy") else "cooking")

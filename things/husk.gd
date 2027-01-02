@@ -23,7 +23,7 @@ func finish() -> void:
 func reward() -> void:
 	var at := global_position + Vector3.UP * 0.6
 	var lv: int = Game.p.life[spec.skill].lv
-	var n := 2 + Life.harvest(lv, spec.need)
+	var n := 2 + Life.harvest(lv, spec.need, Devotion.perk("double:" + spec.skill))
 	if spec.skill == "digging": Loot.drop_coins(randi_range(spec.coins[0], spec.coins[1]), at)
 	else: Loot.drop(spec.item, n, at, true)
 	if spec.get("item", "") in Items.RAW and randf() < 0.35: Loot.drop(spec.item, 1, at, true, 1)

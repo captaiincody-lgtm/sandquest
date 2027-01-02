@@ -369,7 +369,7 @@ func _town() -> void:
 	forge.omni_range = 9
 	add_child(forge)
 	_smoke_at = Vector3(X - 1.6, y + 6.8, Z - 2.6)
-	# Well, off to one side so the dungeon portal has the middle
+	# The Offering Well, off to one side so the dungeon portal has the middle
 	var WX := 11.5
 	var WZ := 3.9
 	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), WX, y - 0.1, WZ).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), WX, y + 0.8, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX - 1, y, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX + 1, y, WZ).add("roof", Shapes.roof(1.8, 0.9, 2.8), WX, y + 2.1, WZ, PI / 2)
@@ -778,6 +778,7 @@ func populate() -> void:
 		return delve.furnish()
 	if WorldMap.SMITH_ID: _place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
+	for q in WorldMap.info(WorldMap.id).WELLS: _place(OfferingWell.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	brush = Brush.new()
 	add_child(brush)
 	for kind in WorldMap.DIG: for i in WorldMap.DIG[kind]:

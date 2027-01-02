@@ -146,7 +146,7 @@ func reward() -> void:
 	var p := Game.player
 	var lv: int = Game.p.life[skill].lv
 	var times := Life.RICH if rich else 1
-	var n := Life.harvest(lv, l.need) * times
+	var n := Life.harvest(lv, l.need, Devotion.perk("double:" + skill)) * times
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
 	Loot.drop(_catch(n, at) if skill == "fishing" else (Gems.pick() if l.has("gems") and randf() < Gems.GEODE else l.item), _haul if skill == "fishing" else n, at, true)
 	if skill == "mining": Gems.find(Gems.MINE, at)

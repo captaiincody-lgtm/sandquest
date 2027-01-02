@@ -112,7 +112,7 @@ func _open(lv: int, times := 1) -> void:
 	Game.fx.burst(at, ["#ffe08a", "#ffffff"], 24, {"up": 6.0})
 	Loot.drop_coins(roundi(randi_range(spec.coins[0], spec.coins[1]) * times * (1 + (lv - 1) * 0.05) * (1 + Game.stats.coin / 100.0)), at)
 	Gems.find(Gems.DIG, at)
-	for i in (2 if times == 1 else 4) + Life.harvest(lv, spec.need) - 1:
+	for i in (2 if times == 1 else 4) + Life.harvest(lv, spec.need, Devotion.perk("double:digging")) - 1:
 		var g := pick(kind)
 		Loot.drop(g[0], g[1], at)
 		var better := maxi(int(times > 1 and i == 0), Life.grade(lv, spec.need, 4.0 if times > 1 else 1.0))

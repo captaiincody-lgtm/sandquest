@@ -63,7 +63,7 @@ func _ready() -> void:
 	Game.travel.connect(func(map, at, facing): if Net.on(): Net.ask_travel(map, at, facing) else: travel(map, at, facing))
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
-	for t in ["playtest", "screenshots", "balance", "party", "crowd", "clips", "jadewood"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance", "party", "crowd", "clips", "jadewood", "devotion"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -244,6 +244,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("menu") or e.is_action_pressed("ui_cancel"):
 		if Game.player.dead <= 0: menu.open()
 	elif e.is_action_pressed("map"): menu.open_map()
+	elif e.is_action_pressed("bless"): menu.open_blessings()
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 ## How far the view tilts: up at the sky, and down at your feet.

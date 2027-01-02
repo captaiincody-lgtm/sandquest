@@ -138,6 +138,7 @@ func _draw() -> void:
 	_skill_bar()
 	_weapons()
 	_combat.supplies(self, Game.p.buffs, Game.time)
+	_combat.grace(self, Game.p.blessings, Game.p.buffs.size())
 	_combat.statuses(self, Game.player, Game.time, _party.rows.size())
 	var busy: bool = (not _toast.is_empty() and _toast.t < 2.2) or Game.player.air < Player.LUNGS or Game.player.swimming or Game.player.target != null or Game.player.sneaking or Jobs.ready(Game.p)
 	_combat.synergy(self, _wove, Game.time - _wove_at, busy)
@@ -487,6 +488,7 @@ const PINS := {
 	"smith": ["1111111","0111110","0001000","0011100","0111110"],
 	"shop": ["0111110","1010101","1111111","0100010","0111110"],
 	"flask": ["0011100","0001000","0011100","0112110","0111110"],
+	"well": ["0011100","0111110","1000001","1122211","1222221","0111110"],
 	"stone": ["0001000","0011100","0112110","0011100","0001000","0111110"],
 	"chest": ["0111110","1111111","2221222","1122211","1111111"],
 	"dig": ["10001","01010","00100","01010","10001"],
@@ -525,6 +527,7 @@ func _kind(t: Thing) -> String:
 	if t is Smith: return "smith"
 	if t is Keeper: return "shop" if t.who.trade == "General Merchant" else "flask"
 	if t is Waystone: return "stone"
+	if t is OfferingWell: return "well"
 	if t is DigSpot: return "dig"
 	if t is Portal: return "portal" if t.visible else ""
 	if t is DungeonDoor: return "dungeon" if t.kind == "dungeon" else "door"

@@ -406,7 +406,7 @@ func gather(node: Node3D, kind: String) -> void:
 	var spec: Dictionary = Life.NODES[kind]
 	var skill: String = spec.skill
 	facing = Combat.angle_to(global_position, node.global_position)
-	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv, spec.need), "beat": 0}
+	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv, spec.need) / (1.0 + Devotion.perk("speed:" + skill)), "beat": 0}
 
 # ---------- Blocking ----------
 const BLOCKS := 0.5        ## share of a hit that a raised shield takes
@@ -492,6 +492,15 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	Game.fx.burst(global_position + Vector3.UP * 0.9, ["#ff6a5e"], 8)
 	Game.player_hurt.emit()
 	if Game.p.hp <= 0:
+		var mercy := Devotion.spare()
+		if mercy > 0:
+			Game.p.hp = Game.stats.hp * mercy
+			invuln = 2.5
+			ails = {}
+			Sfx.play("rank")
+			Game.banner.emit("Guardian Spirit", "Not today. It's gone now, so don't count on it twice", Color("#ffe9a8"))
+			Game.fx.burst(global_position + Vector3.UP, ["#ffe9a8", "#ffffff"], 50, {"speed": 6.0, "up": 5.0, "size": 0.18, "life": 0.9})
+			return true
 		Game.p.hp = 0.0
 		dead = 0.001
 		ails = {}
@@ -694,6 +703,7 @@ func _live(delta: float) -> void:
 		if dead > 0 or _skill_age >= JobSkills.SKILL_TIMES[_skill_tail]: _skill_tail = ""
 	Game.p.played += delta
 	Hero.wear_off(delta)
+	Devotion.tick(delta)
 	if Engine.get_physics_frames() % 30 == 0: Hero.feel_auras()
 	s = Game.stats
 	_swim_check()
@@ -873,7 +883,7 @@ func _swim(delta: float, flat: Vector3) -> Vector3:
 		velocity.y = 6.2
 		Sfx.play("splash")
 	if diving():
-		air -= delta
+		air -= delta / (1.0 + Devotion.perk("lungs"))
 		if randf() < delta * 5: Game.fx.burst(global_position + Vector3.UP * 1.5, ["#c8f4ff"], 1, {"grav": -7.0, "speed": 0.3, "up": 0.5, "life": 0.9, "size": 0.1})
 		if air <= 0:
 			_gasp -= delta
@@ -883,7 +893,7 @@ func _swim(delta: float, flat: Vector3) -> Vector3:
 				hurt(Game.stats.hp * 0.14 * (60 + Game.stats.def * 2) / 60, global_position + Vector3.FORWARD) # ignores armor
 				_push = Vector3.ZERO
 	else: air = minf(LUNGS, air + delta * 9)
-	return flat * 0.68
+	return flat * 0.68 * (1.0 + Devotion.perk("swim"))
 
 ## One beat of tool work: strike in time with the animation, and finish when the bar fills.
 func _work() -> void:

@@ -97,7 +97,7 @@ func _choice(k: String, caption: String, opts: Array) -> Control:
 
 func _controls() -> Control:
 	var left := [["WASD", "Move"], ["Shift", "Sprint"], ["Space", "Jump, swim up, movement skill"], ["Left Ctrl", "Dodge roll"], ["C", "Crawl to sneak, dive in water"], ["F", "Interact or gather"], ["Mouse / arrows", "Look and aim"], ["Q / E", "Turn camera"], ["Wheel", "Zoom, right in for first person"]]
-	var right := [["Left click", "Attack"], ["Right click", "Heavy attack, or block with a shield"], ["X", "Swap weapons"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["M", "Map of where you are"], ["Q / E", "Switch menu tabs"]]
+	var right := [["Left click", "Attack"], ["Right click", "Heavy attack, or block with a shield"], ["X", "Swap weapons"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["M", "Map of where you are"], ["B", "Blessings"], ["Q / E", "Switch menu tabs"]]
 	return Kit.row([_guide("Exploration", left), _guide("Combat and menus", right)], 14)
 
 func _guide(caption: String, entries: Array) -> Control:

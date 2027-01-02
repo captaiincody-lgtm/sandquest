@@ -7,6 +7,8 @@ const SMITH := Vector2(-93, 1)
 const SMITH_ID := "zahra"
 const KEEPERS := [{"id": "dov", "x": -79, "z": 5, "turn": -0.8}, {"id": "nefra", "x": -95, "z": 21, "turn": 2.4}]
 
+## The Offering Well: middle, how wide its rim is and how high. What it does is in things/offering_well.gd.
+const WELLS := [{"x": -82.5, "z": 19.2, "r": 1.25, "rim": 0.95}]
 const REGIONS := [
 	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Last shade before the deep sand"},
 	{"id": "homeward", "name": "Homeward Gate", "x": -132, "z": 10, "r": 13, "tile": "dune", "sub": "The road back to the Hearthlands"},

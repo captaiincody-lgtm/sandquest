@@ -66,7 +66,7 @@ static func _weight(m: Mob) -> float:
 	if m.shielded(): k *= 0.1
 	if m.ailing("dark"): k *= 1.12
 	if m.ailing("expose"): k *= 1.2
-	return k * Game.player.zeal()
+	return k * Game.player.zeal() * Devotion.bane(m.id)
 ## How an element suits it: its nature, and whether it's soaked.
 static func feels(m: Mob, e: String) -> float: return Monsters.takes(m.id, e) * (1.3 if e in ["ice", "lightning"] and m.ailing("water") else 1.0)
 

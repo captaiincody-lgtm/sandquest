@@ -605,6 +605,7 @@ static func _drops(id: String, at: Vector3, was_superior: bool, node := "") -> v
 		var f: Dictionary = Game.p.best[id].found
 		var kind: String = Items.ALL[item].get("kin", item) # the bestiary counts every type as one
 		f[kind] = f.get(kind, 0) + n
+	got.call(Devotion.bone_of(id), Devotion.pile(id, def.level) * times * (2 if randf() < Devotion.perk("bones") else 1))
 	for r in def.drops: if randf() < r.rate * luck: got.call(r.id, (randi_range(r.n[0], r.n[1]) if r.has("n") else 1) * times)
 	for r in [[Outfits.fit(def.rare), Monsters.RARE_RATE], [Outfits.fit(def.superRare), Monsters.SUPER_RATE]]:
 		if randf() < r[1] * luck * times * Monsters.luck_of(id):

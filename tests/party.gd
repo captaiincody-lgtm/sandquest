@@ -481,3 +481,9 @@ func _nine_heads() -> void:
 	await until(func(): return Game.p.best.get("xiangliu", {}).get("kills", 0) == 1, "it counts for everyone", 15)
 	print("        %s: %s, bag %s" % [me, Game.p.best.get("xiangliu"), Hero.count("serpent_scale")])
 	await meet("quiet")
+	# the bones are everyone's own, and so are blessings
+	await until(func(): return Hero.count("sacred_bones") + get_tree().get_nodes_in_group("temporary").filter(func(n): return n is Loot and n.item == "sacred_bones").size() > 0, "%s: gets their own sacred bones" % me, 10)
+	if me == "ann":
+		check(Devotion.ask("traveler") and Game.stats.speed >= 6, "ann: is blessed")
+	await meet("blessed")
+	if me != "ann": check(not Devotion.active("traveler"), "%s: and only Ann is" % me)

@@ -12,9 +12,10 @@ const ALL := {
 	"alchemy": {"name": "Alchemy", "icon": "health_potion", "verb": "Brew"},
 	"cooking": {"name": "Cooking", "verb": "Cook"},
 	"carpentry": {"name": "Carpentry", "verb": "Make"},
+	"devotion": {"name": "Devotion", "icon": "offering", "verb": "Offer"},
 }
 ## How the Life page sorts them.
-const GROUPS := {"Gathering": ["lumberjacking", "mining", "fishing", "foraging", "digging"], "Crafting": ["carpentry", "cooking", "alchemy", "gemcutting"], "Body": ["agility"]}
+const GROUPS := {"Gathering": ["lumberjacking", "mining", "fishing", "foraging", "digging"], "Crafting": ["carpentry", "cooking", "alchemy", "gemcutting"], "Body and soul": ["agility", "devotion"]}
 
 ## Everything you can work on. The first tier is made from the table above. The rest need a skill level ("need").
 static var NODES := _nodes()
@@ -208,7 +209,7 @@ static func perfect(lv: int, n := 1) -> float: return minf(0.03, 0.002 + (lv - 1
 ## Chance that what grows back is a Superior node, worth three of the ordinary kind.
 static func rich(lv: int) -> float: return minf(0.08, 0.04 + lv * 0.0015)
 const RICH := 3
-static func harvest(lv: int, n := 1) -> int: return 1 if randf() >= double(lv, n) else (3 if randf() < triple(lv, n) else 2)
+static func harvest(lv: int, n := 1, more := 0.0) -> int: return 1 if randf() >= double(lv, n) + more else (3 if randf() < triple(lv, n) else 2)
 ## How good one find is: 0 ordinary, 1 Superior, 2 Perfect.
 static func grade(lv: int, n := 1, lucky := 1.0) -> int: return 2 if randf() < perfect(lv, n) * lucky else (1 if randf() < superior(lv, n) * lucky else 0)
 

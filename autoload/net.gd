@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 8
-const VERSION := 10               ## raise this when a change would confuse an older copy of the game
+const VERSION := 11               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share the EXP for a kill
 const LOOT := 40.0               ## and to have it drop something for you
 

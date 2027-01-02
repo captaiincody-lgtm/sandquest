@@ -116,6 +116,21 @@ func supplies(h, buffs: Dictionary, now: float) -> void:
 		h._txt(label,r.position+Vector2(22,-4),17,c if b.left <= 10 else Kit.INK,HORIZONTAL_ALIGNMENT_CENTER)
 		i += 1
 
+## All your blessings share one tile: how many, and how long the next to fade has left.
+func grace(h, blessings: Dictionary, after: int) -> void:
+	if blessings.is_empty(): return
+	var least: float = blessings.values().min()
+	var r := buff_rect(after,h.size.y)
+	var c := Color("#ffe9a8") if least > 10 else Kit.BAD
+	h.draw_rect(r,Kit.DARK)
+	h.draw_rect(r.grow(-2),Color("#3a3050"))
+	h.draw_rect(r.grow(-3),c.darkened(.2),false,2)
+	h._icon("offering",Rect2(r.position+Vector2(4,6),Vector2(32,32)))
+	h._txt(str(blessings.size()),r.position+Vector2(37,40),20,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
+	h.draw_rect(Rect2(r.position+Vector2(0,44),Vector2(40,6)),Kit.DARK)
+	h.draw_rect(Rect2(r.position+Vector2(1,45),Vector2(roundf(38*clampf(least/Devotion.LASTS,0,1)),4)),c)
+	h._txt("%dm" % ceili(least/60) if least > 60 else "%ds" % ceili(least),r.position+Vector2(20,-4),17,Kit.INK,HORIZONTAL_ALIGNMENT_CENTER)
+
 func synergy(h, recipe: Dictionary, age: float, busy: bool) -> void:
 	if not recipe or age < 0 or age >= 1.6: return
 	var enter := smoothstep(0,.16,age)

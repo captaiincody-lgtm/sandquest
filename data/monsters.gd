@@ -1,4 +1,5 @@
 class_name Monsters
+## A new monster also needs its tags in TAGS below, which decide what bones it leaves.
 ## Add a monster here, a sheet at assets/sprites/creatures/<id>.png, and a line in a map's SPAWNS (world/maps/).
 ## Optional extras: "lunge" leaps when striking, "pack" calls idle friends within that many meters, "weight" (0 to 1) resists
 ## knockback, "guard" is the share of frontal damage blocked until a heavy hit or skill breaks through, "shoots" makes it an
@@ -168,6 +169,19 @@ const SUPER_RATE := 1.0 / 2500.0
 ## Each kill gives 1 rank exp. "at" is the total needed to hold that rank.
 const RANKS := [{"name": "F", "at": 0}, {"name": "E", "at": 10}, {"name": "D", "at": 30}, {"name": "C", "at": 75}, {"name": "B", "at": 150}, {"name": "A", "at": 300}, {"name": "S", "at": 600}, {"name": "SS", "at": 1200}, {"name": "SSS", "at": 2500}, {"name": "SSS+", "at": 5000}, {"name": "Mastered", "at": 10000}]
 const COIN_PER_RANK := 10 # percent
+
+# ---------- Tags ----------
+## What kind of thing each monster is, the most telling first. That decides the bones it leaves and which oaths work on it: see Devotion.
+const TAGS := {
+	"slime": ["slime"], "giant_rat": ["beast"], "coyote": ["beast"], "wolf": ["beast"], "direwolf": ["beast"], "bear": ["beast"], "alpha_wolf": ["beast"],
+	"goblin_rogue": ["demihuman"], "goblin_warrior": ["demihuman"], "goblin_tank": ["demihuman"], "goblin_ranger": ["demihuman"], "goblin_chieftain": ["demihuman"], "deathless_chieftain": ["undead", "demihuman"],
+	"cinder_drake": ["dragon"], "scorchmaw": ["insect"], "cactoid": ["plant"], "vulture": ["bird"], "sand_worm": ["insect"], "golden_beetle": ["insect"], "sphinx": ["mythic", "beast"],
+	"sandgoblin_rogue": ["demihuman"], "sandgoblin_ranger": ["demihuman"], "sandgoblin_tank": ["demihuman"], "sandgoblin_mage": ["demihuman"], "sandgoblin_chieftain": ["demihuman"], "sunken_king": ["undead", "demihuman"],
+	"jingwei": ["sacred", "spirit", "bird"], "wupo": ["sacred", "spirit"], "white_tiger": ["sacred", "beast"], "azure_dragon": ["sacred", "dragon"], "vermilion_bird": ["sacred", "bird"], "black_tortoise": ["sacred", "beast"],
+	"shuyao": ["sacred", "plant"], "nine_tails": ["sacred", "beast"], "dijiang": ["sacred", "beast"], "tengshe": ["sacred", "serpent"], "jiangshi_bruiser": ["sacred", "serpent"], "jiangshi_archer": ["sacred", "serpent"], "jiangshi_caster": ["sacred", "serpent"],
+	"aqua_centipede": ["insect"], "xiangliu": ["sacred", "serpent"], "xiangliu_head": ["sacred", "serpent"], "gonggong": ["sacred", "mythic"],
+	"ore_golem": ["construct"], "treant": ["plant"], "tidecrab": ["insect"], "bloomkin": ["plant"], "mimic": ["construct"],
+}
 
 # ---------- Elements ----------
 ## What a monster's attacks carry ("hits", or "moves" for particular ones), and which elements hurt it more or less.

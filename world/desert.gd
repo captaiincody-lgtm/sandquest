@@ -139,7 +139,7 @@ func _amberwell() -> void:
 	w.forge.omni_range = 9
 	w.add_child(w.forge)
 	w._smoke_at = Vector3(X - 1.8, y + 5.4, Z - 2.4)
-	# The amber well, under a little dome. The dungeon portal has the middle of town
+	# The Offering Well, under a little dome. The dungeon portal has the middle of town
 	var WX := -82.5
 	var WZ := 19.2
 	b.add("sandstone", Shapes.cyl(1.7, 1.7, 0.25, 12), WX, y - 0.1, WZ).add("sandstone", Shapes.cyl(1.25, 1.2, 0.85, 12), WX, y + 0.1, WZ).add("water", Shapes.cyl(0.95, 0.95, 0.05, 12), WX, y + 0.82, WZ)

@@ -129,7 +129,7 @@ const SKILLS := {
 	"blessing": {"element": "holy", "name": "Blessing", "type": "active", "max": 5, "cost": 44, "cd": 20, "power": [0, 0], "show": "self", "effect": "20s, +4s per rank", "desc": "You and nearby friends do 15% more damage and take 15% less."},
 	"condemn": {"element": "dark", "name": "Condemn", "type": "active", "max": 5, "cost": 34, "cd": 9, "power": [1.2, 0.18], "show": "target", "desc": "Weakens everything within 5 meters of your target: slower, softer hits, and 20% more damage taken for 5 seconds."},
 	"radiant_burst": {"element": "holy", "name": "Radiant Burst", "type": "active", "max": 5, "cost": 40, "cd": 6, "power": [3.0, 0.45], "show": "target", "desc": "Light breaks over your target and everything within 4.5 meters."},
-	"devotion": {"name": "Devotion", "type": "passive", "max": 5, "mods": {"mend": 8, "resPct": 4, "atkPct": 3}, "desc": "Stronger healing, deeper mana, brighter light."},
+	"devotion": {"name": "Piety", "type": "passive", "max": 5, "mods": {"mend": 8, "resPct": 4, "atkPct": 3}, "desc": "Stronger healing, deeper mana, brighter light."},
 	# Brawler
 	"rushing_barrage": {"element": "fire", "name": "Rushing Barrage", "type": "active", "max": 5, "cost": 28, "cd": 4.5, "power": [0.65, 0.1], "times": 8, "show": "line", "desc": "Seven punches on the move and an uppercut to finish."},
 	"ground_pound": {"element": "earth", "name": "Ground Pound", "type": "active", "max": 5, "cost": 34, "cd": 6.5, "power": [2.8, 0.42], "show": "around", "desc": "Both fists into the ground. Stuns everything within 5 meters."},

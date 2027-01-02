@@ -223,3 +223,12 @@ What to know before painting over it:
 - **The great trees** are three meshes from `Jade.giant_mesh`. Their bark is `giantbark`.
 - **Armor** is recolored: Jadesilk, Mistwalker, Red Lamellar, Ninescale, Serpent Stalker and Immortal's use existing sheets with hues 19 to 27 in `actors/dye.gdshaderinc`. Give one a folder of its own in `assets/sprites/player/worn/` and point `look` at it.
 - **Attack effects** are geometry in `actors/jade_art.gd`. Keep `mark`, `lane`, `cone` and `ring` at the size they're given, because that's the ground that hurts.
+
+## New in the Devotion update
+
+Placeholder again, made by `python3 tools/placeholder_art/devotion_icons.py`:
+
+- **Bones**: 11 icons, one per kind, from `gel_bones` to `sacred_bones`.
+- **Blessings**: `bless_<id>`, 25 of them. Each is a gold halo on a color for its group (red for battle, blue for body, green for work, gold for fortune) with an existing icon shrunk into the middle. Pictures of their own would help, above all for the six that borrow potion bottles.
+- **offering**: the emblem of the skill itself, also used on the HUD.
+- **The wells**: the stonework is part of each town. `things/offering_well.gd` adds the candles, the bowl of bones and the glow.

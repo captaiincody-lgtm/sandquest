@@ -305,6 +305,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
 godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counters and shop access in both towns
 godot --headless --fixed-fps 60 -- --playtest --news    checks achievements, nametags, what gets up, Scorchmaw, the second acts and the house
+godot --headless -- --guide     writes the reference tables in docs/guide from the game's own data (see the README there)
 godot --headless --fixed-fps 60 -- --jadewood     checks the Jadewood, its monsters and bosses, the Jianmu from door to hoard, and what you bring home
 godot --headless --fixed-fps 60 -- --devotion     checks bones, tags, the three wells and all 25 blessings
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery

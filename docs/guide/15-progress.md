@@ -1,0 +1,40 @@
+# Leveling and parties
+
+Level L needs 100 x L^1.55 EXP for the next.
+
+
+## Skill points
+
+You have exactly enough to finish the first class at level 20. A Tier 2 class then takes 24 more, one a level, so it's finished at level 44.
+
+| Level | Points in all | EXP for the next level |
+| --- | --- | --- |
+| 1 | 1 | 100 |
+| 5 | 8 | 1212 |
+| 10 | 17 | 3548 |
+| 15 | 25 | 6652 |
+| 20 | 35 | 10390 |
+| 25 | 40 | 14683 |
+| 30 | 45 | 19478 |
+| 40 | 55 | 30422 |
+| 44 | 59 | 35266 |
+
+
+## Parties
+
+- Up to 8 people. The host's computer runs the monsters.
+- Everyone within 80 m of a kill gets the EXP, and everyone within 40 m gets loot of their own. Mastery is only for those who hit it.
+- Monsters gain 60% more health for each extra person on the map.
+- Party skills reach friends within 40 m. Two of the same don't add up.
+- Nodes are shared: when one person takes it, it's gone for all until it grows back.
+- Loot stays 60 seconds on the ground, or 180 if it's rare.
+
+
+## Falling in battle
+
+You lose 5 to 10% of the level's EXP and 2 to 4% of your coins, and wake at the nearest waystone you know.
+
+
+## Your bag
+
+150 slots in each of the four tabs. Six skill keys, and two weapons with X to swap.

@@ -9,6 +9,8 @@ var _soak := 0.0
 var _told := false
 
 func _ready() -> void:
+	add_child(preload("res://world/jade_sound.gd").new())
+	add_child(preload("res://world/jade_garden.gd").new())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var spots := [[-84, 6, 3.4], [66, 36, 4.0], [10, 4, 4.4], [114, 112, 3.6], [-44, -66, 3.2], [-132, 6, 2.6], [-112, 92, 3.0], [33, 120, 2.6], [112, -108, 3.6]]
@@ -33,7 +35,10 @@ func _ready() -> void:
 		m.rotation = Vector3(-0.14, 0, 0.2)
 		add_child(m)
 		_shafts.append(m)
-	for s in WorldMap.land.SPRINGS: # the water in them
+	# The Jadebrook basin is decorative and never grants spring healing.
+	var pools := [[-96.5, 8.5, 2.05, 1.47]]
+	pools.append_array(WorldMap.land.SPRINGS)
+	for s in pools:
 		var disc := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = s[2]
@@ -47,7 +52,7 @@ func _ready() -> void:
 		mat.set_shader_parameter("tint", Color("#6ff0dc"))
 		disc.material_override = mat
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		disc.position = Vector3(s[0], WorldMap.height(s[0], s[1]) + 0.42, s[1])
+		disc.position = Vector3(s[0], s[3] if s.size() == 4 else WorldMap.height(s[0], s[1]) + 0.42, s[1])
 		add_child(disc)
 	var H := WorldMap.region("hollow")
 	for q in [[H.x - 6, H.z + 3, 3.0, 9], [H.x + 10, H.z - 9, 2.4, 7], [H.x + 3, H.z + 15, 2.7, 8]]: # charms going round and round, by themselves

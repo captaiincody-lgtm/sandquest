@@ -53,6 +53,9 @@ static func bamboo(b: Shapes.Batch, at: Vector3, canes: int, size: float, seed_:
 		var top := foot + Vector3.UP * tall + lean
 		strut(b, "bamboo", foot, mid, 0.13 * size, 0.115 * size, 6)
 		strut(b, "bamboo", mid, top, 0.115 * size, 0.05 * size, 6)
+		for node in 5:
+			var joint := foot.lerp(mid,(node+0.55)/5.0)
+			strut(b,"moss",joint,joint+Vector3.UP*0.072*size,0.15*size,0.14*size,6)
 		for k in 7:
 			var u := 0.45 + k * 0.085
 			var c := mid.lerp(top, (u - 0.45) / 0.55) + Vector3.UP * 0.1
@@ -100,6 +103,22 @@ static func roof(b: Shapes.Batch, x: float, y: float, z: float, wide: float, dee
 	for s in [-1, 1]:
 		var o := Vector2(s * (wide * 0.21 + 0.12), 0).rotated(-turn)
 		b.add("gold", Shapes.cyl(0.2, 0.03, 0.85, 5), x + o.x, y + tall, z + o.y, turn, 0, -s * 0.55)
+	# Gold seams trace the swept ridges. Tiny bells hang from each corner.
+	if wide >= 5.0:
+		for sx in [-1.0,1.0]:
+			for sz in [-1.0,1.0]:
+				var last := Vector3.ZERO
+				for j in 6:
+					var t := j/5.0
+					var tip := Vector2(sx*wide*(0.5-0.29*t),sz*deep*0.5*(1-t)).rotated(-turn)
+					var height := tall*(0.28*t+0.72*pow(t,1.7))+lift*(1-t)*(1-t)
+					var cur := Vector3(x+tip.x,y+height,z+tip.y)
+					if j>0: strut(b,"gold",last,cur,0.062,0.062,5)
+					else:
+						strut(b,"darkwood",cur,cur+Vector3.DOWN*0.38,0.025,0.025,4)
+						b.add("gold",Shapes.cyl(0.155,0.067,0.22,7),cur.x,cur.y-0.56,cur.z)
+						b.add("lacquer",Shapes.box(0.063,0.32,0.06),cur.x,cur.y-0.86,cur.z)
+					last=cur
 	b.trim = was
 ## Paper charms on a string between two points, sagging.
 static func charms(b: Shapes.Batch, from: Vector3, to: Vector3, sag: float, every := 1.1) -> void:
@@ -214,7 +233,6 @@ func _town() -> void:
 	roof(b, -72, y + 3.2, 24, 4.4, 2.4, 1.0, 0, 0.35)
 	b.add("flagstone", Shapes.cyl(2.5, 2.4, 0.55, 12), -96.5, y - 0.1, 8.5)
 	b.trim = true
-	b.add("water", Shapes.cyl(2.05, 2.05, 0.05, 12), -96.5, y + 0.43, 8.5)
 	for i in 5: b.add("leaf", Shapes.cyl(0.34, 0.34, 0.03, 8), -96.5 + cos(i * 1.9) * 1.3, y + 0.49, 8.5 + sin(i * 1.9) * 1.3)
 	b.trim = false
 	b.add("rock", Shapes.blob(0.45, 1.5, 0), -96.5, y + 0.5, 8.5) # the pond: koi, a stone in the middle, and a roof to keep the rain out
@@ -475,8 +493,18 @@ static func giant_mesh(kind: int) -> ArrayMesh:
 		var to := from + d * (7.5 + i % 3) + Vector3.UP * 4.5
 		strut(b, "giantbark", from, to, 0.85, 0.35, 6)
 		for k in 3: b.add(["leaf", "pine", "pine"][(i + k + kind) % 3], Shapes.blob(3.3 - k * 0.5, 0.6, 1), to.x + cos(a + k * 2.0) * 2.0, to.y + 0.6 + k * 1.1, to.z + sin(a + k * 2.0) * 2.0, i + k)
+		# A lower tier of mossy shelves and amber shelf fungi below the canopy.
+		var ledge := d*2.05 + Vector3.UP*(2.9+fmod(i*1.73+kind,5.0))
+		b.add("moss",Shapes.blob(1.09,0.36,0),ledge.x,ledge.y,ledge.z)
+		for j in 3:
+			var cap := ledge+d.rotated(Vector3.UP,j*0.74-0.74)*0.81+Vector3.UP*(0.32*j)
+			b.add("copper",Shapes.blob(0.48,0.27,0),cap.x,cap.y,cap.z)
+			b.add("amber",Shapes.blob(0.41,0.13,0),cap.x,cap.y-0.09,cap.z)
 		for k in 3: # creepers hanging back down
 			var o := from.lerp(to, 0.4 + k * 0.25)
+			for j in 5:
+				var a2 := j*2.4+a
+				b.add("bambooleaf",Shapes.box(0.51,0.07,0.19),o.x+0.22*cos(a2),o.y-1.1-j*0.92,o.z-0.22*sin(a2),a2,0,-0.5)
 			b.add("moss", Shapes.cyl(0.03, 0.09, 5.0 + (i + k) % 5, 4), o.x, o.y - 5.0 - (i + k) % 5, o.z)
 	for i in 6: b.add("pine", Shapes.blob(4.6, 0.6, 1), cos(i * 1.05) * 5.5, 36.5 + i % 2, sin(i * 1.05) * 5.5, i)
 	return b.mesh()

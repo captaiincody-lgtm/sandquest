@@ -12,6 +12,31 @@ func _ready() -> void:
 	print("JADEWOOD: %d problems" % fails)
 	await _finish()
 
+func _woodland_details() -> void:
+	const Soundscape = preload("res://world/jade_sound.gd")
+	const Garden = preload("res://world/jade_garden.gd")
+	var air = world().get_children().filter(func(o): return o is JadeAir).front()
+	check(world()._water.material_override.shader == preload("res://world/water.gdshader"), "Moonmirror uses the Hearthlands water shader")
+	var surfaces = air.get_children().filter(func(o): return o is MeshInstance3D and o.material_override is ShaderMaterial and o.material_override.shader == preload("res://world/pool.gdshader"))
+	check(surfaces.size() == WorldMap.land.SPRINGS.size()+1, "Jadebrook basin and all hot springs ripple")
+	var sound = air.get_children().filter(func(o): return o is Soundscape).front()
+	var garden = air.get_children().filter(func(o): return o is Garden).front()
+	check(sound.layers.canopy.playing and not sound.layers.pond.playing, "forest bed at Moon Gate")
+	check(Soundscape.mix_at(Vector2(50,20)).spring > 0.2, "springs have water")
+	check(Soundscape.mix_at(Vector2(122,-10)).roots > 0.1, "Jianmu resonance")
+	check(Soundscape.mix_at(Vector2(-44,-66)).canopy > Soundscape.mix_at(Vector2(10,4)).canopy, "canopy recedes by the pond")
+	var start_pos: Vector3 = Game.player.global_position
+	await warp(10,9.4)
+	await frames(10)
+	var before: Vector3 = garden.shoal[0].position
+	await frames(12)
+	check(sound.layers.pond.playing and sound.layers.pond.volume_linear>0, "pond fades in")
+	check(garden.shoal.size()==9 and garden.shoal[0].visible and garden.shoal[0].position!=before, "koi swim beside the pavilion")
+	await warp(-44,-66)
+	await frames(12)
+	check(not garden.shoal[0].visible and garden.lights.any(func(o): return o.visible), "nearby fireflies only")
+	await warp(start_pos.x,start_pos.z)
+
 func _wood() -> void:
 	print("The Jadewood")
 	await veteran("fighter", 24)
@@ -36,6 +61,7 @@ func _wood() -> void:
 		var here := Game.mobs.filter(func(m): return m.id == s.mob)
 		check(here.size() == s.count and here.all(func(m): return absf(m.global_position.y - world().floor_at(m.global_position + Vector3.UP * 2)) < 1.6), "%d %s, standing on the ground" % [here.size(), s.mob])
 	quiet()
+	await _woodland_details()
 	# every road, on foot
 	for path in WorldMap.PATHS:
 		await warp(path[0][0], path[0][1])

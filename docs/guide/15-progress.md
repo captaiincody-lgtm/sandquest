@@ -1,6 +1,6 @@
 # Leveling and parties
 
-Level L needs 100 x L^1.55 EXP for the next.
+Level L needs 100 x L^1.55 EXP for the next. Past level 8 that is multiplied by (L / 8)^0.85, so later levels take longer.
 
 
 ## Skill points
@@ -11,13 +11,13 @@ You have exactly enough to finish the first class at level 20. A Tier 2 class th
 | --- | --- | --- |
 | 1 | 1 | 100 |
 | 5 | 8 | 1212 |
-| 10 | 17 | 3548 |
-| 15 | 25 | 6652 |
-| 20 | 35 | 10390 |
-| 25 | 40 | 14683 |
-| 30 | 45 | 19478 |
-| 40 | 55 | 30422 |
-| 44 | 59 | 35266 |
+| 10 | 17 | 4289 |
+| 15 | 25 | 11350 |
+| 20 | 35 | 22638 |
+| 25 | 40 | 38675 |
+| 30 | 45 | 59905 |
+| 40 | 55 | 119486 |
+| 44 | 59 | 150197 |
 
 
 ## Parties

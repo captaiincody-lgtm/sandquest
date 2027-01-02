@@ -451,7 +451,7 @@ func _collect() -> void:
 func _progress() -> void:
 	line("# Leveling and parties")
 	line()
-	para("Level L needs 100 x L^1.55 EXP for the next.")
+	para("Level L needs 100 x L^1.55 EXP for the next. Past level %d that is multiplied by (L / %d)^0.85, so later levels take longer." % [Hero.STEEP, Hero.STEEP])
 	h("Skill points")
 	para("You have exactly enough to finish the first class at level %d. A Tier 2 class then takes %d more, one a level, so it's finished at level %d." % [Jobs.AT, 24, Jobs.AT + 24])
 	table(["Level", "Points in all", "EXP for the next level"], [1, 5, 10, 15, 20, 25, 30, 40, 44].map(func(l): return [l, Jobs.points(l), Hero.exp_need(l)]))

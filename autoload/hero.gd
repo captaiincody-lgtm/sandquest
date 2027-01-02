@@ -4,7 +4,9 @@ signal improved ## your level or what you wear changed
 const AURA := 40.0 ## how near a friend has to be for your party skills to reach each other
 const BAG_SLOTS := 150 ## in each tab: equipment, consumables, valuables and cosmetics
 
-func exp_need(lv: int) -> int: return roundi(100.0 * pow(lv, 1.55))
+## EXP for the next level. It climbs gently to level STEEP and faster from there, because dungeon tiers pay more and more.
+const STEEP := 8.0
+func exp_need(lv: int) -> int: return roundi(100.0 * pow(lv, 1.55) * pow(maxf(lv / STEEP, 1.0), 0.85))
 
 func stats_for(p: Dictionary) -> Dictionary:
 	var c: Dictionary = Classes.ALL[p.cls]

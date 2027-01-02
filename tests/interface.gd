@@ -232,6 +232,7 @@ func check_forge() -> void:
 
 func check_shop_fitting() -> void:
 	Game.p = Game.new_character("fighter", "female")
+	Game.p.equip.erase("head") # Exercise buying into an empty slot after removing the starter cap.
 	Game.p.level = 8
 	Game.p.coins = 3000
 	Game.p.equip.chest = {"id": "leather_vest", "plus": 0}

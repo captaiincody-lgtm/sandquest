@@ -21,6 +21,15 @@ func scan(folder: String) -> void:
 		check(tex != null and tex.get_width() * 8 == tex.get_height() * Doll.COLUMNS.get(sheet, -1), path)
 
 func check_fighter_moves() -> void:
+	for id in Items.ALL:
+		if not Classes.two_handed(id): continue
+		var w: String=Items.ALL[id].weapon
+		for heavy in [false,true]:
+			for last in [false,true]:
+				var move:=Player.grip_move(w,heavy,last,false)
+				check(move!="","Two hands "+id)
+				var sheet: String=Doll.PLAYER_ANIMS[move][0]
+				check(Doll.texture(Doll._held(id),sheet)!=null,"Two-handed sheet "+id+" "+sheet)
 	var fx := Fx.new()
 	add_child(fx)
 	var names := []
@@ -417,11 +426,11 @@ func _ready() -> void:
 						hero.equip.main = {"id":id}
 						check(Doll.textures(hero,"rupture",2).size() >= 2,id + " greatsword")
 				var layers := Doll.layers(hero, false, "water")
-				check(layers[0].begins_with("body/"), "Missing swimmer")
+				check(layers[0].begins_with("creator/"), "Missing swimmer")
 				for layer in layers:
 					check(not layer.begins_with("weapon/"), "Stowed weapon")
-					if layer.begins_with("body/"):
-						check(Doll.texture(layer, "water") != null, layer)
+					if layer.begins_with("creator/"):
+						check(Doll.texture(layer.get_slice("#",0), "water") != null, layer)
 	scan(Doll.DIR)
 	check(sheets > 0, "No player sheets found")
 	print("Player motion: %d sheets, %d errors" % [sheets, errors])

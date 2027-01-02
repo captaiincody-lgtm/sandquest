@@ -2594,7 +2594,7 @@ func _dyes() -> void:
 	Hero.paint("feet", "dye_ember")
 	Hero.paint("head", "dye_ember")
 	var l := Doll.layers(Game.p, false, "base")
-	check(l.has("worn/leather_vest#2") and l.has("worn/leather_boots#1") and l.has("clothes/magician_head@dye_ember") and l.has("body/magician"), "each piece takes its own dye")
+	check(l.has("worn/leather_vest#2") and l.has("worn/leather_boots#1") and l.has("creator/cap#1") and l.has("creator/man#32"), "each piece takes its own dye")
 	check(Hero.count("dye_frost") == 1, "and the dye isn't used up")
 
 func _fights() -> void:

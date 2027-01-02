@@ -4,6 +4,19 @@
 vec3 dyed(vec3 c, float code) {
 	vec3 lo = vec3(0.26, 0.07, 0.08), mid = vec3(0.87, 0.33, 0.17), hi = vec3(1.0, 0.82, 0.55);
 	int n = int(code + 0.5);
+	// The body uses a warm skin ramp and a cyan iris key. Keep outlines and linen intact.
+	if (n >= 80) {
+		vec3 locks[7] = {vec3(.54,.25,.19),vec3(.18,.15,.21),vec3(.94,.64,.24),vec3(.84,.82,.91),vec3(.78,.18,.09),vec3(.51,.24,.62),vec3(.12,.55,.52)};
+		if (c.r > c.b * 1.32) return clamp(locks[clamp(n-80,0,6)] * (c.r/.54) + vec3(max(0.,c.g-.32)*.35),vec3(0.),vec3(1.));
+		return c;
+	}
+	if (n >= 32) {
+		vec3 eyes[6] = {vec3(.19,.63,1.),vec3(.2,.8,.37),vec3(1.,.68,.12),vec3(.78,.45,1.),vec3(.59,.31,.17),vec3(.7,.95,1.)};
+		vec3 skin[6] = {vec3(1.,.73,.56),vec3(1.,.84,.75),vec3(.9,.62,.38),vec3(.74,.42,.26),vec3(.53,.28,.19),vec3(.34,.17,.13)};
+		if (c.r<.1 && c.g>.8 && c.b>.8) return eyes[(n-32)%6];
+		if (c.r>c.b*1.27 && c.g>c.b*.99 && c.r>c.g*1.12) return min(vec3(1.),skin[(n-32)/6]*c/vec3(1.,.73,.56));
+		return c;
+	}
 	if (n == 2) { lo = vec3(0.14, 0.23, 0.40); mid = vec3(0.50, 0.75, 0.91); hi = vec3(0.96, 1.0, 1.0); }
 	else if (n == 3) { lo = vec3(0.07, 0.06, 0.15); mid = vec3(0.31, 0.26, 0.54); hi = vec3(0.72, 0.64, 1.0); }
 	else if (n == 4) { lo = vec3(0.27, 0.22, 0.20); mid = vec3(0.68, 0.60, 0.48); hi = vec3(0.95, 0.90, 0.78); } // homespun

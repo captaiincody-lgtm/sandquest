@@ -114,8 +114,22 @@ static func shadow_material() -> StandardMaterial3D:
 	return _sm
 
 # ---------- Layers ----------
-## Folders to draw, bottom first. `back` is true for the three facings that look away, where a cape covers everything.
-## A "#2" on the end is a dye for the shader. Your class's own clothes have dyed sheets instead, marked with "@".
+const OPTIONS := {
+	"hair":["Crop","Spikes","Bob","Ponytail","Twin buns","Long","Braids","Bald","Straight Long"],
+	"color":["Chestnut","Black","Honey","Silver","Auburn","Plum","Teal"],
+	"eyes":["Ocean","Leaf","Amber","Violet","Brown","Ice"],
+	"ears":["Round","Pointed"],
+	"mouth":["Calm","Smile","Grin","Frown"],
+	"skin":["Peach","Porcelain","Sand","Copper","Umber","Ebony"]
+}
+
+static func features(raw: Variant) -> Dictionary:
+	var clean := {}
+	for key in OPTIONS:
+		var n: Variant = raw.get(key,0) if raw is Dictionary else 0
+		clean[key] = clampi(int(n),0,OPTIONS[key].size()-1) if n is int or n is float else 0
+	return clean
+
 static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[String]:
 	var e: Dictionary = p.equip
 	var dyes: Dictionary = p.get("dyes", {})
@@ -123,16 +137,24 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 	var tint := func(part: String) -> String:
 		if dyes.get(part, ""): return "#%d" % Items.DYES[dyes[part]]
 		return "#%d" % Items.ALL[e[part].id].hue if e.get(part) and Items.ALL[e[part].id].has("hue") and not painted(e[part].id) else ""
-	var worn := func(slot: String): if e.get(slot): out.append("worn/" + (e[slot].id if painted(e[slot].id) else Items.ALL[e[slot].id].get("look", e[slot].id)) + tint.call(slot))
-	var or_clothes := func(slot: String): if e.get(slot): worn.call(slot) else: out.append("clothes/%s_%s%s" % [p.cls, slot, "@" + dyes[slot] if dyes.get(slot, "") else ""])
-	var suffix := "_female" if p.get("variant") == "female" else ""
-	out.append("body/" + p.cls + suffix + ("@" + dyes.outfit if dyes.get("outfit", "") else ""))
+	var worn := func(slot: String):
+		if not e.get(slot): return
+		var item: Dictionary=Items.ALL[e[slot].id]
+		if item.has("starter"):
+			var dye: String=dyes.get(slot,dyes.get("outfit",""))
+			out.append("creator/"+item.starter+"#"+str(Items.DYES.get(dye,item.hue)))
+		else: out.append("worn/" + (e[slot].id if painted(e[slot].id) else item.get("look", e[slot].id)) + tint.call(slot))
+	var f := features(p.get("features"))
+	var palette := "#%d" % (32+f.skin*6+f.eyes)
+	out.append(("creator/woman" if p.get("variant")=="female" else "creator/man")+palette)
+	if f.hair!=7: out.append("creator/hair%d#%d" % [f.hair,80+f.color])
+	out.append("creator/"+["plain","smile","grin","frown"][f.mouth]+("elf" if f.ears else "")+palette)
 	if not back: worn.call("cape")
 	worn.call("feet")
-	or_clothes.call("legs")
+	worn.call("legs")
 	worn.call("chest")
 	worn.call("neck")
-	or_clothes.call("head")
+	worn.call("head")
 	worn.call("eyes")
 	worn.call("gloves")
 	if back: worn.call("cape")
@@ -149,7 +171,10 @@ static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[Strin
 ## True if this piece has worn art of its own, rather than borrowing another's in a new color.
 static func painted(id: String) -> bool: return ResourceLoader.exists(DIR + ("weapon/" if Items.ALL[id].has("weapon") else "worn/") + id + "/base.png")
 ## Named weapons can have their own look.
-static func _held(id: String) -> String: return "weapon/" + (id if ResourceLoader.exists(DIR + "weapon/%s/base.png" % id) else Items.ALL[id].weapon)
+static func _held(id: String) -> String:
+	if ResourceLoader.exists(DIR+"weapon/%s/base.png" % id): return "weapon/"+id
+	var w: String = Items.ALL[id].weapon
+	return "weapon/"+{"spear":"vanguard_spear","greatsword":"training_greatsword"}.get(w,w)
 
 static var _found := {}
 ## The texture for one layer, or null if that layer has nothing to draw.
@@ -246,7 +271,7 @@ func tick(delta: float, facing: float, floor_y: float) -> void:
 				appearance.equip.off = {"id": "wooden_shield"}
 			var tex := stack(appearance, anim, torso)
 			var dyes := PackedFloat32Array()
-			dyes.resize(12)
+			dyes.resize(14)
 			_mat.set_shader_parameter("count", tex.size())
 			for i in tex.size():
 				_mat.set_shader_parameter("l%d" % i, tex[i][0])

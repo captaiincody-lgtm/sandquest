@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 global uniform vec4 daylight; // dims characters inside the cave
-// Stacks up to 12 sprite layers (body, armor, weapon...) in order, bottom first.
+// Stacks up to 14 sprite layers (body, armor, weapon...) in order, bottom first.
 uniform sampler2D l0 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l1 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l2 : source_color, filter_nearest, hint_default_transparent;
@@ -14,8 +14,10 @@ uniform sampler2D l8 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l9 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l10 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l11 : source_color, filter_nearest, hint_default_transparent;
+uniform sampler2D l12 : source_color, filter_nearest, hint_default_transparent;
+uniform sampler2D l13 : source_color, filter_nearest, hint_default_transparent;
 #include "res://actors/dye.gdshaderinc"
-uniform float dyes[12]; // which dye each layer wears, 0 for none
+uniform float dyes[14]; // which dye each layer wears, 0 for none
 uniform vec4 stain = vec4(0.0); // node golems: what the key color turns into
 uniform float hue = 0.0; // turns every color, for Superior monsters
 uniform int count = 1;
@@ -42,6 +44,8 @@ void fragment() {
 	if (count > 9) c = over(c, worn(texture(l9, uv), 9));
 	if (count > 10) c = over(c, worn(texture(l10, uv), 10));
 	if (count > 11) c = over(c, worn(texture(l11, uv), 11));
+	if (count > 12) c = over(c, worn(texture(l12, uv), 12));
+	if (count > 13) c = over(c, worn(texture(l13, uv), 13));
 	if (c.a < 0.5) discard;
 	if (stain.a > 0.5 && c.g < 0.42 * min(c.r, c.b) && abs(c.r - c.b) < 0.3 * c.r) c.rgb = min(vec3(1.0), stain.rgb * max(c.r, c.b) * 1.05);
 	if (hue != 0.0) c.rgb = pow(turned(to_srgb(c.rgb), hue), vec3(2.2));

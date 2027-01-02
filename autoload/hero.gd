@@ -361,7 +361,7 @@ func add_socket(it: Dictionary) -> Variant:
 	take_mats(c.mats)
 	if not one.has("gems"): one.gems = []
 	one.gems.append({})
-	Sfx.play("upgrade")
+	Sfx.play("socket")
 	changed()
 	return _restack(one)
 
@@ -377,7 +377,7 @@ func set_gem(it: Dictionary, i: int, gem: Dictionary) -> Variant:
 		_restack(one)
 		return _no_room()
 	one.gems[i] = {"id": gem.id, "plus": gem.plus}
-	Sfx.play("equip")
+	Sfx.play("inlay")
 	changed()
 	return _restack(one)
 ## Takes the gem out of socket `i`, unharmed.
@@ -389,7 +389,7 @@ func pry(it: Dictionary, i: int) -> Variant:
 		_restack(one)
 		return _no_room()
 	one.gems[i] = {}
-	Sfx.play("equip")
+	Sfx.play("unseat")
 	changed()
 	return _restack(one)
 func _no_room() -> Variant:

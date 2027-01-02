@@ -83,7 +83,7 @@ func go(to: String) -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if visible and screen != "home" and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		go("home")
+		go("new" if screen=="style" else "home")
 
 func render(focus_target := "") -> void:
 	_sky.dim = screen != "home"
@@ -95,7 +95,7 @@ func render(focus_target := "") -> void:
 	_root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for m in ["left", "right"]: _root.add_theme_constant_override("margin_" + m, 34)
 	for m in ["top", "bottom"]: _root.add_theme_constant_override("margin_" + m, 22)
-	_root.add_child({"home": _home, "new": _new_game, "load": _load_game, "settings": _settings}[screen].call())
+	_root.add_child({"home": _home, "new": _new_game, "style": _style, "load": _load_game, "settings": _settings}[screen].call())
 	add_child(_root)
 	if focus_target == "" and screen == "home": focus_target = "First"
 	if focus_target:
@@ -198,12 +198,70 @@ func _load_game() -> Control:
 		cols.append(Kit.grow(Kit.panel(Kit.col([head, Kit.scroll(Kit.col(rows, 9))], 8), Kit.frame(Color(Kit.BG, 0.97), Color(c.color) if mine else Kit.BG3, 9, 12)), true))
 	return Kit.col([_header("Load Game"), Kit.grow(Kit.row(cols, 9), true)], 12)
 
+var _features := {}
+var _turn := 0
+var _outfit := false
+const LABELS := {"hair":"Hair style","color":"Hair color","skin":"Skin tone","eyes":"Eye color","ears":"Ears","mouth":"Mouth"}
+
+func _draft(cls: String) -> Dictionary:
+	var p := Game.new_character(cls,_variant_for(cls))
+	p.features=Doll.features(_features.get(cls))
+	return p
+
+func _adjust(key: String, step: int) -> void:
+	var f := Doll.features(_features.get(_pick))
+	f[key]=posmod(f[key]+step,Doll.OPTIONS[key].size())
+	_features[_pick]=f
+	Sfx.play("click")
+	render("Next_"+key if step>0 else "Prev_"+key)
+
+func _rotate(step: int) -> void:
+	_turn=posmod(_turn+step,8)
+	render("TurnRight" if step>0 else "TurnLeft")
+
+func _style() -> Control:
+	var p := _draft(_pick)
+	if not _outfit: p.equip={}
+	var portrait := PaperDoll.hero(p,368)
+	portrait.name="Preview"
+	portrait.row=_turn
+	portrait.crop=Rect2(.17,.21,.66,.66)
+	var left := Kit.button("<",_rotate.bind(-1))
+	left.name="TurnLeft"
+	var right := Kit.button(">",_rotate.bind(1))
+	right.name="TurnRight"
+	var toggle := Kit.button("Base look" if _outfit else "Try starter gear",func():
+		_outfit=not _outfit
+		render("Outfit"))
+	toggle.name="Outfit"
+	var preview := Kit.col([Kit.grow(portrait,true),Kit.row([left,Kit.grow(toggle),right])],10)
+	var rows := []
+	for key in LABELS:
+		var caption := Kit.label(LABELS[key],21,Kit.DIM)
+		caption.custom_minimum_size.x=145
+		var choice := Kit.label(Doll.OPTIONS[key][p.features[key]],23,Kit.INK)
+		choice.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		choice.custom_minimum_size.x=160
+		var previous := Kit.button("<",_adjust.bind(key,-1))
+		previous.name="Prev_"+key
+		var next := Kit.button(">",_adjust.bind(key,1))
+		next.name="Next_"+key
+		rows.append(Kit.row([caption,previous,Kit.grow(choice),next]))
+	var done := Kit.primary("Return to class selection",go.bind("new"))
+	done.name="Done"
+	rows.append(done)
+	var controls := Kit.col(rows,14)
+	controls.alignment=BoxContainer.ALIGNMENT_CENTER
+	var content := Kit.row([Kit.grow(preview,true),Kit.grow(controls,true)],38)
+	var title := Kit.row([_logo(54),Kit.gap(),Kit.heading("Customize your "+Classes.ALL[_pick].name)])
+	return Kit.col([title,Kit.grow(Kit.panel(content,Kit.frame(Color(Kit.BG,.96),Kit.BRASS,26,14)),true)],16)
+
 func _new_game() -> Control:
 	var cards := []
 	for k in Classes.ALL:
 		var c: Dictionary = Classes.ALL[k]
 		var on: bool = k == _pick
-		var d := PaperDoll.hero(Game.new_character(k, _variant_for(k)), 144)
+		var d := PaperDoll.hero(_draft(k), 144)
 		d.anim = "run" if on else "idle"
 		d.spin = on
 		d.crop = Rect2(0.08, 0.08, 0.84, 0.84)
@@ -228,7 +286,7 @@ func _new_game() -> Control:
 	var begin := func() -> void:
 		var called := _name.strip_edges()
 		if called == "": return
-		var p := Game.new_character(_pick, _variant_for(_pick))
+		var p := _draft(_pick)
 		p.name = called
 		_name = ""
 		chosen.emit(p)
@@ -245,7 +303,9 @@ func _new_game() -> Control:
 		_name = t
 		go_.disabled = t.strip_edges() == "")
 	box.text_submitted.connect(func(_t): begin.call())
-	var start := Kit.col([Kit.label("Name", 20, Kit.JADE), box, go_], 8)
+	var tailor := Kit.button("Customize", go.bind("style"))
+	tailor.name="Customize"
+	var start := Kit.col([tailor, box, go_], 8)
 	start.alignment = BoxContainer.ALIGNMENT_CENTER
 	start.custom_minimum_size.x = 220
 	var info := Kit.panel(Kit.row([_clip(_pick), Kit.grow(about), start], 20), Kit.frame(Color(Kit.BG, 0.98), Kit.BRASS, 16, 13))

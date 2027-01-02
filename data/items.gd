@@ -44,6 +44,21 @@ const TABS := {
 const LOOSE := ["gems", "materials"]
 
 const LISTED := {
+	"first_fighter_head": {"name": "Squire Cap", "tab": "equipment", "slot": "head", "stats": {}, "value": 1, "rarity": "common", "starter": "cap", "hue": 1},
+	"first_fighter_chest": {"name": "Squire Shirt", "tab": "equipment", "slot": "chest", "stats": {}, "value": 1, "rarity": "common", "starter": "shirt", "hue": 1},
+	"first_fighter_legs": {"name": "Squire Pants", "tab": "equipment", "slot": "legs", "stats": {}, "value": 1, "rarity": "common", "starter": "pants", "hue": 1},
+	"first_ranger_head": {"name": "Scout Cap", "tab": "equipment", "slot": "head", "stats": {}, "value": 1, "rarity": "common", "starter": "cap", "hue": 10},
+	"first_ranger_chest": {"name": "Scout Shirt", "tab": "equipment", "slot": "chest", "stats": {}, "value": 1, "rarity": "common", "starter": "shirt", "hue": 10},
+	"first_ranger_legs": {"name": "Scout Pants", "tab": "equipment", "slot": "legs", "stats": {}, "value": 1, "rarity": "common", "starter": "pants", "hue": 10},
+	"first_thief_head": {"name": "Runner Cap", "tab": "equipment", "slot": "head", "stats": {}, "value": 1, "rarity": "common", "starter": "cap", "hue": 3},
+	"first_thief_chest": {"name": "Runner Shirt", "tab": "equipment", "slot": "chest", "stats": {}, "value": 1, "rarity": "common", "starter": "shirt", "hue": 3},
+	"first_thief_legs": {"name": "Runner Pants", "tab": "equipment", "slot": "legs", "stats": {}, "value": 1, "rarity": "common", "starter": "pants", "hue": 3},
+	"first_magician_head": {"name": "Apprentice Cap", "tab": "equipment", "slot": "head", "stats": {}, "value": 1, "rarity": "common", "starter": "cap", "hue": 6},
+	"first_magician_chest": {"name": "Apprentice Shirt", "tab": "equipment", "slot": "chest", "stats": {}, "value": 1, "rarity": "common", "starter": "shirt", "hue": 6},
+	"first_magician_legs": {"name": "Apprentice Pants", "tab": "equipment", "slot": "legs", "stats": {}, "value": 1, "rarity": "common", "starter": "pants", "hue": 6},
+	"first_pirate_head": {"name": "Deckhand Cap", "tab": "equipment", "slot": "head", "stats": {}, "value": 1, "rarity": "common", "starter": "cap", "hue": 14},
+	"first_pirate_chest": {"name": "Deckhand Shirt", "tab": "equipment", "slot": "chest", "stats": {}, "value": 1, "rarity": "common", "starter": "shirt", "hue": 14},
+	"first_pirate_legs": {"name": "Deckhand Pants", "tab": "equipment", "slot": "legs", "stats": {}, "value": 1, "rarity": "common", "starter": "pants", "hue": 14},
 	"training_sword": {"name": "Training Sword", "tab": "equipment", "slot": "main", "stats": {"atk": 6}, "value": 6, "rarity": "common", "weapon": "sword", "classes": ["fighter"]},
 	"hunting_bow": {"name": "Hunting Bow", "tab": "equipment", "slot": "main", "stats": {"atk": 6}, "value": 6, "rarity": "common", "weapon": "bow", "classes": ["ranger"]},
 	"rusty_dagger": {"name": "Rusty Dagger", "tab": "equipment", "slot": "main", "stats": {"atk": 4, "crit": 1}, "value": 6, "rarity": "common", "weapon": "daggers", "classes": ["thief"], "offhand": true},

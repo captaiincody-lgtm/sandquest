@@ -100,7 +100,7 @@ function wheelRig(p,R,L) {
 }
 
 // Works out where every joint is for a pose. `up` places upper-body shapes, `low` places legs.
-function rig(p) {
+export function rig(p) {
   const arm = (s, a) => { // s: -1 right, 1 left
     const sh = [s * 0.31, 1.06, 0], sp = (a.s || 0) * D, an = a.a * D, l = 0.44;
     return { sh, hand: [sh[0] + s * Math.sin(sp) * l, sh[1] - Math.cos(an) * Math.cos(sp) * l, sh[2] + Math.sin(an) * Math.cos(sp) * l] };
@@ -287,7 +287,7 @@ const WORK = {
   dig: [A([62, 8], 22, -8, 10, [92, -6]), A([38, 4], 14, 0, 30, [66, 0], { crouch: 0.07 }), A([62, 0], 66, 14, 18, [76, 0]), A([98, 34], 112, 58, -4, [108, 0])],
 };
 // Idle, run and so on are shared by every weapon, so one set of armor frames fits all classes.
-function pose(w, anim, f) {
+export function pose(w, anim, f) {
   const rest = { a: 24, s: 12 }, base = { armR: rest, armL: { ...rest }, w: HOLD[w] ?? 90, legs: [-6, 6], twist: 0, lean: 0 };
   if (w === 'wheel') return {...base,wheel:f};
   if (w === 'brawl'||w === 'fists'||w === 'powder') return {...base,...piratePose(anim,f)};

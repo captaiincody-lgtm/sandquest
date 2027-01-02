@@ -4,7 +4,7 @@ class_name Life
 const ALL := {
 	"lumberjacking": {"name": "Lumberjacking", "verb": "Chop", "node": "Oak Tree", "item": "oak_log", "time": 1.8, "exp": 20, "respawn": 9, "anim": "chop", "sfx": "chop", "where": "Oakwhisper Grove, southwest", "chips": ["#a9713f", "#e0a94e"], "leaves": ["#a9b84a", "#d8c84f"]},
 	"mining": {"name": "Mining", "verb": "Mine", "node": "Copper Vein", "item": "copper_ore", "time": 2.0, "exp": 24, "respawn": 10, "anim": "mine", "sfx": "mine", "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#e08a4c"]},
-	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 28, "respawn": 8, "anim": "fish", "sfx": "splash", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
+	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 28, "respawn": 8, "anim": "fish", "sfx": "catchfish", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
 	"foraging": {"name": "Foraging", "verb": "Pick", "node": "Sageleaf Bush", "item": "sageleaf", "time": 1.4, "exp": 18, "respawn": 5, "anim": "forage", "sfx": "pick", "where": "The Wild Garden, southwest, and Sageleaf Glade, northeast", "chips": ["#7fd08a", "#d9b3ff"]},
 	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 40, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
 	"agility": {"name": "Agility", "verb": "Run"},

@@ -162,6 +162,23 @@ static func reload_frame(remaining: float, duration: float) -> int:
 	return clampi(floori(8*(1.0-remaining/maxf(duration,.001))),0,7)
 
 # Melee animation names travel through the existing swing message.
+# A weapon swap can precede specialization. Grip always follows the equipped item.
+static func grip_move(weapon: String, heavy: bool, last: bool, reverse: bool) -> String:
+	match weapon:
+		"spear": return fighter_move("spearman",heavy,last,reverse)
+		"greatsword": return fighter_move("berserker",heavy,last,reverse)
+	return ""
+
+static func grip_skill(weapon: String, pose: Array) -> Array:
+	if not pose or weapon not in ["spear","greatsword"]: return pose
+	var anim: String=pose[0]
+	if weapon=="spear" and anim in ["plunge","jab","jab_high","reap","lance"]: return pose
+	if weapon=="greatsword" and anim in ["hew","backswing","maul","rupture","cleave"]: return pose
+	var progress := float(pose[1])/maxi(1,Doll.PLAYER_ANIMS[anim][2]-1)
+	var swing := anim in ["attack","maul","reap","cleave"]
+	var next := ("reap" if swing else "lance") if weapon=="spear" else ("cleave" if swing else "rupture")
+	return [next,roundi(progress*(Doll.PLAYER_ANIMS[next][2]-1))]
+
 static func fighter_move(job: String, heavy: bool, last: bool, reverse: bool) -> String:
 	match job:
 		"spearman":
@@ -278,11 +295,13 @@ func attack(heavy: bool) -> void:
 	var weaves := heavy or last # synergies answer heavy attacks and the end of a combo
 	var guns: bool = Game.p.job == "gunslinger"
 	var side := 0.22 if _combo % 2 else -0.22
-	var move := pirate_move(Game.p.job,_combo,heavy)
+	var move := grip_move(weapon,heavy,last,_combo%2==1)
+	if move=="": move = pirate_move(Game.p.job,_combo,heavy)
 	if move == "": move = magic_move(Game.p.job,heavy,last)
 	if move == "": move = thief_move(Game.p.job,_combo,heavy)
 	if move == "":
-		move = fighter_move(Game.p.job, heavy, last, _combo % 2 == 1) if melee else ranger_move(Game.p.job,w.get("count",1))
+		if not melee: move=ranger_move(Game.p.job,w.get("count",1))
+		elif Game.p.job=="knight": move=fighter_move("knight",heavy,last,_combo%2==1)
 	var trail: String = move if move else ("sword" if weapon == "scepter" else w.get("sheet", weapon))
 	act = {"type": "heavy" if heavy else "attack", "move": move, "t": 0.0, "dur": w.time / speed, "hit": w.hit / speed, "done": false, "fire": func():
 		if weaves: Weave.trigger(self, hand)
@@ -290,7 +309,7 @@ func attack(heavy: bool) -> void:
 			if glow: Game.fx.burst(global_position + Vector3.UP * 0.9 + Combat.dir(facing) * reach * 0.6, glow, 8, {"speed": 3.0, "up": 1.5, "size": 0.14, "life": 0.4, "spread": reach * 0.35, "grav": 2.0})
 			Game.fx.swing(global_position + Vector3.UP * .85, facing, reach, w.arc, trail, heavy or last, _combo % 2 == 1)
 			Combat.melee(global_position, facing, reach, w.arc, opt)
-			Sfx.play("heavy" if heavy or last else "swing")
+			Sfx.play("blade" if weapon in ["greatsword","spear"] else ("punch" if weapon=="gloves" else ("heavy" if heavy or last else "swing")))
 			if move in ["cleave","rupture"]: Game.add_shake(.25 if heavy else .21)
 			elif heavy or last: Game.add_shake(0.18)
 			return
@@ -312,7 +331,7 @@ func attack(heavy: bool) -> void:
 			Game.add_shake(0.2 if heavy else 0.12)
 		for i in n: Shot.fire(w.proj, global_position + Combat.dir(facing) * 0.5 + (Combat.dir(facing + PI / 2) * side if guns else Vector3.ZERO) + Vector3.UP * 0.95, facing + deg_to_rad((i - (n - 1) / 2.0) * w.get("spread", 0)), shot.merged({"tint": glow[i % glow.size()]} if glow else {}))
 		_spend(2 if heavy else 1)
-		Sfx.play({"star": "swing", "holy": "spark", "cluster": "swing", "bomb": "swing"}.get(w.proj, w.proj))}
+		Sfx.play({"star": "shadow", "holy": "bless", "cluster": "swing", "bomb": "cannon","arrow":"bowshot","fire":"cinder"}.get(w.proj, w.proj))}
 	_last_attack = Game.time + w.time * pace
 
 ## How far through its combo the next light attack is, for the HUD: [steps landed, steps in all].
@@ -991,7 +1010,10 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 		_skill_age = act.t-act.hit
 	var skill: String = act.id if act.get("type") == "skill" else _skill_tail
 	var special := JobSkills.skill_pose(skill,act.t-act.hit if act else _skill_age) if skill else []
-	doll.bashing = skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"] or blocking
+	var weapon := Hero.weapon_type()
+	var both := weapon in ["spear","greatsword"]
+	if both: special=grip_skill(weapon,special)
+	doll.bashing = not both and (skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"] or blocking)
 	doll.position.y = 0.0
 	if special:
 		doll.play(special[0],special[1])
@@ -1010,6 +1032,9 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				else: doll.play("rise", 4 if act.t < 0.25 else (1 if absf(act.t - act.hit) > 0.14 else 2))
 			"skill":
 				if doll.bashing: doll.play("run", mini(9, int(k*10)))
+				elif both:
+					var attack_pose := grip_skill(weapon,["heavy",strike_frame(act.t,act.hit,act.dur)])
+					doll.play(attack_pose[0],attack_pose[1])
 				else: doll.play("heavy", strike_frame(act.t, act.hit, act.dur))
 			_:
 				var move: String = act.get("move","")
@@ -1043,9 +1068,10 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 	if spin > 0:
 		facing += delta * 24
 		if not special:
-			if Game.p.job == "berserker" and not act:
+			if weapon=="spear": doll.play("reap",floori((2.0-spin)*10/JobSkills.RAMPAGE_GAP)%10)
+			elif weapon=="greatsword" and not act:
 				doll.play("maul",floori((2.0-spin)*8/JobSkills.RAMPAGE_GAP)%8)
-			elif Game.p.job != "berserker": doll.play("attack", 4)
+			elif not both: doll.play("attack", 4)
 	doll.flash(0.65 if _hurt > 0 else 0.0)
 	doll.show_body(not Game.first_person() and not (_blink() and int(Game.time * 18) % 2))
 	doll.tick(delta, _visual_heading(), global_position.y if is_on_floor() else Game.world.floor_at(global_position))

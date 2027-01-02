@@ -20,7 +20,7 @@ static func shield_bash(p: Player, m: float) -> void:
 		Game.fx.starter("shield_bash",p.global_position,p.facing)
 		Game.fx.arc(p.global_position + Vector3.UP * 0.8, p.facing, 3, 120, Color("#ffe08a"), 0.25, 0.2)
 		Combat.melee(p.global_position, p.facing, 3, 140, {"skill": "shield_bash", "mult": m, "knock": 7.0, "stun": 1.5})
-		Sfx.play("heavy"))
+		Sfx.play("earthcast"))
 
 static func whirlwind(p: Player, m: float) -> void:
 	p.spin = 0.75
@@ -29,11 +29,11 @@ static func whirlwind(p: Player, m: float) -> void:
 		Game.fx.starter("whirlwind",p.global_position,p.facing)
 		Game.fx.arc(p.global_position + Vector3.UP * 0.8, 0, 3.4, 360, Color.WHITE, 0.2, 0.55)
 		Combat.melee(p.global_position, 0, 3.4, 360, {"skill": "whirlwind", "mult": m, "knock": 1.5})
-		Sfx.play("swing"))
+		Sfx.play("blade"))
 
 static func piercing_shot(p: Player, m: float) -> void:
 	Shot.fire("arrow", _muzzle(p), p.facing, {"speed": 46.0, "range": 26.0, "pierce": 99, "scale": 2.0, "opt": {"skill": "piercing_shot", "mult": m, "knock": 5.0}})
-	Sfx.play("arrow")
+	Sfx.play("bowshot")
 
 static func arrow_rain(p: Player, m: float) -> void:
 	var t := Combat.aim(p.global_position, p.facing, 18)
@@ -45,14 +45,14 @@ static func arrow_rain(p: Player, m: float) -> void:
 		Game.fx.ring(at, 3.6, Color("#cfe6a8"), 0.25)
 		for k in 8: Game.fx.burst(at + Vector3(randf_range(-2.6, 2.6), 4, randf_range(-2.6, 2.6)), ["#ffe7b8"], 1, {"speed": 0.0, "up": -14.0, "size": 0.16, "life": 0.35, "grav": 20.0})
 		for q: Mob in Game.mobs.duplicate(): if Combat.flat_dist(q.global_position, at) < 3.9: Combat.strike(q, {"skill": "arrow_rain", "mult": m, "knock": 0.3, "slow": 0.4, "light": true}, at)
-		Sfx.play("arrow"))
+		Sfx.play("bowshot"))
 
 static func shadowstep(p: Player, m: float) -> void:
 	var puff := func(): Game.fx.burst(p.global_position + Vector3.UP * 0.8, ["#3a2a52", "#7d55a8"], 18, {"grav": -2.0, "speed": 2.0})
 	var t := Combat.aim(p.global_position, p.facing, 13, 1.4)
 	Game.fx.starter("vanish",p.global_position,p.facing)
 	puff.call()
-	Sfx.play("step")
+	Sfx.play("shadow")
 	if t:
 		var to := t.global_position - Combat.dir(t.facing) * 1.4 + Vector3.UP * 0.3
 		if not Utility.fits(to): to = p.global_position if not Utility.fits(t.global_position + Vector3.UP * 0.3) else t.global_position + Vector3.UP * 0.3
@@ -68,11 +68,11 @@ static func shadowstep(p: Player, m: float) -> void:
 static func fan_of_knives(p: Player, m: float) -> void:
 	Game.fx.starter("fan_of_knives",p.global_position,p.facing)
 	for i in 12: Shot.fire("knife", p.global_position + Vector3.UP * 0.95, p.facing + i * PI / 6, {"speed": 24.0, "range": 9.0, "pierce": 1, "opt": {"skill": "fan_of_knives", "mult": m, "knock": 1.5}})
-	Sfx.play("swing")
+	Sfx.play("shadow")
 
 static func fireball(p: Player, m: float) -> void:
 	Shot.fire("fire", _muzzle(p), p.facing, {"speed": 20.0, "range": 18.0, "splash": 3.2, "scale": 1.2, "opt": {"skill": "fireball", "mult": m, "knock": 6.0}})
-	Sfx.play("bolt")
+	Sfx.play("cinder")
 
 static func frost_nova(p: Player, m: float) -> void:
 	Game.fx.starter("frost_nova",p.global_position,p.facing)
@@ -80,16 +80,16 @@ static func frost_nova(p: Player, m: float) -> void:
 	Game.fx.ring(p.global_position, 5, Color("#c8f0ff"), 0.5)
 	Game.fx.burst(p.global_position + Vector3.UP * 0.4, ["#c8f0ff", "#ffffff", "#7cc4ff"], 40, {"speed": 9.0, "up": 4.0, "size": 0.18})
 	Combat.melee(p.global_position, 0, 5, 360, {"skill": "frost_nova", "mult": m, "knock": 2.0, "slow": 4.0})
-	Sfx.play("frost")
+	Sfx.play("frostcast")
 
 static func cannonball(p: Player, m: float) -> void:
 	Game.fx.starter("cannonball",_muzzle(p),p.facing)
 	Shot.fire("ball", _muzzle(p), p.facing, {"speed": 17.0, "range": 22.0, "rise": 5.0, "grav": 16.0, "splash": 3.4, "scale": 1.3, "opt": {"skill": "cannonball", "mult": m, "knock": 11.0}})
-	Sfx.play("boom")
+	Sfx.play("cannon")
 
 static func anchor_slam(p: Player, m: float) -> void:
 	p.velocity.y = 6
-	Sfx.play("jump")
+	Sfx.play("surf")
 	var at := p.global_position + Combat.dir(p.facing) * 1.6
 	at.y = Game.world.floor_at(at + Vector3.UP * 0.5)
 	Game.fx.anchor(at, p.facing, DROP)

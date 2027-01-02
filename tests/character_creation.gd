@@ -57,12 +57,14 @@ func _ready() -> void:
 				check(l.text == Stats.value(stat, Game.stats[stat]), "Incorrect " + stat + " for " + cls)
 			var loaded := Game.upgrade(bytes_to_var(var_to_bytes(picked)))
 			check(loaded.variant == style, "Save round trip changed appearance")
-			var folder: String = "body/" + cls + ("_female" if style == "female" else "")
+			var folder := "creator/woman" if style=="female" else "creator/man"
+			for slot in ["head","chest","legs"]:
+				check(loaded.equip[slot].id=="first_"+cls+"_"+slot,"Starter gear "+slot)
 			for dye in ["", "dye_ember", "dye_frost", "dye_midnight"]:
 				loaded.dyes = {"outfit": dye} if dye else {}
-				var layer: String = folder + ("@" + dye if dye else "")
+				var layer: String = folder
 				for back in [true, false]:
-					check(Doll.layers(loaded, back, "base")[0] == layer, "Missing body layer " + layer)
+					check(Doll.layers(loaded, back, "base")[0].get_slice("#",0) == layer, "Missing body layer " + layer)
 				var sheets := ["base", "tools"]
 				for weapon in Classes.ALL[cls].weapons: sheets.append("attack_" + Classes.WEAPONS[weapon].get("sheet", weapon))
 				for sheet in sheets:
@@ -72,6 +74,34 @@ func _ready() -> void:
 	other.pressed.emit()
 	check(title._pick == "fighter" and title._variant_for("fighter") == "male", "Icon on inactive class")
 	check(title._variant_for("pirate") == "female", "Changed a different class")
+	title._root.find_child("Customize",true,false).pressed.emit()
+	for key in Doll.OPTIONS:
+		title._root.find_child("Next_"+key,true,false).pressed.emit()
+	for i in 3: await get_tree().process_frame
+	check(title._root.size.x<=title.size.x and title._root.size.y<=title.size.y,"Customization overflow "+str(title._root.size))
+	var preview := title._root.find_child("Preview",true,false) as PaperDoll
+	check(preview.who.equip.is_empty(),"Base preview")
+	title._root.find_child("Outfit",true,false).pressed.emit()
+	title._root.find_child("Done",true,false).pressed.emit()
+	Game.p=title._draft("fighter")
+	for key in Doll.OPTIONS: check(Game.p.features[key]==1,"Selection lost "+key)
+	check(Net._clean(Net.card()).features==Game.p.features,"Party appearance")
+	check(Game.upgrade(bytes_to_var(var_to_bytes(Game.p))).features==Game.p.features,"Appearance round trip")
+	for hair in Doll.OPTIONS.hair.size():
+		Game.p.features.hair = hair
+		var bald: bool = Doll.OPTIONS.hair[hair] == "Bald"
+		var expected := 7 if bald else 8
+		for ears in Doll.OPTIONS.ears.size():
+			Game.p.features.ears = ears
+			for mouth in Doll.OPTIONS.mouth.size():
+				Game.p.features.mouth = mouth
+				var label := "%s / %s / %s" % [Doll.OPTIONS.hair[hair], Doll.OPTIONS.ears[ears], Doll.OPTIONS.mouth[mouth]]
+				check(Doll.stack(Game.p, "idle", 0).size() == expected, "Missing layers for " + label)
+				check(Net._clean(Net.card()).features == Game.p.features, "Party appearance for " + label)
+				check(Game.upgrade(bytes_to_var(var_to_bytes(Game.p))).features == Game.p.features, "Saved appearance for " + label)
+	for cue in Sfx.SCORES:
+		Sfx._transition(cue)
+		check(Sfx._music.stream.get_length()>44 and Sfx._music.stream.loop,"Music "+cue)
 	var selection := title._pick
 	title.go("settings")
 	for i in 5: await get_tree().process_frame

@@ -116,13 +116,15 @@ func delete_save(id: String) -> void:
 func new_character(cls: String, variant := "male") -> Dictionary:
 	var c: Dictionary = Classes.ALL[cls]
 	var equip := {}
+	for slot in ["head","chest","legs"]:
+		equip[slot]={"id":"first_"+cls+"_"+slot,"plus":0}
 	for s in c.start.equip: equip[s] = {"id": c.start.equip[s], "plus": 0}
 	var bag := []
 	for id in c.start.bag: bag.append({"id": id, "n": 1, "plus": 0})
 	bag.append({"id": "health_potion", "n": 3, "plus": 0})
 	bag.append({"id": "vigor_tonic", "n": 2, "plus": 0})
 	return upgrade({
-		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "minted": true, "hp": 1e9, "res": 1e9, "played": 0.0,
+		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "features": Doll.features({}), "level": 1, "exp": 0, "sp": 1, "coins": 0, "minted": true, "hp": 1e9, "res": 1e9, "played": 0.0,
 		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""], "job": "", "asked": false,
 		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "saved": 0.0,
 		"spare": {"main": {"id": c.start.spare, "plus": 0}, "off": null} if c.start.has("spare") else {},
@@ -149,6 +151,7 @@ func _remint(d: Dictionary) -> void:
 
 ## Fills in anything a newer version added, so old saves keep loading.
 func upgrade(d: Dictionary) -> Dictionary:
+	d.features = Doll.features(d.get("features"))
 	if d.get("variant", "") not in ["male", "female"]: d.variant = "male"
 	# The pirate used to carry one weapon and a compass. Now it's fists in one hand and a pistol in the other.
 	if d.get("cls", "") == "pirate" and d.has("equip"):

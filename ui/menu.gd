@@ -402,7 +402,9 @@ func _preview_motion(delta: float) -> void:
 	if _elapsed >= duration:
 		_doll.anim = "idle"
 	else:
-		_doll.frame_override = Player.strike_frame(_elapsed, swing.hit / speed, duration)
+		var grip := Player.grip_move(kind,_pose=="heavy",false,false)
+		if grip: _doll.anim=grip
+		_doll.frame_override = Player.weapon_frame(grip,_elapsed,swing.hit/speed,duration) if grip else Player.strike_frame(_elapsed,swing.hit/speed,duration)
 
 func _pose_bar() -> Control:
 	var left := Kit.button("<", _turn.bind(-1))

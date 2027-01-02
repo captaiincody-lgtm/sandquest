@@ -128,6 +128,15 @@ func _fill() -> void:
 		cells.append(t)
 	_side.add_child(Kit.grow(Kit.scroll(Kit.grid(cells, 5, 5), "stickers"), true))
 	_side.add_child(_about())
+	var trying := _shown()
+	var me := DeedBook.me()
+	if trying and Stickers.ALL[trying].has("tag"): me.tag = trying
+	var tag := Nametag.new(me)
+	tag.name = "MyTag"
+	tag.zoom = 1.25
+	tag.custom_minimum_size = Vector2(230, 84)
+	var worn := Stickers.tag()
+	_side.add_child(Kit.panel(Kit.row([Kit.grow(Kit.col([Kit.label("Trying it on" if me.tag != worn else "Your nametag", 19, Kit.HOT), Kit.label(Stickers.ALL[me.tag].name if me.tag else "Plain. Some stickers dress it up", 17, Kit.DIM, true)], 0)), tag], 8), Kit.frame(Kit.BG2, Kit.LINE, 10, 4)))
 	# what to do with the one in your hand, or the one you picked
 	if hand or chosen >= 0:
 		_tools.add_child(Kit.button("Turn", _twist.bind(-PI / 12)))
@@ -137,7 +146,8 @@ func _fill() -> void:
 		var id: String = p.pack[chosen].id
 		_tools.add_child(Kit.button("Move", _lift))
 		_tools.add_child(Kit.button("Peel off", _peel))
-		var fx := Kit.toggle("Effect on" if id in on else "Effect off", id in on, _flip.bind(id))
+		var works := Stickers.working(id)
+		var fx := Kit.toggle(("Nametag" if Stickers.ALL[id].has("tag") else "Effect") + (" on" if works else " off"), works, _flip.bind(id))
 		fx.name = "EffectToggle"
 		_tools.add_child(fx)
 	elif hand: _tools.add_child(Kit.button("Put away", _drop))
@@ -162,7 +172,7 @@ func _about() -> Control:
 	var id := _shown()
 	if id == "": return Kit.panel(Kit.label("Every sticker has an effect. Three can be on at once, and only for ones on the bag.", 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
 	var s: Dictionary = Stickers.ALL[id]
-	if Stickers.owned(id) == 0: return Kit.panel(Kit.label("Not found yet. It turns up in %s." % {"warren": "boxes from the Grubtooth Warren", "tomb": "boxes from the Tomb of the Sunken King", "both": "boxes from either dungeon", "warren_chest": "the last chest of the Grubtooth Warren, rarely", "tomb_chest": "the last chest of the Tomb of the Sunken King, rarely"}[s.from], 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
+	if Stickers.owned(id) == 0: return Kit.panel(Kit.label("Not found yet. It turns up in %s." % {"warren": "boxes from the Grubtooth Warren", "tomb": "boxes from the Tomb of the Sunken King", "both": "boxes from either dungeon", "warren_chest": "the last chest of the Grubtooth Warren, rarely", "tomb_chest": "the last chest of the Tomb of the Sunken King, rarely", "warren_encore": "whatever gets up after the Chieftain on Tier V", "tomb_encore": "whatever gets up after the Warlord on Tier V"}[s.from], 19, Kit.DIM, true), Kit.frame(Kit.BG2, Kit.LINE, 12, 9))
 	return Kit.panel(Kit.row([picture(id, 64), Kit.grow(Kit.col([Kit.title(s.name, 21, Stickers.ink(id)), Kit.label("%s  •  %d owned, %d on the bag" % [s.rarity.capitalize(), Stickers.owned(id), Stickers.used(id)], 17, Kit.DIM), Kit.label("Effect: " + s.does, 18, Kit.JADE, true)], 0))], 10), Kit.frame(Kit.BG2, Stickers.ink(id), 12, 8))
 
 # ---------- Doing things ----------
@@ -221,7 +231,7 @@ func _flip(id: String) -> void:
 		Sfx.play("deny")
 		_hint.text = "Three effects are on already. Turn one off first"
 		return
-	Sfx.play("spark" if id in Game.p.flair else "click")
+	Sfx.play("spark" if Stickers.working(id) else "click")
 	_fill()
 func _changed() -> void:
 	Stickers.changed()
@@ -234,7 +244,9 @@ func _restick() -> void:
 
 func stick(at: Vector3, n: Vector3) -> void:
 	Game.p.pack.append({"id": hand, "at": at, "n": n, "turn": turn, "size": size_})
-	var first: bool = Stickers.used(hand) == 1 and Stickers.active().size() < Stickers.SLOTS and hand not in Game.p.flair
+	if Stickers.ALL[hand].has("tag"):
+		if not Stickers.tag(): Game.p.tag = hand
+	var first: bool = not Stickers.ALL[hand].has("tag") and Stickers.used(hand) == 1 and Stickers.active().size() < Stickers.SLOTS and hand not in Game.p.flair
 	if first: Game.p.flair.append(hand) # the first few just work
 	Sfx.play("equip")
 	chosen = -1

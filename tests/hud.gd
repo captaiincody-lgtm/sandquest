@@ -118,7 +118,7 @@ func _check_statuses(hud: Hud) -> void:
 	var party := Net.PARTY-1
 	var count := p.ails.size()+p.boons.size()+1
 	var status_end := art.status_rect(count-1,party).end.y
-	check(art.status_rect(0,party).position.y >= 162+65*party-5,"Clear party portraits")
+	check(art.status_rect(0,party).position.y >= 162+hud._party.height(party)-5,"Clear party portraits")
 	for id in Items.ALL:
 		var item: Dictionary = Items.ALL[id]
 		if not item.has("minutes"): continue

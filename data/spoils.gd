@@ -16,6 +16,33 @@ const TABLE := {
 	"tomb": {"treasure": [["funeral_mask", 0.10], ["star_lapis", 0.035], ["heart_of_the_king", 0.01]], "pet": ["riddlet", 0.012], "stickers": [["plague_of_shinies", 0.02], ["weighed_and_found_awesome", 0.012], ["eternal_sunrise", 0.006]]},
 }
 
+## What gets up after the last boss of the highest tier, and what it alone can give you. It also rolls the dungeon's own chest again,
+## with much better odds. Everything goes straight in your bag.
+const ENCORE := {
+	"warren": {"boss": "deathless_chieftain", "pet": ["mortimer", 0.05], "stickers": [["over_my_dead_body", 0.10], ["ghostlight", 0.05]]},
+	"tomb": {"boss": "sunken_king", "pet": ["kinglet", 0.05], "stickers": [["royally_late", 0.10], ["total_eclipse", 0.05]]},
+}
+const ENCORES := ["deathless_chieftain", "sunken_king"]
+const ENCORE_LUCK := 25.0  ## for its own rare drops: 1 in 20, and 1 in 100
+const ENCORE_CHEST := 2.5  ## and for everything the chest can hold
+static func encore(boss: String) -> void:
+	var dungeon := WorldMap.id
+	if not ENCORE.has(dungeon) or ENCORE[dungeon].boss != boss: return
+	var t: Dictionary = ENCORE[dungeon]
+	var luck: float = 1.0 + Game.stats.find / 100.0
+	var haul := []
+	for q in table(dungeon, TIERS): if randf() < q.rate * ENCORE_CHEST * luck:
+		var id: String = q.id if q.kind != "elixir" else Treasure.elixirs().pick_random()
+		haul.append({"kind": q.kind, "sticker": id, "n": 1, "first": Stickers.owned(id) == 0} if q.kind == "sticker" else {"kind": q.kind, "id": id, "n": 1, "plus": plus(TIERS) if q.kind == "weapon" else 0, "first": not Hero.owns(id)})
+	if randf() < t.pet[1] * luck: haul.push_front({"kind": "pet", "id": t.pet[0], "n": 1, "first": not Hero.owns(t.pet[0])})
+	for q in t.stickers: if randf() < q[1] * luck: haul.push_front({"kind": "sticker", "sticker": q[0], "n": 1, "first": Stickers.owned(q[0]) == 0})
+	haul.append({"kind": "box", "id": WorldMap.info(dungeon).BOX, "n": 2})
+	var c := roundi(coins(dungeon, TIERS) * 2.0 * randf_range(0.9, 1.1) * (1.0 + Game.stats.coin / 100.0))
+	for h in haul: Delve.take(h)
+	Game.p.coins += c
+	Game.save()
+	Game.after(2.6, func(): Game.haul_opened.emit({"dungeon": dungeon, "tier": TIERS, "haul": haul, "coins": c, "exp": Monsters.of(boss).exp, "why": ["%s is down for good" % Monsters.ALL[boss].name], "time": Game.delve.clock if Game.delve else 0.0}))
+
 ## The better odds of the tier you're in, for everything monsters drop there.
 static func luck() -> float: return RARE[WorldMap.tier - 1] if WorldMap.tier else 1.0
 static func level(dungeon: String, tier: int) -> int: return WorldMap.info(dungeon).LEVELS[tier - 1]
@@ -61,7 +88,7 @@ static func percent(rate: float) -> String:
 # ---------- Agility courses ----------
 ## What a treasure along the way holds, before Agility: coins, and one pick from "loot" ([item, weight, fewest, most]).
 ## The vault has more coins, three picks, and its own chances at something rare. Agility adds coins, picks and luck: see Life.
-const COURSE := {"exp": 80, "per_cache": 10, "cache": [700, 1400], "vault": [5000, 7500],
+const COURSE := {"exp": 160, "per_cache": 20, "cache": [700, 1400], "vault": [5000, 7500],
 	"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 3, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
 	"rare": [["tomb_box", 0.25], ["funeral_mask", 0.05], ["elixir", 0.012], ["star_lapis", 0.012]]}
 static func _picks(n: int) -> Array:

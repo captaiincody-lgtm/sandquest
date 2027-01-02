@@ -10,6 +10,8 @@ signal player_respawned
 signal shop_opened
 signal door_opened(dungeon: String)
 signal haul_opened(haul: Dictionary)  ## what was in the last chest: see Delve.claim
+signal house_opened(spot: String) ## the plans, or an empty place in the house
+signal craft_opened(skill: String) ## you sat down at a worktable
 signal met(peer: int)     ## you walked up to a friend and pressed F
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
@@ -173,7 +175,10 @@ func upgrade(d: Dictionary) -> Dictionary:
 		d.fitted = true
 		if d.has("equip"): Outfits.refit(d)
 	for k in ["pack", "flair"]: if not d.has(k): d[k] = []
-	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed"]: if not d.has(k): d[k] = {}
+	if not d.has("title"): d.title = "class"
+	if not d.has("tag"): d.tag = ""
+	if not d.has("house"): d.house = {"parts": {}, "finish": {}, "owned": {}, "spots": {}, "fund": {}}
+	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed", "deeds"]: if not d.has(k): d[k] = {}
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
 		d.job = ""
 		d.asked = false

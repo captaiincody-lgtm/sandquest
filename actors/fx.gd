@@ -507,7 +507,7 @@ func sphinx(kind: String, at: Vector3, facing: float, radius: float, seconds: fl
 
 const WarlordArt := preload("res://actors/warlord_art.gd")
 func warlord(boss: Mob, kind: String, seconds: float, relay := true) -> void:
-	if boss.id != "sandgoblin_chieftain": return
+	if boss.form != "sandgoblin_chieftain" or kind not in WarlordArt.KINDS: return
 	if relay: Net.tell("warlord", [boss.nid, kind, seconds], true)
 	var art := WarlordArt.new(kind, [])
 	art.boss = boss
@@ -523,7 +523,7 @@ func warlord_slam(at: Vector3, weight: float, relay := true) -> void:
 
 const WarrenArt := preload("res://actors/warren_art.gd")
 func warren(chief: Mob, kind: String, seconds: float, at := Vector3.INF, relay := true) -> void:
-	if chief.id != "goblin_chieftain": return
+	if chief.form != "goblin_chieftain" or kind not in WarrenArt.KINDS: return
 	if at == Vector3.INF: at = chief.global_position
 	if relay: Net.tell("warren", [chief.nid, kind, seconds, at], true)
 	var art := WarrenArt.new(kind, [])

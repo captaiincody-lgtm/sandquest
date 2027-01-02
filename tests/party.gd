@@ -141,6 +141,7 @@ func _host() -> void:
 	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
 	if main.menu.visible: main.menu.close()
 	await meet("outside")
+	await _home_together()
 	await until(func(): return Net.crew.size() == 1, "Bob leaves")
 	await until(func(): return main.hud._party.rows.size() == 1, "HUD removes Bob")
 	main.menu.open()
@@ -311,13 +312,14 @@ func _guest() -> void:
 	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
 	if main.menu.visible: main.menu.close()
 	await meet("outside")
+	await _home_together()
 	if me == "bob":
 		await get_tree().create_timer(1.0).timeout
 		Net.stop()
 		check(Net.crew.is_empty(), "bob: leaves")
 	else: await until(func(): return Net.state == Net.OFF, "is let go when the host closes")
 	await frames(5)
-	check(Game.mobs.size() > 20 and Game.mobs.all(func(m): return not m.mirrored), "%s: has their own monsters back (%d)" % [me, Game.mobs.size()])
+	check(Game.mobs.is_empty() and not House.built("foundation") and Game.world.home.find_children("*", "StaticBody3D", true, false).filter(func(b): return b.get_child_count() > 0 and not b.is_queued_for_deletion()).is_empty(), "%s: sees their own empty plot again (%d)" % [me, Game.mobs.size()])
 
 func both(what: String) -> void:
 	note("co_" + what + "." + me)
@@ -382,3 +384,69 @@ func _company(me: String) -> void:
 			await until(func(): return Net.allies.values().any(func(a): return a.who.name.to_lower() == "ann" and Combat.flat_dist(a.global_position, Game.player.global_position) < 3.2), "bob: follows Ann", 20)
 			Friends.following = 0
 		await both("followed")
+
+## The host's house, which friends can add to, and something that gets up among the trees.
+func _home_together() -> void:
+	if me == "host":
+		Game.p.title = "level_20"
+		Game.p.deeds.level_20 = 1
+		Game.p.stickers.hot_stuff = 1
+		Game.p.pack.append({"id": "hot_stuff", "at": Vector3.ZERO, "n": Vector3.BACK, "turn": 0.0, "size": 0.6})
+		Stickers.toggle("hot_stuff")
+		var out := Portal.exit("homestead", "greengate")
+		Game.travel.emit("homestead", out[0], out[1])
+	await until(func(): return WorldMap.id == "homestead" and not main.crossing and Game.world.home != null, "goes to the host's homestead", 60)
+	Game.player.invuln = 1e9
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "with everyone", 60)
+	await meet("homestead")
+	if me != "host": check(Net.crew[1].title == "Hero" and Net.crew[1].tag == "hot_stuff", "%s: sees the host's title and nametag" % me)
+	check(not House.built("foundation"), "%s: an empty plot" % me)
+	Game.p.coins = 4000
+	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "fieldstone")
+	Hero.add_item("fieldstone", 40)
+	await meet("carrying")
+	if me == "ann": check(House.contribute("part:foundation"), "ann: hands in all she has")
+	await until(func(): return House.given("part:foundation").get("fieldstone", 0) == 40, "sees Ann's stone on the pile", 20)
+	await meet("gave")
+	if me == "bob":
+		check(House.contribute("part:foundation"), "bob: hands in the rest")
+	await until(func(): return House.built("foundation"), "Bob's finishes it", 20)
+	await get_tree().create_timer(0.5).timeout
+	check(Game.world.home.find_children("*", "StaticBody3D", true, false).size() > 0 and Hero.count("fieldstone") == {"host": 40, "ann": 0, "bob": 20}[me] and Game.p.coins >= {"host": 4000, "ann": 0, "bob": 3000}[me], "%s: it stands here, and nobody gave more than it took" % me)
+	check(Game.p.house.parts.has("foundation") == (me == "host"), "%s: it's the host's house" % me)
+	await meet("founded")
+	# a node comes back Superior for everyone
+	var node: GatherNode = Game.world.patch("n3")
+	if me == "host":
+		Net.took("n3", 1.0, Game.player.global_position, true)
+		node.use_up(1.0, Game.player.global_position, true)
+	await until(func(): return node.ready_to_use and node.rich, "the same tree grows back Superior", 12)
+	# something gets up, Ann works it, and everyone shares
+	await meet("rich")
+	await warp({"host": 2.0, "ann": 4.5, "bob": -1.0}[me], -62.0)
+	await meet("gathered")
+	if me == "bob": Net.rouse("redmaple", Vector3(2, WorldMap.height(2, -66), -66))
+	await until(func(): return Game.mobs.any(func(m): return m.def.name == "Redmaple Treant"), "a treant gets up", 15)
+	var g: Mob = Game.mobs.filter(func(m): return m.def.name == "Redmaple Treant")[0]
+	Game.p.life.lumberjacking.lv = 10
+	await meet("awake")
+	if me == "host":
+		g.process_mode = Node.PROCESS_MODE_INHERIT
+		g.blame(Game.player)
+		g.damage(1e6, 0, 0, 0, 0)
+	await until(func(): return Game.things.any(func(t): return t is Husk), "it goes down, and can be worked", 12)
+	if me == "ann":
+		var h: Husk = Game.things.filter(func(t): return t is Husk)[0]
+		h.finish()
+	await until(func(): return is_instance_valid(g) and g.state != "spent" and g.layers() == 2, "Ann takes a layer off it", 15)
+	await meet("carved")
+	if me == "host":
+		for i in 2:
+			g.damage(1e6, 0, 0, 0, 0)
+			if i == 0:
+				await frames(10)
+				g.carved()
+				await frames(10)
+	var lv: int = Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000
+	await until(func(): return Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000 >= lv and get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot and n.item == "maple_log") or Hero.count("maple_log") > 0, "and everyone gets a share of the maple", 15)
+	await meet("felled")

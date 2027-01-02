@@ -26,7 +26,7 @@ func _init(q: Dictionary) -> void:
 	id = q.id
 	who = WHO[id]
 	_rest = q.turn
-	reach = 3.0
+	reach = 3.4
 	dot = Color("#ffe08a") if who.trade == "General Merchant" else Color("#d3a4ff")
 	dot_size = 2
 
@@ -38,7 +38,7 @@ func _ready() -> void:
 	_stall.rotation.y = _rest
 	add_child(_stall)
 	_stall.animate(0.0)
-	for q in [[0.0, 1.15, 1.3, 0.42, 1.0]]:
+	for q in [[0.0, 0.42, 1.5, 1.2, 3.2]]: # the whole stall, posts and all
 		var at := position + Vector3(q[0], 0, q[1]).rotated(Vector3.UP, _rest)
 		Game.world.block(at.x, at.z, q[2], q[3], position.y - 0.5, position.y + q[4], _rest)
 

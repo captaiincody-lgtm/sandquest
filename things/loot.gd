@@ -7,6 +7,7 @@ const FADES := 8.0       ## and it blinks for the last few
 static var _full_at := -9.0
 var item := ""
 var amount := 1
+var plus := 0
 var coins := 0
 var _v := Vector3.ZERO
 var _t := 0.0
@@ -35,12 +36,13 @@ static func _make(tex: String, size: float, at: Vector3) -> Loot:
 	return l
 
 ## `sure` items fly to you from any distance, for things you gathered yourself.
-static func drop(id: String, n: int, at: Vector3, sure := false) -> void:
-	var l := _make(id, 0.75, at)
+static func drop(id: String, n: int, at: Vector3, sure := false, better := 0) -> void:
+	var l := _make(id, 0.75 if not better else 0.95, at)
+	l.plus = better
 	l._sure = sure
 	l.item = id
 	l.amount = n
-	if Items.ALL[id].rarity in ["rare", "epic", "legendary"]:
+	if Items.ALL[id].rarity in ["rare", "epic", "legendary"] or better:
 		l._beam = MeshInstance3D.new()
 		var b := CylinderMesh.new()
 		b.bottom_radius = 0.16
@@ -116,8 +118,8 @@ func _collect() -> void:
 		Sfx.play("coin")
 		Game.coins_gained.emit(coins)
 		queue_free()
-	elif Hero.add_item(item, amount):
-		Sfx.play("pickup" if Items.ALL[item].rarity == "common" else "rare")
+	elif Hero.add_item(item, amount, plus):
+		Sfx.play("pickup" if Items.ALL[item].rarity == "common" and not plus else "rare")
 		Game.looted.emit(item, amount)
 		queue_free()
 	else:

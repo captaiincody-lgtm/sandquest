@@ -196,3 +196,14 @@ Everything here is a stand-in, and all of it can be painted over or replaced fil
 - **Blocking** borrows the Knight's `brace` pose, and always shows the wooden shield.
 - **Steps out of pits**: `Climbing.Steps`, rough rock in the Warren and sandstone in the pyramid.
 - **Material Boxes** now open by lifting the lid. The light inside is four flat squares.
+
+## New in the homestead update
+
+Everything here is placeholder, and the scripts that made it are in `tools/placeholder_art/`.
+
+- **What gets up**: `ore_golem`, `treant`, `tidecrab`, `bloomkin` and `mimic`, 112 px cells, from `risen.js`. After the usual 29 columns come two of `spent`, slumped over and waiting to be worked on. Each is used for every node of its skill: anything painted in the key color (`#ff28ff` and its shades) turns the color of the wood, ore, fish or plant in the game. Keep that color for the crystals, leaves, shell, petals and bands.
+- **Scorchmaw**: `scorchmaw.png`, 176 px cells, same script and same frame rules as the Sand Worm. Frames 6 and 7 of the attack sway in the open, and it spits fire from those.
+- **Grubtooth the Deathless and the Sunken King**: `deathless_chieftain.png` and `sunken_king.png`, made by `risen.py` from the chieftains' sheets, recolored with fire along their top edges. Run it again after repainting either chieftain. They share the chieftains' effects (`as` in `data/monsters.gd`) and borrow the Alpha Wolf's for the cone, lane, ring and falling lights, so effects of their own would suit them.
+- **The house**: built from simple shapes in `things/home.gd`. Boards and shingles are the gray tiles `boards.png` and `shingle.png`, tinted per wood by `House.WOODS`. Furniture is in `Home.piece`.
+- **Nametags**: drawn with plain shapes in `Nametag.paint`, one `trim` each. Their stickers, the encore stickers and all new icons come from `homestead.py`.
+- **Capes**: the Deathless and Eclipse Mantles wear the Buzzard King's Cloak with the frost and midnight dyes.

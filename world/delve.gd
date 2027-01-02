@@ -77,6 +77,7 @@ func catch_up(all: Dictionary, t: float) -> void:
 ## Everything still to do, as one line for the HUD. A mine has nothing to do but dig.
 func goal() -> String:
 	if info.KIND == "course": return "Take the way out, or go again" if claimed else "Climb to the vault"
+	if busy("encore"): return "Beat what got up, or take your chest and run"
 	for q in info.GOALS: if not did(q[0]): return q[1]
 	return "Open your chest" if info.KIND == "dungeon" and not claimed else "Take the portal home, or go again"
 func total() -> int: return info.MOBS.size()
@@ -93,6 +94,33 @@ func fill() -> void:
 			continue
 		horde[q[0]] = horde.get(q[0], 0) + 1
 		Mob.spawn(q[1], berth(i))
+	if busy("encore"): # the host left in the middle of it
+		var q: Array = info.MOBS.filter(func(m): return m[4].has("boss"))[0]
+		_raise(q[2], q[3])
+## On the highest tier, something worse gets up once the last boss is down. The chest is yours either way.
+const WAIT := 6.0
+func _second_act() -> void:
+	if WorldMap.tier < Spoils.TIERS or not Spoils.ENCORE.has(WorldMap.id) or flags.has("encore"): return
+	put("encore", "on")
+	var who: String = Spoils.ENCORE[WorldMap.id].boss
+	var q: Array = info.MOBS.filter(func(m): return m[4].has("boss"))[0]
+	var at := Vector3(q[2], WorldMap.height(q[2], q[3]), q[3])
+	Net.speak("mob", at, func():
+		for i in 4: Game.after(i * 1.3 + 0.6, _rumble.bind(i, at, who))
+		tell("The floor is shaking", "That wasn't the end of it", Color(Monsters.ALL[who].color)))
+	Game.after(WAIT, _raise.bind(q[2], q[3]))
+func _rumble(i: int, at: Vector3, who: String) -> void:
+	Game.add_shake(0.3 + i * 0.12)
+	Sfx.play("thud" if i < 3 else "roar")
+	Game.fx.burst(at + Vector3.UP * 0.3, [Monsters.ALL[who].color, "#ffffff", "#2c2636"], 24 + i * 10, {"speed": 4.0 + i, "up": 6.0 + i, "size": 0.2, "life": 0.9})
+	Game.fx.ring(at, 2.0 + i * 1.5, Color(Monsters.ALL[who].color), 0.6)
+func _raise(x: float, z: float) -> void:
+	if Net.guest() or did("encore"): return
+	var m := Mob.spawn(Spoils.ENCORE[WorldMap.id].boss, {"x": x, "z": z, "r": 0.5, "once": true, "encore": true, "leash": 60.0, "face": 0.0})
+	m.join()
+	m._cd = 1.6
+	tell(m.def.name, m.def.boss.title, Color(m.def.color))
+
 static func berth(i: int) -> Dictionary:
 	var q: Array = WorldMap.info(WorldMap.id).MOBS[i]
 	return {"x": q[2], "z": q[3], "r": 0.3, "once": true, "room": q[0], "spot": i, "leash": 14.0}.merged(q[4])
@@ -107,14 +135,18 @@ func _send(kind: String, x: float, z: float) -> Mob:
 
 ## One of the dungeon's monsters fell.
 func lost(m: Mob) -> void:
-	if Net.guest() or not m.zone.has("room"): return
+	if Net.guest(): return
+	if m.zone.has("encore"): put("encore", true)
+	if not m.zone.has("room"): return
 	slain += 1
 	if m.zone.has("key"):
 		put(m.zone.key, true)
 		tell("%s dropped a key" % m.def.name, "A lock somewhere is waiting for it", Color("#ffd98a"))
 	horde[m.zone.room] -= 1
 	if horde[m.zone.room] <= 0: put("clear_" + m.zone.room, true)
-	if m.zone.has("boss"): put("done", {"time": clock, "falls": flags.get("falls", 0), "slain": slain, "total": total()})
+	if m.zone.has("boss"):
+		put("done", {"time": clock, "falls": flags.get("falls", 0), "slain": slain, "total": total()})
+		_second_act()
 
 func tell(a: String, b: String, c: Color) -> void:
 	Game.banner.emit(a, b, c)
@@ -212,7 +244,7 @@ func _wipe() -> void:
 	_guards = []
 	for m: Mob in Game.mobs.duplicate():
 		if m.zone.has("called") or m.zone.has("called_up"): _dismiss(m)
-		elif m.zone.has("boss") and m.hp < m.def.hp:
+		elif (m.zone.has("boss") or m.zone.has("encore")) and m.hp < m.def.hp:
 			m.place()
 			m.reset_physics_interpolation()
 			for g in gadgets: g.restore()

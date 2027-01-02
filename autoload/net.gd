@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 8
-const VERSION := 8               ## raise this when a change would confuse an older copy of the game
+const VERSION := 9               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share the EXP for a kill
 const LOOT := 40.0               ## and to have it drop something for you
 
@@ -260,6 +260,8 @@ func stop(why := "") -> void:
 	if was_host: _close_door()
 	if was_guest and Game.playing and main:
 		main.refill() # the monsters were the host's
+		home = {}
+		_see_home.call_deferred()
 		for t in Game.things: if t is DigSpot and not t.ready_to_use: t.reset()
 	if why and Game.playing: Game.banner.emit("Party over", why, Color("#ffcf8a"))
 	if Game.menu_open: get_tree().paused = true
@@ -290,7 +292,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "pet": p.pet if Hero.count(p.pet) else "", "aura": p.skills.get(Hero.party_skill(p.cls), 0)}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "title": p.title, "tag": Stickers.tag(), "pet": p.pet if Hero.count(p.pet) else "", "aura": p.skills.get(Hero.party_skill(p.cls), 0)}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -302,7 +304,7 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else "", "aura": clampi(c.aura, 0, 10) if c.get("aura") is int else 0}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else "", "aura": clampi(c.aura, 0, 10) if c.get("aura") is int else 0, "title": Deeds.words(c.title, cls, c.job if c.get("job") is String and Jobs.ALL.has(c.job) else "") if c.get("title") is String else "", "titled": c.title if c.get("title") is String else "", "tag": c.tag if c.get("tag") is String and Stickers.ALL.has(c.tag) and Stickers.ALL[c.tag].has("tag") else ""}
 
 static func _stuck(v: Variant) -> Array: return v.filter(func(k): return k is String and Stickers.ALL.has(k)).slice(0, Stickers.SLOTS) if v is Array else []
 
@@ -327,12 +329,13 @@ func _hello(version: int, c: Dictionary) -> void:
 	_welcome(id, c)
 	var at := Game.player.global_position
 	_come_in.rpc_id(id, WorldMap.here(), Vector2(at.x, at.z), Game.player.facing, soil)
+	_home.rpc_id(id, Game.p.house, "", "")
 	tell_storm(id)
 
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet, "aura": c.aura}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet, "aura": c.aura, "title": c.titled, "tag": c.tag}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -432,8 +435,8 @@ func _me(q: Array) -> void:
 
 # ---------- Monsters ----------
 const MOB_BYTES := 30
-const STATES := ["idle", "walk", "chase", "windup", "strike", "recover", "home", "drink"]
-const POSES := ["idle", "move", "attack", "hurt", "drink"]
+const STATES := ["idle", "walk", "chase", "windup", "strike", "recover", "home", "drink", "spent"]
+const POSES := ["idle", "move", "attack", "hurt", "drink", "spent"]
 
 ## `close` leaves out the distant ones, which a big party hears about half as often.
 func _send_mobs(id: int, close := false) -> void:
@@ -457,7 +460,7 @@ func _send_mobs(id: int, close := false) -> void:
 		b.put_u8(int(clampf(m.doll.flip / TAU, 0, 1) * 255))
 		b.put_u8(int(m.buried()) | int(m.dormant()) << 1 | int(m.stun > 0) << 2 | int(m.warded > 0) << 3 | int(m.spurred > 0) << 4 | int(m.slow > 0) << 5 | int(m._hurt > 0) << 6 | int(m.superior) << 7)
 		b.put_u8(int(clampf(m.noticing, 0, 1) * 255))
-		b.put_u8(m.zone.get("spot", -1) + 1) # which of a dungeon's own it is, for its name and its idols
+		b.put_u8(m.zone.get("spot", -1) + 1 if not m.zone.has("node") else Life.NODES.keys().find(m.zone.node) + 1) # which of a dungeon's own it is, for its name and its idols
 		b.put_u16(m.ail_mask())
 		if b.get_size() > 1150: # one packet's worth
 			_mobs.rpc_id(id, b.data_array)
@@ -553,40 +556,56 @@ func _story(which: String, flags: Dictionary, clock: float) -> void:
 	_delve().catch_up(flags, clock)
 
 var _fallen := {}                ## monster number -> when it fell, so a late packet can't raise it
-func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior, m.helpers.keys())
+func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior, m.helpers.keys(), m.zone.get("node", ""))
 @rpc("authority", "call_remote", "reliable")
-func _slain(nid: int, id: String, at: Vector3, superior: bool, helpers: Array) -> void:
-	if not guest() or not Monsters.ALL.has(id) or not Game.player: return
+func _slain(nid: int, id: String, at: Vector3, superior: bool, helpers: Array, node: String) -> void:
+	if not guest() or not Monsters.ALL.has(id) or not Game.player or (node and not Life.NODES.has(node)): return
 	_fallen[nid] = Time.get_ticks_msec()
 	var m := mob(nid)
 	if m: m.drop_dead()
-	if not main.crossing: share(id, at, superior, multiplayer.get_unique_id() in helpers)
+	if not main.crossing: share(id, at, superior, multiplayer.get_unique_id() in helpers, node)
 	if Monsters.ALL[id].has("boss"): Game.boss_slain.emit(id)
 
 ## Your part in a kill: EXP if you're anywhere near, loot if you're close, and mastery only if you laid a hand on it.
-func share(id: String, at: Vector3, superior: bool, helped: bool) -> void:
+func share(id: String, at: Vector3, superior: bool, helped: bool, node := "") -> void:
 	var far := Combat.flat_dist(Game.player.global_position, at)
-	if far < NEAR or helped: Mob.spoils(id, at, superior, helped, far < LOOT)
+	if far < NEAR or helped: Mob.spoils(id, at, superior, helped, far < LOOT, node)
+
+## Something you were working on gets up. The host runs it, like every monster.
+func rouse(kind: String, at: Vector3) -> void:
+	if guest(): _rouse.rpc_id(1, WorldMap.id, kind, at)
+	else: Mob.rise(kind, at)
+@rpc("any_peer", "call_remote", "reliable")
+func _rouse(where: String, kind: String, at: Vector3) -> void:
+	if hosting() and crew.has(multiplayer.get_remote_sender_id()) and where == WorldMap.id and Life.NODES.has(kind) and at.is_finite() and not main.crossing and Game.player: Mob.rise(kind, at)
+## You broke a piece off one while it was down.
+func carve(m: Mob) -> void:
+	if guest(): _carve.rpc_id(1, m.nid)
+	else: m.carved()
+@rpc("any_peer", "call_remote", "reliable")
+func _carve(nid: int) -> void:
+	var m := mob(nid)
+	if hosting() and m and crew.has(multiplayer.get_remote_sender_id()): speak("mob", m.global_position, m.carved)
 
 # ---------- What grows and what's buried ----------
 # Everyone works out the same places from the same numbers. After that, the party only has to hear which ones are used up.
 # The host alone decides where new dig spots turn up.
 var soil := 0                    ## changes with every trip, so a mine is never laid out the same way twice
 var _sown := false
-func took(key: String, sec: float, from: Vector3) -> void: if on() and key: _took.rpc(WorldMap.id, key, sec, from)
+func took(key: String, sec: float, from: Vector3, better := false) -> void: if on() and key: _took.rpc(WorldMap.id, key, sec, from, better)
 @rpc("any_peer", "call_remote", "reliable")
-func _took(where: String, key: String, sec: float, from: Vector3) -> void:
+func _took(where: String, key: String, sec: float, from: Vector3, better: bool) -> void:
 	if not crew.has(multiplayer.get_remote_sender_id()) or where != WorldMap.id or not Game.world or main.crossing or not is_finite(sec) or not from.is_finite(): return
 	var n := Game.world.patch(key)
 	if n == null or not n.ready_to_use: return
 	if Game.player and Game.player.act.get("node") == n: # you were both at it, so you both get something
 		Game.player.act = {}
 		n.reward()
-	n.use_up(clampf(sec, 1, 600), from)
-func moved(key: String, to: Vector3) -> void: if hosting(): _moved.rpc(WorldMap.id, key, to)
+	n.use_up(clampf(sec, 1, 600), from, better)
+func moved(key: String, to: Vector3, better: bool) -> void: if hosting(): _moved.rpc(WorldMap.id, key, to, better)
 @rpc("authority", "call_remote", "reliable")
-func _moved(where: String, key: String, to: Vector3) -> void:
-	if guest() and where == WorldMap.id and Game.world and not main.crossing and to.is_finite() and Game.world.patch(key) is DigSpot: Game.world.patch(key).settle(to)
+func _moved(where: String, key: String, to: Vector3, better: bool) -> void:
+	if guest() and where == WorldMap.id and Game.world and not main.crossing and to.is_finite() and Game.world.patch(key) is DigSpot: Game.world.patch(key).settle(to, better)
 ## Asks the host what's been used up here already, until it answers.
 func ask_soil() -> void:
 	var where := Game.world
@@ -600,21 +619,71 @@ func _ask_soil(which: String) -> void:
 	if not hosting() or not crew.has(id) or WorldMap.id != which or main.crossing or not Game.playing: return
 	var spent := {}
 	var dug := {}
+	var fine := []
 	for t in Game.things:
 		if not (t is GatherNode or t is DigSpot) or not t.key: continue
 		if t is DigSpot: dug[t.key] = t.position
+		if t.rich if t.ready_to_use or t is DigSpot else t._next == 1: fine.append(t.key)
 		if not t.ready_to_use: spent[t.key] = maxf(1.0, t.back_at - Game.time)
-	_sow.rpc_id(id, which, spent, dug)
+	_sow.rpc_id(id, which, spent, dug, fine)
 @rpc("authority", "call_remote", "reliable")
-func _sow(which: String, spent: Dictionary, dug: Dictionary) -> void:
+func _sow(which: String, spent: Dictionary, dug: Dictionary, fine: Array) -> void:
 	if not guest() or WorldMap.id != which or not Game.world or main.crossing: return
 	_sown = true
-	for k in dug: if k is String and dug[k] is Vector3 and dug[k].is_finite() and Game.world.patch(k) is DigSpot: Game.world.patch(k).settle(dug[k])
+	for k in dug: if k is String and dug[k] is Vector3 and dug[k].is_finite() and Game.world.patch(k) is DigSpot: Game.world.patch(k).settle(dug[k], k in fine)
 	for t in Game.things: if t is GatherNode and not t.ready_to_use and not spent.has(t.key): t.reset()
+	for t in Game.things: if t is GatherNode and t.key and t.ready_to_use and t.rich != (t.key in fine): t.enrich(not t.rich)
 	for k in spent:
 		if not k is String or not spent[k] is float: continue
 		var n := Game.world.patch(k)
-		if n and n.ready_to_use: n.use_up(clampf(spent[k], 1, 600), Vector3.INF)
+		if n and n.ready_to_use: n.use_up(clampf(spent[k], 1, 600), Vector3.INF, k in fine)
+
+# ---------- The house ----------
+var home := {}                   ## the host's house, while you're in their party
+## Hands something in for a project. It's the host's house, so their computer does the sums and sends back whatever was too much.
+func build(key: String, gift: Dictionary) -> void:
+	var xp := House.lesson(gift)
+	if xp: Hero.gain_life("carpentry", xp)
+	if guest(): _build.rpc_id(1, key, gift)
+	else: _keep(House.receive(key, gift), key, card().name)
+	Game.save()
+func _keep(back: Dictionary, key: String, who: String) -> void:
+	_refund(back)
+	show_home(key if House.finished(key) else "", who)
+@rpc("any_peer", "call_remote", "reliable")
+func _build(key: String, gift: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not hosting() or not crew.has(id) or House.plan(key).is_empty(): return
+	var fine := {}
+	for k in gift: if gift[k] is int and gift[k] > 0 and (str(k) == "coins" or Items.ALL.has(str(k))): fine[str(k)] = gift[k]
+	var back := House.receive(key, fine)
+	if back: _change.rpc_id(id, back)
+	show_home(key if House.finished(key) else "", crew[id].name)
+	Game.save()
+@rpc("authority", "call_remote", "reliable")
+func _change(back: Dictionary) -> void: if guest(): _refund(back)
+func _refund(back: Dictionary) -> void:
+	for id in back:
+		if not back[id] is int or back[id] <= 0: continue
+		if id == "coins": Game.p.coins += back[id]
+		elif Items.ALL.has(id) and not Hero.add_item(id, back[id]) and Game.player: Loot.drop(id, back[id], Game.player.global_position)
+## Everyone sees the house as it now is. `done` is a project that was just finished, if one was.
+func show_home(done := "", who := "") -> void:
+	_see_home()
+	if done: _cheer(done, who)
+	if hosting(): _home.rpc(Game.p.house, done, who)
+@rpc("authority", "call_remote", "reliable")
+func _home(h: Dictionary, done: String, who: String) -> void:
+	if state not in [JOINING, JOINED]: return
+	home = House.clean(h)
+	_see_home()
+	if done and not House.plan(done).is_empty(): _cheer(done, who.left(16))
+func _see_home() -> void:
+	if Game.world and Game.world.home and Game.world.is_inside_tree(): Game.world.home.refresh()
+	changed.emit()
+func _cheer(done: String, who: String) -> void:
+	Sfx.play("level")
+	Game.banner.emit(House.plan(done).name, "Finished%s. The house is looking good" % (", and %s brought the last of it" % who if on() and who else ""), Color("#ffd98a"))
 
 func returned(id: String) -> void: if hosting(): _returned.rpc(id)
 @rpc("authority", "call_remote", "reliable")

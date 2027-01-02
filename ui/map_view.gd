@@ -124,7 +124,7 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 		_draw_rooms(m, spot, box, pin)
 		if here: _draw_people(spot, box, full)
 		return
-	pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
+	if m.SMITH_ID: pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
 	for k in m.KEEPERS: pin.call("shop" if Keeper.WHO[k.id].trade == "General Merchant" else "flask", k.x, k.z, Color("#ffe08a") if Keeper.WHO[k.id].trade == "General Merchant" else Color("#d3a4ff"))
 	for q in m.PORTALS: pin.call("portal", q.x, q.z, Color("#d3a4ff"))
 	for q in m.DOORS: pin.call("dungeon" if WorldMap.kind(q.to) == "dungeon" else "door", q.x, q.z, Color(WorldMap.info(q.to).INK[1]).lightened(0.25) if WorldMap.kind(q.to) == "dungeon" else Color("#ff9a6b"))
@@ -195,7 +195,13 @@ func _draw_people(spot: Callable, box: Rect2, full: bool) -> void:
 		for k in [a, a + 2.45, a - 2.45]: pts.append(at + Vector2(sin(k), cos(k)) * q[0] * big * (1.0 if full else 0.8))
 		draw_colored_polygon(pts, q[1])
 
-const CARD := 300.0
+## How wide each map is drawn on the world page: as big as fits.
+var CARD: float:
+	get:
+		var spots: Array = WorldMap.PLACES.values()
+		var rows: float = spots.reduce(func(m, p): return maxf(m, p.y), 0.0) + 1
+		var columns: float = spots.reduce(func(m, p): return maxf(m, p.x), 0.0) + 1
+		return clampf(minf((size.y - 20) / rows - 70, (size.x - 40) / columns - 90), 120, 300)
 func _card(id: String) -> Rect2:
 	var spots: Array = WorldMap.PLACES.values()
 	var low: Vector2 = spots.reduce(func(a, b): return a.min(b))

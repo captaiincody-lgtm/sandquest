@@ -2,57 +2,61 @@ class_name Life
 ## Life skills. "anim" is the tool animation in the player's tools.png sheets.
 
 const ALL := {
-	"lumberjacking": {"name": "Lumberjacking", "verb": "Chop", "node": "Oak Tree", "item": "oak_log", "time": 1.8, "exp": 10, "respawn": 9, "anim": "chop", "sfx": "chop", "where": "Oakwhisper Grove, southwest", "chips": ["#a9713f", "#e0a94e"], "leaves": ["#a9b84a", "#d8c84f"]},
-	"mining": {"name": "Mining", "verb": "Mine", "node": "Copper Vein", "item": "copper_ore", "time": 2.0, "exp": 12, "respawn": 10, "anim": "mine", "sfx": "mine", "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#e08a4c"]},
-	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 14, "respawn": 8, "anim": "fish", "sfx": "splash", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
-	"foraging": {"name": "Foraging", "verb": "Pick", "node": "Sageleaf Bush", "item": "sageleaf", "time": 1.4, "exp": 9, "respawn": 8, "anim": "forage", "sfx": "pick", "where": "Sageleaf Glade, northeast", "chips": ["#7fd08a", "#d9b3ff"]},
-	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 20, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
+	"lumberjacking": {"name": "Lumberjacking", "verb": "Chop", "node": "Oak Tree", "item": "oak_log", "time": 1.8, "exp": 20, "respawn": 9, "anim": "chop", "sfx": "chop", "where": "Oakwhisper Grove, southwest", "chips": ["#a9713f", "#e0a94e"], "leaves": ["#a9b84a", "#d8c84f"]},
+	"mining": {"name": "Mining", "verb": "Mine", "node": "Copper Vein", "item": "copper_ore", "time": 2.0, "exp": 24, "respawn": 10, "anim": "mine", "sfx": "mine", "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#e08a4c"]},
+	"fishing": {"name": "Fishing", "verb": "Fish", "node": "Fishing Spot", "item": "lake_trout", "time": 2.8, "exp": 28, "respawn": 8, "anim": "fish", "sfx": "splash", "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"]},
+	"foraging": {"name": "Foraging", "verb": "Pick", "node": "Sageleaf Bush", "item": "sageleaf", "time": 1.4, "exp": 18, "respawn": 8, "anim": "forage", "sfx": "pick", "where": "Sageleaf Glade, northeast", "chips": ["#7fd08a", "#d9b3ff"]},
+	"digging": {"name": "Digging", "verb": "Dig", "node": "Disturbed Earth", "time": 2.4, "exp": 40, "anim": "dig", "sfx": "dig", "where": "Anywhere. Look for cracked mounds of earth", "chips": ["#7d5638", "#93694a"]},
 	"agility": {"name": "Agility", "verb": "Run"},
 	"gemcutting": {"name": "Gemcutting", "icon": "cut_ruby", "verb": "Cut"},
 	"alchemy": {"name": "Alchemy", "icon": "health_potion", "verb": "Brew"},
 	"cooking": {"name": "Cooking", "verb": "Cook"},
+	"carpentry": {"name": "Carpentry", "verb": "Make"},
 }
+## How the Life page sorts them.
+const GROUPS := {"Gathering": ["lumberjacking", "mining", "fishing", "foraging", "digging"], "Crafting": ["carpentry", "cooking", "alchemy", "gemcutting"], "Body": ["agility"]}
 
 ## Everything you can work on. The first tier is made from the table above. The rest need a skill level ("need").
 static var NODES := _nodes()
 ## Harder nodes, easiest first within each skill. "look" is the tree mesh and "plant" the plant picture, both colored by "tint". Fish have a "rare" cousin and a size range in "cm".
 const TIER_2 := {
-	"elm": {"skill": "lumberjacking", "node": "Elm", "item": "elm_log", "need": 3, "time": 2.0, "exp": 15, "respawn": 40, "where": "Meadows and hills, the Hearthlands", "chips": ["#8a6a44", "#c9a870"], "look": "leaf", "leaves": ["#5f9a47", "#86c261"]},
-	"redmaple": {"skill": "lumberjacking", "node": "Redmaple", "item": "maple_log", "need": 6, "time": 2.2, "exp": 23, "respawn": 45, "where": "Wherever the leaves are red, the Hearthlands", "chips": ["#8a4a34", "#d08a5c"], "look": "deadleaf", "leaves": ["#c8562f", "#e88a3c"]},
-	"duskpine": {"skill": "lumberjacking", "node": "Duskpine", "item": "pine_log", "need": 9, "time": 2.4, "exp": 32, "respawn": 50, "where": "Duskwood and the high forest, north", "chips": ["#6a4a38", "#b0805a"], "look": "pine", "leaves": ["#2f6a4a", "#4f8a5c"]},
-	"ironpalm": {"skill": "lumberjacking", "node": "Ironpalm", "item": "ironpalm_log", "need": 10, "time": 2.4, "exp": 38, "respawn": 12, "where": "Mirage Oasis, the Sunscar", "chips": ["#9a6a44", "#e8b06a"], "leaves": ["#4f9448", "#95cf6a"]},
-	"acacia": {"skill": "lumberjacking", "node": "Sun Acacia", "item": "acacia_log", "need": 13, "time": 2.6, "exp": 50, "respawn": 18, "where": "Around Carrion Shelf, the Sunscar", "chips": ["#b98a4a", "#ffe0a0"], "look": "leaf", "tint": "#ffe08a", "leaves": ["#d8b84a", "#ffe08a"], "dot": "#ffe08a"},
-	"bloodwood": {"skill": "lumberjacking", "node": "Bloodwood", "item": "bloodwood_log", "need": 16, "time": 2.8, "exp": 66, "respawn": 22, "where": "Thirsting Gardens, the Sunscar", "chips": ["#7a2c34", "#e2706a"], "look": "deadleaf", "tint": "#e05a78", "leaves": ["#a82c44", "#e2706a"], "dot": "#ff7a8a"},
-	"petrified": {"skill": "lumberjacking", "node": "Petrified Tree", "item": "petrified_log", "need": 19, "time": 3.0, "exp": 86, "respawn": 26, "where": "The Riddler's Court, the Sunscar", "chips": ["#7d7a8a", "#d8c8a8"], "look": "oak", "tint": "#b8b4cc", "leaves": ["#a9a4b8", "#d8d4e4"], "dot": "#d8d4e4"},
-	"tin": {"skill": "mining", "node": "Tin Vein", "item": "tin_ore", "need": 3, "time": 2.1, "exp": 17, "respawn": 14, "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#dfe7ec"], "tint": "#e6eef4", "dot": "#dfe7ec"},
-	"iron": {"skill": "mining", "node": "Iron Vein", "item": "iron_ore", "need": 6, "time": 2.3, "exp": 26, "respawn": 18, "where": "Gnawed Ruins, and Glimmerdeep Mine", "chips": ["#6a6468", "#b4573f"], "tint": "#8a5a54", "dot": "#d07a5c"},
-	"geode": {"skill": "mining", "node": "Crystal Geode", "item": "iron_ore", "gems": true, "need": 7, "time": 2.6, "exp": 30, "respawn": 45, "where": "Crystal Grotto, Glimmerdeep Mine", "chips": ["#6a5a8a", "#e0a0ff"], "tint": "#d59cff", "dot": "#e0a0ff"},
-	"silver": {"skill": "mining", "node": "Silver Vein", "item": "silver_ore", "need": 9, "time": 2.5, "exp": 36, "respawn": 22, "where": "Bearclaw Rise, and Glimmerdeep Mine", "chips": ["#77788a", "#f4f8ff"], "tint": "#c9d6ff", "dot": "#eef4ff"},
-	"sunsteel": {"skill": "mining", "node": "Sunsteel Vein", "item": "sunsteel_ore", "need": 10, "time": 2.7, "exp": 42, "respawn": 13, "where": "Sunsteel Cut, the Sunscar", "chips": ["#9a7a5c", "#ffe08a"], "dot": "#ffe08a"},
-	"turquoise": {"skill": "mining", "node": "Turquoise Vein", "item": "turquoise", "need": 13, "time": 2.8, "exp": 55, "respawn": 18, "where": "Sunsteel Cut, the Sunscar", "chips": ["#8a6a4c", "#46d0c0"], "tint": "#4fe0d0", "dot": "#4fe0d0"},
-	"obsidian": {"skill": "mining", "node": "Obsidian Spire", "item": "obsidian_shard", "need": 16, "time": 3.0, "exp": 72, "respawn": 22, "where": "The Needles, the Sunscar", "chips": ["#2c2636", "#8f7ce0"], "tint": "#5a4a8a", "dot": "#a996ff"},
-	"sunstone": {"skill": "mining", "node": "Sunstone Vein", "item": "sunstone", "need": 19, "time": 3.2, "exp": 94, "respawn": 26, "where": "Gilded Hollow, the Sunscar", "chips": ["#8a5a34", "#ffb02f"], "tint": "#ffb02f", "dot": "#ffb02f"},
-	"perch": {"skill": "fishing", "node": "Banded Perch", "item": "banded_perch", "need": 3, "time": 3.0, "exp": 20, "respawn": 14, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "ruby_perch", "cm": [18, 40], "tint": "#e8c05a", "dot": "#e8c05a"},
-	"pike": {"skill": "fishing", "node": "Needle Pike", "item": "needle_pike", "need": 6, "time": 3.2, "exp": 30, "respawn": 18, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "king_pike", "cm": [45, 120], "tint": "#9ad06a", "dot": "#9ad06a"},
-	"sturgeon": {"skill": "fishing", "node": "Old Sturgeon", "item": "old_sturgeon", "need": 9, "time": 3.5, "exp": 42, "respawn": 22, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "ancient_sturgeon", "cm": [90, 260], "tint": "#8fa8c8", "dot": "#8fa8c8"},
-	"gilded_carp": {"skill": "fishing", "node": "Gilded Carp", "item": "gilded_carp", "need": 10, "time": 3.6, "exp": 49, "respawn": 11, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "sun_carp", "cm": [30, 75], "tint": "#ffd23d", "dot": "#ffd23d"},
-	"sandfin": {"skill": "fishing", "node": "Sandfin", "item": "sandfin", "need": 13, "time": 3.7, "exp": 64, "respawn": 16, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "glass_sandfin", "cm": [25, 60], "tint": "#e8c890", "dot": "#e8c890"},
-	"eel": {"skill": "fishing", "node": "Mirage Eel", "item": "mirage_eel", "need": 16, "time": 3.9, "exp": 84, "respawn": 20, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "storm_eel", "cm": [60, 190], "tint": "#b98aff", "dot": "#b98aff"},
-	"koi": {"skill": "fishing", "node": "Pharaoh Koi", "item": "pharaoh_koi", "need": 19, "time": 4.1, "exp": 110, "respawn": 26, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "celestial_koi", "cm": [35, 95], "tint": "#ff8a5a", "dot": "#ff8a5a"},
-	"redcap": {"skill": "foraging", "node": "Redcap", "item": "redcap", "need": 3, "time": 1.5, "exp": 13, "respawn": 12, "where": "Oakwhisper Grove, southwest", "chips": ["#e2453f", "#fff2d8"], "plant": "caps", "dot": "#ff8a7a"},
-	"moonpetal": {"skill": "foraging", "node": "Moonpetal", "item": "moonpetal", "need": 6, "time": 1.7, "exp": 20, "respawn": 16, "where": "Duskwood, north", "chips": ["#a9b8ff", "#e6ecff"], "plant": "sage", "tint": "#9ab0ff", "dot": "#a9b8ff"},
-	"starroot": {"skill": "foraging", "node": "Starroot", "item": "starroot", "need": 9, "time": 1.9, "exp": 28, "respawn": 20, "where": "Bearclaw Rise, northeast", "chips": ["#ffe08a", "#fff6cf"], "plant": "fern", "tint": "#ffe890", "dot": "#ffe08a"},
-	"sunbloom": {"skill": "foraging", "node": "Sunbloom", "item": "sunbloom", "need": 10, "time": 1.9, "exp": 32, "respawn": 11, "where": "Thirsting Gardens, the Sunscar", "chips": ["#ffb64a", "#ff7a4a"], "plant": "sunbloom", "dot": "#ffb64a"},
-	"ember_aloe": {"skill": "foraging", "node": "Ember Aloe", "item": "ember_aloe", "need": 13, "time": 2.0, "exp": 42, "respawn": 16, "where": "The Needles, the Sunscar", "chips": ["#ff8a4a", "#ffd08a"], "plant": "agave", "tint": "#ff9a5a", "dot": "#ff9a5a"},
-	"ghost_orchid": {"skill": "foraging", "node": "Ghost Orchid", "item": "ghost_orchid", "need": 16, "time": 2.1, "exp": 55, "respawn": 20, "where": "Around the Broken Lookout, the Sunscar", "chips": ["#e6f0ff", "#ffffff"], "plant": "sunbloom", "tint": "#c9dcff", "dot": "#e6f0ff"},
-	"sun_lotus": {"skill": "foraging", "node": "Sun Lotus", "item": "sun_lotus", "need": 19, "time": 2.2, "exp": 72, "respawn": 26, "where": "The banks of Mirage Oasis, the Sunscar", "chips": ["#ffd23d", "#e2572c"], "plant": "flower", "tint": "#ffcf4a", "dot": "#ffd23d"},
-	"mossy_mound": {"skill": "digging", "node": "Mossy Mound", "need": 3, "time": 2.6, "exp": 28, "where": "Anywhere, the Hearthlands. Look for a green pennant", "chips": ["#7d5638", "#93694a"], "coins": [60, 140], "loot": [["tin_ore", 20, 2, 4], ["elm_log", 20, 2, 4], ["redcap", 16, 2, 4], ["health_potion", 14, 1, 3], ["vigor_tonic", 12, 1, 3], ["worn_idol", 14, 1, 2], ["sapphire", 4, 1, 1], ["jeweled_brooch", 4, 1, 1], ["pearl_drops", 1.8, 1, 1], ["buried_signet", 1.8, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#6fd07a", "dot": "#6fd07a"},
-	"old_grave": {"skill": "digging", "node": "Unmarked Grave", "need": 6, "time": 2.8, "exp": 42, "where": "Anywhere, the Hearthlands. Look for a white pennant", "chips": ["#7d5638", "#93694a"], "coins": [150, 320], "loot": [["iron_ore", 20, 2, 4], ["maple_log", 20, 2, 4], ["moonpetal", 16, 2, 4], ["health_potion", 14, 2, 3], ["vigor_tonic", 12, 2, 3], ["worn_idol", 14, 1, 3], ["sapphire", 6, 1, 1], ["emerald", 3, 1, 1], ["jeweled_brooch", 6, 1, 1], ["pearl_drops", 2.4, 1, 1], ["buried_signet", 2.4, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#f4f0ff", "dot": "#f4f0ff"},
-	"lost_strongbox": {"skill": "digging", "node": "Lost Strongbox", "need": 9, "time": 3.0, "exp": 58, "where": "Anywhere, the Hearthlands. Look for a gold pennant", "chips": ["#7d5638", "#93694a"], "coins": [350, 800], "loot": [["silver_ore", 20, 2, 4], ["pine_log", 20, 2, 4], ["starroot", 16, 2, 4], ["health_potion", 12, 2, 4], ["vigor_tonic", 12, 2, 4], ["purse_small", 10, 1, 1], ["emerald", 6, 1, 1], ["ruby", 2, 1, 1], ["jeweled_brooch", 9, 1, 1], ["pearl_drops", 3, 1, 1], ["buried_signet", 3, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ffd23d", "dot": "#ffd23d"},
-	"buried_cache": {"skill": "digging", "node": "Buried Cache", "need": 10, "time": 3.0, "exp": 66, "where": "Anywhere in the Sunscar. Look for half-buried urns", "chips": ["#d58f5c", "#e8c88a"], "coins": [1800, 4200], "loot": [["sunsteel_ore", 20, 2, 4], ["ironpalm_log", 20, 2, 4], ["sunbloom", 16, 2, 4], ["greater_potion", 14, 1, 2], ["greater_tonic", 10, 1, 2], ["cracked_canopic", 12, 1, 1], ["lapis_scarab", 3, 1, 1], ["sunken_signet", 1.2, 1, 1], ["wormglass_studs", 1.2, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ffe9b0", "dot": "#ffe9b0"},
-	"caravan_wreck": {"skill": "digging", "node": "Caravan Wreck", "need": 13, "time": 3.2, "exp": 86, "where": "Anywhere in the Sunscar. Look for a teal pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [3000, 6500], "loot": [["turquoise", 20, 2, 4], ["acacia_log", 20, 2, 4], ["ember_aloe", 16, 2, 4], ["greater_potion", 14, 1, 3], ["greater_tonic", 12, 1, 3], ["cracked_canopic", 12, 1, 2], ["purse_moderate", 10, 1, 1], ["ruby", 4, 1, 1], ["lapis_scarab", 4, 1, 1], ["sunken_signet", 1.6, 1, 1], ["wormglass_studs", 1.6, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#4fe0d0", "dot": "#4fe0d0"},
-	"priests_cache": {"skill": "digging", "node": "Priest's Cache", "need": 16, "time": 3.4, "exp": 112, "where": "Anywhere in the Sunscar. Look for a violet pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [5000, 11000], "loot": [["obsidian_shard", 20, 2, 4], ["bloodwood_log", 20, 2, 4], ["ghost_orchid", 16, 2, 4], ["greater_potion", 12, 2, 3], ["greater_tonic", 12, 2, 3], ["cracked_canopic", 14, 1, 2], ["purse_big", 5, 1, 1], ["ruby", 6, 1, 1], ["diamond", 2, 1, 1], ["lapis_scarab", 6, 1, 1], ["sunken_signet", 2, 1, 1], ["wormglass_studs", 2, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#b98aff", "dot": "#b98aff"},
-	"royal_cache": {"skill": "digging", "node": "Royal Cache", "need": 19, "time": 3.6, "exp": 146, "where": "Anywhere in the Sunscar. Look for a crimson pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [9000, 20000], "loot": [["sunstone", 20, 2, 4], ["petrified_log", 20, 2, 4], ["sun_lotus", 16, 2, 4], ["greater_potion", 10, 2, 4], ["greater_tonic", 10, 2, 4], ["purse_big", 9, 1, 1], ["purse_huge", 0.8, 1, 1], ["diamond", 4, 1, 1], ["dragonstone", 0.8, 1, 1], ["lapis_scarab", 9, 1, 1], ["sunken_signet", 2.5, 1, 1], ["wormglass_studs", 2.5, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ff5a6a", "dot": "#ff5a6a"},
+	"elm": {"skill": "lumberjacking", "node": "Elm", "item": "elm_log", "need": 3, "time": 2.0, "exp": 30, "respawn": 40, "where": "Meadows and hills, the Hearthlands", "chips": ["#8a6a44", "#c9a870"], "look": "leaf", "leaves": ["#5f9a47", "#86c261"]},
+	"redmaple": {"skill": "lumberjacking", "node": "Redmaple", "item": "maple_log", "need": 6, "time": 2.2, "exp": 46, "respawn": 45, "where": "Wherever the leaves are red, the Hearthlands", "chips": ["#8a4a34", "#d08a5c"], "look": "deadleaf", "leaves": ["#c8562f", "#e88a3c"]},
+	"duskpine": {"skill": "lumberjacking", "node": "Duskpine", "item": "pine_log", "need": 9, "time": 2.4, "exp": 64, "respawn": 50, "where": "Duskwood and the high forest, north", "chips": ["#6a4a38", "#b0805a"], "look": "pine", "leaves": ["#2f6a4a", "#4f8a5c"]},
+	"ironpalm": {"skill": "lumberjacking", "node": "Ironpalm", "item": "ironpalm_log", "need": 10, "time": 2.4, "exp": 76, "respawn": 12, "where": "Mirage Oasis, the Sunscar", "chips": ["#9a6a44", "#e8b06a"], "leaves": ["#4f9448", "#95cf6a"]},
+	"acacia": {"skill": "lumberjacking", "node": "Sun Acacia", "item": "acacia_log", "need": 13, "time": 2.6, "exp": 100, "respawn": 18, "where": "Around Carrion Shelf, the Sunscar", "chips": ["#b98a4a", "#ffe0a0"], "look": "leaf", "tint": "#ffe08a", "leaves": ["#d8b84a", "#ffe08a"], "dot": "#ffe08a"},
+	"bloodwood": {"skill": "lumberjacking", "node": "Bloodwood", "item": "bloodwood_log", "need": 16, "time": 2.8, "exp": 132, "respawn": 22, "where": "Thirsting Gardens, the Sunscar", "chips": ["#7a2c34", "#e2706a"], "look": "deadleaf", "tint": "#e05a78", "leaves": ["#a82c44", "#e2706a"], "dot": "#ff7a8a"},
+	"petrified": {"skill": "lumberjacking", "node": "Petrified Tree", "item": "petrified_log", "need": 19, "time": 3.0, "exp": 172, "respawn": 26, "where": "The Riddler's Court, the Sunscar", "chips": ["#7d7a8a", "#d8c8a8"], "look": "oak", "tint": "#b8b4cc", "leaves": ["#a9a4b8", "#d8d4e4"], "dot": "#d8d4e4"},
+	"fieldstone": {"skill": "mining", "node": "Fieldstone", "item": "fieldstone", "need": 1, "time": 1.8, "exp": 22, "respawn": 11, "where": "Ploughbreaker Field, Greenhollow", "chips": ["#9a92a8", "#c8c0d0"], "tint": "#b8b0c4", "dot": "#c8c0d0"},
+	"tin": {"skill": "mining", "node": "Tin Vein", "item": "tin_ore", "need": 3, "time": 2.1, "exp": 34, "respawn": 14, "where": "Old Quarry, and Glimmerdeep Mine", "chips": ["#9a938f", "#dfe7ec"], "tint": "#e6eef4", "dot": "#dfe7ec"},
+	"iron": {"skill": "mining", "node": "Iron Vein", "item": "iron_ore", "need": 6, "time": 2.3, "exp": 52, "respawn": 18, "where": "Gnawed Ruins, and Glimmerdeep Mine", "chips": ["#6a6468", "#b4573f"], "tint": "#8a5a54", "dot": "#d07a5c"},
+	"geode": {"skill": "mining", "node": "Crystal Geode", "item": "iron_ore", "gems": true, "need": 7, "time": 2.6, "exp": 60, "respawn": 45, "where": "Crystal Grotto, Glimmerdeep Mine", "chips": ["#6a5a8a", "#e0a0ff"], "tint": "#d59cff", "dot": "#e0a0ff"},
+	"silver": {"skill": "mining", "node": "Silver Vein", "item": "silver_ore", "need": 9, "time": 2.5, "exp": 72, "respawn": 22, "where": "Bearclaw Rise, and Glimmerdeep Mine", "chips": ["#77788a", "#f4f8ff"], "tint": "#c9d6ff", "dot": "#eef4ff"},
+	"sunsteel": {"skill": "mining", "node": "Sunsteel Vein", "item": "sunsteel_ore", "need": 10, "time": 2.7, "exp": 84, "respawn": 13, "where": "Sunsteel Cut, the Sunscar", "chips": ["#9a7a5c", "#ffe08a"], "dot": "#ffe08a"},
+	"turquoise": {"skill": "mining", "node": "Turquoise Vein", "item": "turquoise", "need": 13, "time": 2.8, "exp": 110, "respawn": 18, "where": "Sunsteel Cut, the Sunscar", "chips": ["#8a6a4c", "#46d0c0"], "tint": "#4fe0d0", "dot": "#4fe0d0"},
+	"obsidian": {"skill": "mining", "node": "Obsidian Spire", "item": "obsidian_shard", "need": 16, "time": 3.0, "exp": 144, "respawn": 22, "where": "The Needles, the Sunscar", "chips": ["#2c2636", "#8f7ce0"], "tint": "#5a4a8a", "dot": "#a996ff"},
+	"sunstone": {"skill": "mining", "node": "Sunstone Vein", "item": "sunstone", "need": 19, "time": 3.2, "exp": 188, "respawn": 26, "where": "Gilded Hollow, the Sunscar", "chips": ["#8a5a34", "#ffb02f"], "tint": "#ffb02f", "dot": "#ffb02f"},
+	"perch": {"skill": "fishing", "node": "Banded Perch", "item": "banded_perch", "need": 3, "time": 3.0, "exp": 40, "respawn": 14, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "ruby_perch", "cm": [18, 40], "tint": "#e8c05a", "dot": "#e8c05a"},
+	"pike": {"skill": "fishing", "node": "Needle Pike", "item": "needle_pike", "need": 6, "time": 3.2, "exp": 60, "respawn": 18, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "king_pike", "cm": [45, 120], "tint": "#9ad06a", "dot": "#9ad06a"},
+	"sturgeon": {"skill": "fishing", "node": "Old Sturgeon", "item": "old_sturgeon", "need": 9, "time": 3.5, "exp": 84, "respawn": 22, "where": "Mirror Lake, south", "chips": ["#bfe6f0", "#ffffff"], "rare": "ancient_sturgeon", "cm": [90, 260], "tint": "#8fa8c8", "dot": "#8fa8c8"},
+	"gilded_carp": {"skill": "fishing", "node": "Gilded Carp", "item": "gilded_carp", "need": 10, "time": 3.6, "exp": 98, "respawn": 11, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "sun_carp", "cm": [30, 75], "tint": "#ffd23d", "dot": "#ffd23d"},
+	"sandfin": {"skill": "fishing", "node": "Sandfin", "item": "sandfin", "need": 13, "time": 3.7, "exp": 128, "respawn": 16, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "glass_sandfin", "cm": [25, 60], "tint": "#e8c890", "dot": "#e8c890"},
+	"eel": {"skill": "fishing", "node": "Mirage Eel", "item": "mirage_eel", "need": 16, "time": 3.9, "exp": 168, "respawn": 20, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "storm_eel", "cm": [60, 190], "tint": "#b98aff", "dot": "#b98aff"},
+	"koi": {"skill": "fishing", "node": "Pharaoh Koi", "item": "pharaoh_koi", "need": 19, "time": 4.1, "exp": 220, "respawn": 26, "where": "Mirage Oasis, the Sunscar", "chips": ["#bfe6f0", "#ffffff"], "rare": "celestial_koi", "cm": [35, 95], "tint": "#ff8a5a", "dot": "#ff8a5a"},
+	"redcap": {"skill": "foraging", "node": "Redcap", "item": "redcap", "need": 3, "time": 1.5, "exp": 26, "respawn": 12, "where": "Oakwhisper Grove, southwest", "chips": ["#e2453f", "#fff2d8"], "plant": "caps", "dot": "#ff8a7a"},
+	"moonpetal": {"skill": "foraging", "node": "Moonpetal", "item": "moonpetal", "need": 6, "time": 1.7, "exp": 40, "respawn": 16, "where": "Duskwood, north", "chips": ["#a9b8ff", "#e6ecff"], "plant": "sage", "tint": "#9ab0ff", "dot": "#a9b8ff"},
+	"starroot": {"skill": "foraging", "node": "Starroot", "item": "starroot", "need": 9, "time": 1.9, "exp": 56, "respawn": 20, "where": "Bearclaw Rise, northeast", "chips": ["#ffe08a", "#fff6cf"], "plant": "fern", "tint": "#ffe890", "dot": "#ffe08a"},
+	"sunbloom": {"skill": "foraging", "node": "Sunbloom", "item": "sunbloom", "need": 10, "time": 1.9, "exp": 64, "respawn": 11, "where": "Thirsting Gardens, the Sunscar", "chips": ["#ffb64a", "#ff7a4a"], "plant": "sunbloom", "dot": "#ffb64a"},
+	"ember_aloe": {"skill": "foraging", "node": "Ember Aloe", "item": "ember_aloe", "need": 13, "time": 2.0, "exp": 84, "respawn": 16, "where": "The Needles, the Sunscar", "chips": ["#ff8a4a", "#ffd08a"], "plant": "agave", "tint": "#ff9a5a", "dot": "#ff9a5a"},
+	"ghost_orchid": {"skill": "foraging", "node": "Ghost Orchid", "item": "ghost_orchid", "need": 16, "time": 2.1, "exp": 110, "respawn": 20, "where": "Around the Broken Lookout, the Sunscar", "chips": ["#e6f0ff", "#ffffff"], "plant": "sunbloom", "tint": "#c9dcff", "dot": "#e6f0ff"},
+	"sun_lotus": {"skill": "foraging", "node": "Sun Lotus", "item": "sun_lotus", "need": 19, "time": 2.2, "exp": 144, "respawn": 26, "where": "The banks of Mirage Oasis, the Sunscar", "chips": ["#ffd23d", "#e2572c"], "plant": "flower", "tint": "#ffcf4a", "dot": "#ffd23d"},
+	"mossy_mound": {"skill": "digging", "node": "Mossy Mound", "need": 3, "time": 2.6, "exp": 56, "where": "Anywhere, the Hearthlands. Look for a green pennant", "chips": ["#7d5638", "#93694a"], "coins": [60, 140], "loot": [["tin_ore", 20, 2, 4], ["elm_log", 20, 2, 4], ["redcap", 16, 2, 4], ["health_potion", 14, 1, 3], ["vigor_tonic", 12, 1, 3], ["worn_idol", 14, 1, 2], ["sapphire", 4, 1, 1], ["jeweled_brooch", 4, 1, 1], ["pearl_drops", 1.8, 1, 1], ["buried_signet", 1.8, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#6fd07a", "dot": "#6fd07a"},
+	"old_grave": {"skill": "digging", "node": "Unmarked Grave", "need": 6, "time": 2.8, "exp": 84, "where": "Anywhere, the Hearthlands. Look for a white pennant", "chips": ["#7d5638", "#93694a"], "coins": [150, 320], "loot": [["iron_ore", 20, 2, 4], ["maple_log", 20, 2, 4], ["moonpetal", 16, 2, 4], ["health_potion", 14, 2, 3], ["vigor_tonic", 12, 2, 3], ["worn_idol", 14, 1, 3], ["sapphire", 6, 1, 1], ["emerald", 3, 1, 1], ["jeweled_brooch", 6, 1, 1], ["pearl_drops", 2.4, 1, 1], ["buried_signet", 2.4, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#f4f0ff", "dot": "#f4f0ff"},
+	"lost_strongbox": {"skill": "digging", "node": "Lost Strongbox", "need": 9, "time": 3.0, "exp": 116, "where": "Anywhere, the Hearthlands. Look for a gold pennant", "chips": ["#7d5638", "#93694a"], "coins": [350, 800], "loot": [["silver_ore", 20, 2, 4], ["pine_log", 20, 2, 4], ["starroot", 16, 2, 4], ["health_potion", 12, 2, 4], ["vigor_tonic", 12, 2, 4], ["purse_small", 10, 1, 1], ["emerald", 6, 1, 1], ["ruby", 2, 1, 1], ["jeweled_brooch", 9, 1, 1], ["pearl_drops", 3, 1, 1], ["buried_signet", 3, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ffd23d", "dot": "#ffd23d"},
+	"buried_cache": {"skill": "digging", "node": "Buried Cache", "need": 10, "time": 3.0, "exp": 132, "where": "Anywhere in the Sunscar. Look for half-buried urns", "chips": ["#d58f5c", "#e8c88a"], "coins": [1800, 4200], "loot": [["sunsteel_ore", 20, 2, 4], ["ironpalm_log", 20, 2, 4], ["sunbloom", 16, 2, 4], ["greater_potion", 14, 1, 2], ["greater_tonic", 10, 1, 2], ["cracked_canopic", 12, 1, 1], ["lapis_scarab", 3, 1, 1], ["sunken_signet", 1.2, 1, 1], ["wormglass_studs", 1.2, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ffe9b0", "dot": "#ffe9b0"},
+	"caravan_wreck": {"skill": "digging", "node": "Caravan Wreck", "need": 13, "time": 3.2, "exp": 172, "where": "Anywhere in the Sunscar. Look for a teal pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [3000, 6500], "loot": [["turquoise", 20, 2, 4], ["acacia_log", 20, 2, 4], ["ember_aloe", 16, 2, 4], ["greater_potion", 14, 1, 3], ["greater_tonic", 12, 1, 3], ["cracked_canopic", 12, 1, 2], ["purse_moderate", 10, 1, 1], ["ruby", 4, 1, 1], ["lapis_scarab", 4, 1, 1], ["sunken_signet", 1.6, 1, 1], ["wormglass_studs", 1.6, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#4fe0d0", "dot": "#4fe0d0"},
+	"priests_cache": {"skill": "digging", "node": "Priest's Cache", "need": 16, "time": 3.4, "exp": 224, "where": "Anywhere in the Sunscar. Look for a violet pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [5000, 11000], "loot": [["obsidian_shard", 20, 2, 4], ["bloodwood_log", 20, 2, 4], ["ghost_orchid", 16, 2, 4], ["greater_potion", 12, 2, 3], ["greater_tonic", 12, 2, 3], ["cracked_canopic", 14, 1, 2], ["purse_big", 5, 1, 1], ["ruby", 6, 1, 1], ["diamond", 2, 1, 1], ["lapis_scarab", 6, 1, 1], ["sunken_signet", 2, 1, 1], ["wormglass_studs", 2, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#b98aff", "dot": "#b98aff"},
+	"royal_cache": {"skill": "digging", "node": "Royal Cache", "need": 19, "time": 3.6, "exp": 292, "where": "Anywhere in the Sunscar. Look for a crimson pennant", "chips": ["#d58f5c", "#e8c88a"], "coins": [9000, 20000], "loot": [["sunstone", 20, 2, 4], ["petrified_log", 20, 2, 4], ["sun_lotus", 16, 2, 4], ["greater_potion", 10, 2, 4], ["greater_tonic", 10, 2, 4], ["purse_big", 9, 1, 1], ["purse_huge", 0.8, 1, 1], ["diamond", 4, 1, 1], ["dragonstone", 0.8, 1, 1], ["lapis_scarab", 9, 1, 1], ["sunken_signet", 2.5, 1, 1], ["wormglass_studs", 2.5, 1, 1], ["dye_ember", 0.8, 1, 1], ["dye_frost", 0.8, 1, 1], ["dye_midnight", 0.8, 1, 1]], "tint": "#ff5a6a", "dot": "#ff5a6a"},
 }
 
 static func _nodes() -> Dictionary:
@@ -75,9 +79,9 @@ static func allowed(kind: String) -> bool:
 	Game.toast.emit("Needs %s %d" % [ALL[n.skill].name, n.need])
 	return false
 
-static func prompt(kind: String) -> String:
+static func prompt(kind: String, better := false) -> String:
 	var n: Dictionary = NODES[kind]
-	return "%s: %s" % [ALL[n.skill].verb, n.node] if Game.p.life[n.skill].lv >= n.need else "%s (needs %s %d)" % [n.node, ALL[n.skill].name, n.need]
+	return "%s: %s%s, level %d" % [ALL[n.skill].verb, "Superior " if better else "", n.node, n.need] if Game.p.life[n.skill].lv >= n.need else "%s (needs %s %d)" % [n.node, ALL[n.skill].name, n.need]
 
 ## The next harder node you haven't reached the level for, or the hardest if you've reached them all.
 static func next_tier(skill: String, lv := 1) -> Dictionary:
@@ -99,35 +103,45 @@ const DIG_LOOT := [
 ]
 
 const RECIPES := [
-	{"skill": "alchemy", "level": 1, "out": "health_potion", "exp": 6, "mats": {"sageleaf": 3}},
-	{"skill": "alchemy", "level": 1, "out": "herb_wrap", "exp": 4, "mats": {"fiber": 4, "sageleaf": 1}},
-	{"skill": "alchemy", "level": 2, "out": "vigor_tonic", "exp": 9, "mats": {"sageleaf": 3, "slime_gel": 2}},
-	{"skill": "alchemy", "level": 3, "out": "swiftfoot", "exp": 14, "mats": {"redcap": 2, "tin_ore": 1}},
-	{"skill": "alchemy", "level": 4, "out": "ironhide", "exp": 18, "mats": {"redcap": 2, "copper_ore": 2, "rat_tail": 1}},
-	{"skill": "alchemy", "level": 5, "out": "featherstep", "exp": 22, "mats": {"redcap": 3, "fiber": 4}},
-	{"skill": "alchemy", "level": 6, "out": "warriors_draught", "exp": 28, "mats": {"moonpetal": 2, "iron_ore": 1, "coyote_fang": 1}},
-	{"skill": "alchemy", "level": 7, "out": "keen_eye", "exp": 33, "mats": {"moonpetal": 3, "wolf_pelt": 1}},
-	{"skill": "alchemy", "level": 8, "out": "scholars_infusion", "exp": 39, "mats": {"moonpetal": 3, "sageleaf": 3, "goblin_trinket": 1}},
-	{"skill": "alchemy", "level": 9, "out": "midas_draught", "exp": 46, "mats": {"starroot": 2, "silver_ore": 2}},
-	{"skill": "alchemy", "level": 10, "out": "greater_potion", "exp": 30, "mats": {"sunbloom": 3}},
-	{"skill": "alchemy", "level": 11, "out": "greater_tonic", "exp": 38, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
-	{"skill": "alchemy", "level": 13, "out": "sunfire_tonic", "exp": 64, "mats": {"ember_aloe": 2, "turquoise": 1, "sunbloom": 1}},
-	{"skill": "alchemy", "level": 14, "out": "stoneblood", "exp": 72, "mats": {"ember_aloe": 3, "turquoise": 2}},
-	{"skill": "alchemy", "level": 16, "out": "mirage_philter", "exp": 90, "mats": {"ghost_orchid": 2, "obsidian_shard": 1, "vulture_plume": 1}},
-	{"skill": "alchemy", "level": 17, "out": "sages_insight", "exp": 102, "mats": {"ghost_orchid": 3, "riddle_stone": 1}},
-	{"skill": "alchemy", "level": 19, "out": "pharaohs_fortune", "exp": 128, "mats": {"sun_lotus": 2, "sunstone": 2}},
-	{"skill": "cooking", "level": 1, "out": "grilled_trout", "exp": 8, "mats": {"lake_trout": 1, "oak_log": 1}},
-	{"skill": "cooking", "level": 3, "out": "trout_skewers", "exp": 13, "mats": {"lake_trout": 2, "elm_log": 1}},
-	{"skill": "cooking", "level": 4, "out": "buttered_perch", "exp": 17, "mats": {"banded_perch": 1, "elm_log": 1}},
-	{"skill": "cooking", "level": 6, "out": "maple_trout", "exp": 23, "mats": {"lake_trout": 2, "maple_log": 1}},
-	{"skill": "cooking", "level": 7, "out": "stuffed_pike", "exp": 30, "mats": {"needle_pike": 1, "redcap": 1, "maple_log": 1}},
-	{"skill": "cooking", "level": 8, "out": "anglers_stew", "exp": 35, "mats": {"lake_trout": 2, "banded_perch": 1, "sageleaf": 2, "maple_log": 1}},
-	{"skill": "cooking", "level": 9, "out": "sturgeon_steaks", "exp": 42, "mats": {"old_sturgeon": 1, "pine_log": 1}},
-	{"skill": "cooking", "level": 10, "out": "roast_carp", "exp": 46, "mats": {"gilded_carp": 1, "ironpalm_log": 1}},
-	{"skill": "cooking", "level": 12, "out": "kings_feast", "exp": 62, "mats": {"gilded_carp": 2, "cactus_flesh": 2, "ironpalm_log": 1}},
-	{"skill": "cooking", "level": 13, "out": "sandfin_tagine", "exp": 72, "mats": {"sandfin": 1, "ember_aloe": 1, "acacia_log": 1}},
-	{"skill": "cooking", "level": 16, "out": "smoked_eel", "exp": 98, "mats": {"mirage_eel": 1, "bloodwood_log": 1}},
-	{"skill": "cooking", "level": 19, "out": "pharaohs_banquet", "exp": 136, "mats": {"pharaoh_koi": 1, "sun_lotus": 1, "petrified_log": 1}},
+	{"skill": "carpentry", "level": 1, "out": "oak_log_plank", "exp": 10, "mats": {"oak_log": 2}},
+	{"skill": "carpentry", "level": 2, "out": "copper_nails", "n": 8, "exp": 12, "mats": {"copper_ore": 1}},
+	{"skill": "carpentry", "level": 3, "out": "elm_log_plank", "exp": 16, "mats": {"elm_log": 2}},
+	{"skill": "carpentry", "level": 5, "out": "iron_fittings", "exp": 30, "mats": {"iron_ore": 2, "tin_ore": 1}},
+	{"skill": "carpentry", "level": 6, "out": "maple_log_plank", "exp": 24, "mats": {"maple_log": 2}},
+	{"skill": "carpentry", "level": 9, "out": "pine_log_plank", "exp": 34, "mats": {"pine_log": 2}},
+	{"skill": "carpentry", "level": 10, "out": "ironpalm_log_plank", "exp": 40, "mats": {"ironpalm_log": 2}},
+	{"skill": "carpentry", "level": 13, "out": "acacia_log_plank", "exp": 54, "mats": {"acacia_log": 2}},
+	{"skill": "carpentry", "level": 16, "out": "bloodwood_log_plank", "exp": 72, "mats": {"bloodwood_log": 2}},
+	{"skill": "carpentry", "level": 19, "out": "petrified_log_plank", "exp": 94, "mats": {"petrified_log": 2}},
+	{"skill": "alchemy", "level": 1, "out": "health_potion", "exp": 12, "mats": {"sageleaf": 3}},
+	{"skill": "alchemy", "level": 1, "out": "herb_wrap", "exp": 8, "mats": {"fiber": 4, "sageleaf": 1}},
+	{"skill": "alchemy", "level": 2, "out": "vigor_tonic", "exp": 18, "mats": {"sageleaf": 3, "slime_gel": 2}},
+	{"skill": "alchemy", "level": 3, "out": "swiftfoot", "exp": 28, "mats": {"redcap": 2, "tin_ore": 1}},
+	{"skill": "alchemy", "level": 4, "out": "ironhide", "exp": 36, "mats": {"redcap": 2, "copper_ore": 2, "rat_tail": 1}},
+	{"skill": "alchemy", "level": 5, "out": "featherstep", "exp": 44, "mats": {"redcap": 3, "fiber": 4}},
+	{"skill": "alchemy", "level": 6, "out": "warriors_draught", "exp": 56, "mats": {"moonpetal": 2, "iron_ore": 1, "coyote_fang": 1}},
+	{"skill": "alchemy", "level": 7, "out": "keen_eye", "exp": 66, "mats": {"moonpetal": 3, "wolf_pelt": 1}},
+	{"skill": "alchemy", "level": 8, "out": "scholars_infusion", "exp": 78, "mats": {"moonpetal": 3, "sageleaf": 3, "goblin_trinket": 1}},
+	{"skill": "alchemy", "level": 9, "out": "midas_draught", "exp": 92, "mats": {"starroot": 2, "silver_ore": 2}},
+	{"skill": "alchemy", "level": 10, "out": "greater_potion", "exp": 60, "mats": {"sunbloom": 3}},
+	{"skill": "alchemy", "level": 11, "out": "greater_tonic", "exp": 76, "mats": {"sunbloom": 3, "cactus_flesh": 2}},
+	{"skill": "alchemy", "level": 13, "out": "sunfire_tonic", "exp": 128, "mats": {"ember_aloe": 2, "turquoise": 1, "sunbloom": 1}},
+	{"skill": "alchemy", "level": 14, "out": "stoneblood", "exp": 144, "mats": {"ember_aloe": 3, "turquoise": 2}},
+	{"skill": "alchemy", "level": 16, "out": "mirage_philter", "exp": 180, "mats": {"ghost_orchid": 2, "obsidian_shard": 1, "vulture_plume": 1}},
+	{"skill": "alchemy", "level": 17, "out": "sages_insight", "exp": 204, "mats": {"ghost_orchid": 3, "riddle_stone": 1}},
+	{"skill": "alchemy", "level": 19, "out": "pharaohs_fortune", "exp": 256, "mats": {"sun_lotus": 2, "sunstone": 2}},
+	{"skill": "cooking", "level": 1, "out": "grilled_trout", "exp": 16, "mats": {"lake_trout": 1, "oak_log": 1}},
+	{"skill": "cooking", "level": 3, "out": "trout_skewers", "exp": 26, "mats": {"lake_trout": 2, "elm_log": 1}},
+	{"skill": "cooking", "level": 4, "out": "buttered_perch", "exp": 34, "mats": {"banded_perch": 1, "elm_log": 1}},
+	{"skill": "cooking", "level": 6, "out": "maple_trout", "exp": 46, "mats": {"lake_trout": 2, "maple_log": 1}},
+	{"skill": "cooking", "level": 7, "out": "stuffed_pike", "exp": 60, "mats": {"needle_pike": 1, "redcap": 1, "maple_log": 1}},
+	{"skill": "cooking", "level": 8, "out": "anglers_stew", "exp": 70, "mats": {"lake_trout": 2, "banded_perch": 1, "sageleaf": 2, "maple_log": 1}},
+	{"skill": "cooking", "level": 9, "out": "sturgeon_steaks", "exp": 84, "mats": {"old_sturgeon": 1, "pine_log": 1}},
+	{"skill": "cooking", "level": 10, "out": "roast_carp", "exp": 92, "mats": {"gilded_carp": 1, "ironpalm_log": 1}},
+	{"skill": "cooking", "level": 12, "out": "kings_feast", "exp": 124, "mats": {"gilded_carp": 2, "cactus_flesh": 2, "ironpalm_log": 1}},
+	{"skill": "cooking", "level": 13, "out": "sandfin_tagine", "exp": 144, "mats": {"sandfin": 1, "ember_aloe": 1, "acacia_log": 1}},
+	{"skill": "cooking", "level": 16, "out": "smoked_eel", "exp": 196, "mats": {"mirage_eel": 1, "bloodwood_log": 1}},
+	{"skill": "cooking", "level": 19, "out": "pharaohs_banquet", "exp": 272, "mats": {"pharaoh_koi": 1, "sun_lotus": 1, "petrified_log": 1}},
 ]
 
 ## The fish in a recipe, or "" if there isn't one.
@@ -154,6 +168,30 @@ static func haul(lv: int) -> float: return 1.0 + (lv - 1) * 0.06
 static func extra(lv: int) -> float: return minf(0.8, 0.1 + (lv - 1) * 0.03)
 
 static func need(lv: int) -> int: return roundi(40.0 * pow(lv, 1.5))
-static func speed(lv: int) -> float: return 1.0 + (lv - 1) * 0.03
-## Chance of a double harvest, or of an extra item in a dug-up chest.
-static func double(lv: int) -> float: return minf(0.6, (lv - 1) * 0.02)
+# What a level does for you at a node that needs level `n`. Everything gets a little better, and what you've outgrown gets better still.
+# The caps keep a master busy rather than rich.
+static func speed(lv: int, n := 1) -> float: return minf(3.0, 1.0 + (lv - 1) * 0.03 + maxi(0, lv - n) * 0.03)
+## Chance of a second one, or of an extra item in a dug-up chest.
+static func double(lv: int, n := 1) -> float: return minf(0.5, (lv - 1) * 0.015 + maxi(0, lv - n) * 0.01)
+## And, once it's doubled, of a third.
+static func triple(lv: int, n := 1) -> float: return minf(0.3, maxi(0, lv - n) * 0.015)
+## Chance that one of them is Superior, or Perfect.
+static func superior(lv: int, n := 1) -> float: return minf(0.15, 0.02 + (lv - 1) * 0.002 + maxi(0, lv - n) * 0.003)
+static func perfect(lv: int, n := 1) -> float: return minf(0.03, 0.002 + (lv - 1) * 0.0004 + maxi(0, lv - n) * 0.0006)
+## Chance that what grows back is a Superior node, worth three of the ordinary kind.
+static func rich(lv: int) -> float: return minf(0.08, 0.04 + lv * 0.0015)
+const RICH := 3
+static func harvest(lv: int, n := 1) -> int: return 1 if randf() >= double(lv, n) else (3 if randf() < triple(lv, n) else 2)
+## How good one find is: 0 ordinary, 1 Superior, 2 Perfect.
+static func grade(lv: int, n := 1, lucky := 1.0) -> int: return 2 if randf() < perfect(lv, n) * lucky else (1 if randf() < superior(lv, n) * lucky else 0)
+
+# ---------- What wakes up ----------
+## Now and then the thing you were working on gets up. See Monsters.RISEN for what it turns into.
+const WAKES := 1.0 / 70.0
+static var wakes := WAKES
+const SHORT := {"fieldstone": "Fieldstone", "lumberjacking": "Oak", "mining": "Copper", "fishing": "Trout", "foraging": "Sageleaf", "digging": "Buried", "mossy_mound": "Mossy", "old_grave": "Graveyard", "lost_strongbox": "Strongbox", "buried_cache": "Sunken", "caravan_wreck": "Caravan", "priests_cache": "Priest's", "royal_cache": "Royal", "petrified": "Petrified", "sturgeon": "Sturgeon", "pike": "Pike", "perch": "Perch", "acacia": "Acacia"}
+static func short(kind: String) -> String: return SHORT.get(kind, NODES[kind].node.trim_suffix(" Vein").trim_suffix(" Geode").trim_suffix(" Spire"))
+## The color of its stuff.
+static func ink(kind: String) -> Color:
+	var n: Dictionary = NODES[kind]
+	return Color(n.get("tint", n.leaves[0] if n.has("leaves") else {"mining": "#e08a4c", "fishing": "#7fb2c9", "foraging": "#7fd08a", "digging": "#d2483f", "redcap": "#e2453f", "sunbloom": "#ffb64a", "sunsteel": "#ffcf6a"}.get(kind, n.get("dot", n.chips[-1]))))

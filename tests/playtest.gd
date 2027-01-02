@@ -21,6 +21,8 @@ func warp(x: float, z: float) -> void:
 	await frames(3)
 func start(cls: String) -> void:
 	Mob.superior_rate = 0.0 # they have a check of their own
+	Life.wakes = 0.0
+	main._deeds = 1e9
 	if Game.playing: end()
 	await frames(2)
 	while main.crossing or WorldMap.id != "hearthlands": await frames(1)
@@ -61,6 +63,12 @@ func _ready() -> void:
 		_check_marks()
 		end()
 		print("ELEMENTS: %d problems" % fails)
+		await _finish()
+		return
+	if "--news" in OS.get_cmdline_user_args():
+		await _news()
+		end()
+		print("NEWS: %d problems" % fails)
 		await _finish()
 		return
 	if "--field" in OS.get_cmdline_user_args():
@@ -209,6 +217,7 @@ func _ready() -> void:
 	await _dungeons()
 	await _gathering()
 	await _digging()
+	await _news()
 	await _gear_and_shop()
 	await _saving()
 	await _to_the_desert()
@@ -612,7 +621,7 @@ func _cooking() -> void:
 	menu._set_batch(3)
 	menu._brew(Life.RECIPES[menu._recipe])
 	menu.close()
-	check(Hero.count("grilled_trout") == 3 and Hero.count("lake_trout") == 0 and Game.p.life.cooking.exp == 24, "three trout cooked over oak")
+	check(Hero.count("grilled_trout") == 3 and Hero.count("lake_trout") == 0 and Game.p.life.cooking.exp == (48 if Game.p.life.cooking.lv == 1 else 48 - Life.need(1)), "three trout cooked over oak")
 	Game.p.hp = 20.0
 	await tap("heal")
 	check(Game.p.hp > 65 and Hero.count("grilled_trout") + Hero.count("health_potion") == 5, "and R eats or drinks what you have")
@@ -1033,14 +1042,14 @@ func _gems() -> void:
 		lv.exp += Gems.exp_for("ruby", lv.lv)
 		cuts += 1
 		while lv.exp >= Life.need(lv.lv): lv.exp -= Life.need(lv.lv); lv.lv += 1
-	check(cuts > 300 and cuts < 800, "about %d cuts to reach level 100" % cuts)
+	check(cuts > 150 and cuts < 400, "about %d cuts to reach level 100" % cuts)
 	# sockets
 	p.coins = 0
 	check(Hero.add_socket(p.equip.main) == null and not p.equip.main.has("gems"), "a socket costs something")
-	p.coins = 100000
+	p.coins = 2000000
 	for id in ["copper_ore", "tin_ore", "iron_ore", "silver_ore"]: Hero.add_item(id, 60)
 	for i in 3: Hero.add_socket(p.equip.main)
-	check(p.equip.main.gems == [{}, {}, {}] and Hero.add_socket(p.equip.main) == null and p.coins == 100000 - 1980, "a sword takes three and no more")
+	check(p.equip.main.gems == [{}, {}, {}] and Hero.add_socket(p.equip.main) == null and p.coins == 2000000 - 1051000, "a sword takes three and no more, for 10 silver, 5 gold and a platinum")
 	Hero.add_item("leather_vest", 3)
 	var vest: Dictionary = Hero.add_socket(Hero.find({"id": "leather_vest"}))
 	check(Hero.find({"id": "leather_vest"}).n == 2 and vest.n == 1 and vest.gems.size() == 1, "one piece leaves its stack to be socketed")
@@ -1073,7 +1082,7 @@ func _gems() -> void:
 	main.menu.close()
 	var mined := 0
 	for i in 1200: if Gems.find(Gems.MINE, Vector3(200, 0, 200)): mined += 1
-	check(mined > 3 and mined < 34, "%d from 1200 veins" % mined)
+	check(mined > 0 and mined < 15, "%d from 1200 veins" % mined)
 	for l in get_tree().get_nodes_in_group("temporary"): l.queue_free()
 
 ## Something that stands there and takes it.
@@ -1323,6 +1332,372 @@ func _combos() -> void:
 		stage.queue_free()
 
 ## Loot, blocking, party skills, pits, getting unstuck and the drake.
+## Levels, potions, chests, achievements, what wakes up, the worm, the second act and the homestead.
+func _news() -> void:
+	await _small_rules()
+	await _wakings()
+	await _scorchmaw()
+	await _second_acts()
+	await _homestead()
+
+func _small_rules() -> void:
+	print("Small rules")
+	await start("fighter")
+	quiet()
+	var p := Game.p
+	p.hp = 5.0
+	Game.player.invuln = 1e9
+	Hero.add_item("health_potion", 5)
+	var had := Hero.count("health_potion")
+	await frames(130)
+	p.hp = 5.0
+	for i in 6: await tap("heal")
+	check(Hero.count("health_potion") == had - 1, "mashing R drinks one potion")
+	await frames(122)
+	p.hp = 5.0
+	await tap("heal")
+	check(Hero.count("health_potion") == had - 2, "and two seconds later, another")
+	check(Gems.socket_cost(p.equip.main.id, 0).coins == 1000 and Gems.socket_cost(p.equip.main.id, 1).coins == 50000 and Gems.socket_cost(p.equip.main.id, 2).coins == 1000000, "sockets cost 10 silver, 5 gold and a platinum")
+	check("level 1" in Life.prompt("mining") and "level" in Life.prompt("fieldstone"), "nodes say what level they are")
+	# stalls are solid all the way round
+	for k in Game.things.filter(func(t): return t is Keeper):
+		var through := 0
+		for a in 8:
+			var way := Combat.dir(a * TAU / 8)
+			var mid: Vector3 = k.global_position + Combat.dir(k._rest) * 0.4
+			var end_ := await shove(mid + way * 4.5 + Vector3.UP * 0.3, mid - way * 4.5, 1.2)
+			if Combat.flat_dist(end_, mid) < 0.9: through += 1
+		check(through == 0, "nobody walks through %s's stall" % k.who.name)
+		await warp(k.global_position.x + sin(k._rest) * 2.4, k.global_position.z + cos(k._rest) * 2.4)
+		await frames(8)
+		check(Game.player.target == k, "but you can trade with %s over the counter" % k.who.name)
+	# achievements
+	p.best.slime.kills = 99
+	Deeds.look()
+	check(not Deeds.done("slimes") and Deeds.mine() == "Fighter", "99 slimes is not 100, and a fighter starts out as one")
+	var coins: int = p.coins
+	Hero.record_kill("slime")
+	Deeds.look()
+	check(Deeds.done("slimes") and p.coins == coins + 500, "the hundredth pays")
+	Deeds.wear("slimes")
+	check(Deeds.mine() == "Slimebane" and Net.card().title == "slimes" and Net._clean(Net.card()).title == "Slimebane", "and its title shows to friends")
+	check(Net._clean({"title": "nonsense", "tag": "boo"}).title == "" and Net._clean({"title": 7, "tag": "nope"}).tag == "", "made-up titles and tags are dropped")
+	for id in Deeds.ALL:
+		var d: Dictionary = Deeds.ALL[id]
+		Deeds.count(id)
+		if d.has("sticker") and not Stickers.ALL.has(d.sticker): check(false, id + " gives a sticker that isn't there")
+		if d.of[0] == "kills": for m in d.of[1]: if not Monsters.ALL.has(m): check(false, id + " counts " + m)
+		if d.of[0] == "life" and not Life.ALL.has(d.of[1]): check(false, id + " counts " + d.of[1])
+	# nametags
+	p.stickers = {"hot_stuff": 1, "royal_decree": 1}
+	check(not Stickers.toggle("hot_stuff"), "a nametag sticker has to be on the bag first")
+	p.pack = [{"id": "hot_stuff", "at": Vector3.ZERO, "n": Vector3.BACK, "turn": 0.0, "size": 0.6}, {"id": "royal_decree", "at": Vector3.ZERO, "n": Vector3.BACK, "turn": 0.0, "size": 0.6}]
+	Stickers.toggle("hot_stuff")
+	Stickers.toggle("royal_decree")
+	check(Stickers.tag() == "royal_decree" and Stickers.active().is_empty() and Net._clean(Net.card()).tag == "royal_decree", "one nametag at a time, and it isn't an effect")
+	main.menu.open()
+	for k in ["deeds", "stickers", "life", "bestiary"]:
+		main.menu.go(k)
+		await frames(3)
+	check(main.menu._root != null, "the new pages open")
+	main.menu.close()
+	# a dungeon's own chest is full again every run, and the ones outside aren't
+	p.chests = []
+	var c := Chest.new({"id": "test", "loot": [], "coins": 5, "x": 0, "z": 0})
+	world()._place(c, Vector3(0, 30, 0))
+	c.interact()
+	c.reset()
+	check(not c.ready_to_use, "outside, a chest opens once")
+	world().things.erase(c)
+	c.queue_free()
+	for run in 2:
+		await enter("warren")
+		quiet()
+		var all := Game.things.filter(func(t): return t is Chest or t is Hoard)
+		var open := all.filter(func(t): return t is Chest and not t.ready_to_use)
+		check(open.is_empty(), "run %d: %d chests in the Warren, none of them empty" % [run + 1, all.size()])
+		for t in all: if t is Chest: t.interact()
+		Delve.take({"id": "health_potion", "n": 1})
+		await cross("hearthlands")
+
+func _wakings() -> void:
+	print("What wakes up")
+	await start("fighter")
+	quiet()
+	var p := Game.p
+	p.level = 20
+	Hero.changed()
+	Game.player.invuln = 1e9
+	# a Superior node
+	var node: GatherNode = Game.things.filter(func(t): return t is GatherNode and t.kind == "mining")[0]
+	node.enrich(true)
+	check("Superior" in node.label() and node.scale.x > 1.2, "a Superior vein looks and reads like one")
+	var xp: int = p.life.mining.exp
+	node.finish()
+	await frames(150)
+	check(Hero.find({"id": "copper_ore"}).n >= 3 and (Hero.find({"id": "copper_ore", "plus": 1}) != null or Hero.find({"id": "copper_ore", "plus": 2}) != null), "it gives three times the ore and a better piece")
+	check(p.life.mining.lv > 1 or p.life.mining.exp >= xp + 72, "and three times the XP")
+	check(not node.rich or node.ready_to_use == false, "then it's spent")
+	# better materials
+	p.bag = []
+	Hero.add_item("oak_log", 2, 1)
+	Hero.add_item("oak_log", 1, 2)
+	check(Hero.count("oak_log") == 0 and Items.title({"id": "oak_log", "plus": 2}) == "Perfect Oak Log" and Items.sell_price({"id": "oak_log", "plus": 1}) == 12, "better logs are kept apart and sell for more")
+	check(Hero.work_down({"id": "oak_log", "plus": 1}, 2) and Hero.work_down({"id": "oak_log", "plus": 2}) and Hero.count("oak_log") == 16, "and work down into ordinary ones")
+	check(Life.speed(20) > Life.speed(20, 19) and Life.double(50, 1) <= 0.5 and Life.superior(99) <= 0.15 and Life.perfect(99) <= 0.03 and Life.triple(99) <= 0.3, "low nodes go faster, within limits")
+	# gather one thing by hand, and it gets up
+	for skill in Monsters.RISEN: for k in Life.tiers(skill):
+		var d := Monsters.risen(k)
+		if d.layers < 3 or d.layers > 5 or d.hp <= 0 or d.level < 2: check(false, "%s makes an odd monster" % k)
+	Life.wakes = 1.0
+	var tree: GatherNode = Game.things.filter(func(t): return t is GatherNode and t.kind == "lumberjacking" and t.ready_to_use)[0]
+	await warp(tree.position.x + 1.3, tree.position.z + 1.0)
+	for m in Game.mobs: m.queue_free()
+	Game.mobs.clear()
+	await tap("interact")
+	for i in 400:
+		await frames(1)
+		if Game.mobs: break
+	Life.wakes = 0.0
+	if not Game.mobs: return check(false, "the oak gets up")
+	var g: Mob = Game.mobs[0]
+	check(g.def.name == "Oak Treant" and g.left == 3 and g.fighting(), "the oak gets up: %s, level %d, %d layers" % [g.def.name, g.def.level, g.left])
+	Game.player.invuln = 0
+	p.hp = 1e9
+	var hp: float = p.hp
+	for i in 600:
+		await frames(1)
+		if p.hp < hp: break
+	check(p.hp < hp, "and hits back")
+	Game.player.invuln = 1e9
+	await frames(20)
+	var sizes := [g.grow]
+	p.bag = []
+	for layer in [2, 1]:
+		while g.state == "windup" or g.state == "strike": await frames(1)
+		g.damage(99999, 0, 0, 0, 0)
+		await frames(6)
+		check(g.alive() and g.state == "spent" and not g.hittable(), "an empty bar puts it down, not out")
+		if layer == 2: # left alone, it mends
+			g._t = 0.05
+			await frames(10)
+			check(g.state != "spent" and g.left == 3 and absf(g.hp - g.def.hp * 0.5) < 2, "leave it and it mends half a layer")
+			g.damage(99999, 0, 0, 0, 0)
+			await frames(6)
+		Game.player.global_position = g.global_position + Vector3(1.6, 0.2, 0)
+		await frames(8)
+		check(Game.player.target is Husk, "there's something to chop (%s)" % [Game.player.target.label() if Game.player.target else "nothing"])
+		await tap("interact")
+		for i in 400:
+			await frames(1)
+			if g.state != "spent": break
+		await frames(40)
+		sizes.append(g.grow)
+		check(g.left == layer and g.hp == g.def.hp and g.fighting(), "one layer off, and it's up again")
+	check(sizes[0] > sizes[1] and sizes[1] > sizes[2], "smaller each time %s" % [sizes.map(func(v): return snappedf(v, 0.01))])
+	xp = p.life.lumberjacking.exp + p.life.lumberjacking.lv * 100000
+	var kills: int = p.best.treant.kills
+	g.damage(99999, 0, 0, 0, 0)
+	check(not g.alive() and p.best.treant.kills == kills + 1, "the last layer is the end of it")
+	check(p.life.lumberjacking.exp + p.life.lumberjacking.lv * 100000 > xp, "it teaches Lumberjacking")
+	var pile := get_tree().get_nodes_in_group("temporary").filter(func(n): return n is Loot and n.item == "oak_log")
+	check(pile.any(func(l): return l.amount >= 12 and l.plus == 0) and pile.any(func(l): return l.plus == 1), "and leaves a pile of oak, some of it Superior")
+	check(not Game.things.any(func(t): return t is Husk), "nothing is left to chop")
+	for i in 6: Mob.rise("mining", Game.player.global_position)
+	check(Game.mobs.filter(func(m): return m.alive() and m.zone.has("node")).size() <= 3, "no more than three are ever about")
+
+func _scorchmaw() -> void:
+	print("Scorchmaw")
+	await veteran("fighter", 20)
+	await cross("sunscar")
+	var w := boss_of("scorchmaw")
+	for m in Game.mobs: if m != w: m.process_mode = Node.PROCESS_MODE_DISABLED
+	check(w.def.level == 18 and w.buried() == false, "it waits above the sand, level 18")
+	await warp(w.global_position.x - 9, w.global_position.z)
+	Game.player.invuln = 1e9
+	var moves := {}
+	var hidden := 0
+	var open := 0
+	var shots := 0
+	for i in 60 * 70:
+		await frames(1)
+		if w.state == "windup": moves[w._move] = true
+		if w.buried(): hidden += 1
+		elif w.fighting(): open += 1
+		shots = maxi(shots, get_tree().get_nodes_in_group("temporary").filter(func(n): return n is Shot).size())
+		if i % 400 == 0: Game.player.global_position = w.global_position + Combat.dir(i) * (4 if i % 800 else 10) + Vector3.UP * 0.3
+	check(moves.size() == 5, "it uses every move it has %s" % [moves.keys()])
+	check(open > 600 and hidden > 200, "it's under the sand %d%% of the time and in the open %d%%" % [hidden * 100 / 4200, open * 100 / 4200])
+	check(shots >= 3, "it spits fire")
+	Game.player.invuln = 0
+	Game.p.hp = Game.stats.hp
+	w.stun = 0
+	Mob.zone_hits("cone", Game.player.global_position - Combat.dir(0) * 3, 10, w.might(), 18, 0, "fire")
+	check(Game.p.hp < Game.stats.hp, "its fire burns")
+	Game.player.invuln = 1e9
+	var kills: int = Game.p.best.scorchmaw.kills
+	w.damage(1e6, 0, 0, 0, 0)
+	check(Game.p.best.scorchmaw.kills == kills + 1, "and it can be beaten")
+
+func _second_acts() -> void:
+	for q in [["warren", "goblin_chieftain", "deathless_chieftain"], ["tomb", "sandgoblin_chieftain", "sunken_king"]]:
+		print("After the last boss: ", q[0])
+		await veteran("fighter", 24)
+		for tier in [4, 5]:
+			Game.travel.emit("%s:%d" % [q[0], tier], WorldMap.info(q[0]).START, 0.0)
+			await frames(3)
+			while main.crossing: await frames(1)
+			for m in Game.mobs: if not m.def.has("boss"): m.process_mode = Node.PROCESS_MODE_DISABLED
+			Game.player.invuln = 1e9
+			var b := boss_of(q[1])
+			await warp(b.global_position.x + 1, b.global_position.z + 6)
+			var was: Dictionary = b.def
+			b.damage(1e8, 0, 0, 0, 0)
+			await frames(60 * 8)
+			var up := Game.mobs.filter(func(m): return m.id == q[2])
+			if tier == 4:
+				check(up.is_empty() and delve().did("done"), "on Tier IV it's over")
+				await cross("hearthlands")
+				continue
+			check(up.size() == 1 and delve().did("done"), "on Tier V something gets up, and the chest is already yours")
+			if up.is_empty(): continue
+			var k: Mob = up[0]
+			check(k.def.hp > was.hp * 1.5 and k.def.atk > was.atk and k.def.size > was.size, "bigger, tougher and harder: level %d, %d HP" % [k.def.level, k.def.hp])
+			var moves := {}
+			for i in 60 * 60:
+				await frames(1)
+				if k.state == "windup": moves[k._move] = true
+				if i % 500 == 0: Game.player.global_position = Vector3(k.zone.x, 0, k.zone.z) + Combat.dir(i) * (3 if i % 1000 else 8) + Vector3.UP * (WorldMap.height(k.zone.x, k.zone.z) + 0.3)
+			check(moves.size() >= 5, "it has more tricks %s" % [moves.keys()])
+			var coins: int = Game.p.coins
+			Game.p.stickers = {}
+			k.damage(1e9, 0, 0, 0, 0)
+			check(Game.p.best[q[2]].kills == 1 and Game.p.coins > coins and delve().did("encore"), "it pays when it falls")
+			for i in 240:
+				await frames(1)
+				if main.menu.mode == "haul": break
+			check(main.menu.mode == "haul" and main.menu.queue.haul.haul.size() >= 1, "and shows you what you got")
+			main.menu.close()
+			await cross("hearthlands")
+	var got := {}
+	WorldMap.use("warren:5")
+	for id in Spoils.ENCORE: for s in Spoils.ENCORE[id].stickers: got[s[0]] = Stickers.ALL[s[0]].from
+	check(got.size() == 4 and got.values().all(func(v): return v.ends_with("_encore")) and not Stickers.from("warren").has("ghostlight"), "its stickers come from nowhere else")
+	WorldMap.use("hearthlands")
+
+func _homestead() -> void:
+	print("The homestead")
+	await start("fighter")
+	if main.menu.visible: main.menu.close() # the chest you left behind came home, and showed itself
+	quiet()
+	var p := Game.p
+	Game.player.invuln = 1e9
+	var out := Portal.exit("homestead", "greengate")
+	await warp(20, 131)
+	Game.cam_yaw = 0.0
+	Input.action_press("move_down")
+	for i in 400:
+		await frames(1)
+		if main.crossing or WorldMap.id == "homestead": break
+	Input.action_release("move_down")
+	while main.crossing: await frames(1)
+	check(WorldMap.id == "homestead", "the south gate leads to %s" % WorldMap.NAME)
+	if WorldMap.id != "homestead": await cross("homestead")
+	check(Game.mobs.is_empty(), "nothing here wants to fight")
+	check(Game.things.any(func(t): return t is GatherNode and t.kind == "fieldstone") and Game.things.any(func(t): return t is Worktable), "there's stone to mine and a table to work at")
+	# boards, at the table
+	Hero.add_item("oak_log", 400)
+	Hero.add_item("copper_ore", 60)
+	main.menu.open()
+	main.menu.page = "life"
+	main.menu._trade = "carpentry"
+	var saw: Dictionary = Life.RECIPES.filter(func(r): return r.out == "oak_log_plank")[0]
+	main.menu._batch = 10
+	main.menu._brew(saw)
+	check(Hero.count("oak_log_plank") == 0, "no sawing out in a field")
+	main.menu.close()
+	await warp(15, -28.6)
+	await frames(8)
+	await tap("interact")
+	check(main.menu.visible and main.menu._trade == "carpentry", "the table opens Carpentry")
+	main.menu._batch = 200
+	main.menu._brew(saw)
+	check(Hero.count("oak_log_plank") == 200 and Hero.count("oak_log") == 0 and p.life.carpentry.lv > 5, "400 logs make 200 boards, and a carpenter of you (level %d)" % p.life.carpentry.lv)
+	main.menu._choose_brew(Life.RECIPES.find(Life.RECIPES.filter(func(r): return r.out == "copper_nails")[0]))
+	main.menu._batch = 50
+	main.menu._brew(Life.RECIPES[main.menu._recipe])
+	check(Hero.count("copper_nails") == 400, "and 50 ore make 400 nails")
+	main.menu.close()
+	# the house, piece by piece
+	await warp(-7, -27)
+	await frames(8)
+	await tap("interact")
+	check(main.menu.mode == "house", "the board shows the plans")
+	p.coins = 2000
+	Hero.add_item("fieldstone", 30)
+	check(not House.contribute("part:floor"), "no floor before a foundation")
+	check(House.contribute("part:foundation") and p.coins == 0 and Hero.count("fieldstone") == 0 and not House.built("foundation"), "half the stone goes in, and stays in")
+	p.coins = 10000
+	Hero.add_item("fieldstone", 100)
+	main.menu.render()
+	main.menu._root.find_child("GiveAll", true, false).pressed.emit()
+	check(House.built("foundation") and p.coins == 7000 and Hero.count("fieldstone") == 70, "the rest finishes it, and no more is taken than it needs")
+	main.menu.close()
+	p.coins = 99999999
+	p.life.carpentry.lv = 20
+	for id in Items.ALL: if id.ends_with("_plank") or id in ["fieldstone", "copper_nails", "iron_fittings", "silver_ore", "sunsteel_ore", "sageleaf"]: Hero.add_item(id, 3000)
+	for k in House.PARTS:
+		if not House.built(k): check(House.contribute("part:" + k) and House.built(k), "builds the " + House.PARTS[k].name.to_lower())
+		await frames(3)
+	check(p.house.fund.is_empty(), "nothing is left half paid")
+	check(House.contribute("finish:floor:maple_log") and House.wood("floor") == "maple_log", "maple floors")
+	House.choose("floor", "oak_log")
+	check(House.wood("floor") == "oak_log" and House.finished("finish:floor:maple_log"), "and back to oak, with the maple kept")
+	for s in House.SPOTS:
+		for f in House.FURNISH:
+			var key := "spot:%s:%s" % [s, f]
+			if House.FURNISH[f].kind != House.SPOTS[s][4] or House.SPOTS.keys().find(s) % 6 != House.FURNISH.keys().filter(func(g): return House.FURNISH[g].kind == House.FURNISH[f].kind).find(f) % 6: continue
+			for id in House.FURNISH[f].mats: Hero.add_item(id, House.FURNISH[f].mats[id])
+			if not House.finished(key) and not House.now().spots.has(s): House.contribute(key)
+	await frames(5)
+	check(p.house.spots.size() == House.SPOTS.size(), "every spot can be filled (%d)" % p.house.spots.size())
+	# walk in the front door, through every room, and up the tower
+	await warp(0, -16)
+	check(await walk(0, -6.4, 0, 600) < 1.5, "up the steps and in at the front door")
+	for q in [["the kitchen", [[3, 2], [11, 2]]], ["the hall again", [[3, 2], [3, 5]]], ["the workshop", [[-3, 2], [-11, 2]]], ["back", [[-3, 2], [-2, 6.5]]], ["the chambers", [[0, 7.6], [0, 11.4]]]]:
+		var off := 0.0
+		for at in q[1]: off = await walk(at[0], at[1], 0, 500)
+		check(off < 1.2 and Game.player.global_position.y > 1.3, "into %s (%.1f m off)" % [q[0], off])
+	await warp(-13.5, 8.8)
+	await walk(-13.5, 12.0, 0, 400)
+	var mid := Vector3(-Home.PEAK.x, 0, 2 - Home.PEAK.y)
+	var high := 0.0
+	for i in 44: # round and round
+		var a := PI * 0.3 + PI + i * TAU * 1.5 / 40
+		await walk(mid.x + sin(a) * 3.0, mid.z + cos(a) * 3.0, 0, 60)
+		high = maxf(high, Game.player.global_position.y)
+	check(high > 9.2, "all the way up the tower (%.1f m)" % high)
+	# a worktable of your own
+	var t: Worktable = Game.things.filter(func(w): return w is Worktable and w.spot and w.skill == "cooking")[0]
+	Game.player.global_position = t.global_position + Vector3(0, 0.1, -1.5)
+	await frames(6)
+	check(House.bonus("cooking") == House.BONUS and House.bonus("alchemy") in [0.0, House.BONUS] and t.label().begins_with("Use the"), "a stove at home teaches more")
+	House.clear(t.spot)
+	await frames(3)
+	check(House.bonus("cooking") == 0.0 or Game.things.any(func(w): return w is Worktable and w.skill == "cooking"), "until you take it away")
+	Game.player.global_position = Vector3(0, 1.6, 4)
+	await frames(5)
+	Game.save()
+	var back: Dictionary = Game.saves().filter(func(q): return q.id == p.id)[0].duplicate(true)
+	check(back.house == p.house and back.map == "homestead", "it's all in the save")
+	end()
+	await frames(3)
+	while WorldMap.id != "hearthlands" or main._cover.visible: await frames(1)
+	await main.play(Game.upgrade(back))
+	await frames(10)
+	check(WorldMap.id == "homestead" and Game.player.global_position.y > 1.3 and Combat.flat_dist(Game.player.global_position, Vector3(0, 0, 4)) < 1.5, "and you wake up in your own hall")
+	check(House.clean({"parts": {"moat": 1, "roof": true}, "finish": {"floor": "gold"}, "owned": {}, "spots": {"hall1": "bed", "hall2": "dragon"}, "fund": {"part:walls": {"coins": 5, "oak_log": 9}}}) == {"parts": {"roof": true}, "finish": {}, "owned": {}, "spots": {"hall1": "bed"}, "fund": {"part:walls": {"coins": 5}}}, "nonsense from elsewhere is thrown out")
+
 func _field() -> void:
 	if "--pits" not in OS.get_cmdline_user_args(): await _field_rules()
 	await _pits()
@@ -2550,7 +2925,7 @@ func _course() -> void:
 	await frames(6)
 	await tap("interact")
 	await frames(80)
-	check(main.menu.mode == "haul" and Game.p.life.agility.lv == 2 and Game.p.life.agility.exp == 50 and Game.p.coins > coins + 4000, "the vault pays out and teaches Agility")
+	check(main.menu.mode == "haul" and Game.p.life.agility.lv == 3 and Game.p.life.agility.exp == 180 - Life.need(1) - Life.need(2) and Game.p.coins > coins + 4000, "the vault pays out and teaches Agility")
 	main.menu.find_child("Home", true, false).pressed.emit()
 	await frames(2)
 	while main.crossing: await frames(1)

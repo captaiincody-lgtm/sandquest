@@ -23,6 +23,7 @@ const REGIONS := [
 	{"id": "moonhowl", "name": "Moonhowl Clearing", "x": -37, "z": -82, "r": 14, "tile": "deepwood", "sub": "Field boss: the Alpha Wolf, level 9. Bring friends"},
 	{"id": "cinder", "name": "Cinderfall Hollow", "x": 100, "z": 100, "r": 17, "tile": "gravel", "sub": "Field boss: the Cinder Drake, level 17. Come back stronger"},
 	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": "Nobody remembers who leaned them"},
+	{"id": "greenway", "name": "Greenway Gate", "x": 20, "z": 131, "r": 12, "tile": "meadow", "sub": "South, to Greenhollow and a place to build"},
 	{"id": "gate", "name": "Sunward Gate", "x": 132, "z": 12, "r": 13, "tile": "sand", "sub": "The road ends at a door. Beyond it: level 10 and up"},
 ]
 
@@ -64,6 +65,7 @@ const STONES := [
 	{"id": "duskwood", "name": "Duskwood", "x": 5, "z": -84},
 	{"id": "warren", "name": "Glimmerdeep Mine", "x": -77, "z": 27.5},
 	{"id": "gate", "name": "Sunward Gate", "x": 126, "z": 6},
+	{"id": "greenway", "name": "Greenway Gate", "x": 26, "z": 125},
 	{"id": "cinder", "name": "Cinderfall Hollow", "x": 74, "z": 78},
 ]
 
@@ -89,13 +91,14 @@ const PATHS := [
 	[[2, -54], [-16, -70], [-30, -80]],
 	[[-4, -112], [30, -112], [60, -117]],
 	[[56, 48], [66, 66], [78, 80], [90, 91]],
+	[[22, 46], [41, 62], [43, 88], [31, 112], [20, 134]],
 	[[-48, 30], [-66, 24], [-80, 22], [-92, 22]],
 	[[30, 2], [48, 18], [70, 22], [92, 16], [112, 20], [133, 12]],
 ]
 
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
-const PORTALS := [{"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
+const PORTALS := [{"id": "greenway", "x": 20, "z": 138.5, "turn": PI, "to": ["homestead", "greengate"], "text": "To Greenhollow, where nothing bites"}, {"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
 ## The dungeon's portal, in the middle of town, and the way into the mine. "turn" is the way each one faces.
 const DOORS := [{"to": "warren", "x": 0, "z": 0, "turn": 0.0}, {"to": "mine", "x": -91.6, "z": 22, "turn": PI / 2}]
 const TOWN := {"x": 0, "z": 0, "r": 27}
@@ -127,6 +130,7 @@ static func raw_height(x: float, z: float) -> float:
 	if WorldMap._reaches(x, z, "flats", 1.3): h = WorldMap._flat(h, x, z, "flats", 1.6 + WorldMap.noise(x * 0.06, z * 0.06) * 2.0, 0.7, 1.3)
 	h = WorldMap._flat(h, x, z, "stones", 3.4, 0.6, 1.6)
 	if WorldMap._reaches(x, z, "cinder", 1.5): h = WorldMap._flat(h, x, z, "cinder", 1.2 + WorldMap.noise(x * 0.09, z * 0.09) * 0.8, 0.85, 1.5)
+	if z > 90 and absf(x - 20) < 40: h = WorldMap._flat(h, x, z, "greenway", 1.3, 0.8, 1.7)
 	if x > 100 and absf(z - 12) < 40: h = WorldMap._flat(h, x, z, "gate", 1.4, 0.8, 1.7)
 	if WorldMap._reaches(x, z, "duskwood", 1.3): h = WorldMap._flat(h, x, z, "duskwood", 1.8 + WorldMap.noise(x * 0.06, z * 0.06) * 2.6, 0.8, 1.3)
 	if WorldMap._reaches(x, z, "hollow", 1.3): h = WorldMap._flat(h, x, z, "hollow", 0.4 + WorldMap.noise(x * 0.08, z * 0.08) * 1.4, 0.7, 1.3)
@@ -138,7 +142,7 @@ static func raw_height(x: float, z: float) -> float:
 		if absf(x - 1.5) < 5 and z > 40 and z < 68: # shallow causeway to it
 			h = maxf(h, lerpf(-1.65, h, smoothstep(1.4, 3.0, absf(x - 1.5 - sin(z * 0.4) * 0.8))))
 	var e := maxf(absf(x), absf(z)) - 140.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
-	if e > 0: h += pow(e / 10.0, 2) * 7.0 * (smoothstep(5.0, 12.0, absf(z - 12)) if x > 100 and x < 146 else 1.0) # a gap for the gate
+	if e > 0: h += pow(e / 10.0, 2) * 7.0 * (smoothstep(5.0, 12.0, absf(z - 12)) if x > 100 and x < 146 else (smoothstep(5.0, 12.0, absf(x - 20)) if z > 100 and z < 146 else 1.0)) # a gap for the gate
 	if x > -157 and x < -62 and z > -32 and z < 66: # the mountain, and the cutting that leads to its door
 		var lane := WorldMap._to_line(x, z, [-80, 22], [MOUTH - 10, 22])
 		h = lerpf(1.0, h, smoothstep(4.0, 13.0, Vector2(maxf(0, absf(x + 82) - 4), z - 22).length()))

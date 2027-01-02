@@ -41,15 +41,15 @@ static func raw() -> Array: return order().map(func(e): return ELEMENTS[e].gem)
 
 # ---------- Cutting ----------
 ## EXP for cutting one. Early levels take a gem or two and later ones about ten. Rarer stones teach more.
-static func exp_for(id: String, lv: int) -> int: return ceili(Life.need(lv) / (1.0 + lv * 0.09) * LESSON.get(id, 1.0))
+static func exp_for(id: String, lv: int) -> int: return ceili(2.0 * Life.need(lv) / (1.0 + lv * 0.09) * LESSON.get(id, 1.0))
 const LESSON := {"diamond": 1.2, "opal": 1.3, "onyx": 1.3, "dragonstone": 1.8}
 
 # ---------- Finding ----------
 const MOB := 1.0 / 80.0       ## per kill
 const BOSS := [0.31, 0.11]    ## a boss gets two tries
-const MINE := 1.0 / 80.0      ## per vein
+const MINE := 1.0 / 240.0     ## per vein
 const DIG := 1.0 / 26.0       ## per spot
-const GEODE := 0.3            ## per crystal geode
+const GEODE := 0.12           ## per crystal geode
 const WEIGHTS := {"sapphire": 12.0, "aquamarine": 12.0, "tigers_eye": 12.0, "emerald": 12.0, "ruby": 12.0, "topaz": 11.0, "diamond": 9.0, "opal": 4.0, "onyx": 4.0, "dragonstone": 4.0}
 static func pick() -> String:
 	var r := randf() * total()
@@ -74,9 +74,10 @@ const ARMOR := ["head", "cape", "chest", "gloves", "off", "legs", "feet"]
 static func fits(id: String) -> bool: return Items.ALL[id].tab == "equipment" and (Items.ALL[id].has("weapon") or Items.ALL[id].slot in ARMOR)
 ## What the blacksmith charges for one more. `n` is how many it has.
 static func socket_cost(id: String, n: int) -> Dictionary:
-	if Items.ALL[id].get("tier", 1) > 1 or Items.ALL[id].get("level", 1) >= 10: return [
-		{"coins": 3000, "mats": {"sunsteel_ore": 4}}, {"coins": 9000, "mats": {"sunsteel_ore": 6, "turquoise": 4}}, {"coins": 25000, "mats": {"obsidian_shard": 6, "sunstone": 3}}][n]
-	return [{"coins": 80, "mats": {"copper_ore": 4}}, {"coins": 400, "mats": {"copper_ore": 6, "tin_ore": 4}}, {"coins": 1500, "mats": {"iron_ore": 6, "silver_ore": 3}}][n]
+	var late: bool = Items.ALL[id].get("tier", 1) > 1 or Items.ALL[id].get("level", 1) >= 10
+	var mats: Dictionary = ([{"sunsteel_ore": 4}, {"sunsteel_ore": 6, "turquoise": 4}, {"obsidian_shard": 6, "sunstone": 3}] if late else [{"copper_ore": 4}, {"copper_ore": 6, "tin_ore": 4}, {"iron_ore": 6, "silver_ore": 3}])[n]
+	return {"coins": PRICE[n], "mats": mats}
+const PRICE := [1000, 50000, 1000000] ## 10 silver, 5 gold and 1 platinum
 ## Element -> total from the gems in these pieces. `armor` counts resistance instead of damage.
 static func sum(pieces: Array, armor := false) -> Dictionary:
 	var out := {}

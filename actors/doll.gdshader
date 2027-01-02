@@ -16,6 +16,7 @@ uniform sampler2D l10 : source_color, filter_nearest, hint_default_transparent;
 uniform sampler2D l11 : source_color, filter_nearest, hint_default_transparent;
 #include "res://actors/dye.gdshaderinc"
 uniform float dyes[12]; // which dye each layer wears, 0 for none
+uniform vec4 stain = vec4(0.0); // node golems: what the key color turns into
 uniform float hue = 0.0; // turns every color, for Superior monsters
 uniform int count = 1;
 uniform vec4 cell = vec4(0.0, 0.0, 1.0, 1.0); // frame origin and size within the sheet
@@ -42,6 +43,7 @@ void fragment() {
 	if (count > 10) c = over(c, worn(texture(l10, uv), 10));
 	if (count > 11) c = over(c, worn(texture(l11, uv), 11));
 	if (c.a < 0.5) discard;
+	if (stain.a > 0.5 && c.g < 0.42 * min(c.r, c.b) && abs(c.r - c.b) < 0.3 * c.r) c.rgb = min(vec3(1.0), stain.rgb * max(c.r, c.b) * 1.05);
 	if (hue != 0.0) c.rgb = pow(turned(to_srgb(c.rgb), hue), vec3(2.2));
 	ALBEDO = mix(c.rgb * daylight.rgb, tint, flash);
 	if (dissolve > 0.0) {

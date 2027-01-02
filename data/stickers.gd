@@ -42,6 +42,23 @@ const ALL := {
 	"plague_of_shinies": {"name": "Plague of Shinies", "rarity": "epic", "from": "tomb_chest", "does": "A swarm of golden scarabs that answers to you", "fx": [{"kind": "orbit", "art": "scarab", "colors": ["#ffd25a", "#4fe0d0"], "n": 7, "wide": 1.15, "fast": true, "wild": true}, {"kind": "swirl", "art": "dot", "colors": ["#ffd25a", "#4fe0d0"], "n": 30, "tall": 1.5}]},
 	"weighed_and_found_awesome": {"name": "Weighed and Found Awesome", "rarity": "legendary", "from": "tomb_chest", "does": "The signs of judgment turn under you, and violet fire climbs out", "fx": [{"kind": "ring", "art": "circle", "colors": ["#b48aff"]}, {"kind": "beam", "colors": ["#a06aff"]}, {"kind": "orbit", "art": "ankh", "colors": ["#ffd25a", "#e0c8ff"], "n": 6, "wide": 1.1, "high": 1.3}, {"kind": "swirl", "art": "flame", "colors": ["#a06aff", "#e0a0ff"], "n": 26, "tall": 1.6}]},
 	"eternal_sunrise": {"name": "Eternal Sunrise", "rarity": "legendary", "from": "tomb_chest", "does": "The sun rises behind your shoulders, on wings of gold", "fx": [{"kind": "disc", "art": "sun", "colors": ["#ffd24a", "#fff3b8"]}, {"kind": "wings", "art": "feathered", "colors": ["#ffc23d", "#fff0b0"]}, {"kind": "fall", "art": "sparkle", "colors": ["#ffe08a", "#ffffff"], "n": 16}]},
+	# From what gets up after the last boss of Tier V: see Spoils.ENCORE
+	"over_my_dead_body": {"name": "Over My Dead Body", "rarity": "epic", "from": "warren_encore", "does": "Skulls in green fire, going round and round", "fx": [{"kind": "orbit", "art": "skull", "colors": ["#c8ffe0"], "n": 5, "wide": 1.15, "fast": true}, {"kind": "swirl", "art": "flame", "colors": ["#3fe08a", "#c8ffd8", "#1f8f6a"], "n": 30, "tall": 1.9}]},
+	"ghostlight": {"name": "Ghostlight", "rarity": "legendary", "from": "warren_encore", "does": "Wings of cold fire, wisps, and a pillar of grave light", "fx": [{"kind": "wings", "art": "ragged", "colors": ["#6affc8", "#f0fff8"]}, {"kind": "orbit", "art": "wisp", "colors": ["#a8ffe8", "#d8fff0"], "n": 4, "wide": 1.3}, {"kind": "beam", "colors": ["#6affc8"]}, {"kind": "steps", "art": "flame", "colors": ["#3fe0a0", "#c8ffe8"]}]},
+	"royally_late": {"name": "Royally Late", "rarity": "epic", "from": "tomb_encore", "does": "A dark crown, and violet footprints for a king's ransom", "fx": [{"kind": "halo", "art": "crown", "colors": ["#b06aff"]}, {"kind": "steps", "art": "flame", "colors": ["#a04aff", "#ffd25a"]}, {"kind": "rise", "art": "sparkle", "colors": ["#e0b0ff", "#ffe08a"], "n": 14, "slow": true}]},
+	"total_eclipse": {"name": "Total Eclipse", "rarity": "legendary", "from": "tomb_encore", "does": "A black sun at your back, and the night sky falling round you", "fx": [{"kind": "disc", "art": "sun", "colors": ["#3a1a5a", "#d8a0ff"]}, {"kind": "wings", "art": "feathered", "colors": ["#6a3ab0", "#f0d8ff"]}, {"kind": "fall", "art": "star", "colors": ["#ffe08a", "#d8b0ff"], "n": 14}, {"kind": "ring", "art": "circle", "colors": ["#9a5aff"]}]},
+	# These dress up your nametag instead. One at a time, and it doesn't use up an effect. "trim" is drawn by ui/nametag.gd
+	"hello_my_name_is": {"name": "Hello My Name Is", "rarity": "common", "from": "both", "does": "Nametag: an actual name tag", "fx": [], "tag": {"back": "#fffaf0", "ink": "#2c2048", "rim": "#d8413f", "soft": "#7a6a88", "trim": "hello"}},
+	"touch_wood": {"name": "Touch Wood", "rarity": "common", "from": "both", "does": "Nametag: a carved sign, nails and all", "fx": [], "tag": {"back": "#9a6238", "fade": "#7a4a2a", "ink": "#fff0cc", "rim": "#5a3420", "soft": "#e8c48a", "edge": "#4a2a1a", "trim": "wood"}},
+	"slime_time": {"name": "Slime Time", "rarity": "uncommon", "from": "warren", "does": "Nametag: dripping", "fx": [], "tag": {"back": "#244a30", "ink": "#f0ffd8", "rim": "#7ee06a", "soft": "#b8e8a0", "trim": "goo"}},
+	"bone_idle": {"name": "Bone Idle", "rarity": "uncommon", "from": "warren", "does": "Nametag: held up by bones", "fx": [], "tag": {"back": "#3a2c3c", "ink": "#fff4dc", "rim": "#d8c8a8", "soft": "#c8b8a8", "trim": "bones"}},
+	"unrolled": {"name": "Unrolled", "rarity": "uncommon", "from": "tomb", "does": "Nametag: a papyrus scroll", "fx": [], "tag": {"back": "#f0d8a0", "fade": "#dcb878", "ink": "#4a2c1c", "rim": "#b0804a", "soft": "#8a6038", "trim": "scroll"}},
+	"cold_shoulder": {"name": "Cold Shoulder", "rarity": "uncommon", "from": "tomb", "does": "Nametag: icicles", "fx": [], "tag": {"back": "#2c5a8a", "fade": "#1c3a6a", "ink": "#f0fbff", "rim": "#bfe8ff", "soft": "#a8d8ff", "trim": "ice"}},
+	"evergreen": {"name": "Evergreen", "rarity": "rare", "from": "both", "does": "Nametag: growing nicely", "fx": [], "tag": {"back": "#24402c", "ink": "#e8ffd0", "rim": "#6fc05a", "soft": "#a8d890", "trim": "leaves"}},
+	"hot_stuff": {"name": "Hot Stuff", "rarity": "rare", "from": "both", "does": "Nametag: on fire, apparently", "fx": [], "tag": {"back": "#4a1820", "fade": "#8a2a1c", "ink": "#ffe9a0", "rim": "#ff8a2e", "soft": "#ffb070", "trim": "flames"}},
+	"starstruck": {"name": "Starstruck", "rarity": "rare", "from": "both", "does": "Nametag: a window on the night sky", "fx": [], "tag": {"back": "#141a44", "fade": "#3a2060", "ink": "#ffffff", "rim": "#8a9aff", "soft": "#c8c8ff", "trim": "stars"}},
+	"royal_decree": {"name": "Royal Decree", "rarity": "epic", "from": "both", "does": "Nametag: gold, with a crown on it", "fx": [], "tag": {"back": "#6a1c3c", "fade": "#3c1030", "ink": "#ffe08a", "rim": "#ffd25a", "soft": "#ffc0a0", "trim": "crown"}},
+	"living_color": {"name": "Living Color", "rarity": "legendary", "from": "both", "does": "Nametag: every color there is, going round", "fx": [], "tag": {"back": "#16101e", "ink": "#ffffff", "rim": "#ffffff", "soft": "#d8d0e8", "trim": "rainbow"}},
 }
 const WEIGHT := {"common": 52.0, "uncommon": 28.0, "rare": 14.0, "epic": 5.0, "legendary": 1.0}
 const SLOTS := 3       ## effects at once
@@ -67,6 +84,11 @@ static func gain(id: String) -> void: Game.p.stickers[id] = owned(id) + 1
 static func active() -> Array: return Game.p.flair.filter(func(id): return used(id) > 0)
 ## Turns a sticker's effect on or off. Returns false if three are on already.
 static func toggle(id: String) -> bool:
+	if ALL[id].has("tag"):
+		if used(id) == 0: return false
+		Game.p.tag = "" if Game.p.tag == id else id
+		changed()
+		return true
 	if id in Game.p.flair: Game.p.flair.erase(id)
 	elif active().size() >= SLOTS or used(id) == 0: return false
 	else:
@@ -74,6 +96,9 @@ static func toggle(id: String) -> bool:
 		Game.p.flair.append(id)
 	changed()
 	return true
+## The sticker dressing your nametag, or "".
+static func tag() -> String: return Game.p.tag if Game.p.tag and used(Game.p.tag) > 0 else ""
+static func working(id: String) -> bool: return tag() == id if ALL[id].has("tag") else id in active()
 static func changed() -> void:
 	Game.p.flair = active()
 	if Game.player: Game.player.flair.wear(Game.p.flair)
@@ -83,9 +108,9 @@ static func changed() -> void:
 ## What a box can hold: "plenty" fills three places, "fine" fills one or two, and there's always a sticker. [item, weight, fewest, most]
 const BOXES := {
 	"warren_box": {"dungeon": "warren", "plenty": [["iron_ore", 10, 8, 16], ["silver_ore", 9, 6, 12], ["tin_ore", 6, 10, 20], ["maple_log", 8, 8, 14], ["pine_log", 9, 6, 12], ["moonpetal", 8, 6, 12], ["starroot", 8, 5, 10], ["dire_fang", 5, 2, 5], ["bear_claw", 5, 2, 4], ["goblin_trinket", 7, 6, 12], ["fiber", 4, 20, 40]],
-		"fine": [["health_potion", 14, 4, 8], ["warriors_draught", 7, 1, 2], ["keen_eye", 7, 1, 2], ["purse_small", 12, 1, 3], ["purse_moderate", 12, 1, 1], ["purse_big", 4, 1, 1], ["jeweled_brooch", 8, 1, 2], ["gem", 8, 1, 1], ["dye_ember", 2.5, 1, 1], ["dye_frost", 2.5, 1, 1], ["dye_midnight", 2.5, 1, 1], ["prismatic_core", 0.4, 1, 1], ["elixir", 0.3, 1, 1]]},
+		"fine": [["health_potion", 14, 4, 8], ["warriors_draught", 7, 1, 2], ["keen_eye", 7, 1, 2], ["purse_small", 12, 1, 3], ["purse_moderate", 12, 1, 1], ["purse_big", 4, 1, 1], ["jeweled_brooch", 8, 1, 2], ["gem", 3, 1, 1], ["dye_ember", 2.5, 1, 1], ["dye_frost", 2.5, 1, 1], ["dye_midnight", 2.5, 1, 1], ["prismatic_core", 0.4, 1, 1], ["elixir", 0.3, 1, 1]]},
 	"tomb_box": {"dungeon": "tomb", "plenty": [["sunsteel_ore", 11, 10, 20], ["turquoise", 8, 8, 14], ["obsidian_shard", 8, 7, 12], ["sunstone", 8, 6, 10], ["ironpalm_log", 8, 10, 18], ["bloodwood_log", 7, 7, 12], ["petrified_log", 7, 6, 10], ["ember_aloe", 7, 8, 14], ["ghost_orchid", 7, 6, 10], ["sun_lotus", 7, 5, 9], ["worm_tooth", 5, 3, 6], ["gilded_shell", 5, 2, 4], ["sunbleached_charm", 6, 5, 10]],
-		"fine": [["greater_potion", 13, 3, 6], ["greater_tonic", 8, 3, 6], ["sunfire_tonic", 6, 1, 2], ["stoneblood", 6, 1, 2], ["purse_moderate", 11, 1, 3], ["purse_big", 11, 1, 1], ["purse_huge", 1.5, 1, 1], ["riddle_stone", 7, 2, 4], ["cracked_canopic", 7, 1, 3], ["lapis_scarab", 4, 1, 1], ["gem", 7, 1, 2], ["elixir", 0.5, 1, 1]]},
+		"fine": [["greater_potion", 13, 3, 6], ["greater_tonic", 8, 3, 6], ["sunfire_tonic", 6, 1, 2], ["stoneblood", 6, 1, 2], ["purse_moderate", 11, 1, 3], ["purse_big", 11, 1, 1], ["purse_huge", 1.5, 1, 1], ["riddle_stone", 7, 2, 4], ["cracked_canopic", 7, 1, 3], ["lapis_scarab", 4, 1, 1], ["gem", 3, 1, 1], ["elixir", 0.5, 1, 1]]},
 }
 const SECOND := 0.25     ## chance of another "fine" place
 const TWIN := 0.12       ## chance of another sticker

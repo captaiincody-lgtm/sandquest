@@ -160,6 +160,9 @@ func check_life() -> void:
 			check(menu._root.find_child("Cookfire", true, false) != null, "Cooking opens recipes")
 			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "cooking").size(), "Only meals on the cooking page")
 			continue
+		if id == "carpentry":
+			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "carpentry").size(), "Carpentry lists its boards")
+			continue
 		var view = menu._root.find_child("GatherStudy", true, false)
 		view.set_process(false)
 		check(view.skill == id and view.hero.anim == Life.ALL[id].anim, id + " tool")
@@ -549,13 +552,13 @@ func check_cauldron() -> void:
 	press_button("Quick brew")
 	await layout("batch complete")
 	check(Hero.count("sageleaf") == 3 and Hero.count("slime_gel") == 0 and Hero.count(tonic.out) == 3, "Batch uses up its ingredients")
-	check(Game.p.life.alchemy.exp == 27 and menu._batch == 1, "Batch XP and reset")
+	check(Game.p.life.alchemy.exp == 54 and menu._batch == 1, "Batch XP and reset")
 	before = Game.p.duplicate(true)
 	menu._brew(tonic)
 	check(Game.p == before, "Missing ingredient consumed remaining sage")
 	menu._root.find_child("Recipe_health_potion", true, false).pressed.emit()
 	press_button("Quick brew")
-	check(Game.p.life.foraging == {"lv":2,"exp":9} and Game.p.life.alchemy.exp == 33, "Separate XP tracks")
+	check(Game.p.life.foraging == {"lv":2,"exp":9} and Game.p.life.alchemy.exp == 66, "Separate XP tracks")
 	check(Hero.count("health_potion") == 4 and Hero.count("sageleaf") == 0, "Stack single potion")
 	menu._root.find_child("Trade_foraging", true, false).pressed.emit()
 	check(menu._root.find_child("GatherStudy", true, false) != null, "Return to gathering")

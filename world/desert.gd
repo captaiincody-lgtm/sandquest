@@ -11,6 +11,7 @@ func build() -> void:
 	_bones()
 	_lookout()
 	_porch()
+	_furrows()
 	_scatter()
 
 # ---------- Shared shapes ----------
@@ -212,6 +213,39 @@ func _bones() -> void:
 	w.pillar(79.5, -110.6, 1.9, y - 1, y + 2.4)
 	w.harden(b)
 	w.add_child(b.node())
+
+## Scorchmaw's ground: glass where the sand melted, ribs of things that came too close, and vents that still glow.
+func _furrows() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("furrows")
+	for i in 16:
+		var a := i * TAU / 16 + 0.15
+		var d: float = q.r * (0.9 + 0.1 * (i % 3))
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 3.2: continue
+		var y := h(x, z)
+		if i % 2: # horns of glass
+			for k in 3: b.add("redrock", Shapes.cyl(0.55 - k * 0.12, 0.08, 2.0 + fmod(i * 1.7, 2.2) - k * 0.5, 5), x + k * 0.5, y - 0.3, z + (k - 1) * 0.6, a, 0.25 * (k - 1), 0.3)
+			b.add("ember", Shapes.cyl(0.8, 0.5, 0.08, 7), x + 0.3, y - 0.02, z)
+			w.pillar(x + 0.3, z, 0.7, y - 1, y + 2)
+		else:
+			for s in [-1, 1]: for k in 4: b.add("bone", Shapes.cyl(0.24 - k * 0.04, 0.2 - k * 0.04, 0.9, 6), x + s * (1.3 - k * k * 0.1), y - 0.2 + k * 0.78, z, 0, 0, -s * k * 0.28)
+			b.add("bone", Shapes.blob(0.5, 0.8, 0), x, y + 0.1, z + 0.8)
+			w.pillar(x, z, 1.1, y - 1, y + 2)
+	for i in 7:
+		var a := i * 2.4
+		var x: float = q.x + cos(a) * (6.0 + i)
+		var z: float = q.z + sin(a) * (6.0 + i)
+		b.add("redrock", Shapes.cyl(0.9, 0.55, 0.3, 7), x, h(x, z) - 0.12, z, a).add("ember", Shapes.cyl(0.5, 0.5, 0.05, 7), x, h(x, z) + 0.17, z, a)
+	w.harden(b)
+	w.add_child(b.node())
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#ff6a3a")
+	glow.omni_range = 18
+	glow.light_energy = 0.8
+	glow.position = Vector3(q.x, h(q.x, q.z) + 2.5, q.z)
+	w.add_child(glow)
 
 ## A fallen watchtower. Hop up the rubble to the chest.
 func _lookout() -> void:

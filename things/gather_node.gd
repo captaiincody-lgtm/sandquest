@@ -20,7 +20,7 @@ func _init(k: String) -> void:
 	reach = 4.2 if skill == "fishing" else 2.1
 	dot = Color(spec.get("dot", DOTS[skill]))
 
-func label() -> String: return Life.prompt(kind)
+func label() -> String: return Life.prompt(kind, rich)
 func label_height() -> float: return 1.2 if skill in ["fishing", "foraging"] else 2.6
 
 func _ready() -> void:
@@ -137,23 +137,34 @@ func _timber(by: Vector3) -> void:
 func finish() -> void:
 	reward()
 	var sec: float = spec.respawn * randf_range(0.9, 1.2)
-	Net.took(key, sec, Game.player.global_position)
-	use_up(sec, Game.player.global_position)
+	var better := randf() < Life.rich(Game.p.life[skill].lv)
+	Net.took(key, sec, Game.player.global_position, better)
+	use_up(sec, Game.player.global_position, better)
+	if randf() < Life.wakes: Net.rouse(kind, Game.player.global_position.lerp(global_position, 0.5))
 func reward() -> void:
 	var l := spec
 	var p := Game.player
-	var n := 2 if randf() < Life.double(Game.p.life[skill].lv) else 1
+	var lv: int = Game.p.life[skill].lv
+	var times := Life.RICH if rich else 1
+	var n := Life.harvest(lv, l.need) * times
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
 	Loot.drop(_catch(n, at) if skill == "fishing" else (Gems.pick() if l.has("gems") and randf() < Gems.GEODE else l.item), _haul if skill == "fishing" else n, at, true)
 	if skill == "mining": Gems.find(Gems.MINE, at)
-	Hero.gain_life(skill, l.exp)
-	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)
+	if l.get("item", "") in Items.RAW:
+		var g := maxi(int(rich), Life.grade(lv, l.need, 4.0 if rich else 1.0))
+		if g:
+			Loot.drop(l.item, 1, at, true, g)
+			Game.pop(p.global_position + Vector3.UP * 2.7, Items.title({"id": l.item, "plus": g}), Color("#ffe08a") if g == 1 else Color("#ffb0f4"), 1.0)
+	Hero.gain_life(skill, l.exp * times)
+	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp * times, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)
 	Sfx.play("gather")
 	Game.fx.burst(global_position + Vector3.UP * 0.8, l.chips, 18)
-func use_up(sec: float, from: Vector3) -> void:
+func use_up(sec: float, from: Vector3, better := false) -> void:
+	_next = int(better)
 	ready_to_use = false
 	back_at = Game.time + sec
 	_spent.visible = true
+	if _shine: _shine.visible = false
 	if skill == "lumberjacking" and from.is_finite(): _timber(from)
 	else: _live.visible = false
 	if skill in ["mining", "lumberjacking"]: _shape.set_deferred("disabled", true)
@@ -163,7 +174,7 @@ func _wait(until: float) -> void: Game.after(until - Game.time, func(): if back_
 var _haul := 1
 ## Lands a fish: which kind, how long it is, and how many meals it makes. Returns its item.
 func _catch(n: int, at: Vector3) -> String:
-	var rare: bool = randf() < Life.RARE_CATCH * (1.0 + Game.stats.find / 100.0)
+	var rare: bool = rich or randf() < Life.RARE_CATCH * (1.0 + Game.stats.find / 100.0)
 	var item: String = spec.rare if rare else spec.item
 	var k := (randf() + randf()) / 2.0 # most are middling
 	if randf() < 0.05: k = randf_range(1.0, 1.25) # a monster
@@ -189,7 +200,54 @@ func _regrow() -> void:
 	reset()
 	create_tween().tween_property(_live, "scale", standing.get_scale() if skill == "lumberjacking" else Vector3.ONE, 0.3).from(Vector3.ONE * 0.01)
 
+var _next := -1          ## what grows back: 1 for Superior, 0 for ordinary
+var _shine: Node3D
+## The Superior kind is bigger, glitters, and has a ring of light around it.
+func enrich(on: bool) -> void:
+	rich = on
+	scale = Vector3.ONE * (1.22 if on else 1.0)
+	if on and not _shine:
+		_shine = shine(0.9 if skill == "fishing" else 1.25, 0.6 if skill in ["fishing", "foraging"] else 2.2)
+		add_child(_shine)
+	if _shine: _shine.visible = on
+	if on and _shine: for c in _shine.get_children(): if c is CPUParticles3D: c.emitting = true
+static func shine(wide: float, tall: float) -> Node3D:
+	var out := Node3D.new()
+	var ring := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = wide
+	t.outer_radius = wide + 0.13
+	t.rings = 20
+	t.ring_segments = 3
+	ring.mesh = t
+	ring.scale.y = 0.2
+	ring.position.y = 0.12
+	ring.material_override = Fx.flat(Color("#ffe08a"))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.add_child(ring)
+	var p := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.3
+	quad.material = Flair._paint(Flair.picture("sparkle", Color("#ffe08a")))
+	p.mesh = quad
+	p.amount = 9
+	p.lifetime = 1.5
+	p.direction = Vector3.UP
+	p.spread = 10.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 0.9
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(wide, tall * 0.5, wide)
+	p.position.y = tall * 0.55
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	out.add_child(p)
+	return out
+
 func reset() -> void:
+	# The first of the day comes out the same on every computer in the party. After that, whoever harvests it settles the next.
+	enrich(_next == 1 if _next >= 0 else absi(hash("%s %d" % [key, Net.soil])) % 1000 < 40)
+	_next = -1
 	ready_to_use = true
 	_live.visible = true
 	_live.position.y = 0.0

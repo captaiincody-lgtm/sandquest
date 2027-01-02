@@ -15,6 +15,7 @@ var forge: OmniLight3D
 var solid := StaticBody3D.new()
 var small := StaticBody3D.new()
 var brush: Brush
+var home: Home           ## the house, on the homestead
 var grove := Grove.new()
 var _foliage: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
@@ -43,6 +44,7 @@ func build() -> void:
 		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb}[WorldMap.CAVE.look].new()
 		delve = Delve.new()
 	elif WorldMap.id == "sunscar": Desert.new(self).build()
+	elif WorldMap.id == "homestead": Homestead.new(self).build()
 	else:
 		_road_edges()
 		_town()
@@ -70,6 +72,7 @@ func enter() -> void:
 	if cave: mood.inside = 1.0
 	if weather: weather.reset()
 	if brush: brush.reset()
+	if home: home.refresh()
 	_on_setting("")
 
 func _on_setting(_k: String) -> void:
@@ -614,7 +617,7 @@ func _scatter() -> void:
 			continue
 		grove.plant(kinds["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")], Transform3D(b, Vector3(x, y, z)), pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 	# Second pass: the outer wilds, and Duskwood's crowded pines
-	var arenas := [WorldMap.region("moonhowl"), WorldMap.region("cinder")]
+	var arenas := [WorldMap.region("moonhowl"), WorldMap.region("cinder"), WorldMap.region("greenway")]
 	var trunks := {} # occupied 3.4 m cells, so trees keep their distance
 	for i in 2600:
 		var x := r(-150, 150)
@@ -669,6 +672,7 @@ func _plant() -> void:
 		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood", "dune"]: continue
 		if y < WorldMap.WATER - 0.12 or WorldMap.slope(x, z) > 0.68: continue
 		if Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6: continue
+		if WorldMap.id == "homestead" and absf(x) < 21 and z > -15 and z < 22: continue # the house goes here
 		# Shared noise groups flowers into drifts and leaves clearings in the woods.
 		var patch := WorldMap.noise(x * 0.16, z * 0.16)
 		var roll := rng.randf()
@@ -760,7 +764,7 @@ func populate() -> void:
 		brush = Rubble.new()
 		add_child(brush)
 		return delve.furnish()
-	_place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
+	if WorldMap.SMITH_ID: _place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	brush = Brush.new()
 	add_child(brush)
@@ -768,6 +772,7 @@ func populate() -> void:
 		var spot := DigSpot.new(kind)
 		_list(spot, "d%s%d" % [kind, i])
 		_place(spot, Vector3.ZERO)
+	if WorldMap.id == "homestead": Homestead.new(self).furnish()
 
 var _patches := {}            ## what can be gathered, by the name the whole party knows it by
 func _list(n: Thing, key: String) -> void:
@@ -784,6 +789,6 @@ func _place(n: Node3D, pos: Vector3) -> void:
 	things.append(n)
 
 func _process(delta: float) -> void:
-	if cave: return
+	if cave or not forge: return
 	forge.light_energy = 2.4 + sin(Game.time * 13) * 0.25 + sin(Game.time * 7.3) * 0.3
 	if Game.fx and randf() < delta * 6: Game.fx.burst(_smoke_at, ["#8a8590", "#a9a4ad"], 1, {"grav": -2.0, "speed": 0.4, "up": 1.0, "size": 0.35, "life": 2.2})

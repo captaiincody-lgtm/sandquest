@@ -2,7 +2,7 @@ extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
 signal improved ## your level or what you wear changed
 const AURA := 40.0 ## how near a friend has to be for your party skills to reach each other
-const BAG_SLOTS := 100 ## in each tab: equipment, consumables, valuables and cosmetics
+const BAG_SLOTS := 150 ## in each tab: equipment, consumables, valuables and cosmetics
 
 func exp_need(lv: int) -> int: return roundi(100.0 * pow(lv, 1.55))
 
@@ -132,7 +132,7 @@ func owns(id: String) -> bool: return count(id) > 0 or (Game.p.equip.values() + 
 
 func count(id: String) -> int:
 	var t := 0
-	for b in Game.p.bag: if b.id == id: t += b.n
+	for b in Game.p.bag: if b.id == id and (not b.get("plus", 0) or id not in Items.RAW): t += b.n # better materials are kept apart
 	return t
 
 func has_mats(m: Dictionary) -> bool: return m.keys().all(func(id): return count(id) >= m[id])
@@ -199,6 +199,11 @@ func unequip(slot: String) -> void:
 	changed()
 
 ## Uses up one of something. Returns false, and keeps it, if it would do nothing.
+## Turns better materials into ordinary ones.
+func work_down(inst: Dictionary, n := 1) -> bool:
+	if inst.id not in Items.RAW or not inst.get("plus", 0) or (full(inst.id) and find({"id": inst.id}) == null): return false
+	if not remove_item(inst, n): return false
+	return add_item(inst.id, n * Items.WORTH[inst.plus])
 func use_item(inst: Dictionary) -> bool:
 	var d: Dictionary = Items.ALL[inst.id]
 	var p := Game.p

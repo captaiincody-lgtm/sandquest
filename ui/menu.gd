@@ -1,7 +1,7 @@
 class_name Menu extends Control
 ## The Tab menu and the blacksmith. Pages are rebuilt whenever something changes.
 signal quit_requested
-const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "stickers": "Stickers", "map": "Map", "party": "Party", "settings": "Settings"}
+const PAGES := {"equipment": "Equipment", "inventory": "Inventory", "skills": "Skills", "life": "Life", "bestiary": "Bestiary", "stickers": "Stickers", "deeds": "Achievements", "map": "Map", "party": "Party", "settings": "Settings"}
 const SHOP := {"upgrade": "Upgrade weapon", "sockets": "Sockets", "armor": "Buy armor", "sell": "Sell"}
 const STALL := {"stock": "Buy", "sell": "Sell"} ## merchants and alchemists
 const LEFT := ["eyes", "neck", "cape", "main", "gloves", "ring1", "ring2"]
@@ -45,6 +45,13 @@ func _ready() -> void:
 	Game.haul_opened.connect(func(h):
 		queue.haul = h
 		open("haul"))
+	Game.house_opened.connect(func(spot):
+		HousePage.at(spot)
+		open("house"))
+	Game.craft_opened.connect(func(skill):
+		page = "life"
+		_trade = skill
+		open())
 	Game.met.connect(func(peer): # a minus is a trade both of you have agreed to
 		company.peer = absi(peer)
 		open("trade" if peer < 0 else "friend"))
@@ -121,6 +128,9 @@ func _input(e: InputEvent) -> void:
 
 func _process(_d: float) -> void:
 	if not visible: return
+	if _stale and mode == "house":
+		_stale = false
+		render()
 	if _stale and mode == "menu" and page == "party" and not get_viewport().gui_get_focus_owner() is LineEdit: render()
 	if (mode == "menu" and page == "equipment") or (mode == "shop" and shop == "armor" and not _candidate.is_empty()):
 		_preview_motion(_d)
@@ -158,7 +168,7 @@ func render() -> void:
 	var on := page if mode == "menu" else (shop if mode == "shop" else mode)
 	var nav := Kit.row([], 3)
 	var side_pad := 8 if mode == "menu" else 13
-	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "stickers":"sticker_book", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
+	var emblems := {"equipment":"iron_helm", "inventory":"leather_quiver", "skills":"frost_nova", "life":"sageleaf", "bestiary":"worn_tome", "stickers":"sticker_book", "deeds":"trophy", "map":"wayfarer_charm", "party":"traveler_cape", "settings":"mining", "upgrade":"training_sword", "armor":"iron_cuirass", "sell":"coin_2", "stock":"health_potion", "sockets":"cut_ruby"}
 	for k in tabs:
 		var b := Kit.button(tabs[k] + ("  +%d" % Game.p.sp if k == "skills" and Game.p.sp else ""), go.bind(k))
 		b.icon = load("res://assets/icons/%s.png" % emblems[k])
@@ -171,11 +181,11 @@ func render() -> void:
 		nav.add_child(b)
 	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
 	if mode == "box": nav.add_child(Kit.title("  Material Box", 22, Kit.HOT))
-	var heads := {"dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
+	var heads := {"house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
 	if heads.has(mode): nav.add_child(Kit.title(heads[mode], 22, Kit.HOT))
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
-	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
+	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("Three holes is my limit. After that it's mostly holes.", gems.sockets())}
 	var pad := MarginContainer.new()
 	for m in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + m, 16)
 	pad.add_child(Kit.grow(bodies[on].call(), true))
@@ -826,6 +836,10 @@ func _supply_details(id: String, plus := 0) -> Control:
 		rows.append(Kit.row([Kit.gap(), Kit.primary("Open" if item.has("purse") else "Drink", act(_consume.bind(id, plus)), count == 0)]))
 	else:
 		rows.append(Kit.label(Items.describe(id, plus),20,Kit.DIM,true))
+		if plus and id in Items.RAW:
+			var one := Kit.button("Work one down", act(func(): if Hero.work_down(inst): Sfx.play("chop")), count == 0)
+			var all := Kit.button("All of them", act(func(): if Hero.work_down(inst, count): Sfx.play("chop")), count == 0)
+			rows.append(Kit.row([Kit.label("%d ordinary each" % Items.WORTH[plus], 20, Kit.JADE), Kit.gap(), one, all]))
 		if Game.p.fish.has(id): rows.append(Kit.label("Caught %d. Your biggest is %d cm" % [Game.p.fish[id].n, Game.p.fish[id].best], 20, Kit.HOT))
 		if not item.has("element"): rows.append_array(_materials(item.get("rare_of", id)))
 		else: rows.append(Kit.label("%s. %s" % [Gems.ELEMENTS[item.element].ail, Gems.ELEMENTS[item.element].does], 20, Gems.ink(item.element), true))
@@ -1028,23 +1042,48 @@ func _skill_card(id: String, res: String) -> Control:
 # ---------- Life skills ----------
 var _trade := "lumberjacking"
 
+## Every life skill at a glance, grouped by kind: a picture, your level, and how far along it is. Hover for the numbers.
+func _skills_panel() -> Control:
+	var kids := []
+	var total := 0
+	for g in Life.GROUPS:
+		kids.append(Kit.title(g, 18, Kit.HOT))
+		var cells := []
+		for k in Life.GROUPS[g]:
+			var data: Dictionary = Game.p.life[k]
+			var target := Life.need(data.lv)
+			total += data.lv
+			var pick := func():
+				_trade = k
+				_choose_brew(_first_recipe(k))
+				Sfx.play("click")
+				render()
+			var level := Kit.label(str(data.lv), 30, Kit.HOT if k == _trade else Kit.INK)
+			level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var bar := ProgressBar.new()
+			bar.max_value = target
+			bar.value = data.exp
+			bar.show_percentage = false
+			bar.custom_minimum_size.y = 6
+			bar.mouse_filter = MOUSE_FILTER_IGNORE
+			bar.add_theme_stylebox_override("background", Kit.box(Kit.DARK, Color.TRANSPARENT, 0, 0, 0))
+			bar.add_theme_stylebox_override("fill", Kit.box(Color("#5faf6a"), Color.TRANSPARENT, 0, 0, 0))
+			var card := Tile.make(Kit.col([Kit.row([Kit.icon(Life.ALL[k].get("icon", k), 32), Kit.grow(level)], 4), bar], 4), pick, k == _trade, Kit.BG3 if k == _trade else Kit.BG2, Color.TRANSPARENT, 6)
+			card.name = "Trade_" + k
+			card.custom_minimum_size.x = 96
+			card.tooltip_text = "%s, level %d\n%d / %d XP\n%d XP to go" % [Life.ALL[k].name, data.lv, data.exp, target, target - data.exp]
+			cells.append(card)
+		kids.append(Kit.grid(cells, 3, 6))
+	kids.append(Kit.grow(Control.new(), true))
+	var now: Dictionary = Game.p.life[_trade]
+	kids.append(Kit.panel(Kit.col([Kit.row([Kit.label(Life.ALL[_trade].name, 21, Kit.HOT), Kit.gap(), Kit.label("Lv. %d" % now.lv, 20)]), Kit.meter(float(now.exp) / Life.need(now.lv), Color("#498557"), "%d / %d XP" % [now.exp, Life.need(now.lv)])], 3), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 6)))
+	kids.append(Kit.panel(Kit.row([Kit.label("Total level", 20, Kit.DIM), Kit.gap(), Kit.label(str(total), 26, Kit.HOT)]), Kit.box(Kit.DARK, Kit.BRASS, 2, 10, 4)))
+	var out := Kit.panel(Kit.col(kids, 7), Kit.frame(Kit.BG, Kit.LINE, 10, 8))
+	out.custom_minimum_size.x = 326
+	return out
+
 func _life() -> Control:
-	var cards := []
-	for k in Life.ALL:
-		var data: Dictionary = Game.p.life[k]
-		var target := Life.need(data.lv)
-		var heading := Kit.row([Kit.label(Life.ALL[k].name, 22), Kit.gap(), Kit.label("Lv. %d" % data.lv, 19, Kit.HOT)])
-		var xp := Kit.meter(float(data.exp) / target, Color("#498557"), "%d / %d XP" % [data.exp, target])
-		var pick := func():
-			_trade = k
-			_choose_brew(_first_recipe(k))
-			Sfx.play("click")
-			render()
-		var card := Tile.make(Kit.row([Kit.icon(Life.ALL[k].get("icon", k), 36), Kit.grow(Kit.col([heading, xp], 2))]), pick, k == _trade, Kit.BG3 if k == _trade else Kit.BG2)
-		card.name = "Trade_" + k
-		cards.append(card)
-	var list := Kit.col(cards, 6)
-	list.custom_minimum_size.x = 280
+	var list := _skills_panel()
 	if _trade == "agility": return Kit.row([list, Kit.grow(_agility())], 12)
 	if _trade == "gemcutting": return Kit.row([list, Kit.grow(gems.cutting())], 12)
 	if not Life.ALL[_trade].has("node"): return Kit.row([list, Kit.grow(_cauldron())], 12)
@@ -1065,10 +1104,13 @@ func _life() -> Control:
 	for pair in [["Gather time", "%.2f s" % art.duration], ["XP per gather", "+%d" % l.exp], ["Gathers to level", str(ceili(float(left)/l.exp))]]:
 		rows.append(Kit.row([Kit.label(pair[0], 20, Kit.DIM), Kit.gap(), Kit.label(pair[1], 21)]))
 	rows.append(Kit.title("Next level", 19, Kit.HOT))
-	for pair in [["Speed bonus", Life.speed(s.lv)-1, Life.speed(s.lv+1)-1], [bonus, Life.double(s.lv), Life.double(s.lv+1)]]:
-		var value := "%d%%" % roundi(pair[1]*100)
-		var next := "%d%%" % roundi(pair[2]*100)
+	for pair in [["Speed bonus", Life.speed(s.lv)-1, Life.speed(s.lv+1)-1], [bonus, Life.double(s.lv), Life.double(s.lv+1)], ["Or three", Life.double(s.lv)*Life.triple(s.lv), Life.double(s.lv+1)*Life.triple(s.lv+1)], ["A Superior find", Life.superior(s.lv), Life.superior(s.lv+1)], ["A Perfect find", Life.perfect(s.lv), Life.perfect(s.lv+1)]]:
+		if _trade == "fishing" and pair[0].begins_with("A "): continue
+		var value := ("%d%%" if pair[1] >= 0.1 or pair[1] == 0 else "%.1f%%") % (pair[1]*100)
+		var next := ("%d%%" if pair[2] >= 0.1 or pair[2] == 0 else "%.1f%%") % (pair[2]*100)
 		rows.append(Kit.row([Kit.label(pair[0], 19, Kit.DIM), Kit.gap(), Kit.label(value, 20), Kit.label(">", 18, Kit.DIM), Kit.label(next, 20, Kit.JADE)]))
+	rows.append(Kit.label("Those are for the easiest: %s. Harder ones start lower, and everything you've outgrown goes faster." % l.node.to_lower(), 17, Kit.DIM, true))
+	rows.append(Kit.label("Golden nodes are Superior and give triple. And every so often, one gets up.", 17, Kit.HOT, true))
 	return Kit.row([list, Kit.panel(scene), Kit.grow(Kit.panel(Kit.scroll(Kit.col([Kit.col(rows, 9), Kit.title("Everything you can work on", 19, Kit.HOT), _tiers(_trade, s.lv)], 9), "tiers"), null))], 12)
 
 ## Agility isn't worked at a node: it comes from running courses.
@@ -1115,7 +1157,8 @@ func _yield_limit(recipe: Dictionary) -> int:
 
 func _brew_block(r: Dictionary, n: int) -> String:
 	if Game.p.life[r.skill].lv < r.level: return "Requires %s level %d" % [Life.ALL[r.skill].name, r.level]
-	if n < 1 or n > _yield_limit(r): return "Missing ingredients"
+	if r.skill == "carpentry" and not House.at_bench("carpentry"): return "Go to a carpentry table. There's one in Greenhollow"
+	if n < 1 or n > _yield_limit(r): return "Missing materials" if r.skill == "carpentry" else "Missing ingredients"
 	if not Hero.full(r.out) or Hero.find({"id":r.out}) != null: return ""
 	var costs := _costs(r, n)
 	for id in costs:
@@ -1149,19 +1192,22 @@ func _cauldron() -> Control:
 	var limit := _yield_limit(r)
 	_batch = clampi(_batch, 1, maxi(1, limit))
 	var cook := _trade == "cooking"
+	var saw := _trade == "carpentry"
+	var many: int = r.get("n", 1)
 	var plain := 2 if _rare else 0
 	var best := 3 if _rare else 1
-	var head := Kit.col([Kit.title(Items.title({"id": r.out, "plus": plain}), 24, Kit.HOT), Kit.label(Items.describe(r.out, plain), 19, Kit.INK, true), Kit.label("%s: %s" % [Items.QUALITY["food" if cook else "brew"][best], Items.describe(r.out, best)], 18, Kit.JADE, true)], 2)
+	var head := Kit.col([Kit.title(Items.title({"id": r.out, "plus": plain}), 24, Kit.HOT), Kit.label(Items.describe(r.out, plain), 19, Kit.INK, true), Kit.label("Makes %d at a time" % many if saw else "%s: %s" % [Items.QUALITY["food" if cook else "brew"][best], Items.describe(r.out, best)], 18, Kit.JADE, true)], 2)
 	if _game: return Kit.row([shelf, Kit.grow(Kit.panel(Kit.col([head, _game, Kit.row([Kit.gap(), Kit.button("Stop", act(func(): _game = null))])], 12)))], 12)
-	var art: Control = preload("res://ui/cookfire.gd").new(r.out, _made > 0) if cook else preload("res://ui/cauldron.gd").new(r.out, _made > 0)
+	var art: Control = preload("res://ui/item_study.gd").new(r.out, _made > 0) if saw else preload("res://ui/cookfire.gd").new(r.out, _made > 0) if cook else preload("res://ui/cauldron.gd").new(r.out, _made > 0)
 	var craft: String = Life.ALL[_trade].name
 	var blocked := _brew_block(r, _batch)
 	var amounts := Kit.row([Kit.label("Uses", 19, Kit.DIM), Kit.grow(_mats_wrapped(_costs(r, _batch)))], 10)
-	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d %s XP" % [r.exp*_batch, craft], 19, Kit.JADE)], 7)
+	var controls := Kit.row([Kit.label("Batch", 20, Kit.DIM), Kit.button("-", act(_set_batch.bind(_batch-1)), _batch == 1), Kit.label("%d" % _batch, 23), Kit.button("+", act(_set_batch.bind(_batch+1)), _batch >= limit), Kit.button("Max", act(_set_batch.bind(limit)), _batch >= limit), Kit.gap(), Kit.label("+%d %s XP" % [roundi(r.exp*_batch*(1.0 + House.bonus(_trade))), craft], 19, Kit.JADE)], 7)
 	var verb: String = Life.ALL[_trade].verb
 	var quick := Kit.button("Quick " + verb.to_lower(), act(_brew.bind(r, plain)), blocked != "")
 	quick.tooltip_text = "Skip the minigame for an ordinary batch"
-	var go_ := Kit.primary(verb, _play.bind(r), blocked != "")
+	quick.visible = not saw
+	var go_ := Kit.primary(verb, act(_brew.bind(r)) if saw else _play.bind(r), blocked != "")
 	go_.name = "Craft"
 	var content := [head, art, amounts]
 	if fish:
@@ -1170,7 +1216,7 @@ func _cauldron() -> Control:
 			_rare = not _rare
 			_made = 0
 			Sfx.play("click")))], 8))
-	content.append_array([controls, Kit.row([Kit.label(blocked, 19, Kit.BAD) if blocked and not _made else (Kit.label("%s %d %s" % ["Cooked" if cook else "Brewed", _made, Items.title({"id": r.out, "plus": _made_plus})], 20, Kit.HOT) if _made else null), Kit.gap(), quick, go_], 10)])
+	content.append_array([controls, Kit.row([Kit.label(blocked, 19, Kit.BAD) if blocked and not _made else (Kit.label("%s %d %s" % ["Made" if saw else ("Cooked" if cook else "Brewed"), _made * many, Items.title({"id": r.out, "plus": _made_plus})], 20, Kit.HOT) if _made else null), Kit.gap(), quick, go_], 10)])
 	return Kit.row([shelf, Kit.grow(Kit.panel(Kit.scroll(Kit.col(content, 11))))], 12)
 
 func _mats_wrapped(m: Dictionary) -> Control:
@@ -1212,15 +1258,15 @@ func _brew(r: Dictionary, plus := 0, score := 0.0) -> void:
 	if _brew_block(r, _batch): return
 	var costs := _costs(r, _batch)
 	Hero.take_mats(costs)
-	if not Hero.add_item(r.out, _batch, plus):
+	if not Hero.add_item(r.out, _batch * r.get("n", 1), plus):
 		for id in costs: Hero.add_item(id, costs[id])
 		Sfx.play("deny")
 		return
 	_made = _batch
 	_made_plus = plus
 	_batch = 1
-	Hero.gain_life(r.skill, roundi(r.exp*_made * (1.0 + 0.25 * score)))
-	Sfx.play("drink")
+	Hero.gain_life(r.skill, roundi(r.exp*_made * (1.0 + 0.25 * score + House.bonus(r.skill))))
+	Sfx.play("chop" if r.skill == "carpentry" else "drink")
 
 # ---------- Bestiary ----------
 func _bestiary() -> Control:
@@ -1263,8 +1309,8 @@ func _bestiary() -> Control:
 	if b.get("superior", 0): kids.insert(5, Kit.label("%d of those were Superior" % b.superior, 19, Kit.HOT))
 	var drops := []
 	for d in m.drops: drops.append([d.id, "%d%%" % roundi(d.rate * 100), ""])
-	drops.append([Outfits.fit(m.rare), "1 in %d" % roundi(1 / Monsters.RARE_RATE), "Rare"])
-	drops.append([Outfits.fit(m.superRare), "1 in %d" % roundi(1 / Monsters.SUPER_RATE), "Super rare"])
+	drops.append([Outfits.fit(m.rare), "1 in %d" % roundi(1 / Monsters.RARE_RATE / Monsters.luck_of(beast)), "Rare"])
+	drops.append([Outfits.fit(m.superRare), "1 in %d" % roundi(1 / Monsters.SUPER_RATE / Monsters.luck_of(beast)), "Super rare"])
 	for d in drops:
 		var found: int = b.found.get(Items.ALL[d[0]].get("kin", d[0]), 0)
 		var f := Kit.label("Found %d" % found if found else "Not found", 19, Kit.DIM)
@@ -1272,7 +1318,9 @@ func _bestiary() -> Control:
 		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		kids.append(tipped(Kit.panel(Kit.row([Kit.icon(d[0]), Kit.grow(Kit.row([_item_label({"id": d[0]}), Kit.label(d[2], 18, Kit.DIM)])), Kit.label(d[1], 20), f])), {"id": d[0]}))
 	kids.append(Kit.panel(Kit.row([Kit.icon("ruby", 26), Kit.grow(Kit.label("A raw gem of any kind", 20)), Kit.label("%d%%" % roundi(100 - 100 * Gems.BOSS.reduce(func(k, q): return k * (1 - q), 1.0)) if m.has("boss") else "1 in %d" % roundi(1 / Gems.MOB), 19)]), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3)))
-	kids.append(Kit.label("1 in %d %ss is Superior: a level higher, another color, and three times the EXP, coins and drops." % [roundi(1 / Monsters.SUPERIOR_RATE), m.name.trim_prefix("The ")], 19, Kit.HOT, true))
+	if m.has("layers"): kids.append(Kit.label("About 1 in %d of the things you gather gets up as one of these, as strong as the node was hard. It has 3 to 5 layers. Empty its health, then work it like a node before it recovers. The last one leaves a pile of what it was made of, Superior pieces and %s XP." % [roundi(1 / Life.WAKES), " or ".join(Life.ALL.keys().filter(func(k): return Monsters.RISEN.has(k) and Monsters.RISEN[k][0] == beast).map(func(k): return Life.ALL[k].name))], 19, Kit.HOT, true))
+	elif beast in Spoils.ENCORES: kids.append(Kit.label("It only gets up after the last boss of Tier V is down. Beating it rolls the dungeon's chest again at %.1f times the odds, and it has a companion and two stickers of its own." % Spoils.ENCORE_CHEST, 19, Kit.HOT, true))
+	else: kids.append(Kit.label("1 in %d %ss is Superior: a level higher, another color, and three times the EXP, coins and drops." % [roundi(1 / Monsters.SUPERIOR_RATE), m.name.trim_prefix("The ")], 19, Kit.HOT, true))
 	if not m.has("boss"):
 		kids.append(Kit.title("Rare drop table", 19))
 		kids.append(Kit.label("Shared by every monster that isn't a boss.", 18, Kit.DIM))

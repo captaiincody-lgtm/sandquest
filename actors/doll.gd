@@ -41,7 +41,8 @@ const MOB_ANIMS := {"idle": ["", 0, 8, 6.0], "move": ["", 8, 10, 16.0], "attack"
 const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
 const NPCS := ["blacksmith", "sandsmith"]
 ## Monsters with a move of their own after the usual columns.
-const EXTRA_ANIMS := {"sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
+const DOWN := {"spent": ["", 29, 2, 0.0]}
+const EXTRA_ANIMS := {"ore_golem": DOWN, "treant": DOWN, "tidecrab": DOWN, "bloomkin": DOWN, "mimic": DOWN, "sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}
 const COLUMNS := {"wheel": 16, "base": 32, "water": 40, "tools": 40, "attack": 16, "thrust": 24, "sweep": 10, "swing": 40, "archery": 40, "blades": 40, "casting": 40, "fists": 40, "powder": 40, "martial": 32, "salvo": 24, "veil": 24, "brawl": 16}
 const DIR := "res://assets/sprites/player/"
 const FEET := 41.0 / 48.0 ## how far down the frame the feet are
@@ -285,6 +286,9 @@ func clear_marks() -> void:
 	if _marks: _marks.clear()
 
 func show_body(v: bool) -> void: _quad.visible = v
+
+## The color that fills in for the key color on node golems.
+func stain(c: Color) -> void: _mat.set_shader_parameter("stain", c)
 
 ## Shifts every color. Superior monsters use it.
 func turn_hue(a: float) -> void: _mat.set_shader_parameter("hue", a)

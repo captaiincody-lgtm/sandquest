@@ -52,6 +52,14 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Life skills** all follow that ladder: something new at levels 1, 3, 6 and 9 in the Hearthlands, and at 10, 13, 16 and 19 in the Sunscar. **Tab → Life** lists where everything is.
 
+Each level helps: you work faster, get two or three at once more often, and find **Superior** and **Perfect** logs, ore and plants, which sell for more or work down into 3 and 10 ordinary ones. Nodes you've outgrown gain the most. A node in a golden ring is Superior and gives triple.
+
+**Some things get up.** About 1 in 70 nodes turns into a monster when you take it: an Iron Golem, an Oak Treant, a Tidecrab, a Bloomkin or a Mimic, as strong as the node was hard. It has 3 to 5 layers. Empty its health and it slumps over. Work it with F before it recovers and a layer comes off, smaller and angrier each time. The last one leaves a pile of material, Superior pieces and XP.
+
+**Carpentry and the house.** The south gate of the Hearthlands leads to **Greenhollow**, a meadow where nothing fights you. Saw logs into boards at the carpentry table, mine fieldstone, and press F on the plans by the plot. The house has 13 parts, each needing materials, coins and a Carpentry level, handed in a bit at a time if you like. Then reface its floors, walls, beams and roofs in any of eight woods, and furnish 19 spots. A worktable at home teaches 25% more XP. The house belongs to whoever hosts: friends see it, walk round it and can hand things in, and it stays with the host when they leave.
+
+**Achievements**, under Tab, pay coins, titles and the odd sticker. Your title shows under your name, starting with your class. Some stickers dress up your nametag instead of adding an effect, and the Stickers and Achievements pages show you yours.
+
 **Fish** come in a random size. The longest third feed more people, 1 in 20 is a giant, and 6% are a rare cousin worth eight times as much. Your best sizes are kept on the Fishing page.
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
@@ -64,7 +72,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Armor types.** Magicians and thieves wear light armor, rangers and pirates medium, fighters heavy. Smiths stock a set for each, and chests only give you your own type. Dungeon sets have bonuses at three and five pieces. Rare armor from monsters comes in all three types as well, and you only find yours.
 
-**Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes, about a third of which hold a raw gem.
+**Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes, and 1 in 8 of those holds a raw gem.
 
 **Agility** comes from the Trial of the Pyramid, behind the pyramid's front door: stepping stones, drifting slabs, crumbling floors, swinging blades and boulders, with eight treasures on the way and a vault at the top. Run it as often as you like, alone or with your party. Higher Agility makes more traps miss you, in dungeons too, and puts more in the course's treasures.
 
@@ -96,7 +104,9 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **The rare drop table** is shared by every monster that isn't a boss: coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
 
-**The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit. **The Cinder Drake** (level 17) lives in Cinderfall Hollow, past the Old Quarry to the southeast. Bring friends, or come back from the desert.
+**The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit. **The Cinder Drake** (level 17) lives in Cinderfall Hollow, past the Old Quarry to the southeast. Bring friends, or come back from the desert. **Scorchmaw** (level 18), a red worm with horns, lives in the Red Furrows in the southeast of the Sunscar: it can only be hit while it's out of the sand.
+
+**Tier V has a second act.** Beat a dungeon's last boss there and something worse gets up, bigger and with new moves. Your chest is already yours, so you can run. Beat it for EXP, coins, a second roll of the chest at 2.5 times the odds, and a companion and stickers found nowhere else.
 
 **Merchants and alchemists** have stalls in both towns. Merchants buy anything and sell health and energy potions. Alchemists sell some of the potions you can brew.
 
@@ -104,9 +114,9 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Monsters** follow you a long way, and won't give up within 12 seconds of being hit unless you leave them far behind. Wolves, coyotes, direwolves and bears sprint after anyone who runs. Falling in battle costs 5 to 10% of the level's EXP and a few coins.
 
-**Gems** drop from any monster (1 in 80), bosses (39%), ore veins (1 in 80) and dig spots (1 in 26). Opals (holy) and onyxes (dark) are half as common as the rest and 75% stronger. No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
+**Gems** drop from any monster (1 in 80), bosses (39%), ore veins (1 in 240), Material Boxes now and then, and dig spots (1 in 26). Opals (holy) and onyxes (dark) are half as common as the rest and 75% stronger. No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
 
-**Sockets.** A blacksmith adds up to three to any weapon or piece of armor. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
+**Sockets.** A blacksmith adds up to three to any weapon or piece of armor, for 10 silver, 5 gold and 1 platinum plus ore. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
 
 | Gem | Element | What it leaves on a monster |
 | --- | --- | --- |
@@ -129,7 +139,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Tall grass** falls to any attack and gives Fiber, which Alchemy turns into Herbal Wraps.
 
-The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. **R** shows the first healing item in bag order and the combined count of all healing items.
+The portrait panel tracks health, class resource and XP. Gold on the health bar shows recent damage. A red skill cost means you need more resource, and a mint border flashes when a skill becomes ready. Potions on **R** and **T** share a two second wait. **R** shows the first healing item in bag order and the combined count of all healing items.
 
 The minimap faces north. The white arrow follows your character. Look for an anvil at the smith, a stall at a merchant, a flask at an alchemist, a turquoise stone at a waystone, crossed sticks over buried loot, a crown for a boss and an arch for a portal. Nearby chests and dig spots keep their discovery ranges.
 In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how the maps connect. Places you haven't found show a question mark. Follow the gold roads, use the compass for north and check the scale in the lower right as you zoom. The dungeon layout appears once you enter.
@@ -159,7 +169,7 @@ Select a slot and choose **Try** beside an item to compare your current gear wit
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
 At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
 
-Each inventory tab has its own 100 slots.
+Each inventory tab has its own 150 slots.
 
 In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
 
@@ -188,6 +198,11 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Companions | `actors/companion.gd` |
 | What a course is built from | `things/climbing.gd` |
 | Monsters, drops, mastery ranks | `data/monsters.gd` |
+| The house: parts, prices, woods, furniture, spots | `data/house.gd`. How it's built: `things/home.gd`. Its pages: `ui/house_page.gd` |
+| Achievements and titles | `data/deeds.gd`, `ui/deed_book.gd` |
+| Nametags | `ui/nametag.gd`, and `tag` in `data/stickers.gd` |
+| What gets up when you gather | `RISEN` in `data/monsters.gd`, layers in `actors/mob.gd`, working on one in `things/husk.gd` |
+| The boss after the last boss | `ENCORE` in `data/spoils.gd`, `_second_act` in `world/delve.gd` |
 | Life skills, level 10 nodes, brewing, buried treasure | `data/life.gd` |
 | A map's regions, spawns, chests, waystones, roads, portals, dungeon doors, land shape, sky | `world/maps/<map>.gd` |
 | A dungeon's rooms, monsters, traps, gates, goals, clock | `world/dungeons/<dungeon>.gd` |
@@ -255,6 +270,8 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 
 **Add a sticker:** an entry in `Stickers.ALL` and a 64 × 64 picture in `assets/stickers/`.
 
+**Add furniture:** an entry in `House.FURNISH`, its shape in `Home.piece` and its size in `Home.BULK`. Give it a `skill` and it's a worktable for that craft. The anvil and loom are waiting for theirs.
+
 **Add an item:** one entry in `items.gd` and an icon in `assets/icons/`. If it's gear, a folder in `assets/sprites/player/worn/` makes it show on the character.
 
 **Add a skill:** an entry in `Classes.SKILLS`, its id in the class's `skills` list, and for active skills a function of the same name in `actors/skills.gd`.
@@ -264,6 +281,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 ```
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
 godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counters and shop access in both towns
+godot --headless --fixed-fps 60 -- --playtest --news    checks achievements, nametags, what gets up, Scorchmaw, the second acts and the house
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection
 godot --headless --fixed-fps 60 -- --playtest --elements    checks damage, resistance and shared ailment animations

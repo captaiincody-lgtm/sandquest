@@ -151,10 +151,11 @@ func _world_labels() -> void:
 		var fight: bool = not m.state in ["idle", "walk"] or m.hp < m.def.hp
 		if m.def.has("boss"):
 			if m.fighting() and Combat.flat_dist(m.global_position, pp) < 45: _boss_bar(m)
+			elif Combat.flat_dist(m.global_position, pp) < 62 and WorldMap.inside(m.global_position) == WorldMap.inside(pp): _herald(m)
 			continue
 		if m.dormant(): continue
 		if WorldMap.inside(m.global_position) != WorldMap.inside(pp): continue
-		if Combat.flat_dist(m.global_position, pp) > (24.0 if fight else 11.0): continue
+		if Combat.flat_dist(m.global_position, pp) > (30.0 if fight else 24.0): continue
 		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow + m.air))
 		if s == null: continue
 		var d: int = m.def.level - Game.p.level
@@ -170,6 +171,12 @@ func _world_labels() -> void:
 			draw_rect(r, Color("#5a3440"))
 			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
 			_combat.enemy(self, m, r.position + Vector2(29, 10))
+			if m.def.has("layers"): # a pip for each layer that still has to come off
+				for i in m.def.layers:
+					var pip := Rect2(r.position + Vector2(29 - m.def.layers * 5 + i * 10, -32), Vector2(8, 8))
+					draw_rect(pip.grow(1), Kit.DARK)
+					draw_rect(pip, Color(m.def.color).lightened(0.2) if i < m.layers() else Kit.BG3)
+	_asking = Rect2()
 	for n in Game.things:
 		if n is Portal and n.visible and Combat.flat_dist(n.global_position, pp) < 24:
 			var s: Variant = screen(n.global_position + Vector3.UP * 6.9)
@@ -211,6 +218,7 @@ func _world_labels() -> void:
 			var w := _f.get_string_size(n.label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 56
 			s = Vector2(clampf(s.x, w / 2 + 8, size.x - w / 2 - 8), clampf(s.y, 40, size.y - 150))
 			var r := Rect2((s - Vector2(w / 2, 17)).round(), Vector2(w, 32))
+			_asking = r
 			draw_rect(r, Kit.LINE)
 			draw_rect(r.grow(-2), Kit.BG)
 			draw_rect(Rect2(r.position + Vector2(7, 6), Vector2(20, 20)), Kit.HOT)
@@ -274,7 +282,8 @@ static func friend_color(id: int) -> Color:
 
 ## Names over friends' heads, and their health down the left.
 func _friends() -> void:
-	var used: Array[Rect2] = []
+	var used: Array[Rect2] = [] # names keep clear of each other, and of what F would do
+	if _asking.has_area(): used.append(_asking)
 	var y := 162.0
 	for id in _party.rows:
 		var a: Ally = Net.allies.get(id)
@@ -287,9 +296,18 @@ func _friends() -> void:
 		var s: Variant = screen(a.get_global_transform_interpolated().origin + Vector3.UP * 2.05)
 		if s != null: _party.plate(self, row, s, c, used)
 
+var _asking := Rect2() ## where the F prompt is right now
+## A boss that hasn't noticed you: its name and level, large, so you know what you're walking up to.
+func _herald(m: Mob) -> void:
+	var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.45 * m.def.size * m.grow + 0.8 + m.air))
+	if s == null: return
+	var d: int = m.def.level - Game.p.level
+	_txt(m.def.name, s, 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt("Level %d" % m.def.level, s + Vector2(0, 20), 21, Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER)
+
 func _boss_bar(m: Mob) -> void:
 	var r := Rect2((size.x - 520) / 2, 44, 520, 22)
-	_txt("%s, %s" % [m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt("Lv. %d  %s, %s" % [m.def.level, m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
 	_bar(r, float(m.hp) / m.def.hp, Color("#c23b32"), "")
 	_combat.enemy(self, m, r.position + Vector2(260, 6 + r.size.y), true)
 
@@ -380,6 +398,11 @@ func _skill_bar() -> void:
 		var r := Rect2(x+378+j*60,y,54,54)
 		_frame(r)
 		_icon(id,r.grow(-8),Color.WHITE if count else Kit.LINE)
+		var wait := Game.player.sipped + Player.SIP - Game.time
+		if wait > 0:
+			var h := ceilf(44 * clampf(wait / Player.SIP, 0, 1))
+			draw_rect(Rect2(r.position + Vector2(5, 49 - h), Vector2(44, h)), Color(Kit.DARK, .82))
+			draw_rect(Rect2(r.position + Vector2(5, 49 - h), Vector2(44, 2)), Kit.JADE)
 		_keycap(r.position,"R" if j == 0 else "T")
 		_txt(str(count),r.position+Vector2(50,50),20,Kit.INK if count else Kit.DIM,HORIZONTAL_ALIGNMENT_RIGHT)
 
@@ -498,6 +521,9 @@ func _kind(t: Thing) -> String:
 	if t is Portal: return "portal" if t.visible else ""
 	if t is DungeonDoor: return "dungeon" if t.kind == "dungeon" else "door"
 	if t is Gadget: return t.pin
+	if t is Worktable: return "smith" if t.skill else ""
+	if t is SiteBoard: return "door"
+	if t is Husk: return t.spec.skill if t.spec.skill != "digging" else "dig"
 	return "chest"
 
 const MAP_HALF := 42

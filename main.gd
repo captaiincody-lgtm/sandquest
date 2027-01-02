@@ -12,6 +12,7 @@ var _zoom := 9.0
 var _low := 0.0          ## how far the view has sunk with a crawl
 var _focus := 0.0
 var _autosave := 0.0
+var _deeds := 4.0         ## seconds until achievements are looked at again
 var _cover := ColorRect.new()
 var _cover_text := Kit.label("Raising the hills...", 28)
 var crossing := false    ## true while moving between maps
@@ -189,7 +190,7 @@ func play(p: Dictionary) -> void:
 		at.y = WorldMap.height(at.x, at.z)
 	var pl := Player.new()
 	pl.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	if WorldMap.near_cave(at.x, at.z) and not WorldMap.DOORS.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12): # saved in a cave that is now a place of its own
+	if WorldMap.DOORS and WorldMap.near_cave(at.x, at.z) and not WorldMap.DOORS.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12): # saved in a cave that is now a place of its own
 		var out := WorldMap.doorstep(WorldMap.DOORS[0].to)
 		at = Vector3(out.x, 0, out.y)
 	for q in WorldMap.DOORS: if WorldMap.kind(q.to) == "dungeon" and Vector2(q.x - at.x, q.z - at.z).length() < 4.0: # its portal stands here now
@@ -269,6 +270,10 @@ func _process(delta: float) -> void:
 		Game.save()
 	var p := Game.player.get_global_transform_interpolated().origin
 	_offer(delta)
+	_deeds -= delta
+	if _deeds <= 0 and not Game.menu_open:
+		_deeds = 2.0
+		Deeds.look()
 	_focus = lerpf(_focus, p.y, minf(1, delta * 9))
 	_low = lerpf(_low, 0.75 if Game.player.sneaking else 0.0, minf(1, delta * 7))
 	var at := Vector3(p.x, _focus + 1.35 - _low, p.z)

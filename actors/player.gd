@@ -406,7 +406,7 @@ func gather(node: Node3D, kind: String) -> void:
 	var spec: Dictionary = Life.NODES[kind]
 	var skill: String = spec.skill
 	facing = Combat.angle_to(global_position, node.global_position)
-	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv), "beat": 0}
+	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv, spec.need), "beat": 0}
 
 # ---------- Blocking ----------
 const BLOCKS := 0.5        ## share of a hit that a raised shield takes
@@ -421,7 +421,10 @@ func _brace() -> void:
 	sneaking = false
 	facing = look()
 
+const SIP := 2.0           ## seconds between potions on the keys. One wait for both kinds
+var sipped := -9.0
 func quick_use(ids: Array, stat: String) -> void:
+	if Game.time - sipped < SIP: return
 	if Game.p[stat] >= Game.stats[stat]:
 		Sfx.play("deny")
 		Game.toast.emit("Already at full health" if stat == "hp" else "Already full")
@@ -430,6 +433,7 @@ func quick_use(ids: Array, stat: String) -> void:
 		if not ids.has(b.id): continue
 		var before: float = Game.p[stat]
 		if Hero.use_item(b):
+			sipped = Game.time
 			var c := "#7ee08a" if stat == "hp" else "#8fc7ff"
 			Game.pop(global_position + Vector3.UP * 2, "+" + Stats.num(Game.p[stat]-before), Color(c))
 			Game.fx.burst(global_position + Vector3.UP * 0.8, [c], 12, {"grav": -3.0, "speed": 1.4, "up": 2.0})

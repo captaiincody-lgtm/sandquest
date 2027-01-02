@@ -92,7 +92,7 @@ class Batch:
 			for k in 3:
 				var p := tris[i + k]
 				# Run shingle courses parallel to the ridge on both pitches.
-				if id in ["roof", "slate"] and a.x > 0.01 and a.y > 0.01:
+				if id in ["roof", "slate", "shingle"] and a.x > 0.01 and a.y > 0.01:
 					us.append(Vector2(p.z, absf(p.x) / a.y) / 2.0)
 					continue
 				us.append((Vector2(p.x, p.z) if a.y > a.x and a.y > a.z else (Vector2(p.z, -p.y) if a.x > a.z else Vector2(p.x, -p.y))) / 2.0)

@@ -1,5 +1,5 @@
 class_name Chest extends Thing
-## A hidden one-time chest. Contents are listed in WorldMap.CHESTS.
+## A hidden chest. Contents are listed in WorldMap.CHESTS. Outside it opens once, ever. In a dungeon it's full again every run.
 var data: Dictionary
 var _box := ChestBox.new()
 func _init(d: Dictionary) -> void:
@@ -13,10 +13,11 @@ func _ready() -> void:
 func label() -> String: return "Open chest"
 func label_height() -> float: return 1.5
 func reset() -> void:
-	ready_to_use = not Game.p.get("chests", []).has(data.id)
+	ready_to_use = not (Game.delve.found.has(data.id) if Game.delve else Game.p.get("chests", []).has(data.id))
 	_box.set_open(not ready_to_use)
 func interact() -> void:
-	Game.p.chests.append(data.id)
+	if Game.delve: Game.delve.found[data.id] = true
+	else: Game.p.chests.append(data.id)
 	ready_to_use = false
 	_box.swing_open()
 	Sfx.play("chest")

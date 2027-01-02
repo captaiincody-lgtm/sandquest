@@ -320,6 +320,28 @@ const LISTED := {
 	"star_lapis": {"name": "The Star of Lapis", "tab": "valuables", "value": 190000, "desc": "Hold it up and it has its own night inside.", "rarity": "epic"},
 	"heart_of_the_king": {"name": "Heart of the Sunken King", "tab": "valuables", "value": 750000, "desc": "Ruby, the size of a fist. It is warm, and it keeps time.", "rarity": "legendary"},
 	# Little companions. They follow you about and do nothing useful whatsoever: see actors/companion.gd
+	"oak_log_plank": {"name": "Oak Boards", "tab": "valuables", "value": 8, "desc": "Sawn, planed and ready to build with.", "rarity": "common"},
+	"elm_log_plank": {"name": "Elm Boards", "tab": "valuables", "value": 18, "desc": "Sawn, planed and ready to build with.", "rarity": "common"},
+	"maple_log_plank": {"name": "Redmaple Boards", "tab": "valuables", "value": 34, "desc": "Sawn, planed and ready to build with.", "rarity": "common"},
+	"pine_log_plank": {"name": "Duskpine Boards", "tab": "valuables", "value": 60, "desc": "Sawn, planed and ready to build with.", "rarity": "uncommon"},
+	"ironpalm_log_plank": {"name": "Ironpalm Boards", "tab": "valuables", "value": 150, "desc": "Sawn, planed and ready to build with.", "rarity": "uncommon"},
+	"acacia_log_plank": {"name": "Sun Acacia Boards", "tab": "valuables", "value": 280, "desc": "Sawn, planed and ready to build with.", "rarity": "uncommon"},
+	"bloodwood_log_plank": {"name": "Bloodwood Boards", "tab": "valuables", "value": 520, "desc": "Sawn, planed and ready to build with.", "rarity": "rare"},
+	"petrified_log_plank": {"name": "Petrified Boards", "tab": "valuables", "value": 900, "desc": "Sawn, planed and ready to build with.", "rarity": "rare"},
+	"copper_nails": {"name": "Copper Nails", "tab": "valuables", "value": 2, "desc": "A house is mostly these.", "rarity": "common"},
+	"iron_fittings": {"name": "Iron Fittings", "tab": "valuables", "value": 60, "desc": "Hinges, brackets and one ring nobody can explain.", "rarity": "uncommon"},
+	"fieldstone": {"name": "Fieldstone", "tab": "valuables", "value": 3, "desc": "Farmers curse it. Builders don't.", "rarity": "common"},
+	"scorched_horn": {"name": "Scorched Horn", "tab": "valuables", "value": 2600, "desc": "Still too hot to hold at the thick end.", "rarity": "rare"},
+	"maw_band": {"name": "Maw Band", "tab": "equipment", "slot": "ring", "stats": {"atk": 33, "crit": 8, "hp": 90}, "value": 1100000, "rarity": "epic", "desc": "A tooth-ring from something with too many of both."},
+	"furnace_heart": {"name": "Furnace Heart", "tab": "equipment", "slot": "neck", "stats": {"atk": 42, "crit": 12, "heavy": 20, "hpRegen": 8}, "value": 2600000, "rarity": "legendary", "desc": "It beats once an hour. You'll know when."},
+	"gravelight_studs": {"name": "Gravelight Studs", "tab": "equipment", "slot": "ears", "stats": {"atk": 18, "crit": 6, "hp": 60}, "value": 420000, "rarity": "epic", "desc": "You can hear him muttering, if you hold still."},
+	"deathless_mantle": {"name": "Deathless Mantle", "tab": "equipment", "slot": "cape", "stats": {"atk": 24, "def": 22, "hp": 160, "hpRegen": 6}, "value": 1400000, "rarity": "legendary", "look": "buzzard_cloak", "hue": 2, "desc": "He wore it into the ground. It didn't mind."},
+	"kings_signet": {"name": "King's Signet", "tab": "equipment", "slot": "ring", "stats": {"atk": 46, "crit": 10, "heavy": 16}, "value": 3200000, "rarity": "epic", "desc": "Pressed into wax, it still gives orders."},
+	"eclipse_mantle": {"name": "Eclipse Mantle", "tab": "equipment", "slot": "cape", "stats": {"atk": 58, "def": 28, "crit": 14, "speed": 14}, "value": 7500000, "rarity": "legendary", "look": "buzzard_cloak", "hue": 3, "desc": "Noon goes a little dim when you walk past."},
+	"stoneheart_ring": {"name": "Stoneheart Ring", "tab": "equipment", "slot": "ring", "stats": {"def": 10, "hp": 80, "atk": 8}, "value": 120000, "rarity": "epic", "desc": "Something you were mining was using it."},
+	"worldroot_charm": {"name": "Worldroot Charm", "tab": "equipment", "slot": "neck", "stats": {"hp": 140, "def": 14, "hpRegen": 6, "atk": 14}, "value": 400000, "rarity": "legendary", "desc": "It has taken root twice. You keep having to ask it nicely."},
+	"mortimer": {"name": "Mortimer", "tab": "cosmetics", "value": 400000, "desc": "A very small deathless king. He has been dead for ages and is thrilled to be out.", "rarity": "legendary", "pet": {"sheet": "deathless_chieftain", "size": 0.21, "hue": 0.0, "call": "Mortimer, a pocket-sized undying king"}},
+	"kinglet": {"name": "Kinglet", "tab": "cosmetics", "value": 1200000, "desc": "The Sunken King's youngest. Nobody told him about the thousand years.", "rarity": "legendary", "pet": {"sheet": "sunken_king", "size": 0.17, "hue": 0.0, "call": "Kinglet, heir to a great deal of sand"}},
 	"nibs": {"name": "Nibs", "tab": "cosmetics", "value": 20000, "desc": "The smallest goblin in the Warren. He has decided you're in charge.", "rarity": "legendary", "pet": {"sheet": "goblin_warrior", "size": 0.5, "hue": 0.0, "call": "Nibs, the littlest goblin"}},
 	"riddlet": {"name": "Riddlet", "tab": "cosmetics", "value": 120000, "desc": "A sphinx kitten. She has one riddle so far, and she's forgotten the answer.", "rarity": "legendary", "pet": {"sheet": "sphinx", "size": 0.27, "hue": 0.0, "call": "Riddlet, a sphinx kitten"}},
 }
@@ -329,6 +351,10 @@ const MAX_PLUS := 10
 
 ## How good a potion or meal came out, kept in the same "plus" that weapons use. Rare fish make meals Superior, and a perfect
 ## cook with a rare fish makes them Extravagant.
+## Logs, ore and plants can turn up Superior or Perfect. They sell for more, and one works down into several ordinary ones.
+const RAW := ["oak_log", "elm_log", "maple_log", "pine_log", "ironpalm_log", "acacia_log", "bloodwood_log", "petrified_log", "copper_ore", "tin_ore", "iron_ore", "silver_ore", "sunsteel_ore", "turquoise", "obsidian_shard", "sunstone", "sageleaf", "redcap", "moonpetal", "starroot", "sunbloom", "ember_aloe", "ghost_orchid", "sun_lotus", "fieldstone"]
+const GRADES := ["", "Superior", "Perfect"]
+const WORTH := [1, 3, 10]    ## ordinary ones in each
 const QUALITY := {"brew": ["", "Potent"], "food": ["", "Perfect", "Superior", "Extravagant"]}
 const POTENCY := {"brew": [1.0, 1.4], "food": [1.0, 1.35, 1.6, 2.2]}
 const LASTS := {"brew": [1.0, 1.5], "food": [1.0, 1.5, 1.5, 2.5]}
@@ -392,6 +418,7 @@ static func describe(id: String, plus := 0) -> String:
 		if e.has("res"): parts.append("Restores %d MP, SP or FP." % e.res)
 		if e.has("stats"): parts.append("%s for %d minutes." % [Stats.summary(e.stats), e.minutes])
 		return _mine(" ".join(parts))
+	if plus and id in RAW: return "Worth %d of the ordinary kind. Sell it for a good price, or work it down. %s" % [WORTH[plus], d.desc]
 	if d.has("purse"): return "Open it for coins. The higher your level, the more it holds."
 	if d.has("elixir"): return "Drink it to gain %s for good." % Stats.summary(d.elixir)
 	return _mine(d.get("desc", ""))
@@ -403,6 +430,7 @@ static func title(inst: Dictionary) -> String:
 	if ALL[inst.id].tab == "consumables":
 		var g := _grade(inst)
 		return (QUALITY[g[0]][g[1]] + " " + ALL[inst.id].name).strip_edges()
+	if inst.id in RAW: return (GRADES[clampi(inst.get("plus", 0), 0, 2)] + " " + ALL[inst.id].name).strip_edges()
 	return ALL[inst.id].name + (" +%d" % inst.plus if inst.get("plus", 0) else "")
 
 ## True if the blacksmith on this map stocks it. "shop" is true for Brannoc, or another smith's id.
@@ -416,4 +444,5 @@ static func color(id: String) -> Color:
 static func sell_price(inst: Dictionary) -> int:
 	var d: Dictionary = ALL[inst.id]
 	if Gems.is_cut(inst.id): return roundi(d.value * sqrt(Gems.might(inst.get("plus", 0))))
+	if inst.id in RAW: return roundi(d.value * [1, 4, 14][clampi(inst.get("plus", 0), 0, 2)])
 	return maxi(1, floori(d.value * (0.4 if d.get("shop", false) else 1.0) * (1 + inst.get("plus", 0) * 0.3)))

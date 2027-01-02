@@ -16,6 +16,7 @@ static func hero(p: Dictionary, size_px := 144.0) -> PaperDoll:
 static func beast(id: String, facing: int, size_px: float) -> PaperDoll:
 	var d := PaperDoll.new()
 	d.creature = id
+	if Monsters.ALL.get(id, {}).has("layers"): d.material = ink(0.0, Color(Monsters.ALL[id].color))
 	d.row = facing
 	d.custom_minimum_size = Vector2(size_px, size_px)
 	return d
@@ -24,12 +25,14 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	material = ink(0.0)
 static var _inks := {}
-static func ink(hue: float) -> ShaderMaterial:
-	if not _inks.has(hue):
-		_inks[hue] = ShaderMaterial.new()
-		_inks[hue].shader = preload("res://ui/paper_doll.gdshader")
-		_inks[hue].set_shader_parameter("hue", hue)
-	return _inks[hue]
+static func ink(hue: float, stain := Color.TRANSPARENT) -> ShaderMaterial:
+	var key := [hue, stain]
+	if not _inks.has(key):
+		_inks[key] = ShaderMaterial.new()
+		_inks[key].shader = preload("res://ui/paper_doll.gdshader")
+		_inks[key].set_shader_parameter("hue", hue)
+		_inks[key].set_shader_parameter("stain", stain)
+	return _inks[key]
 func _process(_d: float) -> void: if is_visible_in_tree(): queue_redraw()
 func area() -> Rect2:
 	var s := minf(size.x, size.y)

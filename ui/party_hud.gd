@@ -21,6 +21,7 @@ func update(delta: float, crew: Dictionary, allies: Dictionary) -> void:
 			r.card = card
 			r.face = Doll.textures(card, "idle", 0)
 			r.label = fit(card.name, 130, 19)
+			r.tag = {"name": r.label, "title": card.get("title", ""), "tag": card.get("tag", "")}
 		r.hit = maxf(0, r.hit - delta)
 		r.heal = maxf(0, r.heal - delta)
 		if not here or not r.here:
@@ -112,25 +113,24 @@ func slim(h, r: Dictionary, pos: Vector2, c: Color) -> void:
 	h._txt("%d%%" % ceili(r.hp*100), pos + Vector2(249,20), 15, Kit.BAD if r.hp <= .25 else Kit.INK, HORIZONTAL_ALIGNMENT_RIGHT, font, 0)
 
 func plate(h, r: Dictionary, anchor: Vector2, c: Color, used: Array[Rect2]) -> void:
-	var width := maxf(94, font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x + 32)
-	var box := Rect2((anchor - Vector2(width/2,38)).round(), Vector2(width,34))
+	var width := Nametag.width(r.tag, font)
+	var tall := Nametag.height(r.tag)
+	var box := Rect2((anchor - Vector2(width/2,tall+4)).round(), Vector2(width,tall))
 	for i in used.size():
 		var moved := false
 		for other in used:
 			if box.intersects(other.grow(2)):
-				box.position.y = other.position.y - 37
+				box.position.y = other.position.y - tall - 3
 				moved = true
 		if not moved: break
 	if box.position.y < 0 or box.end.y > h.size.y or box.end.x < 0 or box.position.x > h.size.x: return
 	used.append(box)
-	h.draw_rect(box, Color(Kit.DARK,.92))
-	h.draw_rect(Rect2(box.position, Vector2(3,34)), c)
-	var at := box.position + Vector2(width/2,20)
-	h._txt(r.label, at, 19, c, HORIZONTAL_ALIGNMENT_CENTER, font, 0)
+	Nametag.paint(h, box, r.tag, c, font, clock)
+	var at := box.position + Vector2(width/2,tall-14)
 	if r.fallen:
 		h._txt("Fallen", at + Vector2(0,12), 14, Kit.BAD, HORIZONTAL_ALIGNMENT_CENTER, font, 0)
 	else:
-		meter(h, r, Rect2(box.position + Vector2(8,24),Vector2(width-16,7)))
+		meter(h, r, Rect2(box.position + Vector2(8,tall-10),Vector2(width-16,7)))
 		if r.hp <= .25: h._txt("!", box.position + Vector2(7,20), 18, health_color(r), HORIZONTAL_ALIGNMENT_LEFT, font, 0)
 		if r.heal > 0:
 			var p := Vector2(box.end.x-7,box.position.y-12*(1-r.heal/.75)).round()

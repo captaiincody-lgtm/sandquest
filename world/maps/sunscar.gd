@@ -16,6 +16,7 @@ const REGIONS := [
 	{"id": "sea", "name": "The Swallowing Sea", "x": 32, "z": -94, "r": 34, "tile": "dune", "sub": "Sand worms, level 12. Walk softly"},
 	{"id": "gilded", "name": "Gilded Hollow", "x": 24, "z": 104, "r": 25, "tile": "dune", "sub": "Golden beetles, level 13"},
 	{"id": "court", "name": "The Riddler's Court", "x": 84, "z": 72, "r": 22, "tile": "paving", "sub": "The Sphinx, level 14. It is not in the mood"},
+	{"id": "furrows", "name": "The Red Furrows", "x": 114, "z": 114, "r": 19, "tile": "redsand", "sub": "Field boss: Scorchmaw, level 18. The sand is warm"},
 	{"id": "cut", "name": "Sunsteel Cut", "x": 112, "z": -100, "r": 18, "tile": "gravel", "sub": "Mining"},
 	{"id": "gardens", "name": "Thirsting Gardens", "x": -112, "z": -72, "r": 17, "tile": "redsand", "sub": "Foraging"},
 	{"id": "lookout", "name": "Broken Lookout", "x": -118, "z": 92, "r": 13, "tile": "dune", "sub": "Somebody watched for something here"},
@@ -27,6 +28,7 @@ const SPAWNS := [
 	{"mob": "sand_worm", "x": 32, "z": -94, "r": 29, "count": 7},
 	{"mob": "golden_beetle", "x": 24, "z": 104, "r": 20, "count": 8},
 	{"mob": "sphinx", "x": 84, "z": 74, "r": 2, "count": 1, "respawn": 60, "clear": 30, "leash": 90},
+	{"mob": "scorchmaw", "x": 114, "z": 114, "r": 2, "count": 1, "respawn": 90, "clear": 28, "leash": 48},
 ]
 
 const GATHER := [
@@ -53,6 +55,7 @@ const STONES := [
 	{"id": "amberwell", "name": "Amberwell", "x": -78, "z": 20},
 	{"id": "oasis", "name": "Mirage Oasis", "x": -10, "z": -14},
 	{"id": "court", "name": "The Riddler's Court", "x": 60, "z": 48},
+	{"id": "furrows", "name": "The Red Furrows", "x": 89, "z": 99},
 	{"id": "pyramid", "name": "Pyramid Steps", "x": 66, "z": 2},
 ]
 
@@ -70,6 +73,7 @@ const PATHS := [
 	[[-64, 8], [-60, 36], [-54, 72]],
 	[[10, -25], [22, -46], [30, -78]],
 	[[42, -16], [58, 20], [64, 46], [78, 66]],
+	[[78, 66], [88, 84], [98, 100], [106, 107]],
 	[[-54, 72], [-18, 88], [18, 100]],
 	[[42, -16], [66, -56], [96, -76], [108, -94]],
 	[[-86, 12], [-85, -14], [-97, -34], [-110, -62]],
@@ -108,6 +112,7 @@ static func raw_height(x: float, z: float) -> float:
 	if WorldMap._reaches(x, z, "sea", 1.2): h = WorldMap._flat(h, x, z, "sea", 0.9 + sin(x * 0.22 + sin(z * 0.09) * 2.0) * 0.5 + 0.5, 0.8, 1.2)
 	h = WorldMap._flat(h, x, z, "gilded", 0.6, 0.6, 1.5)
 	h = WorldMap._flat(h, x, z, "court", 1.6, 0.9, 1.35)
+	if WorldMap._reaches(x, z, "furrows", 1.5): h = WorldMap._flat(h, x, z, "furrows", 1.2 + sin(x * 0.5 + sin(z * 0.13) * 1.5) * 0.25, 0.85, 1.5)
 	h = WorldMap._flat(h, x, z, "cut", 0.8, 0.8, 1.3)
 	if WorldMap._reaches(x, z, "gardens", 1.3): h = WorldMap._flat(h, x, z, "gardens", 1.0 + WorldMap.noise(x * 0.1, z * 0.1) * 0.6, 0.7, 1.3)
 	h = WorldMap._flat(h, x, z, "lookout", 2.6, 0.7, 1.7)

@@ -153,7 +153,7 @@ func _top() -> void:
 	await frames(20)
 	await tap("interact")
 	await frames(80)
-	check(main.menu.mode == "haul" and Game.p.delves.canopy.clears == 1 and Game.p.coins > coins + 40000, "the vault pays out (%s)" % Coins.text(Game.p.coins - coins))
+	check(main.menu.mode == "haul" and Game.p.delves.canopy.clears == 1 and Game.p.coins > coins + 4000, "the vault pays out (%s)" % Coins.text(Game.p.coins - coins))
 	check(Game.p.life.agility.lv >= 5, "and teaches Agility, level %d" % Game.p.life.agility.lv)
 	main.menu.find_child("Home", true, false).pressed.emit()
 	await arrive()

@@ -403,7 +403,7 @@ func _home_together() -> void:
 	await meet("homestead")
 	if me != "host": check(Net.crew[1].title == "Hero" and Net.crew[1].tag == "hot_stuff", "%s: sees the host's title and nametag" % me)
 	check(not House.built("foundation"), "%s: an empty plot" % me)
-	Game.p.coins = 4000
+	Game.p.coins = 400
 	Game.p.bag = Game.p.bag.filter(func(b): return b.id != "fieldstone")
 	Hero.add_item("fieldstone", 40)
 	await meet("carrying")
@@ -414,7 +414,7 @@ func _home_together() -> void:
 		check(House.contribute("part:foundation"), "bob: hands in the rest")
 	await until(func(): return House.built("foundation"), "Bob's finishes it", 20)
 	await get_tree().create_timer(0.5).timeout
-	check(Game.world.home.find_children("*", "StaticBody3D", true, false).size() > 0 and Hero.count("fieldstone") == {"host": 40, "ann": 0, "bob": 20}[me] and Game.p.coins >= {"host": 4000, "ann": 0, "bob": 3000}[me], "%s: it stands here, and nobody gave more than it took" % me)
+	check(Game.world.home.find_children("*", "StaticBody3D", true, false).size() > 0 and Hero.count("fieldstone") == {"host": 40, "ann": 0, "bob": 20}[me] and Game.p.coins >= {"host": 400, "ann": 0, "bob": 300}[me], "%s: it stands here, and nobody gave more than it took" % me)
 	check(Game.p.house.parts.has("foundation") == (me == "host"), "%s: it's the host's house" % me)
 	await meet("founded")
 	# a node comes back Superior for everyone

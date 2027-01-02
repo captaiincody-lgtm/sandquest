@@ -5,7 +5,7 @@ static var said := ""
 var menu: Menu
 var _clocks := {} ## blessing -> [label, its button]
 const DROPS := [1, 10, 100]
-const PURSES := [[100, "1 silver"], [1000, "10 silver"], [10000, "1 gold"], [100000, "10 gold"], [1000000, "1 platinum"]]
+const PURSES := [[10, "10 copper"], [100, "1 silver"], [1000, "10 silver"], [10000, "1 gold"], [100000, "10 gold"]]
 
 func _init(m: Menu, at_well: bool) -> void:
 	menu = m
@@ -48,7 +48,7 @@ func _offerings() -> Control:
 		if not n: c.modulate.a = 0.55
 		rows.append(c)
 	rows.append(Kit.title("Coins", 20, Kit.HOT))
-	rows.append(Kit.label("Every silver is 1 XP. The well doesn't give change.", 17, Kit.DIM, true))
+	rows.append(Kit.label("Every 10 copper is 1 XP.", 17, Kit.DIM, true))
 	var purses := []
 	for q in PURSES: purses.append(_small("%s\n+%d XP" % [q[1], q[0] / Devotion.COPPER], func(): _gave(Devotion.tithe(q[0]), q[1].capitalize()), "Tithe_%d" % q[0], Game.p.coins < q[0]))
 	rows.append(Kit.grid(purses, 3, 6))

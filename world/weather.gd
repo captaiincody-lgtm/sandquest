@@ -52,11 +52,11 @@ func obey(blow: bool, from: Vector3) -> void:
 	if blow == blowing: return
 	blowing = blow
 	if not blow:
-		Game.toast.emit("The storm blows itself out")
+		Game.toast.emit("The sandstorm ends")
 		return
 	wind = from
 	_mat.set_shader_parameter("wind", wind)
-	Game.banner.emit("Sandstorm", "Golden beetles are stirring. Find shelter, or go hunting", Color("#ffcf8a"))
+	Game.banner.emit("Sandstorm", "Golden Beetles are out", Color("#ffcf8a"))
 	Sfx.play("roar")
 	_howl.play()
 

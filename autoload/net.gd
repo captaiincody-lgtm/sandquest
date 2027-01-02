@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 8
-const VERSION := 12               ## raise this when a change would confuse an older copy of the game
+const VERSION := 13               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share the EXP for a kill
 const LOOT := 40.0               ## and to have it drop something for you
 
@@ -294,7 +294,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "title": p.title, "tag": Stickers.tag(), "pet": p.pet if Hero.count(p.pet) else "", "aura": p.skills.get(Hero.party_skill(p.cls), 0)}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "hidden": p.hidden, "job": p.job, "flair": Stickers.active(), "title": p.title, "tag": Stickers.tag(), "pet": p.pet if Hero.count(p.pet) else "", "aura": p.skills.get(Hero.party_skill(p.cls), 0)}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -306,7 +306,7 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else "", "aura": clampi(c.aura, 0, 10) if c.get("aura") is int else 0, "title": Deeds.words(c.title, cls, c.job if c.get("job") is String and Jobs.ALL.has(c.job) else "") if c.get("title") is String else "", "titled": c.title if c.get("title") is String else "", "tag": c.tag if c.get("tag") is String and Stickers.ALL.has(c.tag) and Stickers.ALL[c.tag].has("tag") else ""}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "hidden": Items.HIDES.filter(func(s): return s in c.hidden) if c.get("hidden") is Array else [], "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else "", "aura": clampi(c.aura, 0, 10) if c.get("aura") is int else 0, "title": Deeds.words(c.title, cls, c.job if c.get("job") is String and Jobs.ALL.has(c.job) else "") if c.get("title") is String else "", "titled": c.title if c.get("title") is String else "", "tag": c.tag if c.get("tag") is String and Stickers.ALL.has(c.tag) and Stickers.ALL[c.tag].has("tag") else ""}
 
 static func _stuck(v: Variant) -> Array: return v.filter(func(k): return k is String and Stickers.ALL.has(k)).slice(0, Stickers.SLOTS) if v is Array else []
 
@@ -338,7 +338,7 @@ func _hello(version: int, c: Dictionary) -> void:
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet, "aura": c.aura, "title": c.titled, "tag": c.tag}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "hidden": c.hidden, "job": c.job, "flair": c.flair, "pet": c.pet, "aura": c.aura, "title": c.titled, "tag": c.tag}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -405,7 +405,7 @@ func _depart(map: String, at: Vector2, facing: float, who: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _all_aboard(who: String, map: String) -> void:
-	if WorldMap.exists(map): Game.banner.emit(WorldMap.info(map).NAME + (", Tier %s" % Spoils.NUMERALS[int(map.get_slice(":", 1)) - 1] if ":" in map else ""), "%s found the way. The party leaves in 3 seconds" % who.left(16), Color("#e2c4ff"))
+	if WorldMap.exists(map): Game.banner.emit(WorldMap.info(map).NAME + (", Tier %s" % Spoils.NUMERALS[int(map.get_slice(":", 1)) - 1] if ":" in map else ""), "%s is moving the party in 3 seconds" % who.left(16), Color("#e2c4ff"))
 	Sfx.play("portal")
 
 @rpc("authority", "call_remote", "reliable")
@@ -686,7 +686,7 @@ func _see_home() -> void:
 	changed.emit()
 func _cheer(done: String, who: String) -> void:
 	Sfx.play("level")
-	Game.banner.emit(House.plan(done).name, "Finished%s. The house is looking good" % (", and %s brought the last of it" % who if on() and who else ""), Color("#ffd98a"))
+	Game.banner.emit(House.plan(done).name, "Finished%s" % (", and %s brought the last of it" % who if on() and who else ""), Color("#ffd98a"))
 
 # ---------- The gods ----------
 var faith := {"gods": {}, "donors": {}} ## the host's, while you're in their party

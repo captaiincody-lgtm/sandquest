@@ -14,6 +14,52 @@ class Stone extends Gadget:
 		Climbing.slab(b, spec.hx, spec.hz, spec.y - WorldMap.height(spec.x, spec.z) + 0.4)
 		body.add_child(_model(b))
 		Game.world.block(position.x, position.z, spec.hx, spec.hz, spec.y - 0.55, spec.y)
+		var foot := WorldMap.height(position.x, position.z) - 0.4
+		if spec.y - foot > 1.0: Game.world.pillar(position.x, position.z, minf(spec.hx, spec.hz) * 0.86, foot, spec.y - 0.5)
+
+## A glowing plate at the bottom of a pit. Stand on it and it throws you up to the edge. {x, z, to: [x, z]}
+class Sunplate extends Gadget:
+	const HALF := 1.25
+	const TIME := 1.0
+	var _up := -1.0     ## how far along the throw you are, in seconds
+	var _from: Vector3
+	var _to: Vector3
+	func _build() -> void:
+		_to = Vector3(spec.to[0], WorldMap.height(spec.to[0], spec.to[1]) + 0.12, spec.to[1])
+		var b := Shapes.Batch.new()
+		b.add("sandstone", Shapes.cyl(HALF + 0.25, HALF + 0.1, 0.16, 16), 0, -0.04).add("gold", Shapes.cyl(HALF, HALF, 0.06, 16), 0, 0.11)
+		for i in 8: b.add("turquoise", Shapes.box(0.2, 0.03, 0.5), cos(i * TAU / 8) * 0.8, 0.165, sin(i * TAU / 8) * 0.8, PI / 2 - i * TAU / 8)
+		body.add_child(_model(b))
+		add_child(GatherNode.shine(HALF, 2.6))
+		var beam := _model(Shapes.Batch.new().add("amber", Shapes.cyl(HALF * 0.8, HALF * 0.55, _to.y - position.y + 0.6, 12)), {"amber": Fx.flat(Color(1.0, 0.85, 0.4, 0.2))})
+		beam.position.y = 0.1
+		add_child(beam)
+		var l := OmniLight3D.new()
+		l.light_color = Color("#ffd070")
+		l.omni_range = 9
+		l.light_energy = 2.2
+		l.position.y = 1.6
+		add_child(l)
+	func _physics_process(delta: float) -> void:
+		var p := Game.player
+		if not p: return
+		if _up < 0:
+			if p.dead > 0 or not p.is_on_floor() or absf(p.global_position.y - position.y) > 0.6 or Combat.flat_dist(p.global_position, position) > HALF: return
+			_up = 0.0
+			_from = p.global_position
+			Sfx.play("jump", 0.0, 0.7)
+			Sfx.play("bolt", -8, 1.3)
+			Game.fx.burst(position + Vector3.UP * 0.2, ["#ffe08a", "#ffffff", "#ffb84a"], 22, {"up": 7.0, "speed": 2.5, "life": 0.7})
+		_up += delta
+		var k := minf(1.0, _up / TIME)
+		if p.dead > 0: # no throwing the fallen about
+			_up = -1.0
+			return
+		var at := _from.lerp(_to, smoothstep(0.45, 1.0, k))
+		at.y = lerpf(_from.y, _to.y + 1.1, sin(minf(k / 0.7, 1.0) * PI / 2)) if k < 0.7 else lerpf(_to.y + 1.1, _to.y, pow((k - 0.7) / 0.3, 2.0))
+		p.global_position = at
+		p.velocity = Vector3.ZERO
+		if k >= 1.0: _up = -1.0
 
 ## Broken pillars up the side of a pit, each an easy jump above the last. {at: [[x, z], ...], from, to}. The last is level with the edge.
 class Steps extends Gadget:

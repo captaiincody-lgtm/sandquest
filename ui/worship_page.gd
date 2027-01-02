@@ -3,7 +3,7 @@ class_name WorshipPage extends VBoxContainer
 static var god := "aurelle"
 static var said := ""
 var menu: Menu
-const GIFTS := [[1000, "10 silver"], [10000, "1 gold"], [100000, "10 gold"], [1000000, "1 platinum"]]
+const GIFTS := [[100, "1 silver"], [1000, "10 silver"], [10000, "1 gold"], [100000, "10 gold"]]
 
 func _init(m: Menu) -> void:
 	menu = m
@@ -45,13 +45,13 @@ func _detail() -> Control:
 	var line := func(a: String, b: String, c: Color) -> Control: return Kit.row([Kit.label(a, 20, Kit.DIM), Kit.gap(), Kit.label(b, 20, c)])
 	var marks := []
 	for n in range(1, Worship.TIERS / Worship.STEP + 1): marks.append(Kit.label(str(n * Worship.STEP), 19, ink if t >= n * Worship.STEP else Kit.DIM))
-	var facts := [Kit.title("%s, %s" % [d.name, d.of], 25, ink), Kit.label(d.desc, 19, Kit.INK, true),
+	var facts := [Kit.title("%s, %s" % [d.name, d.of], 25, ink),
 		line.call("Now, tier %d" % t, Worship.at(god, t) if t else "Nothing yet", Kit.JADE if t else Kit.DIM)]
 	if not top: facts.append(line.call("At tier %d" % (t + 1), Worship.at(god, t + 1), Kit.INK))
 	facts.append(line.call("The most, at tier %d" % Worship.TIERS, Worship.at(god, Worship.TIERS), Kit.DIM))
 	facts.append(Kit.row([Kit.label("Banners in every town", 20, Kit.DIM), Kit.gap()] + marks, 12))
 	var kids := [Kit.row([flag, Kit.grow(Kit.col(facts, 7))], 16)]
-	if top: kids.append(Kit.label("%s has all the coins a god could want, and is a little embarrassed about it." % d.name, 20, Kit.HOT, true))
+	if top: kids.append(Kit.label("%s is at the highest tier." % d.name, 20, Kit.HOT, true))
 	else:
 		var need := Worship.cost(t + 1)
 		var have := Worship.fund(god)

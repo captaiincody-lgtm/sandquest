@@ -26,7 +26,7 @@ Sturdy front-liner. With a shield on, heavy attacks become a block. Uses: sword 
 | Iron Skin | Passive | 5 | +8% Defense, +10 Max HP per rank. Full: +40% Defense, +50 Max HP | Shrug off more of every hit. |
 | Second Wind | Passive | 5 | +0.8 HP / sec per rank. Full: +4 HP / sec | Recover health constantly. |
 | Leap | Movement | 1 | Jump 2.5x height, forward surge | Hold Space to coil for a third of a second, then let go for a jump 2.5 times as high. You surge forward while you're in the air. |
-| Hold the Line | Party | 10 | +2% Defense, +1% Max HP per rank. Full: +20% Defense, +10% Max HP | Nobody near you falls easily. The whole party takes hits better. |
+| Hold the Line | Party | 10 | +2% Defense, +1% Max HP per rank. Full: +20% Defense, +10% Max HP | The whole party has more defense and health. |
 
 
 ## Ranger
@@ -44,7 +44,7 @@ Long reach and steady crits. Keep your distance. Uses: bow or crossbow.
 | Long Draw | Passive | 5 | +5% Attack range, +6% Heavy attack damage per rank. Full: +25% Attack range, +30% Heavy attack damage | More reach, and heavier heavy shots. |
 | Fleet Foot | Passive | 5 | +3% Move speed per rank. Full: +15% Move speed | Move faster. |
 | Cartwheel | Movement | 1 | Double jump, +20% speed for 3s | Press Space again in the air to cartwheel into a second jump. You move 20% faster for 3 seconds afterward. |
-| Pathfinder | Party | 10 | +0.8% Move speed, +0.6% Crit chance per rank. Full: +8% Move speed, +6% Crit chance | You know the way, and where it hurts. The whole party moves faster and lands more crits. |
+| Pathfinder | Party | 10 | +0.8% Move speed, +0.6% Crit chance per rank. Full: +8% Move speed, +6% Crit chance | The whole party moves faster and lands more crits. |
 
 
 ## Thief
@@ -62,12 +62,12 @@ Blinding attack speed. Best from behind. Uses: two daggers, or throwing knives.
 | Nimble | Passive | 5 | +10% Faster dodge recovery, +1.5% Move speed per rank. Full: +50% Faster dodge recovery, +7.5% Move speed | Dodge again sooner. |
 | Keen Edge | Passive | 5 | +10% Crit damage per rank. Full: +50% Crit damage | Crits cut deeper. |
 | Flash Step | Movement | 1 | Double jump, long forward launch | Kick off the air itself with a flash of light. It rises like a second jump and throws you farther than a cartwheel. |
-| Light Fingers | Party | 10 | +1.5% Drop chance, +2% Crit damage per rank. Full: +15% Drop chance, +20% Crit damage | You point, they pocket. The whole party finds more and crits harder. |
+| Light Fingers | Party | 10 | +1.5% Drop chance, +2% Crit damage per rank. Full: +15% Drop chance, +20% Crit damage | The whole party finds more rare items and crits harder. |
 
 
 ## Magician
 
-Big blasts, thin robes. Starts with both. Uses: staff or wand.
+Big area damage and little defense. Uses: staff or wand.
 
 | Active skill | Element | Cost | Cooldown | Damage per hit, rank 1 to 5 | What it does |
 | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Big blasts, thin robes. Starts with both. Uses: staff or wand.
 | Arcane Mind | Passive | 5 | +8% Max resource per rank. Full: +40% Max resource | A deeper mana pool. |
 | Mana Flow | Passive | 5 | +1.2 Resource / sec per rank. Full: +6 Resource / sec | Mana returns faster. |
 | Blink | Movement | 1 | 8 m forward or 5 m up | Teleport 8 meters the way you're moving, through walls if there's room on the far side. Press Space in the air without moving to blink 5 meters straight up. |
-| Ley Line | Party | 10 | +1% Attack, +0.3 Resource / sec per rank. Full: +10% Attack, +3 Resource / sec | Power runs through you to everyone around. The whole party hits harder and recovers MP, SP or FP faster. |
+| Ley Line | Party | 10 | +1% Attack, +0.3 Resource / sec per rank. Full: +10% Attack, +3 Resource / sec | The whole party hits harder and recovers MP, SP or FP faster. |
 
 
 ## Pirate
@@ -98,4 +98,4 @@ Light attacks punch, heavy attacks fire the pistol in the other hand. Uses: fist
 | Sea Legs | Passive | 5 | +5% Max HP per rank. Full: +25% Max HP | More health. |
 | Plunder | Passive | 5 | +6% Coin gain per rank. Full: +30% Coin gain | Find more coin in every pocket. |
 | Recoil | Movement | 1 | Double jump, then a long roll if you're moving | Fire a cannon at your own feet for a second jump. Keep moving as you land to come out in a quick, long roll. |
-| Sea Shanty | Party | 10 | +1% Attack speed, +2% Coin gain per rank. Full: +10% Attack speed, +20% Coin gain | A song with a good beat and a better ending. The whole party attacks faster and earns more coins. |
+| Sea Shanty | Party | 10 | +1% Attack speed, +2% Coin gain per rank. Full: +10% Attack speed, +20% Coin gain | The whole party attacks faster and earns more coins. |

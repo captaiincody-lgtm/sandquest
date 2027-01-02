@@ -101,9 +101,9 @@ A weapon or piece of armor takes up to 3 sockets, added by a blacksmith.
 
 | Gear | First socket | Second | Third |
 | --- | --- | --- | --- |
-| Early gear | 10 silver, 4 Copper Ore | 5 gold, 6 Copper Ore, 4 Tin Ore | 1 platinum, 6 Iron Ore, 3 Silver Ore |
-| Level 10 gear | 10 silver, 4 Sunsteel Ore | 5 gold, 6 Sunsteel Ore, 4 Raw Turquoise | 1 platinum, 6 Obsidian Shard, 3 Sunstone |
-| Level 20 gear | 10 silver, 4 Raw Jade | 5 gold, 6 Raw Jade, 4 Cinnabar | 1 platinum, 6 Cinnabar, 3 Moonsilver Ore |
+| Early gear | 1 silver, 4 Copper Ore | 50 silver, 6 Copper Ore, 4 Tin Ore | 5 gold, 6 Iron Ore, 3 Silver Ore |
+| Level 10 gear | 1 silver, 4 Sunsteel Ore | 50 silver, 6 Sunsteel Ore, 4 Raw Turquoise | 5 gold, 6 Obsidian Shard, 3 Sunstone |
+| Level 20 gear | 1 silver, 4 Raw Jade | 50 silver, 6 Raw Jade, 4 Cinnabar | 5 gold, 6 Cinnabar, 3 Moonsilver Ore |
 
 
 ## Weapon upgrades
@@ -112,16 +112,16 @@ Each + adds 15% of the weapon's own Attack, plus 1. The most is +10.
 
 | To | Early weapons | Tomb weapons | Jianmu weapons |
 | --- | --- | --- | --- |
-| +1 | 30 copper, 2 Copper Ore, 1 Oak Log | 9 silver, 2 Sunsteel Ore, 1 Ironpalm Log | 42 silver, 2 Raw Jade, 1 Spirit Bamboo |
-| +2 | 1 silver, 12 copper, 3 Copper Ore, 2 Oak Log | 33 silver, 59 copper, 3 Sunsteel Ore, 2 Ironpalm Log | 1 gold, 56 silver, 3 Raw Jade, 2 Spirit Bamboo |
-| +3 | 2 silver, 42 copper, 4 Copper Ore, 3 Oak Log | 72 silver, 57 copper, 4 Sunsteel Ore, 3 Ironpalm Log | 3 gold, 38 silver, 4 Raw Jade, 3 Spirit Bamboo |
-| +4 | 4 silver, 18 copper, 5 Copper Ore, 4 Oak Log, 10 Slime Gel | 1 gold, 25 silver, 5 Sunsteel Ore, 4 Ironpalm Log, 6 Cactus Flesh | 5 gold, 85 silver, 5 Raw Jade, 4 Spirit Bamboo, 5 Spirit Plume |
-| +5 | 6 silver, 39 copper, 6 Copper Ore, 5 Oak Log, 12 Slime Gel | 1 gold, 91 silver, 6 Sunsteel Ore, 5 Ironpalm Log, 7 Cactus Flesh | 8 gold, 93 silver, 6 Raw Jade, 5 Spirit Bamboo, 6 Spirit Plume |
-| +6 | 9 silver, 3 copper, 7 Copper Ore, 6 Oak Log, 14 Slime Gel | 2 gold, 70 silver, 7 Sunsteel Ore, 6 Ironpalm Log, 8 Cactus Flesh | 12 gold, 63 silver, 7 Raw Jade, 6 Spirit Bamboo, 7 Spirit Plume |
-| +7 | 12 silver, 10 copper, 8 Copper Ore, 7 Oak Log, 12 Giant Rat Tail | 3 gold, 63 silver, 8 Sunsteel Ore, 7 Ironpalm Log, 9 Worm Tooth | 16 gold, 94 silver, 8 Raw Jade, 7 Spirit Bamboo, 8 Serpent Scale |
-| +8 | 15 silver, 60 copper, 9 Copper Ore, 8 Oak Log, 13 Giant Rat Tail | 4 gold, 67 silver, 9 Sunsteel Ore, 8 Ironpalm Log, 10 Worm Tooth | 21 gold, 83 silver, 9 Raw Jade, 8 Spirit Bamboo, 9 Serpent Scale |
-| +9 | 19 silver, 51 copper, 10 Copper Ore, 9 Oak Log, 12 Coyote Fang | 5 gold, 85 silver, 10 Sunsteel Ore, 9 Ironpalm Log, 14 Sun-Bleached Charm | 27 gold, 30 silver, 10 Raw Jade, 9 Spirit Bamboo, 12 Spirit Bark |
-| +10 | 23 silver, 83 copper, 11 Copper Ore, 10 Oak Log, 13 Coyote Fang | 7 gold, 14 silver, 11 Sunsteel Ore, 10 Ironpalm Log, 15 Sun-Bleached Charm | 33 gold, 36 silver, 11 Raw Jade, 10 Spirit Bamboo, 13 Spirit Bark |
+| +1 | 6 copper, 2 Copper Ore, 1 Oak Log | 90 copper, 2 Sunsteel Ore, 1 Ironpalm Log | 4 silver, 20 copper, 2 Raw Jade, 1 Spirit Bamboo |
+| +2 | 19 copper, 3 Copper Ore, 2 Oak Log | 3 silver, 36 copper, 3 Sunsteel Ore, 2 Ironpalm Log | 15 silver, 67 copper, 3 Raw Jade, 2 Spirit Bamboo |
+| +3 | 39 copper, 4 Copper Ore, 3 Oak Log | 7 silver, 26 copper, 4 Sunsteel Ore, 3 Ironpalm Log | 33 silver, 87 copper, 4 Raw Jade, 3 Spirit Bamboo |
+| +4 | 63 copper, 5 Copper Ore, 4 Oak Log, 10 Slime Gel | 12 silver, 54 copper, 5 Sunsteel Ore, 4 Ironpalm Log, 6 Cactus Flesh | 58 silver, 50 copper, 5 Raw Jade, 4 Spirit Bamboo, 5 Spirit Plume |
+| +5 | 93 copper, 6 Copper Ore, 5 Oak Log, 12 Slime Gel | 19 silver, 16 copper, 6 Sunsteel Ore, 5 Ironpalm Log, 7 Cactus Flesh | 89 silver, 39 copper, 6 Raw Jade, 5 Spirit Bamboo, 6 Spirit Plume |
+| +6 | 1 silver, 26 copper, 7 Copper Ore, 6 Oak Log, 14 Slime Gel | 27 silver, 9 copper, 7 Sunsteel Ore, 6 Ironpalm Log, 8 Cactus Flesh | 1 gold, 26 silver, 7 Raw Jade, 6 Spirit Bamboo, 7 Spirit Plume |
+| +7 | 1 silver, 64 copper, 8 Copper Ore, 7 Oak Log, 12 Giant Rat Tail | 36 silver, 30 copper, 8 Sunsteel Ore, 7 Ironpalm Log, 9 Worm Tooth | 1 gold, 69 silver, 8 Raw Jade, 7 Spirit Bamboo, 8 Serpent Scale |
+| +8 | 2 silver, 6 copper, 9 Copper Ore, 8 Oak Log, 13 Giant Rat Tail | 46 silver, 79 copper, 9 Sunsteel Ore, 8 Ironpalm Log, 10 Worm Tooth | 2 gold, 18 silver, 9 Raw Jade, 8 Spirit Bamboo, 9 Serpent Scale |
+| +9 | 2 silver, 51 copper, 10 Copper Ore, 9 Oak Log, 12 Coyote Fang | 58 silver, 52 copper, 10 Sunsteel Ore, 9 Ironpalm Log, 14 Sun-Bleached Charm | 2 gold, 73 silver, 10 Raw Jade, 9 Spirit Bamboo, 12 Spirit Bark |
+| +10 | 3 silver, 1 copper, 11 Copper Ore, 10 Oak Log, 13 Coyote Fang | 71 silver, 49 copper, 11 Sunsteel Ore, 10 Ironpalm Log, 15 Sun-Bleached Charm | 3 gold, 33 silver, 11 Raw Jade, 10 Spirit Bamboo, 13 Spirit Bark |
 
 
 ## Every stat

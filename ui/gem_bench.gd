@@ -50,7 +50,7 @@ func _wheel() -> Control:
 	var cut := {"id": "cut_" + raw, "plus": q}
 	var n := Hero.count(raw)
 	var stage := Art.new("Wheel", [raw, "cut_" + raw], last.get("id") == cut.id)
-	var next := "Next quality: %s at Gemcutting %d" % [Gems.QUALITY[q + 1], Gems.level_for(q + 1)] if q < Gems.QUALITY.size() - 1 else "The finest there is"
+	var next := "Next quality: %s at Gemcutting %d" % [Gems.QUALITY[q + 1], Gems.level_for(q + 1)] if q < Gems.QUALITY.size() - 1 else "The best quality"
 	var line := func(a: String, b: String, c: Color) -> Control: return Kit.row([Kit.label(a, 20, Kit.DIM), Kit.gap(), Kit.label(b, 20, c)])
 	var do := func(times: int) -> Callable: return menu.act(func():
 		var made := 0
@@ -134,7 +134,7 @@ func sockets() -> Control:
 	var side := Kit.scroll(Kit.col(list, 4), "settings")
 	side.custom_minimum_size.x = 290
 	side.size_flags_horizontal = Control.SIZE_FILL
-	if piece == null: return Kit.row([side, Kit.grow(Kit.panel(Kit.label("Bring me a weapon or some armor first.", 21, Kit.DIM)))], 12)
+	if piece == null: return Kit.row([side, Kit.grow(Kit.panel(Kit.label("You have no weapon or armor to add sockets to.", 21, Kit.DIM)))], 12)
 	var it: Dictionary = piece.it
 	var n: int = it.get("gems", []).size()
 	var buy := []

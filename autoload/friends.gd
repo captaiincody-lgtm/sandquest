@@ -184,7 +184,7 @@ func block() -> String:
 	var need := {}
 	for q in trade.theirs.items: if Hero.find(q) == null: need[Items.ALL[q.id].tab] = need.get(Items.ALL[q.id].tab, 0) + 1
 	for q in trade.mine.items: if Hero.find(q).n == q.n: need[Items.ALL[q.id].tab] = need.get(Items.ALL[q.id].tab, 0) - 1
-	for tab in need: if tab != "gems" and Hero.used(tab) + need[tab] > Hero.BAG_SLOTS: return "Your %s tab is too full for that" % Items.TABS[tab].to_lower()
+	for tab in need: if not tab in Items.LOOSE and Hero.used(tab) + need[tab] > Hero.BAG_SLOTS: return "Your %s tab is too full for that" % Items.TABS[tab].to_lower()
 	return ""
 func accept() -> void:
 	if not trade or trade.ok >= trade.stage: return

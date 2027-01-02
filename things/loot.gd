@@ -100,17 +100,21 @@ func _physics_process(delta: float) -> void:
 				_v = Vector3(_v.x * 0.5, -_v.y * 0.4, _v.z * 0.5)
 				_y = g
 		else: position.y = _y + maxf(0, sin(_t * 3)) * 0.12
-		if _t > 0.7 and (d < PULL or _sure) and p.dead <= 0: _zoom = 0.001
-		if _t > (RARE_LASTS if _beam else LASTS): return queue_free()
+		if _t > 0.7 and (d < PULL or _sure or _swept()) and p.dead <= 0: _zoom = 0.001
+		if _t > (RARE_LASTS if _beam else LASTS) and not _kept(): return queue_free()
 	rotation.y = Game.cam_yaw
 	var left := (RARE_LASTS if _beam else LASTS) - _t
-	visible = not (_zoom <= 0 and left < FADES and fmod(left, 0.5) < 0.2) and not (Game.first_person() and _zoom > 0 and d < 1.6) # it would fill the screen on its way into your pocket
+	visible = not (_zoom <= 0 and left < FADES and not _kept() and fmod(left, 0.5) < 0.2) and not (Game.first_person() and _zoom > 0 and d < 1.6) # it would fill the screen on its way into your pocket
 	if _beam:
 		_beam.visible = _zoom <= 0
 		_spark.visible = _beam.visible
 		_spark.position.y = 1.04 + sin(_t * 4.5) * 0.09
 		_spark.rotation.y = _t * 3.0
 	if coins: scale.x = 0.22 + 0.78 * absf(cos(_t * 5.0))
+
+## In a dungeon nothing you missed disappears, and once the last boss is down all of it comes to you.
+func _kept() -> bool: return Game.delve != null and Game.delve.info.KIND == "dungeon"
+func _swept() -> bool: return _kept() and Game.delve.did("done")
 
 func _collect() -> void:
 	if coins:

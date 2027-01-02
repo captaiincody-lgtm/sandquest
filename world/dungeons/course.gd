@@ -22,8 +22,8 @@ const LEVEL := 10
 const PAR := 300.0
 const CACHES := 8
 const INK := ["#2a1030", "#d98a2c", "#fff0a0"]
-const BLURB := "The old king built his front door to keep people out, then filled it with treasure so they'd keep trying. Jump, dodge and climb to the vault. There's no one in here to fight, unless you count the floor."
-const TIPS := ["A fall costs you nothing but time. The steps are back at the start of each room", "Cracked slabs hold for less than a second", "Treasures sit off the main path. Higher Agility puts more in them"]
+const BLURB := "Jump, dodge and climb to the vault. There are no monsters."
+const TIPS := ["A fall costs no health. Glowing plates at the bottom of each pit throw you back up to the start of the room", "Cracked slabs hold for less than a second", "Treasures sit off the main path. Higher Agility puts more in them"]
 const CAVE := {
 	"id": "course", "look": "course", "square": true, "floor": 20.0, "hall": 2.7, "buried": true,
 	"box": Rect2(-18, -148, 116, 230), "tiles": ["tombfloor", "tombwall"], "hill": ["paving", "sandstone"], "fog": "#2c1a10", "glow": "#f0d8b0", "ambient": "#b89a78",
@@ -58,6 +58,8 @@ const GADGETS := [
 	{"kind": "cache", "id": "t1", "x": 8.1, "z": 44.6, "y": 21.2, "turn": -PI / 2},
 	{"kind": "cache", "id": "t2", "x": -8.3, "z": 38.6, "y": 22.6, "turn": PI / 2},
 	{"kind": "steps", "at": [[-8.8, 42.4], [-8.8, 44.3], [-8.8, 46.2], [-8.8, 48.1], [-8.8, 50.0], [-8.8, 52.4]], "from": 14.5, "to": 20.0},
+	{"kind": "sunplate", "x": 5.6, "z": 49.4, "to": [5.6, 54.2]},
+	{"kind": "sunplate", "x": -4.6, "z": 49.4, "to": [-4.6, 54.2]},
 	# Breathing Hall
 	{"kind": "spikes", "x": 0, "z": 5.6, "hx": 7.5, "hz": 0.9, "beat": [2.6, 1.0, 0.0]},
 	{"kind": "jet", "x": -7.0, "z": 2.4, "turn": PI / 2, "reach": 13.4, "beat": [3.2, 1.3, 0.0]},
@@ -77,6 +79,7 @@ const GADGETS := [
 	{"kind": "stone", "x": 7.6, "z": -42.8, "hx": 1.1, "hz": 1.1, "y": 22.0},
 	{"kind": "cache", "id": "t4", "x": 8.1, "z": -43.2, "y": 22.0, "turn": -PI / 2},
 	{"kind": "steps", "at": [[-9.4, -38.4], [-9.4, -36.5], [-9.4, -34.6], [-9.4, -32.7], [-9.4, -30.8], [-9.4, -28.4]], "from": 14.5, "to": 20.0},
+	{"kind": "sunplate", "x": 7.8, "z": -30.8, "to": [7.8, -26.0]},
 	# A Still Room
 	{"kind": "camp", "id": "camp_still", "x": -4.6, "z": -82},
 	{"kind": "cache", "id": "t5", "x": -6.6, "z": -75, "turn": PI / 2},
@@ -92,6 +95,7 @@ const GADGETS := [
 	{"kind": "stone", "x": 39.6, "z": -82.4, "hx": 1.1, "hz": 1.1, "y": 21.2},
 	{"kind": "cache", "id": "t6", "x": 39.6, "z": -82.9, "y": 21.2},
 	{"kind": "steps", "at": [[28.8, -84.2], [26.9, -84.2], [25.0, -84.2], [23.1, -84.2], [21.2, -83.6], [20.0, -81.4]], "from": 14.5, "to": 20.0},
+	{"kind": "sunplate", "x": 22.6, "z": -72.4, "to": [18.0, -72.6]},
 	# Well of the Sun: nine stones up, two of them cracked
 	{"kind": "camp", "id": "camp_well", "x": 66.4, "z": -72},
 	{"kind": "stone", "x": 68.1, "z": -73.7, "hx": 1.2, "hz": 1.2, "y": 21.3},

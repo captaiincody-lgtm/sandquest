@@ -12,7 +12,7 @@ extends RefCounted
 ##      |             (36 meters up, full of water, and not empty)
 ##     door
 const NAME := "The Hollow Jianmu"
-const SUB := "Serpents, all the way up"
+const SUB := "Serpents and Jiangshi"
 const START := Vector2(-92, 65)
 const FACE := PI
 const KIND := "dungeon"
@@ -21,8 +21,8 @@ const BASE := 26
 const INK := ["#08281e", "#2fae74", "#e8ffb0"]
 const PAR := 1020.0
 const BOX := "jianmu_box"
-const BLURB := "A tree so old that it went hollow before anyone had thought of axes. Something very large found the top of it, and it rains in there now."
-const TIPS := ["Water, then poison, or the other way about, sets off an Acid Tide. Dodge at least one of them", "Look up. Some of the vines have opinions", "A Bruiser isn't finished when it falls over. Step back", "At the top, a head that bites stays down for a moment. That's when to hit it", "In the pool? Run for the edge, where the wood slopes up"]
+const BLURB := "A climb through the inside of a giant tree, with Xiangliu at the top."
+const TIPS := ["Water, then poison, or the other way about, sets off an Acid Tide. Dodge at least one of them", "Look up. Tengshe hang from the ceiling like vines", "A Bruiser leaves a poison cloud when it dies. Step back", "At the top, a head that bites stays down for a moment. That's when to hit it", "In the pool? Run for the edge, where the wood slopes up"]
 
 const CAVE := {
 	"id": "jianmu", "look": "jianmu", "square": false, "floor": 1.0, "hall": 2.7, "buried": true,
@@ -101,13 +101,13 @@ const GADGETS := [
 	{"kind": "exit", "x": -95.6, "z": 65.2, "turn": 2.4},
 	{"kind": "camp", "id": "camp_door", "x": -88.4, "z": 64.6},
 	{"kind": "lever", "id": "lever_sap", "x": -52.4, "z": 1.4, "turn": -1.2, "say": "Turn the sap valve"},
-	{"kind": "gate", "id": "g_sap", "x": -74.2, "z": -13.4, "turn": -2.580, "wide": 3.4, "open": ["lever_sap"], "say": "Sap has sealed it. There's a valve somewhere in the Sapwell"},
+	{"kind": "gate", "id": "g_sap", "x": -74.2, "z": -13.4, "turn": -2.580, "wide": 3.4, "open": ["lever_sap"], "say": "Sealed with sap. The valve is in the Sapwell"},
 	{"kind": "camp", "id": "camp_gallery", "x": -93.6, "z": -25.6},
-	{"kind": "gate", "id": "g_knot", "x": -31.4, "z": -47.6, "turn": 1.335, "wide": 3.0, "open": ["key_knot"], "say": "Locked. The scribe keeps the key under his hat"},
+	{"kind": "gate", "id": "g_knot", "x": -31.4, "z": -47.6, "turn": 1.335, "wide": 3.0, "open": ["key_knot"], "say": "Locked. The scribe has the key"},
 	{"kind": "boulder", "from": [-20, -45], "to": [-43, -50.6], "every": 4.6, "size": 1.25, "speed": 8.0},
 	{"kind": "steps", "at": [[-14.0, -33.0], [-15.4, -34.4], [-16.6, -36.0]], "from": 16.2, "to": 19.7},
 	{"kind": "camp", "id": "camp_hollow", "x": -11.6, "z": -78.6},
-	{"kind": "gate", "id": "g_nest", "x": 50.4, "z": -33.6, "turn": 0.785, "wide": 3.4, "open": ["key_nest"], "say": "Locked. Something with a great many legs is wearing the key"},
+	{"kind": "gate", "id": "g_nest", "x": 50.4, "z": -33.6, "turn": 0.785, "wide": 3.4, "open": ["key_nest"], "say": "Locked. The Aqua Centipede in the nest has the key"},
 	{"kind": "jet", "x": 55.0, "z": -12.6, "turn": 1.2, "reach": 6.0, "beat": [3.2, 1.2, 0.0]},
 	{"kind": "jet", "x": 59.4, "z": -28.6, "turn": 0.6, "reach": 7.0, "beat": [3.2, 1.2, 1.1]},
 	{"kind": "jet", "x": 76.6, "z": -24.6, "turn": -0.9, "reach": 6.0, "beat": [3.2, 1.2, 2.0]},
@@ -116,18 +116,18 @@ const GADGETS := [
 	{"kind": "lever", "id": "lever_sluice", "x": 76.4, "z": -12.0, "turn": -2.2, "say": "Drop the sluice"},
 	{"kind": "gate", "id": "g_sluice", "x": 64.0, "z": 2.5, "turn": -0.096, "wide": 3.0, "open": ["lever_sluice"], "shut": ["scrolls"], "say": "Water is holding it shut. The sluice is across the gap"},
 	{"kind": "ambush", "id": "scrolls", "x": 62, "z": 22, "r": 7, "gates": ["g_sluice", "g_scrolls"], "waves": [[["tengshe", 56, 18], ["tengshe", 68, 18], ["tengshe", 62, 29], ["tengshe", 56, 27]], [["jiangshi_bruiser", 54, 22], ["jiangshi_bruiser", 70, 22], ["jiangshi_archer", 62, 31]], [["jiangshi_caster", 55, 29], ["jiangshi_caster", 69, 29], ["jiangshi_archer", 54, 17], ["jiangshi_archer", 70, 17], ["tengshe", 62, 15]], [["aqua_centipede", 62, 30], ["jiangshi_bruiser", 54, 20], ["jiangshi_caster", 70, 20]]]},
-	{"kind": "gate", "id": "g_scrolls", "x": 46.5, "z": 35.3, "turn": -0.859, "wide": 3.0, "open": ["scrolls"], "shut": ["scrolls"], "say": "Every charm on it says the same thing: not yet"},
+	{"kind": "gate", "id": "g_scrolls", "x": 46.5, "z": 35.3, "turn": -0.859, "wide": 3.0, "open": ["scrolls"], "shut": ["scrolls"], "say": "It opens once the scrolls are done"},
 	{"kind": "camp", "id": "camp_landing", "x": 38.5, "z": 48.5},
-	{"kind": "gate", "id": "g_crown", "x": 20.2, "z": 56.9, "turn": -0.903, "wide": 3.6, "open": ["clear_landing"], "say": "It opens when the landing falls quiet"},
+	{"kind": "gate", "id": "g_crown", "x": 20.2, "z": 56.9, "turn": -0.903, "wide": 3.6, "open": ["clear_landing"], "say": "It opens once the landing is clear"},
 	{"kind": "exit", "x": -1.8, "z": 56.6, "turn": 0.4, "when": "done"},
 ]
 const PILLARS := []
 const CHESTS := [
-	{"id": "c_jianmu_ledge", "x": -20.2, "z": -40.8, "loot": ["rootbound_ring", "spirit_potion", "spirit_tonic"], "coins": 70000},
-	{"id": "c_jianmu_hollow", "x": -8, "z": -80.6, "loot": ["sapglass_ring", "spirit_potion", "spirit_potion"], "coins": 90000},
+	{"id": "c_jianmu_ledge", "x": -20.2, "z": -40.8, "loot": ["rootbound_ring", "spirit_potion", "spirit_tonic"], "coins": 7000},
+	{"id": "c_jianmu_hollow", "x": -8, "z": -80.6, "loot": ["sapglass_ring", "spirit_potion", "spirit_potion"], "coins": 9000},
 ]
-const HOARDS := [{"boss": "xiangliu", "x": 15.2, "z": 79.9, "turn": -1.43, "title": "the serpent's hoard", "sub": "Nine lifetimes of swallowed treasure wash up on the bark"}]
-const GOALS := [["lever_sap", "Find the sap valve in the Sapwell"], ["key_knot", "Climb through the Hanging Gallery and take the scribe's key"], ["key_nest", "Cross the Heartwood and take the key from the thing in the nest"], ["lever_sluice", "Cross the gap and drop the sluice"], ["scrolls", "Survive the Scriptorium"], ["clear_landing", "Clear the last landing"], ["done", "Cut off all nine of Xiangliu's heads"]]
+const HOARDS := [{"boss": "xiangliu", "x": 15.2, "z": 79.9, "turn": -1.43, "title": "the serpent's hoard", "sub": ""}]
+const GOALS := [["lever_sap", "Find the sap valve in the Sapwell"], ["key_knot", "Climb through the Hanging Gallery and take the scribe's key"], ["key_nest", "Cross the Heartwood and take the key from the Aqua Centipede in the nest"], ["lever_sluice", "Cross the gap and drop the sluice"], ["scrolls", "Survive the Scriptorium"], ["clear_landing", "Clear the last landing"], ["done", "Cut off all nine of Xiangliu's heads"]]
 
 static func keep_off(_x: float, _z: float) -> bool: return false
 static func raw_height(_x: float, _z: float) -> float: return 62.0

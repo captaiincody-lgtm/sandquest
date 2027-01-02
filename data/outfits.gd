@@ -11,55 +11,46 @@ static func type_of(who: Dictionary) -> String: return WEARS[who.cls]
 ## actors/dye.gdshaderinc. Give a piece its own folder in assets/sprites/player/worn/ and it uses that instead.
 ## "from" is the dungeon whose chest holds it, and "sold" the smith who stocks it. "bonus" is {pieces worn: stats}.
 const SETS := {
-	"homespun": {"type": "light", "name": "Homespun", "level": 1, "rarity": "common", "def": 7, "hp": 16, "atk": 0, "value": 410, "sold": true, "look": "leather", "hue": 4,
+	"homespun": {"type": "light", "name": "Homespun", "level": 1, "rarity": "common", "def": 7, "hp": 16, "atk": 0, "value": 45, "sold": true, "look": "leather", "hue": 4,
 		"names": ["Hood", "Robe", "Trousers", "Slippers", "Wraps"]},
-	"militia": {"type": "heavy", "name": "Militia", "level": 1, "rarity": "common", "def": 15, "hp": 36, "atk": 0, "value": 410, "sold": true, "look": "iron", "hue": 5,
+	"militia": {"type": "heavy", "name": "Militia", "level": 1, "rarity": "common", "def": 15, "hp": 36, "atk": 0, "value": 45, "sold": true, "look": "iron", "hue": 5,
 		"names": ["Kettle Hat", "Hauberk", "Leggings", "Boots", "Mitts"]},
-	"spellwoven": {"type": "light", "name": "Spellwoven", "level": 4, "rarity": "uncommon", "def": 15, "hp": 42, "atk": 5, "value": 3850, "sold": true, "look": "leather", "hue": 6,
+	"spellwoven": {"type": "light", "name": "Spellwoven", "level": 4, "rarity": "uncommon", "def": 15, "hp": 42, "atk": 5, "value": 385, "sold": true, "look": "leather", "hue": 6,
 		"names": ["Hood", "Robe", "Skirts", "Slippers", "Gloves"]},
-	"studded": {"type": "medium", "name": "Studded", "level": 4, "rarity": "uncommon", "def": 21, "hp": 56, "atk": 4, "value": 3850, "sold": true, "look": "leather", "hue": 7,
+	"studded": {"type": "medium", "name": "Studded", "level": 4, "rarity": "uncommon", "def": 21, "hp": 56, "atk": 4, "value": 385, "sold": true, "look": "leather", "hue": 7,
 		"names": ["Cap", "Jerkin", "Chaps", "Boots", "Gloves"]},
-	"sunsilk": {"type": "light", "name": "Sunsilk", "level": 10, "rarity": "rare", "def": 34, "hp": 140, "atk": 14, "value": 103000, "sold": "zahra", "look": "sunsteel", "hue": 8,
+	"sunsilk": {"type": "light", "name": "Sunsilk", "level": 10, "rarity": "rare", "def": 34, "hp": 140, "atk": 14, "value": 10500, "sold": "zahra", "look": "sunsteel", "hue": 8,
 		"names": ["Veil", "Robe", "Trousers", "Sandals", "Gloves"]},
-	"dunehide": {"type": "medium", "name": "Dunehide", "level": 10, "rarity": "rare", "def": 47, "hp": 180, "atk": 11, "value": 103000, "sold": "zahra", "look": "leather", "hue": 9,
+	"dunehide": {"type": "medium", "name": "Dunehide", "level": 10, "rarity": "rare", "def": 47, "hp": 180, "atk": 11, "value": 10500, "sold": "zahra", "look": "leather", "hue": 9,
 		"names": ["Hat", "Jerkin", "Chaps", "Boots", "Gloves"]},
 	# Grubtooth Warren
-	"ironjaw": {"type": "heavy", "name": "Ironjaw", "level": 5, "rarity": "epic", "def": 72, "hp": 260, "atk": 14, "value": 60000, "from": "warren", "look": "iron", "hue": 10,
-		"names": ["Helm", "Plate", "Greaves", "Stompers", "Gauntlets"], "bonus": {3: {"defPct": 8}, 5: {"hpPct": 10, "lifesteal": 2}},
-		"says": ["The teeth are decorative. Most of them.", "Forged from doors, pots and one bell.", "They clank. That is the point.", "Made for kicking things that are already down.", "For shaking hands firmly."]},
-	"sneakthief": {"type": "medium", "name": "Cutpurse's", "level": 5, "rarity": "epic", "def": 54, "hp": 210, "atk": 18, "value": 60000, "from": "warren", "look": "leather", "hue": 11,
-		"names": ["Cowl", "Jacket", "Breeches", "Boots", "Gloves"], "bonus": {3: {"crit": 5}, 5: {"atkPct": 8, "speed": 5}},
-		"says": ["It smells of somebody else's supper.", "Eleven pockets. Nine are full.", "Patched with the trousers of other people.", "Left and right are more of a suggestion.", "Light fingers included."]},
-	"hexweaver": {"type": "light", "name": "Hexweaver", "level": 5, "rarity": "epic", "def": 40, "hp": 160, "atk": 22, "value": 60000, "from": "warren", "look": "leather", "hue": 12,
-		"names": ["Hood", "Robe", "Skirts", "Slippers", "Gloves"], "bonus": {3: {"resRegen": 3}, 5: {"atkPct": 9, "resPct": 15}},
-		"says": ["The whispering stops if you hum.", "Stitched with hair. Do not ask.", "The mushrooms in the hem are alive, and friendly.", "They always know the quiet way home.", "Every finger is cursed, but only slightly."]},
+	"ironjaw": {"type": "heavy", "name": "Ironjaw", "level": 5, "rarity": "epic", "def": 72, "hp": 260, "atk": 14, "value": 6000, "from": "warren", "look": "iron", "hue": 10,
+		"names": ["Helm", "Plate", "Greaves", "Stompers", "Gauntlets"], "bonus": {3: {"defPct": 8}, 5: {"hpPct": 10, "lifesteal": 2}}},
+	"sneakthief": {"type": "medium", "name": "Cutpurse's", "level": 5, "rarity": "epic", "def": 54, "hp": 210, "atk": 18, "value": 6000, "from": "warren", "look": "leather", "hue": 11,
+		"names": ["Cowl", "Jacket", "Breeches", "Boots", "Gloves"], "bonus": {3: {"crit": 5}, 5: {"atkPct": 8, "speed": 5}}},
+	"hexweaver": {"type": "light", "name": "Hexweaver", "level": 5, "rarity": "epic", "def": 40, "hp": 160, "atk": 22, "value": 6000, "from": "warren", "look": "leather", "hue": 12,
+		"names": ["Hood", "Robe", "Skirts", "Slippers", "Gloves"], "bonus": {3: {"resRegen": 3}, 5: {"atkPct": 9, "resPct": 15}}},
 	# Pyramid of the Sunken King
-	"sunguard": {"type": "heavy", "name": "Sun Guard", "level": 12, "rarity": "legendary", "def": 130, "hp": 640, "atk": 40, "value": 450000, "from": "tomb", "look": "sunsteel", "hue": 13,
-		"names": ["Helm", "Breastplate", "Greaves", "Sabatons", "Gauntlets"], "bonus": {3: {"defPct": 10}, 5: {"hpPct": 14, "atkPct": 6}},
-		"says": ["He stood guard for three thousand years and sat down once.", "Polished by the sand it was buried in.", "Kneeling is not one of their strengths.", "Still warm from noon, whenever that was.", "They have never once let go of anything."]},
-	"dunestalker": {"type": "medium", "name": "Dune Stalker", "level": 12, "rarity": "legendary", "def": 96, "hp": 500, "atk": 52, "value": 450000, "from": "tomb", "look": "sunsteel", "hue": 14,
-		"names": ["Mask", "Coat", "Leggings", "Striders", "Grips"], "bonus": {3: {"crit": 7, "critDmg": 12}, 5: {"atkPct": 10, "speed": 6}},
-		"says": ["The jackal saw you first.", "The color of shade.", "The sand closes up behind you.", "No footprints. Not one.", "Wrapped so nothing glints."]},
-	"highpriest": {"type": "light", "name": "High Priest's", "level": 12, "rarity": "legendary", "def": 72, "hp": 390, "atk": 64, "value": 450000, "from": "tomb", "look": "sunsteel", "hue": 15,
-		"names": ["Headdress", "Vestments", "Kilt", "Sandals", "Bracers"], "bonus": {3: {"resRegen": 6}, 5: {"atkPct": 11, "resPct": 20}},
-		"says": ["It has outlived four religions.", "Linen, gold thread, and a great deal of confidence.", "Ceremonial. The ceremony was mostly fire.", "He floated, so they never wore out.", "The inscription says to keep your hands raised."]},
+	"sunguard": {"type": "heavy", "name": "Sun Guard", "level": 12, "rarity": "legendary", "def": 130, "hp": 640, "atk": 40, "value": 45000, "from": "tomb", "look": "sunsteel", "hue": 13,
+		"names": ["Helm", "Breastplate", "Greaves", "Sabatons", "Gauntlets"], "bonus": {3: {"defPct": 10}, 5: {"hpPct": 14, "atkPct": 6}}},
+	"dunestalker": {"type": "medium", "name": "Dune Stalker", "level": 12, "rarity": "legendary", "def": 96, "hp": 500, "atk": 52, "value": 45000, "from": "tomb", "look": "sunsteel", "hue": 14,
+		"names": ["Mask", "Coat", "Leggings", "Striders", "Grips"], "bonus": {3: {"crit": 7, "critDmg": 12}, 5: {"atkPct": 10, "speed": 6}}},
+	"highpriest": {"type": "light", "name": "High Priest's", "level": 12, "rarity": "legendary", "def": 72, "hp": 390, "atk": 64, "value": 45000, "from": "tomb", "look": "sunsteel", "hue": 15,
+		"names": ["Headdress", "Vestments", "Kilt", "Sandals", "Bracers"], "bonus": {3: {"resRegen": 6}, 5: {"atkPct": 11, "resPct": 20}}},
 	# The Jadewood
-	"jadesilk": {"type": "light", "name": "Jadesilk", "level": 20, "rarity": "rare", "def": 84, "hp": 480, "atk": 62, "value": 620000, "sold": "meilin", "look": "sunsteel", "hue": 19,
+	"jadesilk": {"type": "light", "name": "Jadesilk", "level": 20, "rarity": "rare", "def": 84, "hp": 480, "atk": 62, "value": 62000, "sold": "meilin", "look": "sunsteel", "hue": 19,
 		"names": ["Hairband", "Robe", "Trousers", "Slippers", "Sleeves"]},
-	"mistwalker": {"type": "medium", "name": "Mistwalker", "level": 20, "rarity": "rare", "def": 112, "hp": 620, "atk": 50, "value": 620000, "sold": "meilin", "look": "leather", "hue": 20,
+	"mistwalker": {"type": "medium", "name": "Mistwalker", "level": 20, "rarity": "rare", "def": 112, "hp": 620, "atk": 50, "value": 62000, "sold": "meilin", "look": "leather", "hue": 20,
 		"names": ["Bamboo Hat", "Jacket", "Leggings", "Boots", "Wraps"]},
-	"redlamellar": {"type": "heavy", "name": "Red Lamellar", "level": 20, "rarity": "rare", "def": 150, "hp": 780, "atk": 38, "value": 620000, "sold": "meilin", "look": "iron", "hue": 21,
+	"redlamellar": {"type": "heavy", "name": "Red Lamellar", "level": 20, "rarity": "rare", "def": 150, "hp": 780, "atk": 38, "value": 62000, "sold": "meilin", "look": "iron", "hue": 21,
 		"names": ["Helm", "Cuirass", "Tassets", "Boots", "Gauntlets"]},
 	# The Hollow Jianmu
-	"ninescale": {"type": "heavy", "name": "Ninescale", "level": 24, "rarity": "legendary", "def": 215, "hp": 1250, "atk": 74, "value": 2200000, "from": "jianmu", "look": "sunsteel", "hue": 22,
-		"names": ["Helm", "Scale", "Tassets", "Treads", "Claws"], "bonus": {3: {"defPct": 12}, 5: {"hpPct": 16, "atkPct": 8}},
-		"says": ["Nine pairs of eyes went into this. None were consulted.", "It was shed, polished, and never once apologized for.", "They bend the way a river bends.", "Quiet on stone. Silent in water.", "They close by themselves. Mind your sleeves."]},
-	"serpentstalker": {"type": "medium", "name": "Serpent Stalker", "level": 24, "rarity": "legendary", "def": 160, "hp": 1000, "atk": 96, "value": 2200000, "from": "jianmu", "look": "leather", "hue": 23,
-		"names": ["Hood", "Coat", "Leggings", "Striders", "Grips"], "bonus": {3: {"crit": 9, "critDmg": 16}, 5: {"atkPct": 12, "speed": 7}},
-		"says": ["Tastes the air for you.", "Scaled on the outside, smug on the inside.", "For hanging from ceilings, mostly.", "You arrive before your footsteps do.", "Everything you hold stays held."]},
-	"immortal": {"type": "light", "name": "Immortal's", "level": 24, "rarity": "legendary", "def": 120, "hp": 780, "atk": 118, "value": 2200000, "from": "jianmu", "look": "sunsteel", "hue": 24,
-		"names": ["Hairpin", "Robe", "Sash", "Cloud Shoes", "Sleeves"], "bonus": {3: {"resRegen": 10}, 5: {"atkPct": 13, "resPct": 24}},
-		"says": ["He left it here when he went up. He said he'd be back.", "No seams. People have looked.", "It ties itself, if you're patient. He was.", "They don't touch the floor. Neither do you, quite.", "Long enough to hide a peach in. There is a peach in it."]},
+	"ninescale": {"type": "heavy", "name": "Ninescale", "level": 24, "rarity": "legendary", "def": 215, "hp": 1250, "atk": 74, "value": 220000, "from": "jianmu", "look": "sunsteel", "hue": 22,
+		"names": ["Helm", "Scale", "Tassets", "Treads", "Claws"], "bonus": {3: {"defPct": 12}, 5: {"hpPct": 16, "atkPct": 8}}},
+	"serpentstalker": {"type": "medium", "name": "Serpent Stalker", "level": 24, "rarity": "legendary", "def": 160, "hp": 1000, "atk": 96, "value": 220000, "from": "jianmu", "look": "leather", "hue": 23,
+		"names": ["Hood", "Coat", "Leggings", "Striders", "Grips"], "bonus": {3: {"crit": 9, "critDmg": 16}, 5: {"atkPct": 12, "speed": 7}}},
+	"immortal": {"type": "light", "name": "Immortal's", "level": 24, "rarity": "legendary", "def": 120, "hp": 780, "atk": 118, "value": 220000, "from": "jianmu", "look": "sunsteel", "hue": 24,
+		"names": ["Hairpin", "Robe", "Sash", "Cloud Shoes", "Sleeves"], "bonus": {3: {"resRegen": 10}, 5: {"atkPct": 13, "resPct": 24}}},
 }
 const SHARE := {"head": 0.22, "chest": 0.36, "legs": 0.26, "feet": 0.07, "gloves": 0.09}
 ## What each look calls its five pieces.
@@ -89,11 +80,10 @@ static func items() -> Dictionary:
 				["medium", "gloves"]: s.atkSpeed = roundi(1.5 + tier)
 				["medium", "head"]: s.crit = roundi(1.0 + tier)
 				["heavy", "feet"]: s.speed = roundi(1.0 + tier * 0.5)
-			var d := {"name": q.name + " " + q.names[i], "tab": "equipment", "slot": slot, "stats": s, "value": roundi(q.value * [0.19, 0.29, 0.22, 0.15, 0.15][i] / 10.0) * 10, "rarity": q.rarity, "armor": q.type, "set": k,
+			var d := {"name": q.name + " " + q.names[i], "tab": "equipment", "slot": slot, "stats": s, "value": roundi(q.value * [0.19, 0.29, 0.22, 0.15, 0.15][i]), "rarity": q.rarity, "armor": q.type, "set": k,
 				"look": WORN[q.look][i], "hue": q.hue}
 			if q.level > 1: d.level = q.level
 			if q.has("sold"): d.shop = q.sold
-			if q.has("says"): d.desc = q.says[i]
 			out[id_of(k, slot)] = d
 	return out
 
@@ -167,7 +157,7 @@ static func with_rares(all: Dictionary) -> Dictionary:
 		base.armor = own
 		base.kin = id
 		base.stats = base.stats.duplicate()
-		var far: bool = base.value >= 250000 and id not in ["howling_helm", "bearhide_cuirass", "gorehorn_helm", "unbroken_cuirass", "crown_of_teeth"] # from the desert
+		var far: bool = base.value >= 25000 and id not in ["howling_helm", "bearhide_cuirass", "gorehorn_helm", "unbroken_cuirass", "crown_of_teeth"] # from the desert
 		var plain: float = base.stats.get("atk", 0) # before any trade
 		if own == "light" and not plain and base.stats.has("def"): # paid up front for the bulk its heavier kin have
 			for i in 2: base.stats.atk = base.stats.get("atk", 0) + roundi(base.stats.get(["def", "hp"][i], 0) * (1.0 / BULK.light[i] - 1.0) * TRADE[i])

@@ -253,7 +253,7 @@ func _supplies() -> void:
 		var b: String = w + "_plank"
 		if not used.has(b): used[b] = {}
 		used[b]["the house"] = true
-	var vals := ids.filter(func(id): return Items.ALL[id].tab == "valuables" and not Items.ALL[id].has("purse") and not Items.ALL[id].has("elixir") and not Items.ALL[id].has("box"))
+	var vals := ids.filter(func(id): return Items.ALL[id].tab in ["valuables", "materials"] and not Items.ALL[id].has("purse") and not Items.ALL[id].has("elixir") and not Items.ALL[id].has("box"))
 	var row := func(id): return [item(id), cap(Items.ALL[id].rarity), money(Items.ALL[id].value), cap(", ".join(used.get(id, {}).keys())), from(id)]
 	table(["Material", "Rarity", "Value", "Used for", "From"], vals.filter(func(id): return used.has(id)).map(row))
 	h("Treasures to sell")
@@ -288,6 +288,9 @@ func _monsters() -> void:
 		var bites := []
 		for e in [n.get("hits", "")] + n.get("moves", {}).values(): if e and e not in bites: bites.append(e)
 		return [mob(k), elems(bites), elems(n.get("weak", [])), elems(n.get("strong", []))]))
+	h("Slimes by color")
+	para("Slimes come in six colors, each with an element of its own. Other monsters come in several colors too, but fight the same.")
+	table(["Slime", "Attacks with", "Weak to", "Resists"], Monsters.SHADES.slime.map(func(q): return [q.name, elem(q.hits), ", ".join(q.weak.map(elem)), ", ".join(q.strong.map(elem))]))
 	h("Drops")
 	para("Rare finds are 1 in %d and super rare ones 1 in %d. What gets up while you gather has %d times those odds, and the Tier V bosses %d times." % [roundi(1 / Monsters.RARE_RATE), roundi(1 / Monsters.SUPER_RATE), Monsters.RISEN_LUCK, Spoils.ENCORE_LUCK])
 	table(["Monster", "Bones", "Drops", "Rare", "Super rare"], order.map(func(k):
@@ -365,7 +368,7 @@ func _life() -> void:
 func _devotion() -> void:
 	line("# Devotion")
 	line()
-	para("Offer bones or coins at the Offering Well in any town. A silver is 1 XP. Blessings last %d minutes and can be used again %d minutes after activating. They grow 10%% for every 10 levels past their own, up to 50%%." % [Devotion.LASTS / 60, Devotion.WAIT / 60])
+	para("Offer bones or coins at the Offering Well in any town. 10 copper is 1 XP. Blessings last %d minutes and can be used again %d minutes after activating. They grow 10%% for every 10 levels past their own, up to 50%%." % [Devotion.LASTS / 60, Devotion.WAIT / 60])
 	h("Blessings")
 	table(["Level", "Blessing", "Group", "Does, when new"], Devotion.BLESSINGS.keys().map(func(k): return [Devotion.BLESSINGS[k].level, Devotion.BLESSINGS[k].name, Devotion.BLESSINGS[k].sort, Devotion.describe(k)]))
 	h("Bones")
@@ -379,7 +382,7 @@ func _worship() -> void:
 	line()
 	para("There's one in each town. Coins given there raise a god, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier %d for good." % Worship.TIERS)
 	h("The gods")
-	table(["God", "Of", "Each tier", "The most", "About"], Worship.GODS.keys().map(func(g): return [Worship.GODS[g].name, Worship.GODS[g].of.get_slice(" of ", 1), Worship.at(g, 1), Worship.at(g, Worship.TIERS), Worship.GODS[g].desc]))
+	table(["God", "Of", "Each tier", "The most"], Worship.GODS.keys().map(func(g): return [Worship.GODS[g].name, Worship.GODS[g].of.get_slice(" of ", 1), Worship.at(g, 1), Worship.at(g, Worship.TIERS)]))
 	h("What it costs")
 	var sum := 0
 	var rows := []
@@ -417,7 +420,7 @@ func _collect() -> void:
 	line()
 	para("All for looks. %d stickers, with up to %d effects on at once." % [Stickers.ALL.size(), Stickers.SLOTS])
 	h("Companions")
-	table(["Companion", "From", "About"], Items.ALL.keys().filter(func(id): return Items.ALL[id].has("pet")).map(func(id): return [item(id), from(id), Items.ALL[id].desc]))
+	table(["Companion", "From"], Items.ALL.keys().filter(func(id): return Items.ALL[id].has("pet")).map(func(id): return [item(id), from(id)]))
 	h("Stickers")
 	var spot := func(f: String) -> String:
 		if f == "both": return "Any Material Box"
@@ -448,5 +451,5 @@ func _progress() -> void:
 	h("Falling in battle")
 	para("You lose 5 to 10% of the level's EXP and 2 to 4% of your coins, and wake at the nearest waystone you know.")
 	h("Your bag")
-	para("%d slots in each of the four tabs, and gems have a pouch of their own that never fills up. Six skill keys, and two weapons with X to swap." % Hero.BAG_SLOTS)
+	para("%d slots each for equipment, consumables, valuables and cosmetics. Materials and gems never fill up. Six skill keys, and two weapons with X to swap." % Hero.BAG_SLOTS)
 	save("15-progress")

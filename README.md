@@ -61,13 +61,15 @@ Each level helps: you work faster, get two or three at once more often, and find
 
 **Devotion** comes from giving things up. Every monster leaves bones, and which kind depends on what it is: Beast Bones from wolves and bears, Demi-Human Bones from goblins, Carapaces from anything with a shell, Sacred Bones from nearly everything in the Jadewood, and seven more. Stronger ones leave more, and bosses six times as many. Take them to the **Offering Well** in any of the three towns. Coins work too, at 1 XP for each silver.
 
-**Worship Wells.** Every town has a second well, with gold light standing out of it. Coins dropped there go to one of eight gods, and each tier is a small bonus for everyone in the world: coins, EXP, speed, attack, health and defense, gathering speed, life skill XP or rare finds. A god stops at tier 25 for good, which is +25% for coins and 5 to 15% for the rest, and costs about 16 platinum. At tiers 5, 10, 15, 20 and 25 its three banners in every town go up, then get finer. Like the house, the gods belong to whoever hosts: friends feel the bonuses and can give, and the most generous are listed.
+**Worship Wells.** Every town has a second well, with gold light standing out of it. Coins dropped there go to one of eight gods, and each tier is a small bonus for everyone in the world: coins, EXP, speed, attack, health and defense, gathering speed, life skill XP or rare finds. A god stops at tier 25 for good, which is +25% for coins and 5 to 15% for the rest, and costs about 1 platinum and 60 gold. At tiers 5, 10, 15, 20 and 25 its three banners in every town go up, then get finer. Like the house, the gods belong to whoever hosts: friends feel the bonuses and can give, and the most generous are listed.
 
 There are 25 **blessings**, the first at level 1 and the last at 60: attack, defense and health, jumping, swimming and sneaking, every gathering skill, crafting XP, coins, drops, oaths against particular kinds of monster, and a Guardian Spirit that takes one killing blow for you. Press **B** to activate them anywhere. Each lasts 10 minutes and can be activated again after 5. They grow a tenth stronger for every 10 levels past their own, up to half again. Time only counts while you play. One tile beside your potions shows how many you have and when the next one fades.
 
 **Achievements**, under Tab, pay coins, titles and the odd sticker. Your title shows under your name, starting with your class. Some stickers dress up your nametag instead of adding an effect, and the Stickers and Achievements pages show you yours.
 
 **Fish** come in a random size. The longest third feed more people, 1 in 20 is a giant, and 6% are a rare cousin worth eight times as much. Your best sizes are kept on the Fishing page.
+
+**Foraging.** Plants worth picking stand in a pool of light. The **Wild Garden**, southwest of Hearthmere past Oakwhisper Grove, grows every kind in the Hearthlands.
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
 
@@ -117,7 +119,9 @@ There are 25 **blessings**, the first at level 1 and the last at 60: attack, def
 
 **Dyes** color one piece at a time, armor and weapons included, under **Tab → Inventory → Cosmetics**. A dye never runs out.
 
-**Superior monsters** are 1 in 50: another color, a level higher, tougher, and worth three times the EXP, coins and drops.
+**Colors.** Most monsters come in several colors. Slimes come in six, and each color has an element: green poisons, blue soaks, red burns, yellow shocks, white freezes and purple is dark. Each is weak to different elements, listed in the bestiary.
+
+**Superior monsters** are 1 in 50: golden, a level higher, tougher, and worth three times the EXP, coins and drops.
 
 **The rare drop table** is shared by every monster that isn't a boss: coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
 
@@ -133,7 +137,7 @@ There are 25 **blessings**, the first at level 1 and the last at 60: attack, def
 
 **Gems** drop from any monster (1 in 80), bosses (39%), ore veins (1 in 240), Material Boxes now and then, and dig spots (1 in 26). Opals (holy) and onyxes (dark) are half as common as the rest and 75% stronger. No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
 
-**Sockets.** A blacksmith adds up to three to any weapon or piece of armor, for 10 silver, 5 gold and 1 platinum plus ore. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
+**Sockets.** A blacksmith adds up to three to any weapon or piece of armor, for 1 silver, 50 silver and 5 gold plus ore. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
 
 | Gem | Element | What it leaves on a monster |
 | --- | --- | --- |
@@ -186,7 +190,11 @@ Select a slot and choose **Try** beside an item to compare your current gear wit
 At **Brannoc → Buy armor**, select a piece to see it on your hero. Toggle Equipped and Preview to compare, and use the arrows and poses to inspect the fit. Only the purchase button spends coins. An eligible item equips automatically if its slot is empty. Otherwise it goes into your bag.
 At **Brannoc → Sell**, filter your bag and select a stack. Adjust the quantity by one or five, or use **All** to select the full stack. Review what remains and the payout before pressing **Sell**. Equipped gear stays out of the list.
 
-Each inventory tab has its own 150 slots. **Gems** have a tab without any: they're sorted by kind, with a count for the raw ones and for every quality. Coin purses can be opened one at a time, a stack at a time or all at once. Every item's tooltip says where to find it.
+Equipment, Consumables, Valuables and Cosmetics have 150 slots each. **Materials** has no limit: everything that life skills gather, make or use goes there, in shelves for wood, ore, plants, fish, boards and bones. **Gems** have a tab without slots too: they're sorted by kind, with a count for the raw ones and for every quality. Coin purses can be opened one at a time, a stack at a time or all at once. Every item's tooltip says where to find it.
+
+**Hiding armor.** The button under your hero on the Equipment page hides or shows everything you wear. Click a slot to hide just that piece. It only changes how you look, and friends see it too.
+
+**Missed loot.** Nothing you leave behind in a dungeon disappears, and when the last boss falls all of it comes to you.
 
 In **Tab → Inventory → Consumables**, select a stack to preview the actual recovery. The lighter section of the bar shows the gain. Press **Drink** or **Eat** to use one. **Valuables** shows Brannoc’s prices for one item and the stack, along with recipes and weapon upgrades that need the material.
 
@@ -221,6 +229,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Where each item comes from, for tooltips | `data/sources.gd`, worked out from the shops, drops, chests and recipes |
 | The Ladder Tree | The route: `tools/canopy_route.py`, which writes `world/dungeons/canopy.gd`. Its pieces: `things/treetop.gd`. The forest and the sky: `world/canopy.gd` |
 | The gem pouch and emptying purses | `ui/gem_pouch.gd`, `ui/purse_pour.gd` |
+| The Materials tab and its shelves | `ui/material_shelf.gd`, and `SHELVES` in `data/items.gd` |
 | What kind of thing a monster is | `TAGS` in `data/monsters.gd` |
 | Achievements and titles | `data/deeds.gd`, `ui/deed_book.gd` |
 | Nametags | `ui/nametag.gd`, and `tag` in `data/stickers.gd` |
@@ -265,6 +274,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | Combos | `COMBOS` in `data/classes.gd` |
 | Class Advancement Quest | `ui/advancement.gd` for comparisons and confirmation, `ui/path_banner.gd` for animated weapon landscapes |
 | Superior monsters | `data/monsters.gd` (`SUPERIOR`) |
+| Monster colors, and what each slime is weak to | `data/monsters.gd` (`SHADES`), drawn by `actors/doll.gdshader` |
 | Gems: elements, qualities, strength, drop rates, socket prices | `data/gems.gd` |
 | Synergies: names, shapes, side effects, strength | `data/synergies.gd` |
 | Synergy hit timing and visuals | `actors/weave.gd` for attacks, `actors/weave_art.gd` for animated geometry |
@@ -317,6 +327,7 @@ godot --headless -- --guide     writes the reference tables in docs/guide from t
 godot --headless --fixed-fps 60 -- --jadewood     checks the Jadewood, its monsters and bosses, the Jianmu from door to hoard, and what you bring home
 godot --headless --fixed-fps 60 -- --devotion     checks bones, tags, the three wells and all 25 blessings
 godot --headless --fixed-fps 60 -- --worship     checks the Worship Wells, banners, gods and their limits, the gem pouch, purses and item sources
+godot --headless --fixed-fps 60 -- --upkeep     checks the Materials tab, plain text, prices and old saves, monster colors, hidden armor, the Wild Garden, the pyramid's glowing plates and dungeon loot
 godot --headless --fixed-fps 60 -- --canopy     climbs the whole Ladder Tree, falls off it, rests at the camp and opens the vault
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection

@@ -78,7 +78,7 @@ static func socket_cost(id: String, n: int) -> Dictionary:
 	var mats: Dictionary = ([{"sunsteel_ore": 4}, {"sunsteel_ore": 6, "turquoise": 4}, {"obsidian_shard": 6, "sunstone": 3}] if late else [{"copper_ore": 4}, {"copper_ore": 6, "tin_ore": 4}, {"iron_ore": 6, "silver_ore": 3}])[n]
 	if Items.ALL[id].get("tier", 1 if Items.ALL[id].has("weapon") or Items.ALL[id].get("level", 1) < 20 else 3) > 2: mats = [{"raw_jade": 4}, {"raw_jade": 6, "cinnabar": 4}, {"cinnabar": 6, "moonsilver_ore": 3}][n]
 	return {"coins": PRICE[n], "mats": mats}
-const PRICE := [1000, 50000, 1000000] ## 10 silver, 5 gold and 1 platinum
+const PRICE := [100, 5000, 50000] ## 1 silver, 50 silver and 5 gold
 ## Element -> total from the gems in these pieces. `armor` counts resistance instead of damage.
 static func sum(pieces: Array, armor := false) -> Dictionary:
 	var out := {}

@@ -43,7 +43,7 @@ The five at level 2 that get up while you gather are as strong as the node was h
 | Black Tortoise | 27 | 8400 | 335 | 62 | 864 | Sacred, Beast | The Jadewood |
 | Aqua Centipede | 28 | 8300 | 398 | 48 | 784 | Insectoid | The Hollow Jianmu |
 | Azure Dragon | 28 | 7400 | 360 | 46 | 920 | Sacred, Dragon | The Jadewood |
-| Head of Xiangliu | 29 | 4700 | 405 | 44 | 336 | Sacred, Serpent | The Hollow Jianmu |
+| Xiangliu Head | 29 | 4700 | 405 | 44 | 336 | Sacred, Serpent | The Hollow Jianmu |
 | Shuyao | 29 | 9800 | 375 | 52 | 1080 | Sacred, Plant | The Jadewood |
 
 
@@ -54,16 +54,16 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 | Monster | Level | HP | Attack | Defense | EXP | Kind | Where |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Goblin Chieftain | 8 | 2000 | 112 | 14 | 320 | Demi-Human | Grubtooth Warren |
-| Grubtooth the Deathless | 8 | 4200 | 142 | 18 | 960 | Undead, Demi-Human | Grubtooth Warren, Tier V |
+| Deathless Chieftain | 8 | 4200 | 142 | 18 | 960 | Undead, Demi-Human | Grubtooth Warren, Tier V |
 | Alpha Wolf | 9 | 3400 | 118 | 16 | 520 | Beast | The Hearthlands |
-| The Sphinx | 14 | 7600 | 190 | 26 | 1100 | Mythic, Beast | The Sunscar |
-| The Sunken King | 15 | 17500 | 198 | 34 | 2880 | Undead, Demi-Human | Tomb of the Sunken King, Tier V |
+| Sphinx | 14 | 7600 | 190 | 26 | 1100 | Mythic, Beast | The Sunscar |
+| Sunken King | 15 | 17500 | 198 | 34 | 2880 | Undead, Demi-Human | Tomb of the Sunken King, Tier V |
 | Sand Goblin Chieftain | 15 | 8600 | 162 | 28 | 1500 | Demi-Human | Tomb of the Sunken King |
 | Cinder Drake | 17 | 14000 | 228 | 29 | 1800 | Dragon | The Hearthlands |
 | Scorchmaw | 18 | 17500 | 236 | 30 | 2080 | Insectoid | The Sunscar |
 | Xiangliu | 30 | 9000 | 425 | 46 | 4480 | Sacred, Serpent | The Hollow Jianmu |
 | Gonggong | 30 | 76000 | 445 | 54 | 12400 | Sacred, Mythic | The Hollow Jianmu, Tier V |
-| Jiuwei, the Nine-Tailed | 30 | 78000 | 395 | 46 | 5920 | Sacred, Beast | The Jadewood |
+| Jiuwei | 30 | 78000 | 395 | 46 | 5920 | Sacred, Beast | The Jadewood |
 | Dijiang | 31 | 82000 | 405 | 48 | 6320 | Sacred, Beast | The Jadewood |
 
 
@@ -71,7 +71,7 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 
 | Monster | Attacks with | Weak to | Resists |
 | --- | --- | --- | --- |
-| Slime | Water | Lightning, Ice | Water |
+| Slime | Poison | Fire, Air | Poison |
 | Buried Mimic |  | Holy, Fire | Dark |
 | Bloomkin | Poison | Fire, Ice | Poison, Water |
 | Tidecrab | Water | Lightning | Water, Ice |
@@ -87,7 +87,7 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 | Direwolf | Ice | Fire, Holy | Ice, Dark |
 | Goblin Chieftain | Earth, Fire | Holy, Water | Earth, Dark |
 | Bear | Earth | Poison, Fire | Earth |
-| Grubtooth the Deathless | Dark, Ice, Earth | Holy, Fire | Dark, Ice, Poison |
+| Deathless Chieftain | Dark, Ice, Earth | Holy, Fire | Dark, Ice, Poison |
 | Alpha Wolf | Ice, Dark, Dragon | Fire, Holy | Ice, Dark |
 | Cactoid | Poison | Fire | Water, Poison |
 | Vulture | Air | Lightning, Ice | Earth, Air |
@@ -97,8 +97,8 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 | Golden Beetle | Holy | Dark, Earth | Holy, Lightning |
 | Sand Goblin Tank | Earth | Water, Lightning | Earth |
 | Sand Goblin Mage | Fire | Water, Ice | Fire |
-| The Sphinx | Fire, Earth, Holy | Dark, Water | Holy, Fire |
-| The Sunken King | Dark, Fire, Dragon | Holy, Water | Dark, Fire, Earth |
+| Sphinx | Fire, Earth, Holy | Dark, Water | Holy, Fire |
+| Sunken King | Dark, Fire, Dragon | Holy, Water | Dark, Fire, Earth |
 | Sand Goblin Chieftain | Dragon | Ice, Holy | Fire, Earth |
 | Cinder Drake | Dragon, Fire, Earth, Air | Ice, Water | Fire, Earth |
 | Scorchmaw | Fire, Earth | Water, Ice | Fire, Earth |
@@ -113,12 +113,26 @@ Xiangliu's own health only fills its bar. What you fight is nine heads, each wit
 | Black Tortoise | Dark | Holy, Lightning | Dark, Water, Earth |
 | Aqua Centipede | Poison, Water | Lightning, Fire | Water, Poison |
 | Azure Dragon | Earth | Ice, Air | Earth, Water, Lightning |
-| Head of Xiangliu | Poison, Water | Ice, Lightning | Water, Poison |
+| Xiangliu Head | Poison, Water | Ice, Lightning | Water, Poison |
 | Shuyao | Dark | Fire, Holy | Dark, Water, Earth, Poison |
 | Xiangliu | Poison, Water | Ice, Lightning | Water, Poison |
 | Gonggong | Water, Poison, Dragon | Lightning, Earth | Water, Poison, Ice |
-| Jiuwei, the Nine-Tailed | Ice | Fire, Earth | Ice, Water, Dark |
+| Jiuwei | Ice | Fire, Earth | Ice, Water, Dark |
 | Dijiang | Air | Lightning, Ice | Air, Earth, Holy |
+
+
+## Slimes by color
+
+Slimes come in six colors, each with an element of its own. Other monsters come in several colors too, but fight the same.
+
+| Slime | Attacks with | Weak to | Resists |
+| --- | --- | --- | --- |
+| Green Slime | Poison | Fire, Air | Poison |
+| Blue Slime | Water | Lightning, Ice | Water |
+| Red Slime | Fire | Water, Ice | Fire |
+| Yellow Slime | Lightning | Earth, Water | Lightning |
+| White Slime | Ice | Fire, Earth | Ice |
+| Purple Slime | Dark | Holy, Lightning | Dark |
 
 
 ## Drops
@@ -143,7 +157,7 @@ Rare finds are 1 in 500 and super rare ones 1 in 2500. What gets up while you ga
 | Direwolf | 1 Beast Bones | Dire Fang 40%, Wolf Pelt 50%, Health Potion 6% | Direclaw Gauntlets | Howling Helm |
 | Goblin Chieftain | 6 Demi-Human Bones | Goblin Trinket 100% | Chieftain's Signet | Crown of Teeth |
 | Bear | 1 Beast Bones | Bear Claw 50%, Raw Lake Trout 30% | Claw-Marked Ring | Bearhide Cuirass |
-| Grubtooth the Deathless | 6 Cursed Bones | Goblin Trinket 100%, Health Potion 100% | Gravelight Studs | Deathless Mantle |
+| Deathless Chieftain | 6 Cursed Bones | Goblin Trinket 100%, Health Potion 100% | Gravelight Studs | Deathless Mantle |
 | Alpha Wolf | 12 Beast Bones | Alpha Pelt 100%, Dire Fang 100%, Wolf Pelt 100%, Health Potion 80% | Alphafang Ring | Collar of the First Howl |
 | Cactoid | 1 Knotted Heartroot | Cactus Flesh 55%, Greater Health Potion 5% | Needleguard Ring | Saguaro Crown |
 | Vulture | 1 Hollow Bones | Vulture Plume 55%, Greater Vigor Tonic 5% | Carrion Plume | Buzzard King's Cloak |
@@ -153,8 +167,8 @@ Rare finds are 1 in 500 and super rare ones 1 in 2500. What gets up while you ga
 | Golden Beetle | 1 Carapace | Gilded Shell 50%, Sunsteel Ore 30% | Perfect Gilded Scarab | Scarab Regent's Greaves |
 | Sand Goblin Tank | 2 Demi-Human Bones | Sun-Bleached Charm 60%, Sunsteel Ore 40% | Bronzebound Greaves | Bastion Helm |
 | Sand Goblin Mage | 2 Demi-Human Bones | Sun-Bleached Charm 50%, Sunbloom 40% | Hexglass Studs | Suncaller's Mantle |
-| The Sphinx | 6 Ancient Bones | Riddle Stone 100%, Greater Health Potion 80% | Riddler's Eyes | Nemes of the Sphinx |
-| The Sunken King | 12 Cursed Bones | Sun-Bleached Charm 100%, Greater Health Potion 100% | King's Signet | Eclipse Mantle |
+| Sphinx | 6 Ancient Bones | Riddle Stone 100%, Greater Health Potion 80% | Riddler's Eyes | Nemes of the Sphinx |
+| Sunken King | 12 Cursed Bones | Sun-Bleached Charm 100%, Greater Health Potion 100% | King's Signet | Eclipse Mantle |
 | Sand Goblin Chieftain | 12 Demi-Human Bones | Sun-Bleached Charm 100% | Warlord's Seal | Colossus Gauntlets |
 | Cinder Drake | 6 Dragon Bones | Drake Scale 100%, Greater Health Potion 100%, Greater Vigor Tonic 60% | Emberheart Ring | Drakewing Mantle |
 | Scorchmaw | 12 Carapace | Scorched Horn 100%, Worm Tooth 100%, Greater Health Potion 100% | Maw Band | Furnace Heart |
@@ -169,19 +183,19 @@ Rare finds are 1 in 500 and super rare ones 1 in 2500. What gets up while you ga
 | Black Tortoise | 2 Sacred Bones | Black Tortoise Plate 55%, Spirit Health Potion 7% | Seal of the Black Tortoise | Greaves of the North |
 | Aqua Centipede | 3 Carapace | Centipede Plate 55%, Spirit Vigor Tonic 7% | Hundredfold Ring | Thousand-League Leggings |
 | Azure Dragon | 2 Sacred Bones | Azure Whisker 55%, Spirit Health Potion 7% | Pearl of the Azure Dragon | Azure Scale Plate |
-| Head of Xiangliu | 2 Sacred Bones | Serpent Scale 60% | Ninefold Seal | Crown of Xiangliu |
+| Xiangliu Head | 2 Sacred Bones | Serpent Scale 60% | Ninefold Seal | Crown of Xiangliu |
 | Shuyao | 2 Sacred Bones | Spirit Bark 55%, Spiritwood Log 40%, Spirit Health Potion 7% | Heartwood Beads | Rootwalker Sabatons |
 | Xiangliu | 12 Sacred Bones | Serpent Scale 100%, Spirit Health Potion 100% | Ninefold Seal | Crown of Xiangliu |
 | Gonggong | 12 Sacred Bones | Serpent Scale 100%, Tear of Nuwa 2%, Spirit Health Potion 100% | Pillarbreaker | Mantle of the Flood God |
-| Jiuwei, the Nine-Tailed | 12 Sacred Bones | Foxfire Tail-Tip 100%, Snow Lotus 100%, Spirit Health Potion 100% | Foxfire Studs | Mantle of Nine Tails |
+| Jiuwei | 12 Sacred Bones | Foxfire Tail-Tip 100%, Snow Lotus 100%, Spirit Health Potion 100% | Foxfire Studs | Mantle of Nine Tails |
 | Dijiang | 12 Sacred Bones | Gale Pinion 100%, Moonsilver Ore 100%, Spirit Vigor Tonic 100% | Galeborn Thumb Ring | Eye of the Storm |
 
 
 ## How to fight the bosses
 
-**Grubtooth the Deathless.** Everything the Chieftain did, bigger and faster. When he throws his head back, run in close: the ring only burns farther out. The cold lights fall where you're standing, so keep moving, and lure his charge into a pillar.
+**Deathless Chieftain.** When he throws his head back, run in close: the ring only burns farther out. The cold lights fall where you're standing, so keep moving, and lure his charge into a pillar.
 
-**The Sunken King.** He starts as strong as the Warlord ends. Stand close for the ring, beside him for the cone, and never in line with the long lane. The falling lights come in sixes and aim at your feet.
+**Sunken King.** Stand close for the ring, beside him for the cone, and never in line with the long lane. The falling lights come in sixes and aim at your feet.
 
 **Cinder Drake.** When it rears back and breathes in, get behind it: the fire covers everything in front for about a second. Its wings throw you back, so keep clear of ledges. From far away it spits embers in a fan, or jumps on you.
 
@@ -189,11 +203,11 @@ Rare finds are 1 in 500 and super rare ones 1 in 2500. What gets up while you ga
 
 **Xiangliu.** Hit the heads, not the body. Each has its own health, and comes off for good when it runs out. A head that strikes stays down on the bamboo for a moment: that's your opening. Blue heads spit water and green ones poison, and being hit by one after the other sets off an Acid Tide. When the whole body heaves, jump the wave. Fall in and you'll have to run for the edge, where the bark slopes up, and jump back from there.
 
-**Gonggong.** He drains the pool so there's nowhere to hide from him. He breathes poison over everything in front: get behind. Water bursts up under your feet and in a line toward you. When he draws himself up, run in close, because the ring only closes farther out. Poison after water sets off an Acid Tide, so dodge at least one of them.
+**Gonggong.** He breathes poison over everything in front: get behind. Water bursts up under your feet and in a line toward you. When he draws himself up, run in close, because the ring only closes farther out. Poison after water sets off an Acid Tide, so dodge at least one of them.
 
-**Jiuwei, the Nine-Tailed.** Nine blue flames gather over her tails, then come for you one at a time: keep moving sideways. When she lifts her head, the ring of ice only closes farther out, so run in close. Ice splits the ground in a line toward you, and icicles fall wherever you stop.
+**Jiuwei.** Nine blue flames gather over her tails, then come for you one at a time: keep moving sideways. When she lifts her head, the ring of ice only closes farther out, so run in close. Ice splits the ground in a line toward you, and icicles fall wherever you stop.
 
-**Dijiang.** He'd rather shoot you than touch you. The long red lane is the greatbow: step out of it as it narrows. Get close and he beats his wings, which throws you a long way, so fight with your back to something solid. Arrows that go up come down where you were standing.
+**Dijiang.** The long red lane is the greatbow: step out of it as it narrows. Get close and he beats his wings, which throws you a long way, so fight with your back to something solid. Arrows that go up come down where you were standing.
 
 
 ## Mastery

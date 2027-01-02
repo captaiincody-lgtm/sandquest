@@ -118,6 +118,9 @@ static func shadow_material() -> StandardMaterial3D:
 ## A "#2" on the end is a dye for the shader. Your class's own clothes have dyed sheets instead, marked with "@".
 static func layers(p: Dictionary, back: bool, sheet_name: String) -> Array[String]:
 	var e: Dictionary = p.equip
+	if p.get("hidden"): # worn, but not for show
+		e = e.duplicate()
+		for s in p.hidden: if s != "off" or not (e.get("off") and Items.ALL[e.off.id].has("weapon")): e.erase(s)
 	var dyes: Dictionary = p.get("dyes", {})
 	var out: Array[String] = []
 	var tint := func(part: String) -> String:
@@ -292,6 +295,13 @@ func stain(c: Color) -> void: _mat.set_shader_parameter("stain", c)
 
 ## Shifts every color. Superior monsters use it.
 func turn_hue(a: float) -> void: _mat.set_shader_parameter("hue", a)
+
+## Another color of the same monster: see Monsters.SHADES.
+func wear(s: Dictionary) -> void:
+	var c: Array = s.get("coat", [0.0, 1.0, 1.0])
+	_mat.set_shader_parameter("coat", Vector4(c[0], c[1], c[2], float(s.has("coat"))))
+	_mat.set_shader_parameter("key", Vector2(s.key[0], s.key[1]) if s.has("key") else Vector2(0, 1))
+	_mat.set_shader_parameter("wash", Color(Color(s.wash[0]), s.wash[1]) if s.has("wash") else Color(0, 0, 0, 0))
 
 func dissolve(progress: float) -> void:
 	_mat.set_shader_parameter("dissolve", progress)

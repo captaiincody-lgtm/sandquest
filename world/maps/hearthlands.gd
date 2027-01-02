@@ -1,7 +1,7 @@
 extends RefCounted
 ## The first map: Hearthmere and the lands around it. x runs west to east, z runs north to south.
 const NAME := "The Hearthlands"
-const SUB := "Levels 1 to 9, and one drake"
+const SUB := "Levels 1 to 9"
 const START := Vector2(1, 10)
 const SMITH := Vector2(-9, -7)
 const SMITH_ID := "brannoc"
@@ -11,7 +11,7 @@ const KEEPERS := [{"id": "tilly", "x": 9.5, "z": -3.5, "turn": -0.9}, {"id": "or
 ## The Offering Well: middle, how wide its rim is and how high. What it does is in things/offering_well.gd.
 const WELLS := [{"x": 11.5, "z": 3.9, "r": 1.2, "rim": 0.95}]
 const REGIONS := [
-	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "A quiet town with a hole in the middle"},
+	{"id": "hearthmere", "name": "Hearthmere", "x": 0, "z": 0, "r": 24, "tile": "grass", "sub": "Town"},
 	{"id": "meadow", "name": "Jellygrass Meadow", "x": 2, "z": -54, "r": 27, "tile": "meadow", "sub": "Slimes, level 1"},
 	{"id": "ruins", "name": "Gnawed Ruins", "x": 66, "z": -12, "r": 25, "tile": "moss", "sub": "Giant Rats, level 2"},
 	{"id": "flats", "name": "Redfang Flats", "x": -66, "z": -46, "r": 32, "tile": "redsand", "sub": "Coyotes, level 3"},
@@ -19,14 +19,15 @@ const REGIONS := [
 	{"id": "quarry", "name": "Old Quarry", "x": 62, "z": 50, "r": 21, "tile": "gravel", "sub": "Mining"},
 	{"id": "lake", "name": "Mirror Lake", "x": 0, "z": 68, "r": 27, "tile": "grass", "sub": "Fishing"},
 	{"id": "glade", "name": "Sageleaf Glade", "x": 60, "z": -76, "r": 19, "tile": "forest", "sub": "Foraging"},
+	{"id": "garden", "name": "The Wild Garden", "x": -48, "z": 78, "r": 16, "tile": "meadow", "sub": "Foraging, every kind in the Hearthlands"},
 	{"id": "duskwood", "name": "Duskwood", "x": -4, "z": -112, "r": 30, "tile": "deepwood", "sub": "Wolves, level 4"},
 	{"id": "hollow", "name": "Howling Hollow", "x": -72, "z": -112, "r": 24, "tile": "deepwood", "sub": "Direwolves, level 6"},
 	{"id": "rise", "name": "Bearclaw Rise", "x": 66, "z": -118, "r": 20, "tile": "deepwood", "sub": "Bears, level 8"},
-	{"id": "moonhowl", "name": "Moonhowl Clearing", "x": -37, "z": -82, "r": 14, "tile": "deepwood", "sub": "Field boss: the Alpha Wolf, level 9. Bring friends"},
-	{"id": "cinder", "name": "Cinderfall Hollow", "x": 100, "z": 100, "r": 17, "tile": "gravel", "sub": "Field boss: the Cinder Drake, level 17. Come back stronger"},
-	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": "Nobody remembers who leaned them"},
-	{"id": "greenway", "name": "Greenway Gate", "x": 20, "z": 131, "r": 12, "tile": "meadow", "sub": "South, to Greenhollow and a place to build"},
-	{"id": "gate", "name": "Sunward Gate", "x": 132, "z": 12, "r": 13, "tile": "sand", "sub": "The road ends at a door. Beyond it: level 10 and up"},
+	{"id": "moonhowl", "name": "Moonhowl Clearing", "x": -37, "z": -82, "r": 14, "tile": "deepwood", "sub": "Field boss: Alpha Wolf, level 9"},
+	{"id": "cinder", "name": "Cinderfall Hollow", "x": 100, "z": 100, "r": 17, "tile": "gravel", "sub": "Field boss: Cinder Drake, level 17"},
+	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": ""},
+	{"id": "greenway", "name": "Greenway Gate", "x": 20, "z": 131, "r": 12, "tile": "meadow", "sub": "South to Greenhollow"},
+	{"id": "gate", "name": "Sunward Gate", "x": 132, "z": 12, "r": 13, "tile": "sand", "sub": "East to the Sunscar, level 10 and up"},
 ]
 
 const SPAWNS := [
@@ -46,16 +47,22 @@ const GATHER := [
 	{"kind": "lumberjacking", "x": -58, "z": 34, "r": 19, "count": 11},
 	{"kind": "mining", "x": 62, "z": 50, "r": 16, "count": 10},
 	{"kind": "fishing", "x": 0, "z": 68, "r": 20, "count": 7},
-	{"kind": "foraging", "x": 60, "z": -76, "r": 15, "count": 11},
+	{"kind": "foraging", "x": 60, "z": -76, "r": 15, "count": 18},
+	{"kind": "foraging", "x": -48, "z": 78, "r": 15, "count": 10},
+	{"kind": "redcap", "x": -48, "z": 78, "r": 15, "count": 8},
+	{"kind": "moonpetal", "x": -48, "z": 78, "r": 15, "count": 7},
+	{"kind": "starroot", "x": -48, "z": 78, "r": 15, "count": 6},
+	{"kind": "foraging", "x": 2, "z": -54, "r": 27, "count": 7},
+	{"kind": "foraging", "x": 6, "z": 34, "r": 30, "count": 6},
 	{"kind": "tin", "x": 62, "z": 50, "r": 18, "count": 5},
 	{"kind": "iron", "x": 66, "z": -12, "r": 24, "count": 6},
 	{"kind": "silver", "x": 66, "z": -118, "r": 19, "count": 6},
 	{"kind": "perch", "x": 0, "z": 68, "r": 22, "count": 4},
 	{"kind": "pike", "x": 0, "z": 68, "r": 22, "count": 4},
 	{"kind": "sturgeon", "x": 0, "z": 68, "r": 22, "count": 3},
-	{"kind": "redcap", "x": -58, "z": 34, "r": 21, "count": 7},
-	{"kind": "moonpetal", "x": -4, "z": -112, "r": 27, "count": 8},
-	{"kind": "starroot", "x": 66, "z": -118, "r": 19, "count": 6},
+	{"kind": "redcap", "x": -58, "z": 34, "r": 21, "count": 11},
+	{"kind": "moonpetal", "x": -4, "z": -112, "r": 27, "count": 13},
+	{"kind": "starroot", "x": 66, "z": -118, "r": 19, "count": 10},
 ]
 
 const STONES := [
@@ -73,11 +80,11 @@ const STONES := [
 
 ## "y" is height above the ground, for chests that sit on top of something.
 const CHESTS := [
-	{"id": "c_ruins", "x": 74, "z": -24, "y": 2.6, "loot": ["mossy_band", "dye_midnight"], "coins": 60},
-	{"id": "c_mesa", "x": -84, "z": -62, "y": 6, "loot": ["scout_goggles", "dye_ember"], "coins": 150},
-	{"id": "c_stones", "x": -74, "z": 86, "loot": ["wayfarer_charm"], "coins": 100},
-	{"id": "c_lake", "x": 0, "z": 69, "loot": ["dye_frost"], "coins": 120},
-	{"id": "c_glade", "x": 69, "z": -88, "loot": ["copper_studs"], "coins": 80},
+	{"id": "c_ruins", "x": 74, "z": -24, "y": 2.6, "loot": ["mossy_band", "dye_midnight"], "coins": 10},
+	{"id": "c_mesa", "x": -84, "z": -62, "y": 6, "loot": ["scout_goggles", "dye_ember"], "coins": 19},
+	{"id": "c_stones", "x": -74, "z": 86, "loot": ["wayfarer_charm"], "coins": 14},
+	{"id": "c_lake", "x": 0, "z": 69, "loot": ["dye_frost"], "coins": 16},
+	{"id": "c_glade", "x": 69, "z": -88, "loot": ["copper_studs"], "coins": 12},
 ]
 
 const PATHS := [
@@ -94,13 +101,14 @@ const PATHS := [
 	[[-4, -112], [30, -112], [60, -117]],
 	[[56, 48], [66, 66], [78, 80], [90, 91]],
 	[[22, 46], [41, 62], [43, 88], [31, 112], [20, 134]],
+	[[-48, 30], [-45, 48], [-48, 64]],
 	[[-48, 30], [-66, 24], [-80, 22], [-92, 22]],
 	[[30, 2], [48, 18], [70, 22], [92, 16], [112, 20], [133, 12]],
 ]
 
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
-const PORTALS := [{"id": "greenway", "x": 20, "z": 138.5, "turn": PI, "to": ["homestead", "greengate"], "text": "To Greenhollow, where nothing bites"}, {"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
+const PORTALS := [{"id": "greenway", "x": 20, "z": 138.5, "turn": PI, "to": ["homestead", "greengate"], "text": "To Greenhollow"}, {"id": "sunward", "x": 138.5, "z": 12, "turn": -PI / 2, "to": ["sunscar", "homeward"], "text": "To the Sunscar, level 10+"}]
 ## The dungeon's portal, in the middle of town, and the way into the mine. "turn" is the way each one faces.
 const DOORS := [{"to": "warren", "x": 0, "z": 0, "turn": 0.0}, {"to": "mine", "x": -91.6, "z": 22, "turn": PI / 2}]
 const TOWN := {"x": 0, "z": 0, "r": 27}
@@ -130,6 +138,7 @@ static func raw_height(x: float, z: float) -> float:
 	h = WorldMap._flat(h, x, z, "quarry", 0.2, 0.8, 1.25)
 	if WorldMap._reaches(x, z, "glade", 1.3): h = WorldMap._flat(h, x, z, "glade", 2.0 + WorldMap.noise(x * 0.08, z * 0.08), 0.7, 1.3)
 	if WorldMap._reaches(x, z, "flats", 1.3): h = WorldMap._flat(h, x, z, "flats", 1.6 + WorldMap.noise(x * 0.06, z * 0.06) * 2.0, 0.7, 1.3)
+	if WorldMap._reaches(x, z, "garden", 1.4): h = WorldMap._flat(h, x, z, "garden", 1.6 + WorldMap.noise(x * 0.08, z * 0.08) * 0.8, 0.8, 1.4)
 	h = WorldMap._flat(h, x, z, "stones", 3.4, 0.6, 1.6)
 	if WorldMap._reaches(x, z, "cinder", 1.5): h = WorldMap._flat(h, x, z, "cinder", 1.2 + WorldMap.noise(x * 0.09, z * 0.09) * 0.8, 0.85, 1.5)
 	if z > 90 and absf(x - 20) < 40: h = WorldMap._flat(h, x, z, "greenway", 1.3, 0.8, 1.7)

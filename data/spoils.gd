@@ -50,7 +50,7 @@ static func luck() -> float: return RARE[WorldMap.tier - 1] if WorldMap.tier els
 static func level(dungeon: String, tier: int) -> int: return WorldMap.info(dungeon).LEVELS[tier - 1]
 static func coins(dungeon: String, tier: int) -> int:
 	var l := level(dungeon, tier)
-	return roundi((100 + 60 * l * l) * COINS[tier - 1])
+	return roundi((20 + 6 * l * l) * COINS[tier - 1])
 static func xp(dungeon: String, tier: int) -> int: return roundi(Monsters.usual(level(dungeon, tier), 4) * 14 * EXP[tier - 1])
 ## Weapons come already upgraded in the higher tiers.
 static func plus(tier: int) -> int: return tier - 1
@@ -91,10 +91,10 @@ static func percent(rate: float) -> String:
 ## What a treasure along the way holds, before Agility: coins, and one pick from "loot" ([item, weight, fewest, most]).
 ## The vault has more coins, three picks, and its own chances at something rare. Agility adds coins, picks and luck: see Life.
 const COURSES := {
-	"course": {"exp": 160, "per_cache": 20, "cache": [700, 1400], "vault": [5000, 7500],
+	"course": {"exp": 160, "per_cache": 20, "cache": [74, 140], "vault": [500, 750],
 		"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 3, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
 	"rare": [["tomb_box", 0.25], ["funeral_mask", 0.05], ["elixir", 0.012], ["star_lapis", 0.012]]},
-	"canopy": {"exp": 620, "per_cache": 70, "cache": [6000, 12000], "vault": [60000, 95000],
+	"canopy": {"exp": 620, "per_cache": 70, "cache": [600, 1200], "vault": [6000, 9500],
 		"loot": [["raw_jade", 12, 2, 5], ["cinnabar", 10, 2, 4], ["bamboo_log", 9, 2, 5], ["camphor_log", 8, 2, 4], ["spirit_ginseng", 8, 2, 4], ["spirit_potion", 13, 1, 3], ["spirit_tonic", 10, 1, 3], ["purse_moderate", 10, 1, 3], ["purse_big", 8, 1, 1], ["celadon_bowl", 7, 1, 2], ["gem", 4, 1, 1], ["purse_huge", 1, 1, 1]],
 		"rare": [["jianmu_box", 0.25], ["imperial_seal", 0.05], ["elixir", 0.015], ["dragon_pearl", 0.01]]},
 }

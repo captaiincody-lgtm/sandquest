@@ -5,7 +5,10 @@ class_name Traps
 ## Where a trap is in its round: seconds since it last went off. "beat" is [seconds per round, seconds it stays on, head start].
 static func phase(beat: Array) -> float: return fposmod(Game.delve.clock + beat[2], beat[0])
 
+## Out of the floor and, where the strip runs into the walls of a tunnel, out of those too.
 class Spikes extends Gadget:
+	const WALL := 0.75 ## ground this far above the middle of the strip is wall
+	var _sides := []   ## [mesh, which way it stabs]
 	var _rack: MeshInstance3D
 	var _y := -1.0
 	func _build() -> void:
@@ -16,12 +19,38 @@ class Spikes extends Gadget:
 		for i in nx: for j in nz:
 			var x: float = -spec.hx + 0.3 + i * 0.6
 			var z: float = -spec.hz + 0.3 + j * 0.6
-			var y := WorldMap.height(position.x + x, position.z + z) - position.y
+			var y := _rise(x, z)
+			var mid := _rise(x, 0.0) if spec.hz > spec.hx else _rise(0.0, z)
+			if y > mid + WALL: continue
 			b.add("metal", Shapes.cyl(0.11, 0.0, 1.05, 4), x, y, z, 0.6)
 			base.add("darkwood", Shapes.box(0.34, 0.06, 0.34), x, y + 0.01, z)
 		_rack = _model(b)
 		body.add_child(_rack)
+		for s in [-1, 1]: _wall(s, base)
 		body.add_child(_model(base))
+	func _rise(x: float, z: float) -> float: return WorldMap.height(position.x + x, position.z + z) - position.y
+	## Two rows of spikes in one wall, pointing into the tunnel.
+	func _wall(s: int, base: Shapes.Batch) -> void:
+		var long: bool = spec.hz > spec.hx ## the strip crosses a tunnel that runs along x
+		var half: float = spec.hz if long else spec.hx
+		var b := Shapes.Batch.new()
+		var found := false
+		for i in int((spec.hx if long else spec.hz) * 2 / 0.6):
+			var along: float = -(spec.hx if long else spec.hz) + 0.3 + i * 0.6
+			var mid := _rise(along, 0.0) if long else _rise(0.0, along)
+			for high in [0.55, 1.25]:
+				var out := 0.5
+				while out < half + 1.2 and (_rise(along, s * out) if long else _rise(s * out, along)) < mid + high: out += 0.05
+				if out > half + 0.6: continue
+				found = true
+				var x := along if long else s * out
+				var z := s * out if long else along
+				b.add("metal", Shapes.cyl(0.11, 0.0, 1.05, 4), x, mid + high, z, 0.0, -s * PI / 2 if long else 0.0, 0.0 if long else s * PI / 2)
+				base.add("darkwood", Shapes.box(0.34, 0.34, 0.34), x, mid + high - 0.17, z)
+		if not found: return
+		var m := _model(b)
+		body.add_child(m)
+		_sides.append([m, Vector3(0, 0, -s) if long else Vector3(-s, 0, 0)])
 	func _physics_process(delta: float) -> void:
 		var p := Game.player
 		if not p: return
@@ -33,6 +62,7 @@ class Spikes extends Gadget:
 		if up and _y < -0.5 and near < 16: Sfx.play("equip", -near * 0.7)
 		_y = move_toward(_y, want, delta * (11.0 if up else 3.0))
 		_rack.position.y = _y
+		for q in _sides: q[0].position = q[1] * _y
 		if _y < -0.4: return
 		if _over(p.global_position) and p.dead <= 0: Delve.sting(0.32, position)
 		if Net.guest() or Engine.get_physics_frames() % 6: return

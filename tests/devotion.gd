@@ -82,10 +82,10 @@ func _wells() -> void:
 	check(Devotion.held().is_empty() and total.call() == xp, "then all the rest: %d XP, Devotion %d" % [xp, p.life.devotion.lv])
 	main.menu.find_child("Tithe_10000", true, false).pressed.emit()
 	await frames(2)
-	check(p.coins == 2345 and total.call() == xp + 100, "a gold coin is 100 XP")
+	check(p.coins == 2345 and total.call() == xp + 1000, "a gold coin is 1,000 XP")
 	check(main.menu.find_child("Tithe_10000", true, false).disabled, "and you can't give what you haven't got")
-	check(Devotion.tithe(99999) == 23 and p.coins == 45, "only whole XP is taken")
-	check(Deeds.count("bones_500") == 33 and Deeds.count("tithe") == 12300, "the achievements count both")
+	check(Devotion.tithe(99999) == 234 and p.coins == 5, "only whole XP is taken")
+	check(Deeds.count("bones_500") == 33 and Deeds.count("tithe") == 12340, "the achievements count both")
 	main.menu.close()
 
 func _blessings_work() -> void:

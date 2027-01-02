@@ -84,7 +84,7 @@ static func _hint(c: Control, text: String) -> Control:
 	return c
 
 # ---------- Drops ----------
-const SECTIONS := [["weapon", "Weapons you can use"], ["armor", ""], ["treasure", "Treasures, worth a fortune"], ["elixir", "Permanent stats"], ["pet", "Companion"], ["sticker", "Foil stickers, only from this chest"]]
+const SECTIONS := [["weapon", "Weapons you can use"], ["armor", ""], ["treasure", "Treasures to sell"], ["elixir", "Permanent stats"], ["pet", "Companion"], ["sticker", "Foil stickers, only from this chest"]]
 func _line(pic: Control, name_: String, rarity: String, note: String, rate: String) -> Control:
 	return Kit.row([pic, Kit.grow(Kit.col([Kit.label(name_, 20, Color(Items.RARITY[rarity])), Kit.label(note, 17, Kit.DIM)] if note else [Kit.label(name_, 20, Color(Items.RARITY[rarity]))], -4)), _cell(rarity.capitalize(), 96, Color(Items.RARITY[rarity]), 18), _cell(rate, 76, Kit.HOT, 20)], 10)
 

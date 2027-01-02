@@ -2,17 +2,17 @@ extends RefCounted
 ## The third map: a quiet meadow south of the Hearthlands, with room for one very large house. Nothing here wants to fight you.
 ## The house is things/home.gd, and what it costs is data/house.gd.
 const NAME := "Greenhollow"
-const SUB := "Nobody fights here. Build something"
+const SUB := "No monsters. Build your house here"
 const START := Vector2(0, -130)
 const PLOT := Vector2(0, 2)       ## the middle of the great hall. Its front door looks north, at the road
 
 const REGIONS := [
-	{"id": "plot", "name": "The Plot", "x": 0, "z": 0, "r": 34, "tile": "meadow", "sub": "Yours, if you can build on it"},
-	{"id": "greengate", "name": "Greenhollow Gate", "x": 0, "z": -132, "r": 13, "tile": "meadow", "sub": "The road back to the Hearthlands"},
-	{"id": "orchard", "name": "The Old Orchard", "x": -82, "z": -30, "r": 24, "tile": "grass", "sub": "Oaks and elms, all in rows"},
-	{"id": "stonefield", "name": "Ploughbreaker Field", "x": 84, "z": -34, "r": 24, "tile": "grass", "sub": "Fieldstone. So much fieldstone"},
-	{"id": "pond", "name": "Duckless Pond", "x": 62, "z": 70, "r": 22, "tile": "grass", "sub": "Trout, and a mystery"},
-	{"id": "maples", "name": "Redmaple Row", "x": -66, "z": 72, "r": 24, "tile": "grass", "sub": "Redmaples, turning"},
+	{"id": "plot", "name": "The Plot", "x": 0, "z": 0, "r": 34, "tile": "meadow", "sub": "Your house goes here"},
+	{"id": "greengate", "name": "Greenhollow Gate", "x": 0, "z": -132, "r": 13, "tile": "meadow", "sub": "Back to the Hearthlands"},
+	{"id": "orchard", "name": "The Old Orchard", "x": -82, "z": -30, "r": 24, "tile": "grass", "sub": "Oaks and elms"},
+	{"id": "stonefield", "name": "Ploughbreaker Field", "x": 84, "z": -34, "r": 24, "tile": "grass", "sub": "Fieldstone"},
+	{"id": "pond", "name": "Duckless Pond", "x": 62, "z": 70, "r": 22, "tile": "grass", "sub": "Trout"},
+	{"id": "maples", "name": "Redmaple Row", "x": -66, "z": 72, "r": 24, "tile": "grass", "sub": "Redmaples"},
 ]
 const SPAWNS := []
 const GATHER := [
@@ -21,7 +21,7 @@ const GATHER := [
 	{"kind": "fieldstone", "x": 84, "z": -34, "r": 22, "count": 18},
 	{"kind": "redmaple", "x": -66, "z": 72, "r": 22, "count": 12},
 	{"kind": "fishing", "x": 62, "z": 70, "r": 16, "count": 5},
-	{"kind": "foraging", "x": 40, "z": -90, "r": 26, "count": 9},
+	{"kind": "foraging", "x": 40, "z": -90, "r": 26, "count": 14},
 ]
 const STONES := [{"id": "greenhollow", "name": "Greenhollow", "x": 7, "z": -30}]
 const PATHS := [

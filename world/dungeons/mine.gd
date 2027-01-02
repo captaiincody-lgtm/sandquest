@@ -33,7 +33,7 @@ const HORNS := {}
 const PITS := []
 const PILLARS := []
 const GADGETS := [{"kind": "exit", "x": -4.6, "z": 66.6, "turn": 2.5}]
-const CHESTS := [{"id": "c_mine_dig", "x": 41, "z": -11, "loot": ["echo_studs", "health_potion", "health_potion"], "coins": 500}]
+const CHESTS := [{"id": "c_mine_dig", "x": 41, "z": -11, "loot": ["echo_studs", "health_potion", "health_potion"], "coins": 54}]
 const HOARDS := []
 const GOALS := []
 

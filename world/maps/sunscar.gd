@@ -10,19 +10,19 @@ const KEEPERS := [{"id": "dov", "x": -79, "z": 5, "turn": -0.8}, {"id": "nefra",
 ## The Offering Well: middle, how wide its rim is and how high. What it does is in things/offering_well.gd.
 const WELLS := [{"x": -82.5, "z": 19.2, "r": 1.25, "rim": 0.95}]
 const REGIONS := [
-	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Last shade before the deep sand"},
-	{"id": "homeward", "name": "Homeward Gate", "x": -132, "z": 10, "r": 13, "tile": "dune", "sub": "The road back to the Hearthlands"},
-	{"id": "eastward", "name": "Jadewood Gate", "x": 132, "z": 50, "r": 11, "tile": "dune", "sub": "Something green is growing through the sand"},
+	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Town"},
+	{"id": "homeward", "name": "Homeward Gate", "x": -132, "z": 10, "r": 13, "tile": "dune", "sub": "Back to the Hearthlands"},
+	{"id": "eastward", "name": "Jadewood Gate", "x": 132, "z": 50, "r": 11, "tile": "dune", "sub": "East to the Jadewood, level 20 and up"},
 	{"id": "needles", "name": "The Needles", "x": -44, "z": -62, "r": 28, "tile": "redsand", "sub": "Cactus monsters, level 10"},
 	{"id": "carrion", "name": "Carrion Shelf", "x": -52, "z": 80, "r": 26, "tile": "redsand", "sub": "Vultures, level 11"},
-	{"id": "oasis", "name": "Mirage Oasis", "x": 10, "z": 10, "r": 26, "tile": "grass", "sub": "Fishing, Ironpalms and very deep water"},
-	{"id": "sea", "name": "The Swallowing Sea", "x": 32, "z": -94, "r": 34, "tile": "dune", "sub": "Sand worms, level 12. Walk softly"},
+	{"id": "oasis", "name": "Mirage Oasis", "x": 10, "z": 10, "r": 26, "tile": "grass", "sub": "Fishing and Ironpalms"},
+	{"id": "sea", "name": "The Swallowing Sea", "x": 32, "z": -94, "r": 34, "tile": "dune", "sub": "Sand Worms, level 12"},
 	{"id": "gilded", "name": "Gilded Hollow", "x": 24, "z": 104, "r": 25, "tile": "dune", "sub": "Golden beetles, level 13"},
-	{"id": "court", "name": "The Riddler's Court", "x": 84, "z": 72, "r": 22, "tile": "paving", "sub": "The Sphinx, level 14. It is not in the mood"},
-	{"id": "furrows", "name": "The Red Furrows", "x": 114, "z": 114, "r": 19, "tile": "redsand", "sub": "Field boss: Scorchmaw, level 18. The sand is warm"},
+	{"id": "court", "name": "The Riddler's Court", "x": 84, "z": 72, "r": 22, "tile": "paving", "sub": "The Sphinx, level 14"},
+	{"id": "furrows", "name": "The Red Furrows", "x": 114, "z": 114, "r": 19, "tile": "redsand", "sub": "Field boss: Scorchmaw, level 18"},
 	{"id": "cut", "name": "Sunsteel Cut", "x": 112, "z": -100, "r": 18, "tile": "gravel", "sub": "Mining"},
 	{"id": "gardens", "name": "Thirsting Gardens", "x": -112, "z": -72, "r": 17, "tile": "redsand", "sub": "Foraging"},
-	{"id": "lookout", "name": "Broken Lookout", "x": -118, "z": 92, "r": 13, "tile": "dune", "sub": "Somebody watched for something here"},
+	{"id": "lookout", "name": "Broken Lookout", "x": -118, "z": 92, "r": 13, "tile": "dune", "sub": ""},
 ]
 
 const SPAWNS := [
@@ -38,7 +38,7 @@ const GATHER := [
 	{"kind": "ironpalm", "x": 10, "z": 10, "r": 27, "count": 10},
 	{"kind": "gilded_carp", "x": 10, "z": 10, "r": 19, "count": 6},
 	{"kind": "sunsteel", "x": 112, "z": -100, "r": 15, "count": 10},
-	{"kind": "sunbloom", "x": -112, "z": -72, "r": 14, "count": 10},
+	{"kind": "sunbloom", "x": -112, "z": -72, "r": 14, "count": 16},
 	{"kind": "acacia", "x": -52, "z": 80, "r": 25, "count": 7},
 	{"kind": "bloodwood", "x": -112, "z": -72, "r": 17, "count": 5},
 	{"kind": "petrified", "x": 84, "z": 72, "r": 26, "count": 6},
@@ -48,9 +48,9 @@ const GATHER := [
 	{"kind": "sandfin", "x": 10, "z": 10, "r": 20, "count": 4},
 	{"kind": "eel", "x": 10, "z": 10, "r": 20, "count": 3},
 	{"kind": "koi", "x": 10, "z": 10, "r": 20, "count": 3},
-	{"kind": "ember_aloe", "x": -44, "z": -62, "r": 26, "count": 7},
-	{"kind": "ghost_orchid", "x": -118, "z": 92, "r": 20, "count": 6},
-	{"kind": "sun_lotus", "x": 10, "z": 10, "r": 28, "count": 6},
+	{"kind": "ember_aloe", "x": -44, "z": -62, "r": 26, "count": 11},
+	{"kind": "ghost_orchid", "x": -118, "z": 92, "r": 20, "count": 10},
+	{"kind": "sun_lotus", "x": 10, "z": 10, "r": 28, "count": 10},
 ]
 
 const STONES := [
@@ -65,9 +65,9 @@ const STONES := [
 
 ## "y" is height above the ground, for chests that sit on top of something.
 const CHESTS := [
-	{"id": "c_oasis", "x": 10, "z": 10, "loot": ["drowned_pearl", "greater_potion", "greater_potion"], "coins": 9000},
-	{"id": "c_bones", "x": 62, "z": -112, "loot": ["wormglass_studs"], "coins": 5000},
-	{"id": "c_lookout", "x": -118, "z": 92, "y": 4.4, "loot": ["lookout_lenses", "greater_tonic"], "coins": 4000},
+	{"id": "c_oasis", "x": 10, "z": 10, "loot": ["drowned_pearl", "greater_potion", "greater_potion"], "coins": 900},
+	{"id": "c_bones", "x": 62, "z": -112, "loot": ["wormglass_studs"], "coins": 500},
+	{"id": "c_lookout", "x": -118, "z": 92, "y": 4.4, "loot": ["lookout_lenses", "greater_tonic"], "coins": 400},
 ]
 
 const PATHS := [

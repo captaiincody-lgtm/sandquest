@@ -96,144 +96,144 @@ Permanent. Any monster that isn't a boss drops a random one in 1 of 5000 kills, 
 
 | Material | Rarity | Value | Used for | From |
 | --- | --- | --- | --- | --- |
-| Slime Gel | Common | 2 copper | Alchemy, weapon upgrades | Slime |
-| Giant Rat Tail | Common | 4 copper | Alchemy, weapon upgrades | Giant Rat |
-| Coyote Fang | Uncommon | 12 copper | Alchemy, weapon upgrades | Coyote |
-| Oak Log | Common | 3 copper | Carpentry, Cooking, weapon upgrades | Oak Tree, Goblin Ranger, Disturbed Earth |
-| Copper Ore | Common | 4 copper | Carpentry, Alchemy, weapon upgrades, sockets | Copper Vein, Goblin Tank, Disturbed Earth |
-| Sageleaf | Common | 3 copper | Alchemy, Cooking, the house | Sageleaf Bush, Disturbed Earth |
-| Raw Lake Trout | Common | 4 copper | Cooking | Fishing Spot, Bear |
-| Gel Bones | Common | 4 copper | Offerings | Slime |
-| Beast Bones | Common | 10 copper | Offerings | Giant Rat, Coyote, Wolf, Direwolf, Bear, Alpha Wolf |
-| Demi-Human Bones | Common | 15 copper | Offerings | Goblin Rogue, Goblin Warrior, Goblin Tank, Goblin Ranger, Goblin Chieftain, Sand Goblin Rogue and more |
-| Hollow Core | Uncommon | 26 copper | Offerings | Ore Golem, Buried Mimic |
-| Knotted Heartroot | Common | 28 copper | Offerings | Cactoid, Treant, Bloomkin |
-| Hollow Bones | Common | 36 copper | Offerings | Vulture |
-| Carapace | Common | 42 copper | Offerings | Scorchmaw, Sand Worm, Golden Beetle, Aqua Centipede, Tidecrab |
-| Cursed Bones | Uncommon | 62 copper | Offerings | Grubtooth the Deathless, The Sunken King |
-| Ancient Bones | Rare | 80 copper | Offerings | The Sphinx |
-| Dragon Bones | Rare | 96 copper | Offerings | Cinder Drake |
-| Sacred Bones | Uncommon | 70 copper | Offerings | Jingwei, Wupo, White Tiger, Azure Dragon, Vermilion Bird, Black Tortoise and more |
-| Elm Log | Common | 6 copper | Carpentry, Cooking | Elm, Mossy Mound |
-| Redmaple Log | Common | 10 copper | Carpentry, Cooking | Redmaple, Unmarked Grave, Grubtooth Material Box |
-| Duskpine Log | Common | 15 copper | Carpentry, Cooking | Duskpine, Lost Strongbox, Grubtooth Material Box |
+| Slime Gel | Common | 1 copper | Alchemy, weapon upgrades | Slime |
+| Giant Rat Tail | Common | 2 copper | Alchemy, weapon upgrades | Giant Rat |
+| Coyote Fang | Uncommon | 4 copper | Alchemy, weapon upgrades | Coyote |
+| Oak Log | Common | 2 copper | Carpentry, Cooking, weapon upgrades | Oak Tree, Goblin Ranger, Disturbed Earth |
+| Copper Ore | Common | 2 copper | Carpentry, Alchemy, weapon upgrades, sockets | Copper Vein, Goblin Tank, Disturbed Earth |
+| Sageleaf | Common | 2 copper | Alchemy, Cooking, the house | Sageleaf Bush, Disturbed Earth |
+| Raw Lake Trout | Common | 2 copper | Cooking | Fishing Spot, Bear |
+| Gel Bones | Common | 2 copper | Offerings | Slime |
+| Beast Bones | Common | 4 copper | Offerings | Giant Rat, Coyote, Wolf, Direwolf, Bear, Alpha Wolf |
+| Demi-Human Bones | Common | 5 copper | Offerings | Goblin Rogue, Goblin Warrior, Goblin Tank, Goblin Ranger, Goblin Chieftain, Sand Goblin Rogue and more |
+| Hollow Core | Uncommon | 6 copper | Offerings | Ore Golem, Buried Mimic |
+| Knotted Heartroot | Common | 7 copper | Offerings | Cactoid, Treant, Bloomkin |
+| Hollow Bones | Common | 8 copper | Offerings | Vulture |
+| Carapace | Common | 8 copper | Offerings | Scorchmaw, Sand Worm, Golden Beetle, Aqua Centipede, Tidecrab |
+| Cursed Bones | Uncommon | 10 copper | Offerings | Deathless Chieftain, Sunken King |
+| Ancient Bones | Rare | 12 copper | Offerings | Sphinx |
+| Dragon Bones | Rare | 14 copper | Offerings | Cinder Drake |
+| Sacred Bones | Uncommon | 11 copper | Offerings | Jingwei, Wupo, White Tiger, Azure Dragon, Vermilion Bird, Black Tortoise and more |
+| Elm Log | Common | 3 copper | Carpentry, Cooking | Elm, Mossy Mound |
+| Redmaple Log | Common | 4 copper | Carpentry, Cooking | Redmaple, Unmarked Grave, Grubtooth Material Box |
+| Duskpine Log | Common | 5 copper | Carpentry, Cooking | Duskpine, Lost Strongbox, Grubtooth Material Box |
 | Fiber | Common | 1 copper | Alchemy, the house | tall grass, Grubtooth Material Box |
-| Wolf Pelt | Common | 16 copper | Alchemy, the house | Wolf, Direwolf, Alpha Wolf |
-| Bear Claw | Uncommon | 55 copper | The house | Bear, Grubtooth Material Box |
-| Goblin Trinket | Common | 28 copper | Alchemy, the house | Goblin Rogue, Goblin Warrior, Goblin Tank, Goblin Ranger, Goblin Chieftain, Grubtooth the Deathless and more |
-| Ironpalm Log | Common | 30 copper | Carpentry, Cooking, weapon upgrades | Ironpalm, Sand Goblin Ranger, Buried Cache, Sunken Material Box, Trial of the Pyramid |
-| Sunsteel Ore | Common | 38 copper | Weapon upgrades, sockets, the house | Sunsteel Vein, Golden Beetle, Sand Goblin Tank, Buried Cache, Sunken Material Box, Trial of the Pyramid |
-| Sunbloom | Common | 28 copper | Alchemy | Sunbloom, Sand Goblin Mage, Buried Cache |
-| Raw Gilded Carp | Common | 40 copper | Cooking | Gilded Carp |
-| Cactus Flesh | Common | 70 copper | Alchemy, Cooking, weapon upgrades | Cactoid |
-| Vulture Plume | Common | 85 copper | Alchemy | Vulture |
-| Worm Tooth | Uncommon | 1 silver, 30 copper | Weapon upgrades | Scorchmaw, Sand Worm, Sunken Material Box |
-| Sun-Bleached Charm | Common | 1 silver, 50 copper | Weapon upgrades | Sand Goblin Rogue, Sand Goblin Ranger, Sand Goblin Tank, Sand Goblin Mage, Sand Goblin Chieftain, The Sunken King and more |
-| Riddle Stone | Uncommon | 9 silver | Alchemy | The Sphinx, Sunken Material Box |
-| Tin Ore | Common | 8 copper | Carpentry, Alchemy, sockets | Tin Vein, Mossy Mound, Grubtooth Material Box |
-| Iron Ore | Common | 13 copper | Carpentry, Alchemy, sockets | Iron Vein, Crystal Geode, Unmarked Grave, Grubtooth Material Box |
-| Silver Ore | Common | 20 copper | Alchemy, sockets, the house | Silver Vein, Lost Strongbox, Grubtooth Material Box |
-| Raw Turquoise | Common | 50 copper | Alchemy, sockets | Turquoise Vein, Caravan Wreck, Sunken Material Box, Trial of the Pyramid |
-| Obsidian Shard | Common | 66 copper | Alchemy, sockets | Obsidian Spire, Priest's Cache, Sunken Material Box |
-| Sunstone | Common | 88 copper | Alchemy, sockets | Sunstone Vein, Royal Cache, Sunken Material Box |
-| Sun Acacia Log | Common | 40 copper | Carpentry, Cooking | Sun Acacia, Caravan Wreck |
-| Bloodwood Log | Common | 54 copper | Carpentry, Cooking | Bloodwood, Priest's Cache, Sunken Material Box |
-| Petrified Log | Common | 72 copper | Carpentry, Cooking | Petrified Tree, Royal Cache, Sunken Material Box |
-| Redcap | Common | 7 copper | Alchemy, Cooking | Redcap, Mossy Mound |
-| Moonpetal | Common | 12 copper | Alchemy, the house | Moonpetal, Unmarked Grave, Grubtooth Material Box |
-| Starroot | Common | 18 copper | Alchemy | Starroot, Lost Strongbox, Grubtooth Material Box |
-| Ember Aloe | Common | 38 copper | Alchemy, Cooking | Ember Aloe, Caravan Wreck, Sunken Material Box, Trial of the Pyramid |
-| Ghost Orchid | Common | 52 copper | Alchemy | Ghost Orchid, Priest's Cache, Sunken Material Box |
-| Sun Lotus | Common | 70 copper | Alchemy, Cooking | Sun Lotus, Royal Cache, Sunken Material Box |
-| Raw Moon Trout | Rare | 60 copper | Superior meals | Fishing Spot (rare catch) |
-| Raw Banded Perch | Common | 8 copper | Cooking, the house | Banded Perch |
-| Raw Ruby Perch | Rare | 64 copper | Superior meals | Banded Perch (rare catch) |
-| Raw Needle Pike | Common | 14 copper | Cooking | Needle Pike |
-| Raw King Pike | Rare | 1 silver, 12 copper | Superior meals | Needle Pike (rare catch) |
-| Raw Old Sturgeon | Common | 22 copper | Cooking | Old Sturgeon |
-| Raw Ancient Sturgeon | Rare | 1 silver, 76 copper | Superior meals | Old Sturgeon (rare catch) |
-| Raw Sun Carp | Rare | 3 silver, 20 copper | Superior meals | Gilded Carp (rare catch) |
-| Raw Sandfin | Common | 52 copper | Cooking | Sandfin |
-| Raw Glass Sandfin | Rare | 4 silver, 16 copper | Superior meals | Sandfin (rare catch) |
-| Raw Mirage Eel | Common | 70 copper | Cooking | Mirage Eel |
-| Raw Storm Eel | Rare | 5 silver, 60 copper | Superior meals | Mirage Eel (rare catch) |
-| Raw Pharaoh Koi | Common | 95 copper | Cooking | Pharaoh Koi |
-| Raw Celestial Koi | Rare | 7 silver, 60 copper | Superior meals | Pharaoh Koi (rare catch) |
-| Drake Scale | Rare | 11 silver | The house | Cinder Drake |
-| Oak Boards | Common | 8 copper | The house | made with Carpentry |
-| Elm Boards | Common | 18 copper | The house | made with Carpentry |
-| Redmaple Boards | Common | 34 copper | The house | made with Carpentry |
-| Duskpine Boards | Uncommon | 60 copper | The house | made with Carpentry |
-| Ironpalm Boards | Uncommon | 1 silver, 50 copper | The house | made with Carpentry |
-| Sun Acacia Boards | Uncommon | 2 silver, 80 copper | The house | made with Carpentry |
-| Bloodwood Boards | Rare | 5 silver, 20 copper | The house | made with Carpentry |
-| Petrified Boards | Rare | 9 silver | The house | made with Carpentry |
-| Copper Nails | Common | 2 copper | The house | made with Carpentry |
-| Iron Fittings | Uncommon | 60 copper | The house | made with Carpentry |
-| Fieldstone | Common | 3 copper | The house | Fieldstone |
-| Spirit Bamboo | Common | 98 copper | Carpentry, Cooking, weapon upgrades | Spirit Bamboo, Jiangshi Archer, Ancestor's Urn, Jianmu Material Box, The Ladder Tree |
-| Camphor Log | Common | 1 silver, 28 copper | Carpentry, Cooking | Blossoming Camphor, Warded Chest, Jianmu Material Box, The Ladder Tree |
-| Spiritwood Log | Common | 1 silver, 66 copper | Carpentry, Cooking | Spiritwood, Shuyao, Emperor's Cache, Jianmu Material Box |
-| Heavenwood Log | Common | 1 silver, 84 copper | Carpentry, Cooking | Heavenwood, Dragon's Hoard, Jianmu Material Box |
-| Raw Jade | Common | 1 silver, 20 copper | Alchemy, weapon upgrades, sockets | Jade Seam, Ancestor's Urn, Jianmu Material Box, The Ladder Tree |
-| Cinnabar | Common | 1 silver, 55 copper | Alchemy, sockets | Cinnabar Vein, Jiangshi Bruiser, Warded Chest, Jianmu Material Box, The Ladder Tree |
-| Moonsilver Ore | Common | 2 silver | Alchemy, sockets | Moonsilver Vein, Dijiang, Emperor's Cache, Jianmu Material Box |
-| Dragonvein Ore | Common | 2 silver, 22 copper | Alchemy | Dragonvein, Dragon's Hoard, Jianmu Material Box |
-| Lingzhi | Common | 94 copper | Alchemy, Cooking | Lingzhi, Jiangshi Caster, Ancestor's Urn, Jianmu Material Box |
-| Spirit Ginseng | Common | 1 silver, 24 copper | Alchemy, Cooking | Spirit Ginseng, Wupo, Warded Chest, Jianmu Material Box, The Ladder Tree |
-| Snow Lotus | Common | 1 silver, 60 copper | Alchemy, Cooking | Snow Lotus, Jiuwei, the Nine-Tailed, Emperor's Cache, Jianmu Material Box |
-| Immortal Peach | Common | 1 silver, 78 copper | Alchemy, Cooking | Immortal Peach, Dragon's Hoard, Jianmu Material Box |
-| Raw Jadefin | Common | 1 silver, 26 copper | Cooking | Jadefin |
-| Raw Imperial Jadefin | Rare | 10 silver, 8 copper | Superior meals | Jadefin (rare catch) |
-| Raw Lanternfish | Common | 1 silver, 66 copper | Cooking | Lanternfish |
-| Raw Festival Lanternfish | Rare | 13 silver, 28 copper | Superior meals | Lanternfish (rare catch) |
-| Raw Little Dragonfish | Common | 2 silver, 16 copper | Cooking | Little Dragonfish |
-| Raw True Dragonfish | Rare | 17 silver, 28 copper | Superior meals | Little Dragonfish (rare catch) |
-| Raw Moon Koi | Common | 2 silver, 40 copper | Cooking | Moon Koi |
-| Raw Eclipse Koi | Rare | 19 silver, 20 copper | Superior meals | Moon Koi (rare catch) |
-| Bamboo Slats | Rare | 13 silver | The house | made with Carpentry |
-| Camphor Boards | Rare | 19 silver | The house | made with Carpentry |
-| Spiritwood Boards | Epic | 28 silver | The house | made with Carpentry |
-| Heavenwood Boards | Epic | 34 silver | The house | made with Carpentry |
-| Spirit Plume | Uncommon | 9 silver | Alchemy, weapon upgrades | Jingwei, Jianmu Material Box |
-| Spirit Bark | Uncommon | 16 silver | Weapon upgrades | Shuyao |
-| Serpent Scale | Uncommon | 12 silver | Alchemy, weapon upgrades | Tengshe, Jiangshi Bruiser, Jiangshi Archer, Jiangshi Caster, Xiangliu, Head of Xiangliu and more |
+| Wolf Pelt | Common | 5 copper | Alchemy, the house | Wolf, Direwolf, Alpha Wolf |
+| Bear Claw | Uncommon | 10 copper | The house | Bear, Grubtooth Material Box |
+| Goblin Trinket | Common | 7 copper | Alchemy, the house | Goblin Rogue, Goblin Warrior, Goblin Tank, Goblin Ranger, Goblin Chieftain, Deathless Chieftain and more |
+| Ironpalm Log | Common | 7 copper | Carpentry, Cooking, weapon upgrades | Ironpalm, Sand Goblin Ranger, Buried Cache, Sunken Material Box, Trial of the Pyramid |
+| Sunsteel Ore | Common | 8 copper | Weapon upgrades, sockets, the house | Sunsteel Vein, Golden Beetle, Sand Goblin Tank, Buried Cache, Sunken Material Box, Trial of the Pyramid |
+| Sunbloom | Common | 7 copper | Alchemy | Sunbloom, Sand Goblin Mage, Buried Cache |
+| Raw Gilded Carp | Common | 8 copper | Cooking | Gilded Carp |
+| Cactus Flesh | Common | 11 copper | Alchemy, Cooking, weapon upgrades | Cactoid |
+| Vulture Plume | Common | 13 copper | Alchemy | Vulture |
+| Worm Tooth | Uncommon | 17 copper | Weapon upgrades | Scorchmaw, Sand Worm, Sunken Material Box |
+| Sun-Bleached Charm | Common | 19 copper | Weapon upgrades | Sand Goblin Rogue, Sand Goblin Ranger, Sand Goblin Tank, Sand Goblin Mage, Sand Goblin Chieftain, Sunken King and more |
+| Riddle Stone | Uncommon | 94 copper | Alchemy | Sphinx, Sunken Material Box |
+| Tin Ore | Common | 4 copper | Carpentry, Alchemy, sockets | Tin Vein, Mossy Mound, Grubtooth Material Box |
+| Iron Ore | Common | 5 copper | Carpentry, Alchemy, sockets | Iron Vein, Crystal Geode, Unmarked Grave, Grubtooth Material Box |
+| Silver Ore | Common | 6 copper | Alchemy, sockets, the house | Silver Vein, Lost Strongbox, Grubtooth Material Box |
+| Raw Turquoise | Common | 9 copper | Alchemy, sockets | Turquoise Vein, Caravan Wreck, Sunken Material Box, Trial of the Pyramid |
+| Obsidian Shard | Common | 11 copper | Alchemy, sockets | Obsidian Spire, Priest's Cache, Sunken Material Box |
+| Sunstone | Common | 13 copper | Alchemy, sockets | Sunstone Vein, Royal Cache, Sunken Material Box |
+| Sun Acacia Log | Common | 8 copper | Carpentry, Cooking | Sun Acacia, Caravan Wreck |
+| Bloodwood Log | Common | 10 copper | Carpentry, Cooking | Bloodwood, Priest's Cache, Sunken Material Box |
+| Petrified Log | Common | 11 copper | Carpentry, Cooking | Petrified Tree, Royal Cache, Sunken Material Box |
+| Redcap | Common | 3 copper | Alchemy, Cooking | Redcap, Mossy Mound |
+| Moonpetal | Common | 4 copper | Alchemy, the house | Moonpetal, Unmarked Grave, Grubtooth Material Box |
+| Starroot | Common | 5 copper | Alchemy | Starroot, Lost Strongbox, Grubtooth Material Box |
+| Ember Aloe | Common | 8 copper | Alchemy, Cooking | Ember Aloe, Caravan Wreck, Sunken Material Box, Trial of the Pyramid |
+| Ghost Orchid | Common | 9 copper | Alchemy | Ghost Orchid, Priest's Cache, Sunken Material Box |
+| Sun Lotus | Common | 11 copper | Alchemy, Cooking | Sun Lotus, Royal Cache, Sunken Material Box |
+| Raw Moon Trout | Rare | 10 copper | Superior meals | Fishing Spot (rare catch) |
+| Raw Banded Perch | Common | 4 copper | Cooking, the house | Banded Perch |
+| Raw Ruby Perch | Rare | 11 copper | Superior meals | Banded Perch (rare catch) |
+| Raw Needle Pike | Common | 5 copper | Cooking | Needle Pike |
+| Raw King Pike | Rare | 16 copper | Superior meals | Needle Pike (rare catch) |
+| Raw Old Sturgeon | Common | 6 copper | Cooking | Old Sturgeon |
+| Raw Ancient Sturgeon | Rare | 22 copper | Superior meals | Old Sturgeon (rare catch) |
+| Raw Sun Carp | Rare | 36 copper | Superior meals | Gilded Carp (rare catch) |
+| Raw Sandfin | Common | 9 copper | Cooking | Sandfin |
+| Raw Glass Sandfin | Rare | 46 copper | Superior meals | Sandfin (rare catch) |
+| Raw Mirage Eel | Common | 11 copper | Cooking | Mirage Eel |
+| Raw Storm Eel | Rare | 60 copper | Superior meals | Mirage Eel (rare catch) |
+| Raw Pharaoh Koi | Common | 14 copper | Cooking | Pharaoh Koi |
+| Raw Celestial Koi | Rare | 80 copper | Superior meals | Pharaoh Koi (rare catch) |
+| Drake Scale | Rare | 1 silver, 10 copper | The house | Cinder Drake |
+| Oak Boards | Common | 4 copper | The house | made with Carpentry |
+| Elm Boards | Common | 5 copper | The house | made with Carpentry |
+| Redmaple Boards | Common | 7 copper | The house | made with Carpentry |
+| Duskpine Boards | Uncommon | 10 copper | The house | made with Carpentry |
+| Ironpalm Boards | Uncommon | 19 copper | The house | made with Carpentry |
+| Sun Acacia Boards | Uncommon | 32 copper | The house | made with Carpentry |
+| Bloodwood Boards | Rare | 56 copper | The house | made with Carpentry |
+| Petrified Boards | Rare | 94 copper | The house | made with Carpentry |
+| Copper Nails | Common | 1 copper | The house | made with Carpentry |
+| Iron Fittings | Uncommon | 10 copper | The house | made with Carpentry |
+| Fieldstone | Common | 2 copper | The house | Fieldstone |
+| Spirit Bamboo | Common | 14 copper | Carpentry, Cooking, weapon upgrades | Spirit Bamboo, Jiangshi Archer, Ancestor's Urn, Jianmu Material Box, The Ladder Tree |
+| Camphor Log | Common | 17 copper | Carpentry, Cooking | Blossoming Camphor, Warded Chest, Jianmu Material Box, The Ladder Tree |
+| Spiritwood Log | Common | 21 copper | Carpentry, Cooking | Spiritwood, Shuyao, Emperor's Cache, Jianmu Material Box |
+| Heavenwood Log | Common | 23 copper | Carpentry, Cooking | Heavenwood, Dragon's Hoard, Jianmu Material Box |
+| Raw Jade | Common | 16 copper | Alchemy, weapon upgrades, sockets | Jade Seam, Ancestor's Urn, Jianmu Material Box, The Ladder Tree |
+| Cinnabar | Common | 20 copper | Alchemy, sockets | Cinnabar Vein, Jiangshi Bruiser, Warded Chest, Jianmu Material Box, The Ladder Tree |
+| Moonsilver Ore | Common | 24 copper | Alchemy, sockets | Moonsilver Vein, Dijiang, Emperor's Cache, Jianmu Material Box |
+| Dragonvein Ore | Common | 27 copper | Alchemy | Dragonvein, Dragon's Hoard, Jianmu Material Box |
+| Lingzhi | Common | 14 copper | Alchemy, Cooking | Lingzhi, Jiangshi Caster, Ancestor's Urn, Jianmu Material Box |
+| Spirit Ginseng | Common | 17 copper | Alchemy, Cooking | Spirit Ginseng, Wupo, Warded Chest, Jianmu Material Box, The Ladder Tree |
+| Snow Lotus | Common | 20 copper | Alchemy, Cooking | Snow Lotus, Jiuwei, Emperor's Cache, Jianmu Material Box |
+| Immortal Peach | Common | 22 copper | Alchemy, Cooking | Immortal Peach, Dragon's Hoard, Jianmu Material Box |
+| Raw Jadefin | Common | 17 copper | Cooking | Jadefin |
+| Raw Imperial Jadefin | Rare | 1 silver | Superior meals | Jadefin (rare catch) |
+| Raw Lanternfish | Common | 21 copper | Cooking | Lanternfish |
+| Raw Festival Lanternfish | Rare | 1 silver, 35 copper | Superior meals | Lanternfish (rare catch) |
+| Raw Little Dragonfish | Common | 26 copper | Cooking | Little Dragonfish |
+| Raw True Dragonfish | Rare | 1 silver, 75 copper | Superior meals | Little Dragonfish (rare catch) |
+| Raw Moon Koi | Common | 28 copper | Cooking | Moon Koi |
+| Raw Eclipse Koi | Rare | 1 silver, 90 copper | Superior meals | Moon Koi (rare catch) |
+| Bamboo Slats | Rare | 1 silver, 30 copper | The house | made with Carpentry |
+| Camphor Boards | Rare | 1 silver, 90 copper | The house | made with Carpentry |
+| Spiritwood Boards | Epic | 2 silver, 80 copper | The house | made with Carpentry |
+| Heavenwood Boards | Epic | 3 silver, 40 copper | The house | made with Carpentry |
+| Spirit Plume | Uncommon | 94 copper | Alchemy, weapon upgrades | Jingwei, Jianmu Material Box |
+| Spirit Bark | Uncommon | 1 silver, 60 copper | Weapon upgrades | Shuyao |
+| Serpent Scale | Uncommon | 1 silver, 20 copper | Alchemy, weapon upgrades | Tengshe, Jiangshi Bruiser, Jiangshi Archer, Jiangshi Caster, Xiangliu, Xiangliu Head and more |
 
 
 ## Treasures to sell
 
 | Item | Rarity | Value | From |
 | --- | --- | --- | --- |
-| Coyote Pelt | Common | 9 copper | Coyote |
-| Prismatic Slime Core | Epic | 2 gold | Slime (rare), Grubtooth Material Box |
-| Worn Idol | Uncommon | 1 silver, 20 copper | Disturbed Earth, Mossy Mound, Unmarked Grave |
-| Jeweled Brooch | Rare | 15 silver | Disturbed Earth, Mossy Mound, Unmarked Grave, Lost Strongbox, Grubtooth Material Box |
-| Dire Fang | Uncommon | 38 copper | Direwolf, Alpha Wolf, Grubtooth Material Box |
-| Gilded Shell | Uncommon | 4 silver, 20 copper | Golden Beetle, Sunken Material Box |
-| Cracked Canopic Jar | Uncommon | 14 silver | Buried Cache, Caravan Wreck, Priest's Cache, Sunken Material Box, Trial of the Pyramid |
-| Lapis Scarab | Rare | 90 silver | Buried Cache, Caravan Wreck, Priest's Cache, Royal Cache, Sunken Material Box, Trial of the Pyramid |
-| Perfect Gilded Scarab | Epic | 40 gold | Golden Beetle (rare) |
-| Alpha Pelt | Uncommon | 3 silver, 20 copper | Alpha Wolf |
-| The Chieftain's Gold Tooth | Rare | 45 silver | Grubtooth Warren |
-| Stolen Regalia | Epic | 1 gold, 80 silver | Grubtooth Warren |
-| Solid Gold Grub | Legendary | 7 gold, 50 silver | Grubtooth Warren |
-| Gilded Funeral Mask | Rare | 6 gold | Tomb of the Sunken King, Trial of the Pyramid |
-| The Star of Lapis | Epic | 19 gold | Tomb of the Sunken King, Trial of the Pyramid |
-| Heart of the Sunken King | Legendary | 75 gold | Tomb of the Sunken King |
-| Scorched Horn | Rare | 26 silver | Scorchmaw |
-| Witch's Talisman | Uncommon | 11 silver | Wupo, Warded Chest |
-| White Tiger Claw | Uncommon | 17 silver | White Tiger |
-| Azure Whisker | Uncommon | 18 silver | Azure Dragon |
-| Vermilion Plume | Uncommon | 17 silver | Vermilion Bird |
-| Black Tortoise Plate | Uncommon | 18 silver | Black Tortoise |
-| Foxfire Tail-Tip | Rare | 70 silver | Jiuwei, the Nine-Tailed, Jianmu Material Box |
-| Gale Pinion | Rare | 70 silver | Dijiang |
-| Centipede Plate | Uncommon | 16 silver | Aqua Centipede, Jianmu Material Box |
-| Celadon Bowl | Uncommon | 34 silver | Ancestor's Urn, Warded Chest, Jianmu Material Box, The Ladder Tree |
-| Bronze Mirror | Rare | 2 gold, 20 silver | Ancestor's Urn, Warded Chest, Emperor's Cache, Dragon's Hoard, Jianmu Material Box |
-| Imperial Jade Seal | Rare | 16 gold | The Hollow Jianmu, Emperor's Cache, Dragon's Hoard, The Ladder Tree |
-| Dragon Pearl | Epic | 48 gold | The Hollow Jianmu, Dragon's Hoard, The Ladder Tree |
-| Tear of Nuwa | Legendary | 1 platinum, 90 gold | Gonggong, The Hollow Jianmu |
+| Coyote Pelt | Common | 4 copper | Coyote |
+| Prismatic Slime Core | Epic | 20 silver | Slime (rare), Grubtooth Material Box |
+| Worn Idol | Uncommon | 16 copper | Disturbed Earth, Mossy Mound, Unmarked Grave |
+| Jeweled Brooch | Rare | 1 silver, 50 copper | Disturbed Earth, Mossy Mound, Unmarked Grave, Lost Strongbox, Grubtooth Material Box |
+| Dire Fang | Uncommon | 8 copper | Direwolf, Alpha Wolf, Grubtooth Material Box |
+| Gilded Shell | Uncommon | 46 copper | Golden Beetle, Sunken Material Box |
+| Cracked Canopic Jar | Uncommon | 1 silver, 40 copper | Buried Cache, Caravan Wreck, Priest's Cache, Sunken Material Box, Trial of the Pyramid |
+| Lapis Scarab | Rare | 9 silver | Buried Cache, Caravan Wreck, Priest's Cache, Royal Cache, Sunken Material Box, Trial of the Pyramid |
+| Perfect Gilded Scarab | Epic | 4 gold | Golden Beetle (rare) |
+| Alpha Pelt | Uncommon | 36 copper | Alpha Wolf |
+| The Chieftain's Gold Tooth | Rare | 4 silver, 50 copper | Grubtooth Warren |
+| Stolen Regalia | Epic | 18 silver | Grubtooth Warren |
+| Solid Gold Grub | Legendary | 75 silver | Grubtooth Warren |
+| Gilded Funeral Mask | Rare | 60 silver | Tomb of the Sunken King, Trial of the Pyramid |
+| The Star of Lapis | Epic | 1 gold, 90 silver | Tomb of the Sunken King, Trial of the Pyramid |
+| Heart of the Sunken King | Legendary | 7 gold, 50 silver | Tomb of the Sunken King |
+| Scorched Horn | Rare | 2 silver, 60 copper | Scorchmaw |
+| Witch's Talisman | Uncommon | 1 silver, 10 copper | Wupo, Warded Chest |
+| White Tiger Claw | Uncommon | 1 silver, 70 copper | White Tiger |
+| Azure Whisker | Uncommon | 1 silver, 80 copper | Azure Dragon |
+| Vermilion Plume | Uncommon | 1 silver, 70 copper | Vermilion Bird |
+| Black Tortoise Plate | Uncommon | 1 silver, 80 copper | Black Tortoise |
+| Foxfire Tail-Tip | Rare | 7 silver | Jiuwei, Jianmu Material Box |
+| Gale Pinion | Rare | 7 silver | Dijiang |
+| Centipede Plate | Uncommon | 1 silver, 60 copper | Aqua Centipede, Jianmu Material Box |
+| Celadon Bowl | Uncommon | 3 silver, 40 copper | Ancestor's Urn, Warded Chest, Jianmu Material Box, The Ladder Tree |
+| Bronze Mirror | Rare | 22 silver | Ancestor's Urn, Warded Chest, Emperor's Cache, Dragon's Hoard, Jianmu Material Box |
+| Imperial Jade Seal | Rare | 1 gold, 60 silver | The Hollow Jianmu, Emperor's Cache, Dragon's Hoard, The Ladder Tree |
+| Dragon Pearl | Epic | 4 gold, 80 silver | The Hollow Jianmu, Dragon's Hoard, The Ladder Tree |
+| Tear of Nuwa | Legendary | 19 gold | Gonggong, The Hollow Jianmu |
 
 
 ## Material Boxes

@@ -80,10 +80,10 @@ At a node you've just unlocked and at one you've outgrown. Nodes in a golden rin
 
 | Level | Node | Gives | XP | Seconds | Where |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Sageleaf Bush | Sageleaf | 18 | 1.4 | Sageleaf Glade, northeast |
-| 3 | Redcap | Redcap | 26 | 1.5 | Oakwhisper Grove, southwest |
-| 6 | Moonpetal | Moonpetal | 40 | 1.7 | Duskwood, north |
-| 9 | Starroot | Starroot | 56 | 1.9 | Bearclaw Rise, northeast |
+| 1 | Sageleaf Bush | Sageleaf | 18 | 1.4 | The Wild Garden, southwest, and Sageleaf Glade, northeast |
+| 3 | Redcap | Redcap | 26 | 1.5 | The Wild Garden and Oakwhisper Grove, southwest |
+| 6 | Moonpetal | Moonpetal | 40 | 1.7 | The Wild Garden, southwest, and Duskwood, north |
+| 9 | Starroot | Starroot | 56 | 1.9 | The Wild Garden, southwest, and Bearclaw Rise, northeast |
 | 10 | Sunbloom | Sunbloom | 64 | 1.9 | Thirsting Gardens, the Sunscar |
 | 13 | Ember Aloe | Ember Aloe | 84 | 2.0 | The Needles, the Sunscar |
 | 16 | Ghost Orchid | Ghost Orchid | 110 | 2.1 | Around the Broken Lookout, the Sunscar |

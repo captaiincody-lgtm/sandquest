@@ -1074,7 +1074,7 @@ func _gems() -> void:
 	p.coins = 2000000
 	for id in ["copper_ore", "tin_ore", "iron_ore", "silver_ore"]: Hero.add_item(id, 60)
 	for i in 3: Hero.add_socket(p.equip.main)
-	check(p.equip.main.gems == [{}, {}, {}] and Hero.add_socket(p.equip.main) == null and p.coins == 2000000 - 1051000, "a sword takes three and no more, for 10 silver, 5 gold and a platinum")
+	check(p.equip.main.gems == [{}, {}, {}] and Hero.add_socket(p.equip.main) == null and p.coins == 2000000 - 55100, "a sword takes three and no more, for 1 silver, 50 silver and 5 gold")
 	Hero.add_item("leather_vest", 3)
 	var vest: Dictionary = Hero.add_socket(Hero.find({"id": "leather_vest"}))
 	check(Hero.find({"id": "leather_vest"}).n == 2 and vest.n == 1 and vest.gems.size() == 1, "one piece leaves its stack to be socketed")
@@ -1382,7 +1382,7 @@ func _small_rules() -> void:
 	p.hp = 5.0
 	await tap("heal")
 	check(Hero.count("health_potion") == had - 2, "and two seconds later, another")
-	check(Gems.socket_cost(p.equip.main.id, 0).coins == 1000 and Gems.socket_cost(p.equip.main.id, 1).coins == 50000 and Gems.socket_cost(p.equip.main.id, 2).coins == 1000000, "sockets cost 10 silver, 5 gold and a platinum")
+	check(Gems.socket_cost(p.equip.main.id, 0).coins == 100 and Gems.socket_cost(p.equip.main.id, 1).coins == 5000 and Gems.socket_cost(p.equip.main.id, 2).coins == 50000, "sockets cost 1 silver, 50 silver and 5 gold")
 	check("level 1" in Life.prompt("mining") and "level" in Life.prompt("fieldstone"), "nodes say what level they are")
 	# stalls are solid all the way round
 	for k in Game.things.filter(func(t): return t is Keeper):
@@ -1403,7 +1403,7 @@ func _small_rules() -> void:
 	var coins: int = p.coins
 	Hero.record_kill("slime")
 	Deeds.look()
-	check(Deeds.done("slimes") and p.coins == coins + 500, "the hundredth pays")
+	check(Deeds.done("slimes") and p.coins == coins + Deeds.ALL.slimes.coins, "the hundredth pays")
 	Deeds.wear("slimes")
 	check(Deeds.mine() == "Slimebane" and Net.card().title == "slimes" and Net._clean(Net.card()).title == "Slimebane", "and its title shows to friends")
 	check(Net._clean({"title": "nonsense", "tag": "boo"}).title == "" and Net._clean({"title": 7, "tag": "nope"}).tag == "", "made-up titles and tags are dropped")
@@ -1467,7 +1467,7 @@ func _wakings() -> void:
 	p.bag = []
 	Hero.add_item("oak_log", 2, 1)
 	Hero.add_item("oak_log", 1, 2)
-	check(Hero.count("oak_log") == 0 and Items.title({"id": "oak_log", "plus": 2}) == "Perfect Oak Log" and Items.sell_price({"id": "oak_log", "plus": 1}) == 12, "better logs are kept apart and sell for more")
+	check(Hero.count("oak_log") == 0 and Items.title({"id": "oak_log", "plus": 2}) == "Perfect Oak Log" and Items.sell_price({"id": "oak_log", "plus": 1}) == 4 * Items.ALL.oak_log.value, "better logs are kept apart and sell for more")
 	check(Hero.work_down({"id": "oak_log", "plus": 1}, 2) and Hero.work_down({"id": "oak_log", "plus": 2}) and Hero.count("oak_log") == 16, "and work down into ordinary ones")
 	check(Life.speed(20) > Life.speed(20, 19) and Life.double(50, 1) <= 0.5 and Life.superior(99) <= 0.15 and Life.perfect(99) <= 0.03 and Life.triple(99) <= 0.3, "low nodes go faster, within limits")
 	# gather one thing by hand, and it gets up
@@ -1660,15 +1660,15 @@ func _homestead() -> void:
 	await frames(8)
 	await tap("interact")
 	check(main.menu.mode == "house", "the board shows the plans")
-	p.coins = 2000
+	p.coins = 200
 	Hero.add_item("fieldstone", 30)
 	check(not House.contribute("part:floor"), "no floor before a foundation")
 	check(House.contribute("part:foundation") and p.coins == 0 and Hero.count("fieldstone") == 0 and not House.built("foundation"), "half the stone goes in, and stays in")
-	p.coins = 10000
+	p.coins = 1000
 	Hero.add_item("fieldstone", 100)
 	main.menu.render()
 	main.menu._root.find_child("GiveAll", true, false).pressed.emit()
-	check(House.built("foundation") and p.coins == 7000 and Hero.count("fieldstone") == 70, "the rest finishes it, and no more is taken than it needs")
+	check(House.built("foundation") and p.coins == 700 and Hero.count("fieldstone") == 70, "the rest finishes it, and no more is taken than it needs")
 	main.menu.close()
 	p.coins = 99999999
 	p.life.carpentry.lv = 20
@@ -2566,10 +2566,10 @@ func _stalls() -> void:
 	Game.p.coins = 100
 	Hero.add_item("wolf_pelt", 3)
 	menu.open("shop")
-	menu._buy_stock("vigor_tonic", 2, 30)
+	menu._buy_stock("vigor_tonic", 2, 8)
 	menu._sell_some({"id": "wolf_pelt", "plus": 0}, 3)
 	menu.close()
-	check(Hero.count("vigor_tonic") == 4 and Game.p.coins == 100 - 60 + 48, "sells potions and buys pelts")
+	check(Hero.count("vigor_tonic") == 4 and Game.p.coins == 100 - 16 + 3 * Items.ALL.wolf_pelt.value, "sells potions and buys pelts")
 	for w in Keeper.WHO: for q in Keeper.WHO[w].stock: if q[1] <= Items.sell_price({"id": q[0]}): check(false, "%s could be bought and sold back for profit" % q[0])
 	Game.keeper = ""
 
@@ -2756,7 +2756,7 @@ func _warren() -> void:
 	await frames(90)
 	check(came == 12 and gadget("g_drum_n").open, "three waves, %d monsters, then the way on opens" % came)
 	await trek([[0, -30], [0, -44, "the last fire"], [0, -58], [0, -66, "the throne room"]])
-	check(delve().goal().begins_with("Put an end"), "all that's left is: %s" % delve().goal())
+	check(delve().goal().begins_with("Defeat the Goblin"), "all that's left is: %s" % delve().goal())
 
 	print("  ledges")
 	for q in [[6, 78, -0.6, 78, "the guardpost's perch"], [9, 38, 1.4, 38, "the horn's ledge"], [44, 37, 52.2, 37, "a store shelf"], [52, 55, 44.2, 55, "the other shelf"], [86, 38, 78.8, 38, "the quartermaster's"], [44.4, 80, 44.4, 88, "the gallery's"], [0, -91, 0, -85, "the throne"]]:
@@ -2894,7 +2894,7 @@ func _boss_warren() -> void:
 	await frames(200)
 	check(Hero.count("warren_box") == 3, "three Material Boxes, in one stack")
 	check(main.menu.mode == "haul" and main.menu.queue.haul.tier == 3 and delve().claimed, "and a page that shows what was in it")
-	check(Game.p.delves.warren.tiers[3].clears == 1 and Game.p.coins > 800, "the tier's own record, and %s" % Coins.text(Game.p.coins))
+	check(Game.p.delves.warren.tiers[3].clears == 1 and Game.p.coins > 80, "the tier's own record, and %s" % Coins.text(Game.p.coins))
 	main.menu.close()
 	await warp(0, -61)
 	await walk(0, -58.4)
@@ -3147,7 +3147,7 @@ func _course() -> void:
 	await frames(6)
 	await tap("interact")
 	await frames(80)
-	check(main.menu.mode == "haul" and Game.p.life.agility.lv == 3 and Game.p.life.agility.exp == 180 - Life.need(1) - Life.need(2) and Game.p.coins > coins + 4000, "the vault pays out and teaches Agility")
+	check(main.menu.mode == "haul" and Game.p.life.agility.lv == 3 and Game.p.life.agility.exp == 180 - Life.need(1) - Life.need(2) and Game.p.coins > coins + 400, "the vault pays out and teaches Agility")
 	main.menu.find_child("Home", true, false).pressed.emit()
 	await frames(2)
 	while main.crossing: await frames(1)
@@ -3717,7 +3717,7 @@ func _desert_tricks() -> void:
 	await frames(10)
 	await tap("interact")
 	await frames(420)
-	check(Game.p.coins > coins + 1000, "a cache pays out")
+	check(Game.p.coins > coins + 100, "a cache pays out")
 	var tier := Items.upgrade_cost(0, "dynasty_khopesh")
 	check(tier.mats.has("sunsteel_ore") and Items.upgrade_cost(0, "training_sword").mats.has("copper_ore"), "level 10 weapons use desert materials")
 	check(Items.sold_here("sunsteel_helm") and not Items.sold_here("iron_helm"), "Zahra sells sunsteel")

@@ -68,7 +68,7 @@ static func _weight(m: Mob) -> float:
 	if m.ailing("expose"): k *= 1.2
 	return k * Game.player.zeal() * Devotion.bane(m.id)
 ## How an element suits it: its nature, and whether it's soaked.
-static func feels(m: Mob, e: String) -> float: return Monsters.takes(m.id, e) * (1.3 if e in ["ice", "lightning"] and m.ailing("water") else 1.0)
+static func feels(m: Mob, e: String) -> float: return m.takes(e) * (1.3 if e in ["ice", "lightning"] and m.ailing("water") else 1.0)
 
 ## Damage that is only elements, from a synergy. `given` is element -> amount. o: a (which way it shoves), knock, stun, slow, boon
 static func sear(m: Mob, given: Dictionary, o := {}) -> void: Net.speak("hero", m.global_position, _sear.bind(m, given, o))

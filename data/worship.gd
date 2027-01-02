@@ -5,14 +5,14 @@ class_name Worship
 const TIERS := 25
 const STEP := 5              ## tiers between one look of a god's banners and the next
 const GODS := {
-	"aurelle": {"name": "Aurelle", "of": "Goddess of Fortune", "ink": "#ffcf4a", "cloth": "#8a5a14", "each": {"coin": 1.0}, "desc": "She has never once lost a coin toss. She has never once explained how."},
-	"mnema": {"name": "Mnema", "of": "Goddess of Memory", "ink": "#a8c8ff", "cloth": "#2c3a7a", "each": {"exp": 0.4}, "desc": "Remembers everything you've ever done, including that. Helps you learn from it."},
-	"sorrel": {"name": "Sorrel", "of": "God of the Open Road", "ink": "#a8f0b0", "cloth": "#1f6a4a", "each": {"speed": 0.2}, "desc": "Nobody has met him. Plenty of people have just missed him."},
-	"korrag": {"name": "Korrag", "of": "God of War", "ink": "#ff8a70", "cloth": "#8a1f2a", "each": {"atkPct": 0.2}, "desc": "Loud, sincere, and very proud of you."},
-	"hesta": {"name": "Hesta", "of": "Goddess of the Hearth", "ink": "#ffb878", "cloth": "#7a3a1c", "each": {"hpPct": 0.2, "defPct": 0.2}, "desc": "Keeps the fire in and the weather out. Has soup."},
-	"verdane": {"name": "Verdane", "of": "Goddess of the Harvest", "ink": "#d8ec6a", "cloth": "#4a6a1c", "perks": {"gather": 0.6}, "desc": "Every tree knows her by name. Trees are terrible with names."},
-	"bram": {"name": "Bram", "of": "God of Honest Work", "ink": "#d8c0a0", "cloth": "#4a3a3a", "perks": {"lesson": 0.6}, "desc": "Measures twice. Cuts once. Sighs when you don't."},
-	"vey": {"name": "Vey", "of": "God of the Hunt", "ink": "#d8a8ff", "cloth": "#4a2470", "each": {"find": 0.4}, "desc": "Always finds what he's looking for. It's usually you, and he's usually pleased."},
+	"aurelle": {"name": "Aurelle", "of": "Goddess of Fortune", "ink": "#ffcf4a", "cloth": "#8a5a14", "each": {"coin": 1.0}},
+	"mnema": {"name": "Mnema", "of": "Goddess of Memory", "ink": "#a8c8ff", "cloth": "#2c3a7a", "each": {"exp": 0.4}},
+	"sorrel": {"name": "Sorrel", "of": "God of the Open Road", "ink": "#a8f0b0", "cloth": "#1f6a4a", "each": {"speed": 0.2}},
+	"korrag": {"name": "Korrag", "of": "God of War", "ink": "#ff8a70", "cloth": "#8a1f2a", "each": {"atkPct": 0.2}},
+	"hesta": {"name": "Hesta", "of": "Goddess of the Hearth", "ink": "#ffb878", "cloth": "#7a3a1c", "each": {"hpPct": 0.2, "defPct": 0.2}},
+	"verdane": {"name": "Verdane", "of": "Goddess of the Harvest", "ink": "#d8ec6a", "cloth": "#4a6a1c", "perks": {"gather": 0.6}},
+	"bram": {"name": "Bram", "of": "God of Honest Work", "ink": "#d8c0a0", "cloth": "#4a3a3a", "perks": {"lesson": 0.6}},
+	"vey": {"name": "Vey", "of": "God of the Hunt", "ink": "#d8a8ff", "cloth": "#4a2470", "each": {"find": 0.4}},
 }
 const PERKS := {"gather": "gathering speed", "lesson": "life skill XP"}
 
@@ -25,7 +25,7 @@ const SITES := {
 }
 
 ## Coins from tier n - 1 to tier n.
-static func cost(n: int) -> int: return roundi(2500.0 * pow(n, 2.05) / 100.0) * 100
+static func cost(n: int) -> int: return roundi(250.0 * pow(n, 2.05) / 10.0) * 10
 
 # ---------- How it stands ----------
 ## {"gods": {id: {"tier", "fund"}}, "donors": {name: coins}} for the world you're in.

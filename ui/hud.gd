@@ -309,7 +309,7 @@ func _herald(m: Mob) -> void:
 
 func _boss_bar(m: Mob) -> void:
 	var r := Rect2((size.x - 520) / 2, 44, 520, 22)
-	_txt("Lv. %d  %s, %s" % [m.def.level, m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
+	_txt("Lv. %d  %s" % [m.def.level, m.def.name], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
 	_bar(r, float(m.hp) / m.def.hp, Color("#c23b32"), "")
 	_combat.enemy(self, m, r.position + Vector2(260, 6 + r.size.y), true)
 	if m.def.has("heads"): # one pip a head, in the order they sit round the ring

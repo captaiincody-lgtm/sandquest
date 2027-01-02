@@ -56,8 +56,9 @@ func _ready() -> void:
 			_shape = Game.world.pillar(position.x, position.z, 0.8, y - 1, y + 1.3)
 		"foraging":
 			_live = MeshInstance3D.new()
-			_live.mesh = World.plant_mesh(spec.get("plant", "sage"), 1.38, spec.get("tint", ""))
+			_live.mesh = World.plant_mesh(spec.get("plant", "sage"), 1.8, spec.get("tint", ""))
 			_live.rotation.y = _seed
+			_glimmer()
 			for i in 5:
 				var a := TAU * i / 5
 				spent.add("pine", Shapes.cyl(0.047, 0.025, 0.26, 5), cos(a) * 0.08, -0.04, -sin(a) * 0.08, a, 0, -0.55)
@@ -89,6 +90,17 @@ func _ready() -> void:
 	_spent.scale = Vector3.ONE * standing.get_scale().x
 	add_child(_live)
 	add_child(_spent)
+
+## A pool of light under a plant worth picking, a faint shaft over it, and a spark on top, so it stands out from the grass.
+func _glimmer() -> void:
+	var c := Color(dot)
+	for q in [[Shapes.cyl(0.95, 0.95, 0.03, 14), 0.05, 0.42], [Shapes.cyl(0.62, 0.5, 2.5, 10), 0.05, 0.13], [Shapes.blob(0.11, 1.5, 0), 2.0, 1.0]]:
+		var m := MeshInstance3D.new()
+		m.mesh = Shapes.Batch.new().add("amber", q[0]).mesh({"amber": Fx.flat(Color(c.lightened(0.25), q[2]))})
+		m.position.y = q[1]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visibility_range_end = 55.0
+		_live.add_child(m)
 
 func interact() -> void: if Life.allowed(kind): Game.player.gather(self, kind)
 

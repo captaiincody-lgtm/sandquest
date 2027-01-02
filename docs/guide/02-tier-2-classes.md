@@ -4,21 +4,21 @@ At level 20 a character takes one of three for good, and keeps the first class's
 
 | Tier 2 class | From | Weapon | Always has | In short |
 | --- | --- | --- | --- | --- |
-| Knight | Fighter | Sword and shield | +35% Defense, +25% Max HP, +5% Attack, +2 HP / sec | The wall your friends stand behind. |
-| Spearman | Fighter | Spear, held in both hands | +12% Attack, +15% Crit damage, +4% Move speed | Reach first, reach often. |
-| Berserker | Fighter | Greatswords only | +35% Attack, -40% Defense, +6% Attack speed, +2% Lifesteal | Defense is for people who plan to be hit twice. |
-| Crossbowman | Ranger | Heavy crossbow | +15% Attack, +15% Heavy attack damage | Slow to load. Quick to end things. |
-| Bowman | Ranger | Bow, and a hawk | +10% Attack, +10% Move speed, +8% Attack speed, +60% Hawk damage | Never still, never alone. |
-| Longbowman | Ranger | Longbow | +12% Attack, +40% Damage from far away | They never saw where it came from. |
-| Rogue | Thief | Two daggers | +8% Attack, +10% Attack speed, +5% Move speed, +15% Damage left as wounds, +20% Damage to tougher enemies | One target. All of the knives. |
-| Ninja | Thief | One tanto, and shurikens | +15% Attack, +5% Crit chance, +6% Move speed | Close enough to cut, or far enough to throw. |
-| Stalker | Thief | Short sword | +8% Attack, +20% Crit chance, +50% Crit damage, +75% Harder to notice, +100% Damage from the unseen | You were alone a moment ago. |
-| Blaze Mage | Magician | Staff or wand | +15% Attack, +30% Damage over time | Set it, and walk away. |
-| Blitz Mage | Magician | Staff or wand | +18% Attack, +8% Crit chance, +20% Crit damage | Over before the thunder. |
-| Cleric | Magician | Scepter | +8% Attack, +20% Defense, +15% Max HP, +15% Max resource, +20% Healing done | Bring them home. Bring the light with you. |
-| Brawler | Pirate | Fists, nothing else | +25% Max HP, +25% Defense, +20% Attack, +12% Attack speed, +4% Move speed | Tough, fast and very close. |
-| Gunslinger | Pirate | Two pistols | +10% Attack, +15% Attack speed, +6% Crit chance | Two guns, no patience. |
-| Bomber | Pirate | Bomb Barrel | +18% Attack, +10% Explosion size | Aim is a suggestion. |
+| Knight | Fighter | Sword and shield | +35% Defense, +25% Max HP, +5% Attack, +2 HP / sec | A tank who pulls enemies in and protects the party. |
+| Spearman | Fighter | Spear, held in both hands | +12% Attack, +15% Crit damage, +4% Move speed | Long thrusts that hit a whole line from a distance. |
+| Berserker | Fighter | Greatswords only | +35% Attack, -40% Defense, +6% Attack speed, +2% Lifesteal | The hardest melee hits, with very little defense. |
+| Crossbowman | Ranger | Heavy crossbow | +15% Attack, +15% Heavy attack damage | Heavy bolts with a reload after every four. |
+| Bowman | Ranger | Bow, and a hawk | +10% Attack, +10% Move speed, +8% Attack speed, +60% Hawk damage | Shoots on the move, with a hawk at your side. |
+| Longbowman | Ranger | Longbow | +12% Attack, +40% Damage from far away | Does more damage the farther away the target is. |
+| Rogue | Thief | Two daggers | +8% Attack, +10% Attack speed, +5% Move speed, +15% Damage left as wounds, +20% Damage to tougher enemies | Fast stabs that stack wounds on one target. |
+| Ninja | Thief | One tanto, and shurikens | +15% Attack, +5% Crit chance, +6% Move speed | Fights close with a blade or from range with shurikens. |
+| Stalker | Thief | Short sword | +8% Attack, +20% Crit chance, +50% Crit damage, +75% Harder to notice, +100% Damage from the unseen | Stealth and big critical hits. |
+| Blaze Mage | Magician | Staff or wand | +15% Attack, +30% Damage over time | Large areas of fire and poison that deal damage over time. |
+| Blitz Mage | Magician | Staff or wand | +18% Attack, +8% Crit chance, +20% Crit damage | Instant bursts that chain between enemies. |
+| Cleric | Magician | Scepter | +8% Attack, +20% Defense, +15% Max HP, +15% Max resource, +20% Healing done | Heals and strengthens the party. |
+| Brawler | Pirate | Fists, nothing else | +25% Max HP, +25% Defense, +20% Attack, +12% Attack speed, +4% Move speed | Tough, with fast close-range combos. |
+| Gunslinger | Pirate | Two pistols | +10% Attack, +15% Attack speed, +6% Crit chance | Very fast attacks with lighter hits. |
+| Bomber | Pirate | Bomb Barrel | +18% Attack, +10% Explosion size | Cluster bombs, kegs and mines. |
 
 
 ## From Fighter
@@ -69,7 +69,7 @@ The hardest melee hits, and far less defense. Heals a little from every blow. Fr
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
 | Bloodlust | Passive | 5 | +0.8% Lifesteal, +3% Attack per rank. Full: +4% Lifesteal, +15% Attack | Take more back from every hit. |
-| Reckless | Passive | 5 | +7% Heavy attack damage, +6% Crit damage per rank. Full: +35% Heavy attack damage, +30% Crit damage | Heavier heavies, crueler crits. |
+| Reckless | Passive | 5 | +7% Heavy attack damage, +6% Crit damage per rank. Full: +35% Heavy attack damage, +30% Crit damage | Stronger heavy attacks and crits. |
 
 
 ## From Ranger
@@ -122,7 +122,7 @@ Finds targets twice as far away. Up to 40% more damage the farther they are. Slo
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
 | Far Sight | Passive | 5 | +4% Attack range, +5% Damage from far away per rank. Full: +20% Attack range, +25% Damage from far away | Shoot farther, and get more from the distance. |
-| Steady Aim | Passive | 5 | +2% Crit chance, +7% Crit damage per rank. Full: +10% Crit chance, +35% Crit damage | Take your time. Make it count. |
+| Steady Aim | Passive | 5 | +2% Crit chance, +7% Crit damage per rank. Full: +10% Crit chance, +35% Crit damage | Higher critical damage and chance. |
 
 
 ## From Thief
@@ -172,7 +172,7 @@ Enemies notice you at a quarter of the usual distance. Strikes from the unseen d
 
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
-| Killer Instinct | Passive | 5 | +2% Crit chance, +8% Crit damage per rank. Full: +10% Crit chance, +40% Crit damage | More crits, and worse ones. |
+| Killer Instinct | Passive | 5 | +2% Crit chance, +8% Crit damage per rank. Full: +10% Crit chance, +40% Crit damage | More crits, and stronger ones. |
 | Vanishing | Passive | 5 | +10% Damage from the unseen, +2% Move speed per rank. Full: +50% Damage from the unseen, +10% Move speed | Do more to enemies who haven't noticed you. |
 
 
@@ -201,14 +201,14 @@ Lightning, ice and water. Bursts that land at once. Bolts that leap from enemy t
 
 | Active skill | Element | Cost | Cooldown | Damage per hit, rank 1 to 5 | What it does |
 | --- | --- | --- | --- | --- | --- |
-| Chain Lightning | Lightning | 32 | 4 s | 240% to 384% | Leaps through as many as 8 enemies before you've lowered your hand. |
+| Chain Lightning | Lightning | 32 | 4 s | 240% to 384% | Lightning leaps through as many as 8 enemies. |
 | Glacial Lances | Ice | 34 | 5 s | 150% x 6 to 238% x 6 | Six lances of ice, each finding its own enemy. They slow, and can freeze. |
 | Tidal Burst | Water | 38 | 7 s | 320% to 512% | A wall of water bursts out from you, 6 meters every way. What it soaks takes more from lightning and ice. |
 
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
-| Overload | Passive | 5 | +2.5% Crit chance, +7% Crit damage per rank. Full: +12.5% Crit chance, +35% Crit damage | More crits, and brighter ones. |
-| Quickcast | Passive | 5 | +4% Attack speed, +0.7 Resource / sec per rank. Full: +20% Attack speed, +3.5 Resource / sec | Cast faster, and keep casting. |
+| Overload | Passive | 5 | +2.5% Crit chance, +7% Crit damage per rank. Full: +12.5% Crit chance, +35% Crit damage | More crits, and stronger ones. |
+| Quickcast | Passive | 5 | +4% Attack speed, +0.7 Resource / sec per rank. Full: +20% Attack speed, +3.5 Resource / sec | Cast faster, and recover mana faster. |
 
 
 ### Cleric
@@ -244,13 +244,13 @@ In this class, a pair of gloves does this: light attacks 95% in 0.29 s, heavy on
 
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
-| Iron Body | Passive | 5 | +4% Max HP, +5% Defense per rank. Full: +20% Max HP, +25% Defense | Harder to hurt, and there's more of you. |
+| Iron Body | Passive | 5 | +4% Max HP, +5% Defense per rank. Full: +20% Max HP, +25% Defense | More defense and more health. |
 | Fists of Fury | Passive | 5 | +4% Attack speed, +2% Attack per rank. Full: +20% Attack speed, +10% Attack | Faster hands. |
 
 
 ### Gunslinger
 
-Fires with both hands, very fast. Medium-high range, lighter hits. Skills that empty the cylinder into everything. Starts with Twin Revolver.
+Fires with both hands, very fast. Medium-high range, lighter hits. Skills that hit everything around you. Starts with Twin Revolver.
 
 In this class, a pistol does this: light attacks 76% in 0.27 s, heavy ones 62% x 4 in 0.6 s. Combo: 76% / 76% / 60.8% x 2.
 
@@ -263,7 +263,7 @@ In this class, a pistol does this: light attacks 76% in 0.27 s, heavy ones 62% x
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |
 | Trigger Finger | Passive | 5 | +5% Attack speed per rank. Full: +25% Attack speed | Shoot faster. |
-| Hollow Points | Passive | 5 | +2% Crit chance, +7% Crit damage per rank. Full: +10% Crit chance, +35% Crit damage | More crits, and messier ones. |
+| Hollow Points | Passive | 5 | +2% Crit chance, +7% Crit damage per rank. Full: +10% Crit chance, +35% Crit damage | More crits, and stronger ones. |
 
 
 ### Bomber
@@ -274,7 +274,7 @@ Light attack: cluster bombs that burst on contact. Heavy attack: a big bomb on a
 | --- | --- | --- | --- | --- | --- |
 | Carpet Bombing | Fire | 36 | 6 s | 180% x 6 to 288% x 6 | Six bombs in a row, marching away from you. |
 | Powder Keg | Fire | 38 | 9 s | 460% to 740% | Rolls out a keg that draws enemies in, then blows 6 meters wide after 2 seconds. |
-| Minefield | Earth | 34 | 10 s | 190% x 6 to 302% x 6 | Scatters six mines around you. They wait 12 seconds for somebody to step on one. |
+| Minefield | Earth | 34 | 10 s | 190% x 6 to 302% x 6 | Scatters six mines around you. They last 12 seconds and go off when an enemy steps on one. |
 
 | Other skill | Type | Ranks | Gives | What it does |
 | --- | --- | --- | --- | --- |

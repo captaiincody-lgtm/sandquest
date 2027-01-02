@@ -16,7 +16,7 @@ extends RefCounted
 ##                       |
 ##                      door
 const NAME := "Grubtooth Warren"
-const SUB := "Goblins, and the one they answer to"
+const SUB := "Goblins"
 const START := Vector2(1, 107)
 const FACE := PI
 const KIND := "dungeon"
@@ -25,8 +25,8 @@ const BASE := 5                       ## what an ordinary monster in here counts
 const INK := ["#0c2416", "#3f9a48", "#d6ff7a"] ## its portal: the deep, the swirl and the sparks
 const PAR := 720.0        ## seconds. Beat it for an extra box
 const BOX := "warren_box"
-const BLURB := "A mountain full of goblins, and all of them were expecting someone. Two gates, a boulder run, a chasm and a chief who wears other people's teeth."
-const TIPS := ["Powder kegs hurt everyone. Hit one, then step back", "Cracked walls don't like kegs", "Goblins fall off bridges as easily as you do", "Kill the horn blower before he finds his breath"]
+const BLURB := "Two gates, a boulder run and a chasm, with the Goblin Chieftain at the end."
+const TIPS := ["Powder kegs hurt everyone. Hit one, then step back", "Powder kegs break cracked walls", "Goblins can be knocked off bridges", "Kill the horn blower before he calls for help"]
 
 ## Rooms are [x, z, half width, ceiling height, floor, half length]. Halls are [from, to, floor at the start, floor at the end, half width].
 ## Shelves are raised or sunken ground: see WorldMap.floor_level.
@@ -92,7 +92,7 @@ const GADGETS := [
 	{"kind": "steps", "at": [[2.7, 5.0], [0.9, 5.0], [-0.9, 5.0], [-2.7, 5.0], [-2.7, 3.1], [-0.9, 3.1], [1.2, 2.0]], "from": 0.4, "to": 7.0},
 	{"kind": "ambush", "id": "drums", "x": 0, "z": -24, "r": 6, "gates": ["g_drum_s", "g_drum_n"], "waves": [[["goblin_rogue", -8, -24], ["goblin_rogue", 8, -24], ["goblin_warrior", 0, -32]], [["goblin_ranger", -8, -30], ["goblin_ranger", 8, -30], ["goblin_warrior", -6, -18], ["goblin_warrior", 6, -18]], [["goblin_tank", 0, -32], ["goblin_tank", 0, -16], ["goblin_rogue", -8, -22], ["goblin_rogue", 8, -22], ["direwolf", 0, -30]]]},
 	{"kind": "gate", "id": "g_drum_s", "x": 0, "z": -11.5, "turn": 0.0, "wide": 3.2, "shut": ["drums"]},
-	{"kind": "gate", "id": "g_drum_n", "x": 0, "z": -37, "turn": 0.0, "wide": 3.2, "open": ["drums"], "shut": ["drums"], "say": "The drums haven't started yet"},
+	{"kind": "gate", "id": "g_drum_n", "x": 0, "z": -37, "turn": 0.0, "wide": 3.2, "open": ["drums"], "shut": ["drums"], "say": "It opens once the drums start"},
 	{"kind": "camp", "id": "camp_throne", "x": 3.4, "z": -46},
 	{"kind": "kegs", "again": 24.0, "at": [[-15, -70], [15, -70], [-14, -86], [14, -86]]},
 	{"kind": "exit", "x": 0, "z": -58.5, "turn": 0.0, "when": "done"},
@@ -100,12 +100,12 @@ const GADGETS := [
 ## Pillars the Chieftain can be made to run into: [x, z].
 const PILLARS := [[-9, -70], [9, -70], [-9, -82], [9, -82]]
 const CHESTS := [
-	{"id": "c_warren_den", "x": -62, "z": 14.6, "loot": ["echo_studs", "health_potion", "vigor_tonic"], "coins": 400},
-	{"id": "c_warren_range", "x": 42, "z": 113.4, "loot": ["grubtooth_loop", "health_potion", "health_potion"], "coins": 600},
+	{"id": "c_warren_den", "x": -62, "z": 14.6, "loot": ["echo_studs", "health_potion", "vigor_tonic"], "coins": 44},
+	{"id": "c_warren_range", "x": 42, "z": 113.4, "loot": ["grubtooth_loop", "health_potion", "health_potion"], "coins": 64},
 ]
-const HOARDS := [{"boss": "goblin_chieftain", "x": 0, "z": -80, "turn": 0.0, "title": "the Chieftain's hoard", "sub": "His hoard rises from the floor"}]
+const HOARDS := [{"boss": "goblin_chieftain", "x": 0, "z": -80, "turn": 0.0, "title": "the Chieftain's hoard", "sub": ""}]
 ## What to do next. The first one that isn't done is shown.
-const GOALS := [["lever_w", "Find the west lever, past the kennels"], ["lever_e", "Find the east lever, past the spikes"], ["key_jail", "Take the jailer's key, up the boulder run"], ["key_store", "Blast through the powder store for the quartermaster's key"], ["drums", "Cross the chasm to the drum hall"], ["done", "Put an end to the Chieftain"]]
+const GOALS := [["lever_w", "Find the west lever, past the kennels"], ["lever_e", "Find the east lever, past the spikes"], ["key_jail", "Take the jailer's key, up the boulder run"], ["key_store", "Blast through the powder store for the quartermaster's key"], ["drums", "Cross the chasm to the drum hall"], ["done", "Defeat the Goblin Chieftain"]]
 
 static func keep_off(_x: float, _z: float) -> bool: return false
 static func raw_height(x: float, z: float) -> float: return 22.0 + WorldMap.noise(x * 0.1, z * 0.1) * 3.0

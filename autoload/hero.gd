@@ -64,6 +64,13 @@ func recalc() -> void:
 	p.hp = minf(p.hp, s.hp)
 	p.res = minf(p.res, s.res)
 
+## Shows or hides what you wear. It only changes how you look.
+func conceal(slots: Array, on: bool) -> void:
+	for s in slots:
+		Game.p.hidden.erase(s)
+		if on: Game.p.hidden.append(s)
+	changed()
+
 func changed() -> void:
 	recalc()
 	if Game.player: Game.player.doll.refresh()
@@ -102,7 +109,7 @@ func same(a: Dictionary, b: Dictionary) -> bool: return a.id == b.id and a.get("
 ## Slots used in one tab of the bag.
 func used(tab: String) -> int: return Game.p.bag.reduce(func(t, b): return t + int(Items.ALL[b.id].tab == tab), 0)
 ## True if a new stack of this item has nowhere to go.
-func full(id: String) -> bool: return Items.ALL[id].tab != "gems" and used(Items.ALL[id].tab) >= BAG_SLOTS
+func full(id: String) -> bool: return not Items.ALL[id].tab in Items.LOOSE and used(Items.ALL[id].tab) >= BAG_SLOTS
 
 func find(inst: Dictionary) -> Variant:
 	for b in Game.p.bag: if same(b, inst): return b

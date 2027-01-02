@@ -7,7 +7,7 @@ func _init(m: Menu) -> void:
 	name = "DeedBook"
 	add_theme_constant_override("separation", 14)
 	var p := Game.p
-	var left := Kit.col([Kit.title("Your nametag", 21, Kit.HOT), Kit.panel(Nametag.new(me()), Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)), Kit.label("This is what friends see over your head. Stickers can dress it up.", 18, Kit.DIM, true), Kit.title("Title", 21, Kit.HOT)], 7)
+	var left := Kit.col([Kit.title("Your nametag", 21, Kit.HOT), Kit.panel(Nametag.new(me()), Kit.frame(Kit.DARK, Kit.BRASS, 6, 6)), Kit.label("This is what friends see over your head.", 18, Kit.DIM, true), Kit.title("Title", 21, Kit.HOT)], 7)
 	var picks := []
 	for t in [""] + Deeds.titles():
 		var words := Deeds.words(t, p.cls, p.job) if t else "No title"

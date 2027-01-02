@@ -122,7 +122,7 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 	bag.append({"id": "health_potion", "n": 3, "plus": 0})
 	bag.append({"id": "vigor_tonic", "n": 2, "plus": 0})
 	return upgrade({
-		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "hp": 1e9, "res": 1e9, "played": 0.0,
+		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "level": 1, "exp": 0, "sp": 1, "coins": 0, "minted": true, "hp": 1e9, "res": 1e9, "played": 0.0,
 		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""], "job": "", "asked": false,
 		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "saved": 0.0,
 		"spare": {"main": {"id": c.start.spare, "plus": 0}, "off": null} if c.start.has("spare") else {},
@@ -135,6 +135,17 @@ func _set_aside(d: Dictionary) -> void:
 	if not old: return
 	if Items.ALL[old.id].slot == "neck" and not d.equip.get("neck"): d.equip.neck = old
 	else: d.bag.append({"id": old.id, "n": 1, "plus": old.plus})
+
+## Turns an old purse, and whatever was already paid toward things, into today's smaller money.
+func _remint(d: Dictionary) -> void:
+	d.coins = ceili(d.get("coins", 0) / 10.0)
+	if d.has("tithed"): d.tithed = ceili(d.tithed / 10.0)
+	if d.get("given", {}).has("coins"): d.given.coins = ceili(d.given.coins / 10.0)
+	for key in d.house.fund: if d.house.fund[key] is Dictionary and d.house.fund[key].has("coins"): d.house.fund[key].coins = ceili(d.house.fund[key].coins / 10.0)
+	var faith: Variant = d.get("faith")
+	if not faith is Dictionary: return
+	for g in faith.get("gods", {}): faith.gods[g].fund = floori(faith.gods[g].get("fund", 0) / 10.0)
+	for who in faith.get("donors", {}): faith.donors[who] = ceili(faith.donors[who] / 10.0)
 
 ## Fills in anything a newer version added, so old saves keep loading.
 func upgrade(d: Dictionary) -> Dictionary:
@@ -174,6 +185,7 @@ func upgrade(d: Dictionary) -> Dictionary:
 		if d.get("dye", ""): for part in ["outfit", "head", "legs"]: d.dyes[part] = d.dye
 		d.erase("dye")
 	if not d.has("pet"): d.pet = ""
+	if not d.has("hidden"): d.hidden = []
 	if not d.has("fitted"): # armor got types. Whatever you own becomes the same piece in yours, once
 		d.fitted = true
 		if d.has("equip"): Outfits.refit(d)
@@ -183,6 +195,9 @@ func upgrade(d: Dictionary) -> Dictionary:
 	if not d.has("house"): d.house = {"parts": {}, "finish": {}, "owned": {}, "spots": {}, "fund": {}}
 	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed", "deeds"]: if not d.has(k): d[k] = {}
 	Devotion.clean(d)
+	if not d.has("minted"): # every price and every coin got ten times smaller, once
+		d.minted = true
+		_remint(d)
 	d.faith = Worship.clean(d.get("faith"))
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
 		d.job = ""

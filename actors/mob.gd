@@ -78,6 +78,7 @@ var _heard := 0.0        ## seconds since the host last mentioned it
 var _to := Vector3.ZERO
 var _drift := Vector3.ZERO
 static var _count := 0
+var shade := {}           ## which color of its kind it is: see Monsters.SHADES
 var superior := false    ## the rare kind: see Monsters.SUPERIOR
 static var superior_rate := Monsters.SUPERIOR_RATE
 var _singed := -9.0      ## when a trap last caught it
@@ -216,7 +217,9 @@ func dormant() -> bool:
 ## Damage before armor and the level gap, which depends on who gets hit.
 func might() -> float: return def.atk * power * (0.85 if ailing("holy") else 1.0)
 ## The element behind what it's doing, or "".
-func element() -> String: return Monsters.element(id, _move)
+func element() -> String: return shade.get("hits", Monsters.element(id, _move))
+## How much of an element's damage it takes.
+func takes(e: String) -> float: return Monsters.suits(shade if shade.has("weak") else Monsters.NATURE[id], e)
 ## How big it is right now, for reach and hit checks.
 func girth() -> float: return def.size * grow
 ## Some foes flip clear of a hit. `a` is the direction the hit came along.
@@ -245,14 +248,18 @@ func dress(up: bool) -> void:
 		def = def.duplicate()
 		def.name = zone.elite
 		def.hp = roundi(def.hp * ELITE)
-	doll.turn_hue(HUE if up else 0.0)
+	shade = Monsters.shade(id, nid) if not zone.has("node") else {}
+	if shade.has("name"):
+		def = def.duplicate()
+		if not zone.has("elite"): def.name = ("Superior " if up else "") + shade.name
+		if not up: def.color = shade.color
+	doll.wear(Monsters.GILT if up else shade)
 const ELITE := 1.5
 ## Kept from harm by idols that are still standing.
 func shielded() -> bool:
 	if not zone.has("idols") or not Game.delve: return false
 	var delve := Game.delve
 	return (not zone.has("once_it") or delve.did(zone.once_it)) and not zone.idols.all(delve.did)
-const HUE := 2.35
 func _scale() -> float: return (1.0 if def.has("frame") else float(def.size)) * (Monsters.SUPERIOR.size if superior else 1.0)
 
 func place() -> void:
@@ -483,7 +490,7 @@ func _crumble() -> bool:
 	Sfx.play("thud")
 	Game.add_shake(0.25)
 	Game.fx.burst(global_position + Vector3.UP, [def.color, "#d8c8a8"], 26, {"speed": 4.0, "up": 5.0, "size": 0.2})
-	Game.pop(global_position + Vector3.UP * 2.6 * grow, "It's down! %s it" % Life.ALL[Life.NODES[zone.node].skill].verb, Color("#ffe08a"), 1.2)
+	Game.pop(global_position + Vector3.UP * 2.6 * grow, "%s it!" % Life.ALL[Life.NODES[zone.node].skill].verb, Color("#ffe08a"), 1.2)
 	return true
 ## Somebody broke the loose layer off.
 func carved() -> void:
@@ -532,7 +539,7 @@ static func rise(node: String, at: Vector3) -> void:
 		Game.fx.ring(m.global_position, 3.5, Color(m.def.color), 0.5)
 		Game.add_shake(0.5)
 		Sfx.play("roar")
-		var news := [m.def.name, "So much for that %s. Level %d" % [Life.NODES[node].node.to_lower(), m.def.level], Color(m.def.color).lightened(0.3)]
+		var news := [m.def.name, "Level %d" % m.def.level, Color(m.def.color).lightened(0.3)]
 		Game.banner.emit(news[0], news[1], news[2])
 		Net.tell("banner", news, true))
 
@@ -611,18 +618,18 @@ static func _drops(id: String, at: Vector3, was_superior: bool, node := "") -> v
 		if randf() < r[1] * luck * times * Monsters.luck_of(id):
 			got.call(r[0], 1)
 			Sfx.play("rare")
-			Game.banner.emit(Items.ALL[r[0]].name, "A rare treasure hits the ground", Items.color(r[0]))
+			Game.banner.emit(Items.ALL[r[0]].name, "Rare drop", Items.color(r[0]))
 	if def.has("pet") and randf() < def.pet[1] * luck * times:
 		got.call(def.pet[0], 1)
 		Sfx.play("rare")
-		Game.banner.emit(Items.ALL[def.pet[0]].name, "Somebody small has decided to come with you", Items.color(def.pet[0]))
+		Game.banner.emit(Items.ALL[def.pet[0]].name, "New companion", Items.color(def.pet[0]))
 	for chance in Gems.BOSS if def.has("boss") else [Gems.MOB * times]: Gems.find(chance, at)
 	if not def.has("boss"):
 		for item in Treasure.roll(luck * times):
 			Loot.drop(item, 1, at)
-			if Items.ALL[item].rarity in ["rare", "epic", "legendary"]:
+			if Items.ALL[item].rarity in ["epic", "legendary"]:
 				Sfx.play("rare")
-				Game.banner.emit(Items.ALL[item].name, "From the rare drop table", Items.color(item))
+				Game.banner.emit(Items.ALL[item].name, "", Items.color(item))
 
 ## Cave dwellers wait until you've moved on.
 func _return() -> void:
@@ -832,7 +839,7 @@ func _swell() -> void:
 	Game.add_shake(0.7)
 	Game.fx.ring(global_position, 6, Color("#b6ff6a"), 0.6)
 	Game.fx.burst(global_position + Vector3.UP * 1.5, ["#b6ff6a", "#e8ff9a", "#6fbf3a"], 50, {"speed": 6.0, "up": 7.0, "size": 0.2, "life": 0.9})
-	var news := ["He doubles in size", "He hits twice as hard and moves faster. Keep rolling", Color("#c8ff8a")]
+	var news := ["He doubles in size", "He hits twice as hard and moves faster", Color("#c8ff8a")]
 	Game.banner.emit(news[0], news[1], news[2])
 	Net.tell("banner", news, true)
 func _call_help() -> void:
@@ -1453,7 +1460,7 @@ func _live(delta: float) -> void:
 				frame = int(Game.time * 2.0) % 2
 				if _t <= 0:
 					hp = def.hp * 0.5
-					Game.pop(at + Vector3.UP * 2.4 * grow, "It pulls itself together", Color("#ffb08a"), 1.1)
+					Game.pop(at + Vector3.UP * 2.4 * grow, "Its layer grows back", Color("#ffb08a"), 1.1)
 					_wake()
 			"drink":
 				anim = "drink"
@@ -1627,7 +1634,6 @@ func _conduct(delta: float) -> void:
 		_wait = 2.2
 		Sfx.play("roar")
 		Game.add_shake(0.5)
-		Game.pop(P + Vector3.UP * 9, "Nine pairs of eyes open", Color("#a8ffb0"), 1.5)
 	else:
 		_wait -= delta
 		if _wait <= 0: _order(heads, here)
@@ -1808,9 +1814,9 @@ func _severed(at: Vector3) -> void:
 	Game.fx.burst(at + Vector3.UP, ["#e8455a", "#4fd0a0", "#a8ff6a"], 46, {"speed": 6.0, "up": 8.0, "size": 0.26, "life": 1.0})
 	Sfx.play("roar")
 	Game.add_shake(0.6)
-	Game.pop(at + Vector3.UP * 3, "Severed!" if left_ else "That's all of them!", Color("#ffd23d"), 1.6)
+	Game.pop(at + Vector3.UP * 3, "Severed!", Color("#ffd23d"), 1.6)
 	if left_ in [6, 3, 1]:
-		var news := ["%d heads left" % left_ if left_ > 1 else "One head left", {6: "Two at a time now", 3: "They've stopped arguing. Three at a time", 1: "It looks lonely. Don't feel sorry for it"}[left_], Color("#a8ffb0")]
+		var news := ["%d heads left" % left_ if left_ > 1 else "One head left", {6: "Two heads attack at once", 3: "Three heads attack at once", 1: "The last head"}[left_], Color("#a8ffb0")]
 		Game.banner.emit(news[0], news[1], news[2])
 		Net.tell("banner", news, true)
 
@@ -1821,6 +1827,7 @@ static func mirror(kind: String, number: int, at: Vector3, spot := 0) -> Mob:
 	var m := Mob.new(kind, {"node": nodes[clampi(spot - 1, 0, nodes.size() - 1)]} if Monsters.ALL[kind].has("layers") else Delve.berth(spot - 1) if spot and WorldMap.in_dungeon() and spot <= WorldMap.info(WorldMap.id).MOBS.size() else {})
 	m.mirrored = true
 	m.nid = number
+	m.dress(false)
 	m.collision_mask = 0
 	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	Game.world.add_child(m)

@@ -244,3 +244,9 @@ Placeholder, made by `python3 tools/placeholder_art/worship.py`:
 From `jadewood_icons.py` and `jadewood_tiles.py`: the level 30 finds (`heavenwood_log`, `dragonvein_ore`, `moon_koi`, `eclipse_koi`, `immortal_peach`), what's made from them, and `assets/tiles/peach.png`, 24 x 24, the plant you pick peaches from.
 
 Sounds from `tools/placeholder_audio/generate.py`: `clink.wav`, one coin landing, and `pour.wav`, a purse being emptied.
+
+## Monster colors and the Wild Garden
+
+Nothing new to draw here. Other colors of a monster are its own sheet, recolored by `actors/doll.gdshader` from the settings in `SHADES` (`data/monsters.gd`), so new art for a monster gets its colors too. Ones with a `key` only change one hue, such as a goblin's skin or cloak: if you repaint that part in another hue, change `key` to match. Superior monsters are washed in gold.
+
+The Wild Garden's fence, arch and hives are built in `world/world.gd` (`_garden`), and the light around plants in `things/gather_node.gd` (`_glimmer`). The pyramid's glowing plates are `Sunplate` in `things/climbing.gd`.

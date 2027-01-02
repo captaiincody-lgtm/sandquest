@@ -69,7 +69,7 @@ func _gods() -> void:
 	main.menu.close()
 	var total := 0
 	for n in range(1, 26): total += Worship.cost(n)
-	check(total > 5000000 and total < 40000000, "a god costs %s from nothing to tier 25, and the last tier %s" % [Coins.text(total), Coins.text(Worship.cost(25))])
+	check(total > 500000 and total < 4000000, "a god costs %s from nothing to tier 25, and the last tier %s" % [Coins.text(total), Coins.text(Worship.cost(25))])
 	for want in [5, 10, 15, 20, 25]:
 		while Worship.tier("aurelle") < want: Worship.give("aurelle", Worship.cost(Worship.tier("aurelle") + 1) - Worship.fund("aurelle"))
 		await frames(2)
@@ -133,7 +133,7 @@ func _purses() -> void:
 	await frames(3)
 	main.menu.find_child("OpenAll", true, false).pressed.emit()
 	await frames(2)
-	check(Hero.count("purse_tiny") == 0 and Hero.count("purse_big") == 3 and p.coins >= 14 * 20 * 6 and p.coins <= 14 * 60 * 6, "14 tiny purses at once: %s" % Coins.text(p.coins))
+	check(Hero.count("purse_tiny") == 0 and Hero.count("purse_big") == 3 and p.coins >= 14 * Items.ALL.purse_tiny.purse[0] * 6 and p.coins <= 14 * Items.ALL.purse_tiny.purse[1] * 6, "14 tiny purses at once: %s" % Coins.text(p.coins))
 	check(main.menu.has_node("PursePour"), "and you see it happen")
 	await frames(400)
 	var pp: PursePour = main.menu.get_node("PursePour")

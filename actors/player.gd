@@ -498,7 +498,7 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 			invuln = 2.5
 			ails = {}
 			Sfx.play("rank")
-			Game.banner.emit("Guardian Spirit", "Not today. It's gone now, so don't count on it twice", Color("#ffe9a8"))
+			Game.banner.emit("Guardian Spirit", "You survived a killing blow. The blessing has ended", Color("#ffe9a8"))
 			Game.fx.burst(global_position + Vector3.UP, ["#ffe9a8", "#ffffff"], 50, {"speed": 6.0, "up": 5.0, "size": 0.18, "life": 0.9})
 			return true
 		Game.p.hp = 0.0

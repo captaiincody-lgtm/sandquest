@@ -2,17 +2,17 @@ class_name Keeper extends Thing
 ## A merchant or alchemist behind a stall. Where each one stands is in the map's KEEPERS.
 ## "stock" is [item, price]. A merchant buys whatever you bring. "look" dresses them with the player's own sprites.
 const WHO := {
-	"tilly": {"name": "Tilly", "trade": "General Merchant", "hello": "Pelts, ore, trinkets, teeth. If it fits on the counter, I buy it.", "sell": "Tip it all out. I'll sort it.", "stock": [["health_potion", 30], ["vigor_tonic", 30], ["herb_wrap", 16]],
+	"tilly": {"name": "Tilly", "trade": "General Merchant", "stock": [["health_potion", 8], ["vigor_tonic", 8], ["herb_wrap", 6]],
 		"look": {"cls": "ranger", "variant": "female", "equip": {"cape": {"id": "traveler_cape"}, "chest": {"id": "leather_vest"}, "neck": {"id": "wayfarer_charm"}}, "dyes": {"chest": "dye_ember"}}, "cloth": "#d8653f"},
-	"orrin": {"name": "Orrin", "trade": "Alchemist", "hello": "Everything on this shelf is safe. Do not touch the other shelf.", "sell": "Herbs? Ore? I pay what they are worth.", "stock": [["health_potion", 30], ["vigor_tonic", 30], ["swiftfoot", 120], ["ironhide", 160], ["featherstep", 170], ["warriors_draught", 260], ["scholars_infusion", 380]],
+	"orrin": {"name": "Orrin", "trade": "Alchemist", "stock": [["health_potion", 8], ["vigor_tonic", 8], ["swiftfoot", 17], ["ironhide", 21], ["featherstep", 22], ["warriors_draught", 31], ["scholars_infusion", 43]],
 		"look": {"cls": "magician", "variant": "male", "equip": {"eyes": {"id": "scout_goggles"}, "gloves": {"id": "leather_gloves"}}, "dyes": {"outfit": "dye_midnight", "head": "dye_midnight", "legs": "dye_midnight"}}, "cloth": "#7a5fd0"},
-	"dov": {"name": "Dov", "trade": "General Merchant", "hello": "Water is free. Everything else has a price, and the price is fair.", "sell": "The desert gives. I give coins for it.", "stock": [["greater_potion", 260], ["greater_tonic", 260], ["health_potion", 30], ["vigor_tonic", 30]],
+	"dov": {"name": "Dov", "trade": "General Merchant", "stock": [["greater_potion", 31], ["greater_tonic", 31], ["health_potion", 8], ["vigor_tonic", 8]],
 		"look": {"cls": "pirate", "variant": "male", "equip": {"cape": {"id": "duneweave_cape"}, "neck": {"id": "wayfarer_charm"}}, "dyes": {"head": "dye_frost"}}, "cloth": "#3fa89a"},
-	"ping": {"name": "Auntie Ping", "trade": "General Merchant", "hello": "You look thin. Buy something, then sit down.", "sell": "I'll take all of it. Somebody always wants one.", "stock": [["spirit_potion", 1100], ["spirit_tonic", 1100], ["greater_potion", 260], ["greater_tonic", 260]],
+	"ping": {"name": "Auntie Ping", "trade": "General Merchant", "stock": [["spirit_potion", 110], ["spirit_tonic", 110], ["greater_potion", 31], ["greater_tonic", 31]],
 		"look": {"cls": "ranger", "variant": "female", "equip": {"cape": {"id": "cloudsilk_cape"}, "chest": {"id": "jadesilk_chest"}, "neck": {"id": "wayfarer_charm"}}, "dyes": {"head": "dye_ember", "legs": "dye_ember"}}, "cloth": "#d8402f"},
-	"shen": {"name": "Old Shen", "trade": "Alchemist", "hello": "Bitter means it is working. Very bitter means it is working very well.", "sell": "Roots, caps, petals. Anything that grew where nobody was looking.", "stock": [["spirit_potion", 1100], ["spirit_tonic", 1100], ["tiger_balm", 3600], ["black_turtle_soup", 3900], ["crane_tea", 4100], ["sunfire_tonic", 1100], ["stoneblood", 1200]],
+	"shen": {"name": "Old Shen", "trade": "Alchemist", "stock": [["spirit_potion", 110], ["spirit_tonic", 110], ["tiger_balm", 360], ["black_turtle_soup", 390], ["crane_tea", 410], ["sunfire_tonic", 110], ["stoneblood", 120]],
 		"look": {"cls": "magician", "variant": "male", "equip": {"chest": {"id": "immortal_chest"}, "eyes": {"id": "hermits_spectacles"}}, "dyes": {"outfit": "dye_frost", "head": "dye_midnight", "legs": "dye_frost"}}, "cloth": "#2f9a70"},
-	"nefra": {"name": "Nefra", "trade": "Alchemist", "hello": "I distill noon. Mind the bottles, they are warm.", "sell": "Bring me lotus and I will bring you gold.", "stock": [["greater_potion", 260], ["greater_tonic", 260], ["keen_eye", 300], ["midas_draught", 480], ["sunfire_tonic", 1100], ["stoneblood", 1200], ["sages_insight", 1700]],
+	"nefra": {"name": "Nefra", "trade": "Alchemist", "stock": [["greater_potion", 31], ["greater_tonic", 31], ["keen_eye", 35], ["midas_draught", 53], ["sunfire_tonic", 110], ["stoneblood", 120], ["sages_insight", 170]],
 		"look": {"cls": "magician", "variant": "female", "equip": {"neck": {"id": "drowned_pearl"}}, "dyes": {"outfit": "dye_ember", "head": "dye_ember", "legs": "dye_ember"}}, "cloth": "#d8a03f"},
 }
 var id: String

@@ -4,47 +4,47 @@ class_name House
 ## stands there) and "fund" (project -> what has been handed in so far). Guests see the host's through Net.home and can add to any project.
 ## A project is "part:walls", "finish:floor:maple_log" or "spot:hall1:bed". things/home.gd builds what you see.
 const PARTS := {
-	"foundation": {"name": "Foundation", "desc": "Fieldstone footings, big enough to be worrying.", "level": 1, "coins": 5000, "mats": {"fieldstone": 60}},
-	"floor": {"name": "Great hall floor", "desc": "Boards from one end to the other.", "level": 1, "coins": 10000, "mats": {"oak_log_plank": 40, "copper_nails": 40}, "after": ["foundation"]},
-	"frame": {"name": "Timber frame", "desc": "Posts, beams and rafters. It starts to look like a house.", "level": 2, "coins": 20000, "mats": {"oak_log_plank": 60, "copper_nails": 60, "fieldstone": 20}, "after": ["floor"]},
-	"walls": {"name": "Great hall walls", "desc": "Keeps the weather out and the soup in.", "level": 3, "coins": 40000, "mats": {"oak_log_plank": 90, "elm_log_plank": 20, "copper_nails": 90}, "after": ["frame"]},
-	"roof": {"name": "Great hall roof", "desc": "Four hundred shingles, each a little different.", "level": 4, "coins": 60000, "mats": {"elm_log_plank": 80, "copper_nails": 100}, "after": ["frame"]},
-	"doors": {"name": "Doors and windows", "desc": "Glazed, shuttered, and wide enough for a sofa.", "level": 5, "coins": 50000, "mats": {"elm_log_plank": 30, "maple_log_plank": 20, "iron_fittings": 12}, "after": ["walls"]},
-	"hearth": {"name": "Chimney and hearth", "desc": "The fire never quite goes out.", "level": 6, "coins": 80000, "mats": {"fieldstone": 120, "iron_fittings": 10}, "after": ["walls", "roof"]},
-	"garden": {"name": "Garden and fence", "desc": "Flower beds, a picket fence and somewhere to sit.", "level": 5, "coins": 150000, "mats": {"oak_log_plank": 80, "fieldstone": 60, "copper_nails": 40, "sageleaf": 30}, "after": ["foundation"]},
-	"porch": {"name": "Porch", "desc": "For watching other people work.", "level": 7, "coins": 100000, "mats": {"maple_log_plank": 50, "oak_log_plank": 40, "copper_nails": 60}, "after": ["doors"]},
-	"kitchen": {"name": "Kitchen wing", "desc": "The west wing. Two worktables and a proper stove's worth of room.", "level": 8, "coins": 200000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "maple_log_plank": 60, "copper_nails": 120, "iron_fittings": 10}, "after": ["roof", "walls"]},
-	"workshop": {"name": "Workshop wing", "desc": "The east wing. Room for four worktables and a lot of sawdust.", "level": 9, "coins": 250000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "pine_log_plank": 60, "copper_nails": 120, "iron_fittings": 25}, "after": ["roof", "walls"]},
-	"chambers": {"name": "Back chambers", "desc": "Bedroom, library, or both if you read in bed.", "level": 10, "coins": 300000, "mats": {"pine_log_plank": 90, "maple_log_plank": 60, "copper_nails": 140, "silver_ore": 10}, "after": ["roof", "walls"]},
-	"tower": {"name": "Tower", "desc": "Nobody needs a tower. That's the point of a tower.", "level": 12, "coins": 500000, "mats": {"fieldstone": 200, "pine_log_plank": 120, "iron_fittings": 40, "sunsteel_ore": 20}, "after": ["chambers"]},
+	"foundation": {"name": "Foundation", "desc": "The base for the whole house.", "level": 1, "coins": 500, "mats": {"fieldstone": 60}},
+	"floor": {"name": "Great hall floor", "desc": "Floorboards for the great hall.", "level": 1, "coins": 1000, "mats": {"oak_log_plank": 40, "copper_nails": 40}, "after": ["foundation"]},
+	"frame": {"name": "Timber frame", "desc": "Posts, beams and rafters.", "level": 2, "coins": 2000, "mats": {"oak_log_plank": 60, "copper_nails": 60, "fieldstone": 20}, "after": ["floor"]},
+	"walls": {"name": "Great hall walls", "desc": "Walls for the great hall.", "level": 3, "coins": 4000, "mats": {"oak_log_plank": 90, "elm_log_plank": 20, "copper_nails": 90}, "after": ["frame"]},
+	"roof": {"name": "Great hall roof", "desc": "A shingled roof.", "level": 4, "coins": 6000, "mats": {"elm_log_plank": 80, "copper_nails": 100}, "after": ["frame"]},
+	"doors": {"name": "Doors and windows", "desc": "Doors and windows for the great hall.", "level": 5, "coins": 5000, "mats": {"elm_log_plank": 30, "maple_log_plank": 20, "iron_fittings": 12}, "after": ["walls"]},
+	"hearth": {"name": "Chimney and hearth", "desc": "A chimney and a lit fireplace.", "level": 6, "coins": 8000, "mats": {"fieldstone": 120, "iron_fittings": 10}, "after": ["walls", "roof"]},
+	"garden": {"name": "Garden and fence", "desc": "Flower beds, a picket fence and seats.", "level": 5, "coins": 15000, "mats": {"oak_log_plank": 80, "fieldstone": 60, "copper_nails": 40, "sageleaf": 30}, "after": ["foundation"]},
+	"porch": {"name": "Porch", "desc": "A covered porch at the front.", "level": 7, "coins": 10000, "mats": {"maple_log_plank": 50, "oak_log_plank": 40, "copper_nails": 60}, "after": ["doors"]},
+	"kitchen": {"name": "Kitchen wing", "desc": "The west wing. Room for two worktables and a stove.", "level": 8, "coins": 20000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "maple_log_plank": 60, "copper_nails": 120, "iron_fittings": 10}, "after": ["roof", "walls"]},
+	"workshop": {"name": "Workshop wing", "desc": "The east wing. Room for four worktables.", "level": 9, "coins": 25000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "pine_log_plank": 60, "copper_nails": 120, "iron_fittings": 25}, "after": ["roof", "walls"]},
+	"chambers": {"name": "Back chambers", "desc": "A second floor with space for more furniture.", "level": 10, "coins": 30000, "mats": {"pine_log_plank": 90, "maple_log_plank": 60, "copper_nails": 140, "silver_ore": 10}, "after": ["roof", "walls"]},
+	"tower": {"name": "Tower", "desc": "A tower with a view.", "level": 12, "coins": 50000, "mats": {"fieldstone": 200, "pine_log_plank": 120, "iron_fittings": 40, "sunsteel_ore": 20}, "after": ["chambers"]},
 }
 ## Woods a surface can be refaced in, plainest first: what the boards look like, and what changing one surface costs.
 const WOODS := {
-	"oak_log": {"name": "Oak", "ink": "#c08a58", "level": 1, "coins": 0}, "elm_log": {"name": "Elm", "ink": "#b59a72", "level": 4, "coins": 20000}, "maple_log": {"name": "Redmaple", "ink": "#c96f48", "level": 7, "coins": 50000}, "pine_log": {"name": "Duskpine", "ink": "#7f6a78", "level": 9, "coins": 100000},
-	"ironpalm_log": {"name": "Ironpalm", "ink": "#e0b070", "level": 11, "coins": 200000}, "acacia_log": {"name": "Sun Acacia", "ink": "#f0c460", "level": 14, "coins": 350000}, "bloodwood_log": {"name": "Bloodwood", "ink": "#a83a48", "level": 17, "coins": 600000}, "petrified_log": {"name": "Petrified", "ink": "#c4c0dc", "level": 20, "coins": 1000000},
-	"bamboo_log": {"name": "Spirit Bamboo", "ink": "#b8d06a", "level": 23, "coins": 1500000}, "camphor_log": {"name": "Camphor", "ink": "#f0b0a8", "level": 26, "coins": 2200000}, "spiritwood_log": {"name": "Spiritwood", "ink": "#dfe8ff", "level": 29, "coins": 3200000}, "heavenwood_log": {"name": "Heavenwood", "ink": "#ffe08a", "level": 31, "coins": 4200000},
+	"oak_log": {"name": "Oak", "ink": "#c08a58", "level": 1, "coins": 0}, "elm_log": {"name": "Elm", "ink": "#b59a72", "level": 4, "coins": 2000}, "maple_log": {"name": "Redmaple", "ink": "#c96f48", "level": 7, "coins": 5000}, "pine_log": {"name": "Duskpine", "ink": "#7f6a78", "level": 9, "coins": 10000},
+	"ironpalm_log": {"name": "Ironpalm", "ink": "#e0b070", "level": 11, "coins": 20000}, "acacia_log": {"name": "Sun Acacia", "ink": "#f0c460", "level": 14, "coins": 35000}, "bloodwood_log": {"name": "Bloodwood", "ink": "#a83a48", "level": 17, "coins": 60000}, "petrified_log": {"name": "Petrified", "ink": "#c4c0dc", "level": 20, "coins": 100000},
+	"bamboo_log": {"name": "Spirit Bamboo", "ink": "#b8d06a", "level": 23, "coins": 150000}, "camphor_log": {"name": "Camphor", "ink": "#f0b0a8", "level": 26, "coins": 220000}, "spiritwood_log": {"name": "Spiritwood", "ink": "#dfe8ff", "level": 29, "coins": 320000}, "heavenwood_log": {"name": "Heavenwood", "ink": "#ffe08a", "level": 31, "coins": 420000},
 }
 const SURFACES := {"floor": ["Floors", "floor"], "walls": ["Walls", "walls"], "trim": ["Beams and doors", "frame"], "roof": ["Roofs", "roof"]} ## name, and the part it needs
 const REFACE := 120        ## boards to change one surface
 ## Everything that can stand in a spot. "skill" makes it a worktable: crafting there earns more. "soon" ones wait for a craft of their own.
 const FURNISH := {
-	"bench": {"name": "Carpentry bench", "kind": "work", "skill": "carpentry", "level": 3, "coins": 20000, "mats": {"oak_log_plank": 20, "iron_fittings": 4}},
-	"cauldron": {"name": "Alchemy table", "kind": "work", "skill": "alchemy", "level": 5, "coins": 40000, "mats": {"maple_log_plank": 15, "iron_fittings": 10, "moonpetal": 10}},
-	"stove": {"name": "Stone stove", "kind": "work", "skill": "cooking", "level": 5, "coins": 40000, "mats": {"fieldstone": 50, "iron_fittings": 10}},
-	"wheel": {"name": "Gem wheel", "kind": "work", "skill": "gemcutting", "level": 7, "coins": 60000, "mats": {"pine_log_plank": 15, "iron_fittings": 12, "silver_ore": 6}},
-	"anvil": {"name": "Anvil", "kind": "work", "soon": "Smithing", "level": 8, "coins": 60000, "mats": {"iron_fittings": 30, "oak_log_plank": 10}},
-	"loom": {"name": "Loom", "kind": "work", "soon": "Tailoring", "level": 8, "coins": 60000, "mats": {"maple_log_plank": 30, "fiber": 40}},
-	"table": {"name": "Long table", "kind": "home", "level": 3, "coins": 15000, "mats": {"oak_log_plank": 24, "copper_nails": 20}},
-	"armchair": {"name": "Armchair", "kind": "home", "level": 4, "coins": 15000, "mats": {"elm_log_plank": 14, "wolf_pelt": 6}},
-	"bed": {"name": "Four-poster bed", "kind": "home", "level": 6, "coins": 50000, "mats": {"maple_log_plank": 30, "fiber": 40, "copper_nails": 30}},
-	"shelf": {"name": "Bookshelf", "kind": "home", "level": 5, "coins": 30000, "mats": {"elm_log_plank": 30, "copper_nails": 20}},
-	"rug": {"name": "Bearskin rug", "kind": "home", "level": 4, "coins": 25000, "mats": {"wolf_pelt": 12, "bear_claw": 4}},
-	"lamp": {"name": "Standing lamp", "kind": "home", "level": 4, "coins": 20000, "mats": {"oak_log_plank": 6, "iron_fittings": 4}},
-	"plant": {"name": "Potted fern", "kind": "home", "level": 2, "coins": 8000, "mats": {"fieldstone": 10, "sageleaf": 12}},
-	"rack": {"name": "Weapon rack", "kind": "home", "level": 7, "coins": 40000, "mats": {"pine_log_plank": 16, "iron_fittings": 8}},
-	"tank": {"name": "Fish tank", "kind": "home", "level": 8, "coins": 70000, "mats": {"maple_log_plank": 12, "iron_fittings": 12, "banded_perch": 5}},
-	"trophy": {"name": "Drake trophy", "kind": "home", "level": 10, "coins": 200000, "mats": {"pine_log_plank": 20, "drake_scale": 6, "silver_ore": 8}},
-	"throne": {"name": "Somebody's throne", "kind": "home", "level": 12, "coins": 400000, "mats": {"bloodwood_log_plank": 30, "iron_fittings": 20, "goblin_trinket": 60}},
+	"bench": {"name": "Carpentry bench", "kind": "work", "skill": "carpentry", "level": 3, "coins": 2000, "mats": {"oak_log_plank": 20, "iron_fittings": 4}},
+	"cauldron": {"name": "Alchemy table", "kind": "work", "skill": "alchemy", "level": 5, "coins": 4000, "mats": {"maple_log_plank": 15, "iron_fittings": 10, "moonpetal": 10}},
+	"stove": {"name": "Stone stove", "kind": "work", "skill": "cooking", "level": 5, "coins": 4000, "mats": {"fieldstone": 50, "iron_fittings": 10}},
+	"wheel": {"name": "Gem wheel", "kind": "work", "skill": "gemcutting", "level": 7, "coins": 6000, "mats": {"pine_log_plank": 15, "iron_fittings": 12, "silver_ore": 6}},
+	"anvil": {"name": "Anvil", "kind": "work", "soon": "Smithing", "level": 8, "coins": 6000, "mats": {"iron_fittings": 30, "oak_log_plank": 10}},
+	"loom": {"name": "Loom", "kind": "work", "soon": "Tailoring", "level": 8, "coins": 6000, "mats": {"maple_log_plank": 30, "fiber": 40}},
+	"table": {"name": "Long table", "kind": "home", "level": 3, "coins": 1500, "mats": {"oak_log_plank": 24, "copper_nails": 20}},
+	"armchair": {"name": "Armchair", "kind": "home", "level": 4, "coins": 1500, "mats": {"elm_log_plank": 14, "wolf_pelt": 6}},
+	"bed": {"name": "Four-poster bed", "kind": "home", "level": 6, "coins": 5000, "mats": {"maple_log_plank": 30, "fiber": 40, "copper_nails": 30}},
+	"shelf": {"name": "Bookshelf", "kind": "home", "level": 5, "coins": 3000, "mats": {"elm_log_plank": 30, "copper_nails": 20}},
+	"rug": {"name": "Bearskin rug", "kind": "home", "level": 4, "coins": 2500, "mats": {"wolf_pelt": 12, "bear_claw": 4}},
+	"lamp": {"name": "Standing lamp", "kind": "home", "level": 4, "coins": 2000, "mats": {"oak_log_plank": 6, "iron_fittings": 4}},
+	"plant": {"name": "Potted fern", "kind": "home", "level": 2, "coins": 800, "mats": {"fieldstone": 10, "sageleaf": 12}},
+	"rack": {"name": "Weapon rack", "kind": "home", "level": 7, "coins": 4000, "mats": {"pine_log_plank": 16, "iron_fittings": 8}},
+	"tank": {"name": "Fish tank", "kind": "home", "level": 8, "coins": 7000, "mats": {"maple_log_plank": 12, "iron_fittings": 12, "banded_perch": 5}},
+	"trophy": {"name": "Drake trophy", "kind": "home", "level": 10, "coins": 20000, "mats": {"pine_log_plank": 20, "drake_scale": 6, "silver_ore": 8}},
+	"throne": {"name": "Somebody's throne", "kind": "home", "level": 12, "coins": 40000, "mats": {"bloodwood_log_plank": 30, "iron_fittings": 20, "goblin_trinket": 60}},
 }
 ## Where things can stand: [x, z, turn, part it's in, kind]. Meters from the middle of the great hall, +z toward the front door.
 const SPOTS := {
@@ -58,6 +58,7 @@ const ROOMS := {"hall": "Great hall", "kitchen": "Kitchen", "shop": "Workshop", 
 static func spot_name(s: String) -> String: return "%s, place %s" % [ROOMS[s.left(-1)], s.right(1)]
 const BONUS := 0.25        ## more life skill EXP for crafting at a worktable in the house
 
+static func uses(id: String) -> bool: return id.ends_with("_plank") or (PARTS.values() + FURNISH.values()).any(func(q): return q.mats.has(id))
 static func plank(wood: String) -> String: return wood + "_plank"
 ## The house you're looking at: the host's in a party, and otherwise your own.
 static func now() -> Dictionary: return Net.home if Net.guest() else Game.p.house

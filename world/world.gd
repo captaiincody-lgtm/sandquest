@@ -55,6 +55,7 @@ func build() -> void:
 		_scatter()
 		_gate_road()
 		_scorch()
+		_garden()
 	grove.grow()
 	add_child(mood)
 	add_child(preload("res://world/atmosphere.gd").new())
@@ -495,6 +496,39 @@ func _standing_stones() -> void:
 	harden(b)
 	add_child(b.node())
 
+## The Wild Garden: a low fence, an arch over the way in, and hives round the edge. What grows there is in GATHER.
+func _garden() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("garden")
+	var spots := []
+	for i in 30:
+		var a := i / 30.0 * TAU
+		var at: Vector2 = Vector2(q.x, q.z) + Vector2.from_angle(a) * (q.r + 1.0)
+		spots.append(at if WorldMap.path_dist(at.x, at.y) > 2.6 else null)
+	for i in 30:
+		if spots[i] == null: continue
+		var at: Vector2 = spots[i]
+		b.add("darkwood", Shapes.cyl(0.13, 0.11, 1.05, 6), at.x, h(at.x, at.y) - 0.15, at.y)
+		var next: Variant = spots[(i + 1) % 30]
+		if next == null or i % 7 == 3: continue # a few rails are missing
+		var mid: Vector2 = (at + next) / 2
+		for y in [0.38, 0.7]: b.add("planks", Shapes.box(at.distance_to(next), 0.1, 0.07), mid.x, h(mid.x, mid.y) - 0.1 + y, mid.y, -(next - at).angle())
+	var gate := Vector2(-47.4, q.z - q.r - 1.0)
+	for s in [-1, 1]:
+		b.add("darkwood", Shapes.box(0.26, 3.0, 0.26), gate.x + s * 1.9, h(gate.x + s * 1.9, gate.y) - 0.2, gate.y)
+		for k in 5: b.add("leaf", Shapes.blob(0.34, 0.9, 1), gate.x + s * (1.9 - k * 0.08), h(gate.x, gate.y) + 0.5 + k * 0.5, gate.y + 0.1, k)
+	var top := h(gate.x, gate.y) + 2.7
+	b.add("darkwood", Shapes.box(4.6, 0.22, 0.3), gate.x, top, gate.y)
+	for k in 9: b.add("leaf" if k % 3 else "redlantern", Shapes.blob(0.38 if k % 3 else 0.17, 0.8, 1), gate.x - 2.0 + k * 0.5, top + 0.2, gate.y + 0.1, k)
+	for i in 5: # hives
+		var a := 0.5 + i * 0.42
+		var at: Vector2 = Vector2(q.x, q.z) + Vector2.from_angle(a) * (q.r - 0.8)
+		var y := h(at.x, at.y)
+		b.add("darkwood", Shapes.box(0.9, 0.3, 0.7), at.x, y - 0.05, at.y, -a)
+		for k in 3: b.add("gold" if k % 2 else "planks", Shapes.cyl(0.36 - k * 0.06, 0.33 - k * 0.07, 0.26, 9), at.x, y + 0.25 + k * 0.26, at.y)
+	harden(b)
+	add_child(b.node())
+
 ## Where the drake practices: black stumps, old bones and ground that hasn't cooled.
 func _scorch() -> void:
 	var b := Shapes.Batch.new()
@@ -758,7 +792,7 @@ func populate() -> void:
 			pos.y = h(pos.x, pos.z)
 			if cave and WorldMap.pocket(pos.x, pos.z) > -1.3: continue
 			var ok := pos.y < WorldMap.WATER - 0.8 and pos.y > WorldMap.WATER - 1.5 if skill == "fishing" else WorldMap.slope(pos.x, pos.z) < 0.6 and pos.y > WorldMap.WATER + 0.3 and not blocked(pos + Vector3.UP * 1.2, 1.1)
-			var gap := 5.0 if skill == "lumberjacking" else 4.0
+			var gap: float = {"lumberjacking": 5.0, "foraging": 2.9}.get(skill, 4.0)
 			var crowded: bool = WorldMap.path_dist(pos.x, pos.z) < 2.8 or (WorldMap.CHESTS + WorldMap.STONES).any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < 4)
 			if not ok or crowded or WorldMap.near_cave(pos.x, pos.z) or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
 			put.append(pos)

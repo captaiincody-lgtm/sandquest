@@ -1,6 +1,6 @@
 # Devotion
 
-Offer bones or coins at the Offering Well in any town. A silver is 1 XP. Blessings last 10 minutes and can be used again 5 minutes after activating. They grow 10% for every 10 levels past their own, up to 50%.
+Offer bones or coins at the Offering Well in any town. 10 copper is 1 XP. Blessings last 10 minutes and can be used again 5 minutes after activating. They grow 10% for every 10 levels past their own, up to 50%.
 
 
 ## Blessings
@@ -47,7 +47,7 @@ A monster leaves one more for every 6 levels it is above the level shown. Bosses
 | Knotted Heartroot | 32 | 8 | Cactoid, Treant, Bloomkin |
 | Hollow Bones | 42 | 11 | Vulture |
 | Carapace | 48 | 12 | Scorchmaw, Sand Worm, Golden Beetle, Aqua Centipede, Tidecrab |
-| Cursed Bones | 70 | 8 | Grubtooth the Deathless, The Sunken King |
-| Ancient Bones | 90 | 14 | The Sphinx |
+| Cursed Bones | 70 | 8 | Deathless Chieftain, Sunken King |
+| Ancient Bones | 90 | 14 | Sphinx |
 | Dragon Bones | 110 | 17 | Cinder Drake |
-| Sacred Bones | 80 | 21 | Jingwei, Wupo, White Tiger, Azure Dragon, Vermilion Bird, Black Tortoise, Shuyao, Jiuwei, the Nine-Tailed, Dijiang, Tengshe, Jiangshi Bruiser, Jiangshi Archer, Jiangshi Caster, Xiangliu, Head of Xiangliu, Gonggong |
+| Sacred Bones | 80 | 21 | Jingwei, Wupo, White Tiger, Azure Dragon, Vermilion Bird, Black Tortoise, Shuyao, Jiuwei, Dijiang, Tengshe, Jiangshi Bruiser, Jiangshi Archer, Jiangshi Caster, Xiangliu, Xiangliu Head, Gonggong |

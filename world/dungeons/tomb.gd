@@ -9,7 +9,7 @@ extends RefCounted
 ##                     boulders                                |
 ##                    VIZIER'S ROOM ======== CRYPT ============+
 const NAME := "Tomb of the Sunken King"
-const SUB := "Sand Goblins, and their Warlord"
+const SUB := "Sand Goblins"
 const START := Vector2(-75, 21)
 const FACE := PI
 const KIND := "dungeon"
@@ -18,8 +18,8 @@ const BASE := 12
 const INK := ["#2a1030", "#d98a2c", "#fff0a0"]
 const PAR := 900.0
 const BOX := "tomb_box"
-const BLURB := "Built to keep one king in and everybody else out. The Sand Goblins moved in anyway and kept the traps running."
-const TIPS := ["The walls tell you which plates to step on, and in what order", "A glowing idol shields whoever it's looking at. Break the idol", "Flames rest between breaths. So should you", "The Warlord drinks at half health. The summit wakes up when he does"]
+const BLURB := "Puzzle doors, traps and a lift to the summit, with the Sand Goblin Chieftain at the top."
+const TIPS := ["The walls tell you which plates to step on, and in what order", "A glowing idol shields whoever it's looking at. Break the idol", "Flames stop between bursts. Cross then", "The Chieftain drinks a potion at half health and gets much stronger. The summit's traps start then too"]
 
 const CAVE := {
 	"id": "tomb", "look": "tomb", "square": true, "floor": 1.0, "hall": 2.7,
@@ -64,10 +64,10 @@ const GADGETS := [
 	{"kind": "jet", "x": -57, "z": -33.3, "turn": PI, "reach": 5.4, "beat": [3.0, 1.3, 1.0]},
 	{"kind": "jet", "x": -53, "z": -38.7, "turn": 0.0, "reach": 5.4, "beat": [3.0, 1.3, 2.0]},
 	{"kind": "rite", "id": "rite", "plates": [[-41, -41], [-27, -41], [-41, -29], [-27, -29]], "wrong": [["sandgoblin_rogue", -34, -28], ["sandgoblin_rogue", -34, -44]]},
-	{"kind": "gate", "id": "g_rite", "x": -19.4, "z": -36, "turn": PI / 2, "wide": 3.0, "open": ["rite"], "say": "Four plates, one order. The embalmers wrote it on their wall"},
+	{"kind": "gate", "id": "g_rite", "x": -19.4, "z": -36, "turn": PI / 2, "wide": 3.0, "open": ["rite"], "say": "Step on the four plates in order. The order is on the embalmers' wall"},
 	{"kind": "camp", "id": "camp_shrine", "x": 4.4, "z": -55},
 	{"kind": "kegs", "at": [[41, -30], [43, -43], [52.6, -40.6], [44, 47], [52, 42]]},
-	{"kind": "gate", "id": "g_vault", "x": 48, "z": -23.6, "turn": 0.0, "wide": 3.0, "open": ["key_vault"], "say": "Locked. The sergeant wears the key"},
+	{"kind": "gate", "id": "g_vault", "x": 48, "z": -23.6, "turn": 0.0, "wide": 3.0, "open": ["key_vault"], "say": "Locked. The sergeant has the key"},
 	{"kind": "jet", "x": 39.4, "z": -4, "turn": PI / 2, "reach": 5.0, "beat": [3.2, 1.2, 0.0]},
 	{"kind": "jet", "x": 48, "z": -3, "turn": 0.0, "reach": 5.6, "beat": [3.2, 1.2, 1.2]},
 	{"kind": "jet", "x": 56.6, "z": 5, "turn": -PI / 2, "reach": 5.0, "beat": [3.2, 1.2, 0.0]},
@@ -77,13 +77,13 @@ const GADGETS := [
 	{"kind": "lever", "id": "lever_sun", "x": 56, "z": 53, "turn": -2.36, "say": "Turn the sun disc"},
 	{"kind": "gate", "id": "g_sun", "x": 35.6, "z": 44, "turn": PI / 2, "wide": 3.0, "open": ["lever_sun"], "shut": ["crypt"], "say": "A sun disc in the treasury turns this door"},
 	{"kind": "ambush", "id": "crypt", "x": 10, "z": 44, "r": 7, "gates": ["g_sun", "g_crypt"], "waves": [[["sandgoblin_rogue", 1, 36], ["sandgoblin_rogue", 1, 52], ["sandgoblin_tank", 10, 34]], [["sandgoblin_mage", 19, 36], ["sandgoblin_mage", 19, 52], ["sandgoblin_tank", 0, 44]], [["sandgoblin_ranger", 1, 36], ["sandgoblin_ranger", 1, 52], ["sandgoblin_tank", 19, 44], ["sandgoblin_rogue", 10, 53], ["sandgoblin_mage", 10, 34]]]},
-	{"kind": "gate", "id": "g_crypt", "x": -4.4, "z": 44, "turn": PI / 2, "wide": 3.0, "open": ["crypt"], "shut": ["crypt"], "say": "Nobody leaves the crypt early"},
+	{"kind": "gate", "id": "g_crypt", "x": -4.4, "z": 44, "turn": PI / 2, "wide": 3.0, "open": ["crypt"], "shut": ["crypt"], "say": "It opens once the crypt is clear"},
 	{"kind": "idol", "id": "idol_n", "x": -39, "z": 34.4, "turn": 0.8},
 	{"kind": "idol", "id": "idol_s", "x": -25, "z": 53.6, "turn": -2.4},
-	{"kind": "gate", "id": "g_idol", "x": -32, "z": 30.6, "turn": 0.0, "wide": 3.0, "open": ["key_idol"], "say": "Locked. The vizier keeps this key close"},
+	{"kind": "gate", "id": "g_idol", "x": -32, "z": 30.6, "turn": 0.0, "wide": 3.0, "open": ["key_idol"], "say": "Locked. The vizier has the key"},
 	{"kind": "boulder", "from": [-32, 12], "to": [-32, 31], "every": 4.2, "size": 1.6, "speed": 8.5},
 	{"kind": "camp", "id": "camp_rest", "x": -38.4, "z": -4},
-	{"kind": "gate", "id": "g_court", "x": 21.4, "z": 2, "turn": PI / 2, "wide": 3.0, "open": ["clear_court"], "say": "It opens when the Sun Court falls quiet"},
+	{"kind": "gate", "id": "g_court", "x": 21.4, "z": 2, "turn": PI / 2, "wide": 3.0, "open": ["clear_court"], "say": "It opens once the Sun Court is clear"},
 	{"kind": "lift", "id": "lift_up", "x": 30, "z": 2, "to": [104, -88], "face": PI, "say": "Ride the lift to the summit"},
 	{"kind": "lift", "id": "lift_down", "x": 104, "z": -86, "to": [27, 2], "face": -PI / 2, "say": "Ride the lift down"},
 	{"kind": "camp", "id": "camp_summit", "x": 110, "z": -87},
@@ -97,11 +97,11 @@ const GADGETS := [
 ]
 const PILLARS := []
 const CHESTS := [
-	{"id": "c_tomb_south", "x": 56, "z": 37, "loot": ["kings_scarab", "greater_potion", "greater_tonic"], "coins": 8000},
-	{"id": "c_tomb_guard", "x": 8.8, "z": -56.6, "loot": ["sunken_signet", "greater_potion", "greater_potion"], "coins": 12000},
+	{"id": "c_tomb_south", "x": 56, "z": 37, "loot": ["kings_scarab", "greater_potion", "greater_tonic"], "coins": 800},
+	{"id": "c_tomb_guard", "x": 8.8, "z": -56.6, "loot": ["sunken_signet", "greater_potion", "greater_potion"], "coins": 1200},
 ]
-const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 104, "z": -104, "turn": 0.0, "title": "the Warlord's hoard", "sub": "The Sunken King's treasure rises from the stones"}]
-const GOALS := [["rite", "Read the embalmers' wall, then step on the four signs in order"], ["key_vault", "Cross the sand and take the sergeant's key"], ["lever_sun", "Cross the long gallery and turn the sun disc in the treasury"], ["crypt", "Survive the crypt"], ["key_idol", "Break the idols and take the vizier's key"], ["clear_court", "Climb the rolling stair and clear the Sun Court"], ["done", "Take the lift, and take the Warlord's crown"]]
+const HOARDS := [{"boss": "sandgoblin_chieftain", "x": 104, "z": -104, "turn": 0.0, "title": "the Warlord's hoard", "sub": ""}]
+const GOALS := [["rite", "Read the embalmers' wall, then step on the four signs in order"], ["key_vault", "Cross the sand and take the sergeant's key"], ["lever_sun", "Cross the long gallery and turn the sun disc in the treasury"], ["crypt", "Survive the crypt"], ["key_idol", "Break the idols and take the vizier's key"], ["clear_court", "Climb the rolling stair and clear the Sun Court"], ["done", "Take the lift and defeat the Sand Goblin Chieftain"]]
 
 static func keep_off(_x: float, _z: float) -> bool: return false
 ## The rock over the halls, the summit standing off to one side, and dunes between them.

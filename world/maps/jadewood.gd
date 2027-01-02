@@ -11,21 +11,21 @@ const KEEPERS := [{"id": "ping", "x": -74, "z": -5, "turn": -0.5}, {"id": "shen"
 ## The Offering Well: middle, how wide its rim is and how high. What it does is in things/offering_well.gd.
 const WELLS := [{"x": -96.5, "z": 8.5, "r": 2.5, "rim": 0.5}]
 const REGIONS := [
-	{"id": "jadebrook", "name": "Jadebrook", "x": -84, "z": 6, "r": 25, "tile": "jadegrass", "sub": "Lanterns, tea, and something down the middle of the square"},
-	{"id": "moongate", "name": "Moon Gate", "x": -132, "z": 6, "r": 13, "tile": "jadegrass", "sub": "The road back to the Sunscar"},
-	{"id": "whisper", "name": "Whispering Bamboo", "x": -44, "z": -66, "r": 28, "tile": "jadegrass", "sub": "Jingwei, level 21. Mind the pebbles"},
-	{"id": "hollow", "name": "Talisman Hollow", "x": -46, "z": 80, "r": 27, "tile": "jademoss", "sub": "Wupo, level 24. She knew you were coming"},
-	{"id": "pond", "name": "Moonmirror Pond", "x": 10, "z": 4, "r": 26, "tile": "jadegrass", "sub": "Fishing. It reflects a moon you can't see"},
-	{"id": "shrine", "name": "Shrine of the Four Guardians", "x": 66, "z": 36, "r": 31, "tile": "jadegrass", "sub": "Sacred Beasts, level 26 to 28, and very good hot springs"},
-	{"id": "weald", "name": "The Gnarled Weald", "x": 34, "z": -98, "r": 31, "tile": "jademoss", "sub": "Shuyao, level 29. Some of the trees are listening"},
-	{"id": "foxfire", "name": "Foxfire Glade", "x": 114, "z": 112, "r": 20, "tile": "jademoss", "sub": "Field boss: Jiuwei, level 30. It's snowing in here"},
-	{"id": "galecrest", "name": "Galecrest Terrace", "x": 112, "z": -108, "r": 20, "tile": "flagstone", "sub": "Field boss: Dijiang, level 31. Hold on to something"},
-	{"id": "jianmu", "name": "The Jianmu", "x": 122, "z": -10, "r": 25, "tile": "jademoss", "sub": "The tree that holds the sky up. It's hollow"},
-	{"id": "ladder", "name": "The Ladder Tree", "x": -3, "z": -69, "r": 13, "tile": "jademoss", "sub": "Somebody hammered rungs into it. They only go up"},
+	{"id": "jadebrook", "name": "Jadebrook", "x": -84, "z": 6, "r": 25, "tile": "jadegrass", "sub": "Town"},
+	{"id": "moongate", "name": "Moon Gate", "x": -132, "z": 6, "r": 13, "tile": "jadegrass", "sub": "Back to the Sunscar"},
+	{"id": "whisper", "name": "Whispering Bamboo", "x": -44, "z": -66, "r": 28, "tile": "jadegrass", "sub": "Jingwei, level 21"},
+	{"id": "hollow", "name": "Talisman Hollow", "x": -46, "z": 80, "r": 27, "tile": "jademoss", "sub": "Wupo, level 24"},
+	{"id": "pond", "name": "Moonmirror Pond", "x": 10, "z": 4, "r": 26, "tile": "jadegrass", "sub": "Fishing"},
+	{"id": "shrine", "name": "Shrine of the Four Guardians", "x": 66, "z": 36, "r": 31, "tile": "jadegrass", "sub": "Sacred Beasts, level 26 to 28, and hot springs"},
+	{"id": "weald", "name": "The Gnarled Weald", "x": 34, "z": -98, "r": 31, "tile": "jademoss", "sub": "Shuyao, level 29"},
+	{"id": "foxfire", "name": "Foxfire Glade", "x": 114, "z": 112, "r": 20, "tile": "jademoss", "sub": "Field boss: Jiuwei, level 30"},
+	{"id": "galecrest", "name": "Galecrest Terrace", "x": 112, "z": -108, "r": 20, "tile": "flagstone", "sub": "Field boss: Dijiang, level 31"},
+	{"id": "jianmu", "name": "The Jianmu", "x": 122, "z": -10, "r": 25, "tile": "jademoss", "sub": "Dungeon: the Hollow Jianmu"},
+	{"id": "ladder", "name": "The Ladder Tree", "x": -3, "z": -69, "r": 13, "tile": "jademoss", "sub": "Agility course"},
 	{"id": "jadecut", "name": "Jadecut Terraces", "x": -112, "z": -88, "r": 18, "tile": "gravel", "sub": "Mining"},
 	{"id": "mistgarden", "name": "Mistgarden", "x": -112, "z": 92, "r": 17, "tile": "jademoss", "sub": "Foraging"},
-	{"id": "hermitage", "name": "The Empty Hermitage", "x": -34, "z": -130, "r": 11, "tile": "jadegrass", "sub": "The kettle is still warm"},
-	{"id": "teahouse", "name": "Teahouse at the End of the Road", "x": 36, "z": 126, "r": 12, "tile": "jadegrass", "sub": "Closed for the century"},
+	{"id": "hermitage", "name": "The Empty Hermitage", "x": -34, "z": -130, "r": 11, "tile": "jadegrass", "sub": ""},
+	{"id": "teahouse", "name": "Teahouse at the End of the Road", "x": 36, "z": 126, "r": 12, "tile": "jadegrass", "sub": ""},
 ]
 
 ## The guardians each keep to their own side of the shrine.
@@ -50,16 +50,16 @@ const GATHER := [
 	{"kind": "dragonvein", "x": 112, "z": -108, "r": 27, "count": 5},
 	{"kind": "dragonvein", "x": 114, "z": 112, "r": 25, "count": 4},
 	{"kind": "moon_koi", "x": 10, "z": 4, "r": 22, "count": 3},
-	{"kind": "immortal_peach", "x": -34, "z": -130, "r": 15, "count": 4},
-	{"kind": "immortal_peach", "x": -2, "z": -62, "r": 17, "count": 5},
+	{"kind": "immortal_peach", "x": -34, "z": -130, "r": 15, "count": 6},
+	{"kind": "immortal_peach", "x": -2, "z": -62, "r": 17, "count": 8},
 	{"kind": "jadefin", "x": 10, "z": 4, "r": 22, "count": 6},
 	{"kind": "lanternfish", "x": 10, "z": 4, "r": 22, "count": 4},
 	{"kind": "dragonfish", "x": 10, "z": 4, "r": 22, "count": 3},
-	{"kind": "lingzhi", "x": -112, "z": 92, "r": 15, "count": 10},
-	{"kind": "ginseng", "x": -112, "z": 92, "r": 18, "count": 5},
-	{"kind": "ginseng", "x": -46, "z": 80, "r": 26, "count": 5},
-	{"kind": "snow_lotus", "x": 66, "z": 36, "r": 29, "count": 5},
-	{"kind": "snow_lotus", "x": 114, "z": 112, "r": 24, "count": 4},
+	{"kind": "lingzhi", "x": -112, "z": 92, "r": 15, "count": 16},
+	{"kind": "ginseng", "x": -112, "z": 92, "r": 18, "count": 8},
+	{"kind": "ginseng", "x": -46, "z": 80, "r": 26, "count": 8},
+	{"kind": "snow_lotus", "x": 66, "z": 36, "r": 29, "count": 8},
+	{"kind": "snow_lotus", "x": 114, "z": 112, "r": 24, "count": 6},
 ]
 
 const STONES := [
@@ -73,10 +73,10 @@ const STONES := [
 ]
 
 const CHESTS := [
-	{"id": "c_jade_pond", "x": 10, "z": 4, "loot": ["moongate_pendant", "spirit_potion", "spirit_potion"], "coins": 60000},
-	{"id": "c_jade_hermit", "x": -38, "z": -134, "loot": ["hermits_spectacles", "spirit_tonic"], "coins": 45000},
-	{"id": "c_jade_tea", "x": 40, "z": 130.5, "loot": ["tea_masters_studs", "crane_tea"], "coins": 45000},
-	{"id": "c_jade_stump", "x": -132, "z": -36, "y": 8.6, "loot": ["purse_huge", "purse_huge", "spirit_potion", "tiger_balm"], "coins": 80000},
+	{"id": "c_jade_pond", "x": 10, "z": 4, "loot": ["moongate_pendant", "spirit_potion", "spirit_potion"], "coins": 6000},
+	{"id": "c_jade_hermit", "x": -38, "z": -134, "loot": ["hermits_spectacles", "spirit_tonic"], "coins": 4500},
+	{"id": "c_jade_tea", "x": 40, "z": 130.5, "loot": ["tea_masters_studs", "crane_tea"], "coins": 4500},
+	{"id": "c_jade_stump", "x": -132, "z": -36, "y": 8.6, "loot": ["purse_huge", "purse_huge", "spirit_potion", "tiger_balm"], "coins": 8000},
 ]
 
 const PATHS := [

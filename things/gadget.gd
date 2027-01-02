@@ -15,7 +15,7 @@ static func make(s: Dictionary) -> Thing:
 		var out: Dictionary = {"turn": s.turn, "leave": true, "text": "Leave"}
 		if s.has("when"): out.when = s.when
 		return Portal.new(out)
-	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "steps": Climbing.Steps, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift, "shelf": Treetop.Shelf, "pad": Treetop.Pad, "deck": Treetop.Deck, "beam": Treetop.Beam, "cap": Treetop.Cap, "vine": Treetop.Vine, "hearth": Treetop.Hearth}[s.kind].new()
+	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "steps": Climbing.Steps, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "sunplate": Climbing.Sunplate, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift, "shelf": Treetop.Shelf, "pad": Treetop.Pad, "deck": Treetop.Deck, "beam": Treetop.Beam, "cap": Treetop.Cap, "vine": Treetop.Vine, "hearth": Treetop.Hearth}[s.kind].new()
 	g.spec = s
 	g.id = s.get("id", "")
 	g.ready_to_use = false
@@ -155,13 +155,13 @@ class Camp extends Gadget:
 	func interact() -> void:
 		if Game.mobs.any(func(m): return m.fighting() and Combat.flat_dist(m.global_position, position) < 18):
 			Sfx.play("deny")
-			return Game.toast.emit("Not while something is after you")
+			return Game.toast.emit("Not while you're in combat")
 		Game.p.hp = Game.stats.hp
 		Game.p.res = Game.stats.res
 		Game.player.ails = {}
 		Sfx.play("discover")
 		Game.fx.burst(position + Vector3.UP * 0.8, ["#ffc84a", "#ff8a2e", "#fff2b0"], 24, {"grav": -2.0, "speed": 1.6, "up": 3.0, "life": 0.9})
-		Game.toast.emit("Rested. You'll wake up here if you fall")
+		Game.toast.emit("Rested. You'll return here if you die")
 		delve.touch(id)
 	func touched(_how: String) -> void:
 		delve.put(id, true)
@@ -236,7 +236,7 @@ class Crack extends Gadget:
 		for q in [[-0.2, 1.0, 0.5], [0.15, 1.7, -0.6], [-0.1, 2.4, 0.4], [0.5, 1.4, 1.1], [-0.6, 1.9, -1.0]]:
 			for s in [-1, 1]: b.add("darkwood", Shapes.box(0.1, 0.95, 0.1), q[0], q[1], s * 1.12, 0, 0, q[2])
 		body.add_child(_model(b))
-	func label() -> String: return "Cracked. Something loud might bring it down"
+	func label() -> String: return "Cracked. A powder keg would break it"
 	func label_height() -> float: return 2.0
 	func interact() -> void: Sfx.play("deny")
 	func refresh(live: bool) -> void:

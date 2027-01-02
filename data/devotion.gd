@@ -25,7 +25,7 @@ const BONES := {
 }
 const STEP := 6
 const BOSS := 6          ## a boss has this many times as many
-const COPPER := 100      ## this much money is worth 1 XP
+const COPPER := 10      ## this much money is worth 1 XP
 const LASTS := 600.0     ## seconds a blessing stays with you
 const WAIT := 300.0      ## seconds from asking until you can ask for the same one again
 

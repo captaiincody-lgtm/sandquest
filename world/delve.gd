@@ -95,7 +95,7 @@ func catch_up(all: Dictionary, t: float) -> void:
 ## Everything still to do, as one line for the HUD. A mine has nothing to do but dig.
 func goal() -> String:
 	if info.KIND == "course": return "Take the way out, or go again" if claimed else info.get("GOAL", "Climb to the vault")
-	if busy("encore"): return "Beat what got up, or take your chest and run"
+	if busy("encore"): return "Defeat the last boss, or take your chest and leave"
 	for q in info.GOALS: if not did(q[0]): return q[1]
 	return "Open your chest" if info.KIND == "dungeon" and not claimed else "Take the portal home, or go again"
 func total() -> int: return info.MOBS.size()
@@ -125,7 +125,7 @@ func _second_act() -> void:
 	var at := Vector3(q[2], WorldMap.height(q[2], q[3]), q[3])
 	Net.speak("mob", at, func():
 		for i in 4: Game.after(i * 1.3 + 0.6, _rumble.bind(i, at, who))
-		tell("The floor is shaking", "That wasn't the end of it", Color(Monsters.ALL[who].color)))
+		tell("Something is coming", "There's one more boss", Color(Monsters.ALL[who].color)))
 	Game.after(WAIT, _raise.bind(q[2], q[3]))
 func _rumble(i: int, at: Vector3, who: String) -> void:
 	Game.add_shake(0.3 + i * 0.12)
@@ -137,7 +137,7 @@ func _raise(x: float, z: float) -> void:
 	var m := Mob.spawn(Spoils.ENCORE[WorldMap.id].boss, {"x": x, "z": z, "r": 0.5, "once": true, "encore": true, "leash": 60.0, "face": 0.0})
 	m.join()
 	m._cd = 1.6
-	tell(m.def.name, m.def.boss.title, Color(m.def.color))
+	tell(m.def.name, "Level %d" % m.def.level, Color(m.def.color))
 
 static func berth(i: int) -> Dictionary:
 	var q: Array = WorldMap.info(WorldMap.id).MOBS[i]
@@ -159,7 +159,7 @@ func lost(m: Mob) -> void:
 	slain += 1
 	if m.zone.has("key"):
 		put(m.zone.key, true)
-		tell("%s dropped a key" % m.def.name, "A lock somewhere is waiting for it", Color("#ffd98a"))
+		tell("%s dropped a key" % m.def.name, "Use it on a locked gate", Color("#ffd98a"))
 	horde[m.zone.room] -= 1
 	if horde[m.zone.room] <= 0: put("clear_" + m.zone.room, true)
 	if m.zone.has("boss"):
@@ -182,7 +182,7 @@ func horn(m: Mob) -> void:
 			Game.pop(m.global_position + Vector3.UP * 2.4, "Out of breath", Color("#cfe6ff"), 1.1)
 			return
 		Sfx.play("roar")
-		tell("The horn sounds", "More of them are on the way", Color("#ff9a7a"))
+		tell("The horn sounds", "More are coming", Color("#ff9a7a"))
 		for q in info.HORNS[m.zone.horn]: _send(q[0], q[1], q[2]))
 
 # ---------- Every tick ----------
@@ -207,7 +207,7 @@ func _spring(spec: Dictionary) -> void:
 		if not ready_: return
 		_ambush[spec.id] = {"wave": -1, "mobs": [], "wait": 1.4}
 		put(spec.id, "on")
-		tell("Ambush!", "The gates won't lift until they're all down", Color("#ff9a7a"))
+		tell("Ambush!", "Defeat them all to open the gates", Color("#ff9a7a"))
 		return
 	if a.mobs.any(func(m): return is_instance_valid(m) and m.alive()): return
 	a.wait -= 0.2
@@ -246,11 +246,11 @@ func _rites() -> void:
 				put(spec.id + "_n", n + 1)
 				if n + 1 == order.size():
 					put(spec.id, true)
-					tell("The signs agree", "Something heavy moves to the east", Color("#ffe08a"))
+					tell("The signs agree", "A gate opens to the east", Color("#ffe08a"))
 			else:
 				put(spec.id + "_n", 0)
 				if not _guards.any(func(m): return is_instance_valid(m) and m.alive()): _guards = spec.wrong.map(func(q): return _send(q[0], q[1], q[2]))
-				tell("Wrong sign", "The plates go dark, and somebody heard that", Color("#ff9a7a"))
+				tell("Wrong sign", "Wrong order. Guards are coming", Color("#ff9a7a"))
 
 ## Everybody is down, so the fight they lost starts over.
 func _wipe() -> void:
@@ -299,7 +299,7 @@ func fallen(at: Vector3, from: float) -> bool: return at.y < from - 3.0 and pit(
 ## A pit is only a detour: nothing hurts you, and there are steps up the side.
 func _watch_your_step() -> void:
 	var down := Game.player.is_on_floor() and pit(Game.player.global_position.x, Game.player.global_position.z, 1.0) and Game.player.global_position.y < WorldMap.height(Game.player.global_position.x, Game.player.global_position.z) + 1.0
-	if down and not _below: Game.toast.emit("Climb the broken pillars to get back up")
+	if down and not _below: Game.toast.emit("Step on a glowing plate to get back up" if gadgets.any(func(g): return g is Climbing.Sunplate) else "Climb the broken pillars to get back up")
 	_below = down if Game.player.is_on_floor() else _below
 var _below := false
 

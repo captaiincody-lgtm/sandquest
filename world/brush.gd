@@ -71,7 +71,7 @@ func _fall(i: int) -> void:
 	_draw_clump(i, 0.16)
 	Game.fx.burst(at[i] + Vector3.UP * 0.6, WorldMap.BRUSH.chips, 14, {"speed": 2.6, "up": 4.0, "size": 0.13, "life": 0.6, "spread": 0.35})
 	if randf() < FIBER: Loot.drop("fiber", 1, at[i])
-	if randf() < COIN: Loot.drop_coins(maxi(1, roundi(randi_range(1, 4) * (1 + Game.stats.coin / 100.0))), at[i])
+	if randf() < COIN: Loot.drop_coins(maxi(1, roundi(randi_range(1, 2) * (1 + Game.stats.coin / 100.0))), at[i])
 	Game.after(randf_range(60, 100), _grow.bind(i))
 
 func _grow(i: int) -> void:

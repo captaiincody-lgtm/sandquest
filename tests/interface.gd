@@ -205,7 +205,7 @@ func check_forge() -> void:
 	press_button("Upgrade to +1")
 	await layout("equipped upgrade")
 	check(Game.p.equip.main.plus == 1 and Game.stats.atk > old_atk, "Recalculate worn weapon")
-	check(Game.p.coins == 4970 and Hero.count("oak_log") == 1 and Hero.count("copper_ore") == 2, "Deduct one price")
+	check(Game.p.coins == 4994 and Hero.count("oak_log") == 1 and Hero.count("copper_ore") == 2, "Deduct one price")
 	var forge = menu._root.find_child("Forge", true, false)
 	forge.set_process(false)
 	forge.sample(0)
@@ -268,16 +268,17 @@ func check_shop_fitting() -> void:
 	check(menu._doll.row == 1 and menu._doll.anim == "heavy", "Keep pose and facing")
 	check(Game.p == before and get_tree().paused, "Shop browsing costs nothing")
 	press_button("Buy for bag")
-	check(Game.p.equip.chest.id == "leather_vest" and Hero.count("iron_cuirass") == 1 and Game.p.coins == 1900, "Occupied slot buys into bag")
+	check(Game.p.equip.chest.id == "leather_vest" and Hero.count("iron_cuirass") == 1 and Game.p.coins == 3000 - Items.ALL.iron_cuirass.value, "Occupied slot buys into bag")
 	menu._browse_armor("iron_helm")
 	var expected := menu._projected
 	press_button("Buy and equip")
-	check(Game.p.equip.head.id == "iron_helm" and Game.stats == expected and Game.p.coins == 1300, "Buy into empty slot")
+	check(Game.p.equip.head.id == "iron_helm" and Game.stats == expected and Game.p.coins == 3000 - Items.ALL.iron_cuirass.value - Items.ALL.iron_helm.value, "Buy into empty slot")
 	Game.p.level = 1
 	Hero.recalc()
 	menu._browse_armor("iron_gauntlets")
 	press_button("Buy for bag")
 	check(not Game.p.equip.get("gloves") and Hero.count("iron_gauntlets") == 1, "Respect level requirements")
+	Game.p.coins = 20
 	menu._browse_armor("iron_greaves")
 	check(menu._root.find_child("BuyArmor", true, false).disabled, "Insufficient coins")
 	Game.p.coins = 9999
@@ -330,8 +331,8 @@ func check_sales() -> void:
 	check(Game.p == before, "Reject invalid quantities")
 	press_button("Sell 6")
 	await layout("sale receipt")
-	check(Hero.count("worn_idol") == 6 and Game.p.coins == 815, "Partial sale credits exactly once")
-	check(menu._receipt.total == 720 and not menu._root.find_child("SellQuantity", true, false), "Receipt replaces sell button")
+	check(Hero.count("worn_idol") == 6 and Game.p.coins == 95 + 6 * Items.ALL.worn_idol.value, "Partial sale credits exactly once")
+	check(menu._receipt.total == 6 * Items.ALL.worn_idol.value and not menu._root.find_child("SellQuantity", true, false), "Receipt replaces sell button")
 	var tray = menu._root.find_child("CoinTray", true, false)
 	tray.sample(1.2)
 	for coin in tray.get_children():
@@ -342,7 +343,7 @@ func check_sales() -> void:
 	await layout("upgraded item sale")
 	var price := Items.sell_price({"id": "training_sword", "plus": 3})
 	press_button("Sell 1")
-	check(Game.p.coins == 815 + price and Hero.count("training_sword") == 1 and Hero.find({"id":"training_sword"}) != null, "Sell the exact upgrade rank")
+	check(Game.p.coins == 95 + 6 * Items.ALL.worn_idol.value + price and Hero.count("training_sword") == 1 and Hero.find({"id":"training_sword"}) != null, "Sell the exact upgrade rank")
 	check(Game.p.equip == before.equip, "Keep equipped items")
 	press_button("Cosmetics")
 	await layout("empty sale category")
@@ -356,7 +357,7 @@ func check_sales() -> void:
 	press_button("Continue")
 	await layout("empty shop bag")
 	check(Game.p.bag.is_empty() and menu._offer.is_empty(), "Empty bag clears offer")
-	check(menu._uses("slime_gel").contains("brewing") and menu._uses("slime_gel").contains("upgrades"), "Show both uses")
+	check(menu._uses("slime_gel").contains("Brew it into") and menu._uses("slime_gel").contains("Upgrades weapons"), "Show both uses")
 	menu.close()
 
 func check_wardrobe() -> void:
@@ -376,7 +377,7 @@ func check_wardrobe() -> void:
 		if id != "dye_frost":
 			menu._apply_dye()
 			check(Game.p == before, "Cannot apply missing dye")
-	press_button("Hide armor")
+	press_button("Without armor")
 	press_button("Heavy")
 	menu._turn(3)
 	menu._process(0.25)
@@ -386,7 +387,7 @@ func check_wardrobe() -> void:
 	check(before == Game.p and stats == Game.stats, "No preview mutations")
 	press_button("Apply dye")
 	check(Game.p.dyes == {"outfit": "dye_frost"} and Hero.count("dye_frost") == 1, "Apply reusable dye")
-	press_button("Show armor")
+	press_button("With armor")
 	check(menu._original.who.equip == Game.p.equip, "Restore worn layers")
 	menu._root.find_child("Dye_", true, false).pressed.emit()
 	press_button("Remove dye")
@@ -416,7 +417,7 @@ func _ready() -> void:
 	for id in Items.ALL:
 		if Items.ALL[id].tab == "equipment": Hero.add_item(id)
 	stuff()
-	check(Hero.used("equipment") == Hero.BAG_SLOTS and Hero.used("valuables") == 4, "Test needs a full equipment tab")
+	check(Hero.used("equipment") == Hero.BAG_SLOTS and Hero.used("materials") == 4, "Test needs a full equipment tab")
 	menu.theme = Kit.theme()
 	add_child(menu)
 	menu.open()
@@ -602,13 +603,16 @@ func check_supplies() -> void:
 	check(Game.p.hp == Game.stats.hp-5 and Hero.count("grilled_trout") == 0, "Last fish used once")
 	menu.close()
 	for id in Items.ALL:
-		if Items.ALL[id].tab == "valuables": Hero.add_item(id, 23)
+		if Items.ALL[id].tab in ["valuables", "materials"]: Hero.add_item(id, 23)
 	menu.open()
 	menu.bag_tab = "valuables"
 	menu.go("inventory")
 	before = Game.p.duplicate(true)
 	for id in Items.ALL:
-		if Items.ALL[id].tab != "valuables": continue
+		if not Items.ALL[id].tab in ["valuables", "materials"]: continue
+		if menu.bag_tab != Items.ALL[id].tab:
+			menu.bag_tab = Items.ALL[id].tab
+			menu.render()
 		menu._root.find_child("Supply_" + id, true, false).pressed.emit()
 		await layout(id)
 		check(menu._inspected == id, "Inspect " + id)

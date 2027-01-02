@@ -156,6 +156,9 @@ func check_life() -> void:
 		if id == "agility":
 			check(menu._root.find_children("*", "Label", true, false).any(func(l): return l.text == WorldMap.info("course").NAME), "Agility lists its course")
 			continue
+		if id == "devotion":
+			check(menu._root.find_children("Blessing_*", "", true, false).size() == Devotion.BLESSINGS.size(), "Devotion lists every blessing")
+			continue
 		if id == "cooking":
 			check(menu._root.find_child("Cookfire", true, false) != null, "Cooking opens recipes")
 			check(menu._root.find_children("Recipe_*", "", true, false).size() == Life.RECIPES.filter(func(q): return q.skill == "cooking").size(), "Only meals on the cooking page")
@@ -174,6 +177,10 @@ func check_life() -> void:
 		check(view.drop.visible, id + " reward")
 		view.sample(view.duration + 0.56)
 		check(not view.drop.visible and view.hero.frame_override == 0, id + " restart")
+	menu.open("well")
+	await layout("well")
+	menu.page = "life"
+	menu.open()
 	check(get_tree().paused and Game.p == before, "Viewing trades must not grant rewards or alter saves")
 
 func check_forge() -> void:

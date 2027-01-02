@@ -110,3 +110,8 @@ const GOALS := [["lever_w", "Find the west lever, past the kennels"], ["lever_e"
 static func keep_off(_x: float, _z: float) -> bool: return false
 static func raw_height(x: float, z: float) -> float: return 22.0 + WorldMap.noise(x * 0.1, z * 0.1) * 3.0
 static func pick_tile(_x: float, _z: float) -> String: return "rock"
+
+# Faded versions of the same signs in the old goblin stronghold.
+const PATROL_MARKS := [
+	[-3,84,0,.2,.19],[39,81,2,-1,.17],[-5,45,0,-.7,.23],[-60,49,2,1,.16],
+	[77,43,1,.5,.21],[3,-22,0,.3,.26],[-5,-72,0,-.4,.24],[5,-72,0,.4,.24]]

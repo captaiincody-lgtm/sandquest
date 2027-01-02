@@ -87,6 +87,26 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 	s.add_to_group("temporary")
 	Game.world.add_child(s)
 	var skill: String = s.opt.get("skill",s._style)
+	if (kind=="arrow" and skill=="reed") or (kind=="fire" and skill=="ember"):
+		s._model.visible=false
+		var missile := Fx.Sandband.new(skill,[])
+		s.add_child(missile)
+		var caster := Net.mob(o.get("archer",-1))
+		if caster:
+			missile.position=s.to_local(Fx.Sandband.tip(caster,4))
+			missile.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(missile,"position",Vector3.ZERO,.13)
+		if skill=="ember":
+			missile._life=2.0
+			missile.set_physics_process(true)
+			missile.origin=missile.global_position
+		missile.paint(0)
+	if kind=="needle" and skill=="spine":
+		s._model.visible = false
+		var spine := Fx.DesertArt.new("spine", [])
+		s.add_child(spine)
+		spine.position = o.get("root",Vector3.ZERO)
+		spine.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(spine,"position",Vector3(0,0,-.55),.16).set_trans(Tween.TRANS_SINE)
+		spine.paint(0)
 	if kind == "fire" and skill == "sunbolt":
 		s._model.visible = false
 		var sun := Fx.SphinxArt.new("sunbolt", [])
@@ -166,7 +186,7 @@ func _physics_process(delta: float) -> void:
 			pierce -= 1
 			if pierce < 0: return _end()
 	_tt -= delta
-	if _tt <= 0:
+	if _tt <= 0 and _style!="spine":
 		_tt = 0.03
 		Game.fx.burst(position, [trail], 1, {"speed": 0.3, "up": 0.3, "size": 0.12 * fat, "life": 0.25, "grav": 0.0, "spread": 0.05})
 

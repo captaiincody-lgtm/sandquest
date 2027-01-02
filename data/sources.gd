@@ -61,6 +61,7 @@ static func _gather() -> void:
 	for c in Classes.ALL:
 		for s in Classes.ALL[c].start.equip: _note(Classes.ALL[c].start.equip[s], "starting gear")
 		_note(Classes.ALL[c].start.get("spare", ""), "starting gear")
+		for s in ["head", "chest", "legs"]: _note("first_%s_%s" % [c, s], "starting clothes")
 	for j in Jobs.ALL: for g in Jobs.ALL[j].gift: _note(g, "becoming a %s" % Jobs.ALL[j].name)
 	for m in WorldMap.MAPS: for c in WorldMap.info(m).CHESTS: for id in c.loot: _note(id, "chest in %s" % WorldMap.info(m).NAME, "A hidden chest in %s" % WorldMap.info(m).NAME)
 	for m in Spoils.TABLE:

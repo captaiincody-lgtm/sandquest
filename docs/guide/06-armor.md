@@ -35,6 +35,12 @@ Rare finds from monsters also come in the other two types, under names of their 
 
 | Item | Slot | Level | Gives | Rarity | Value | From |
 | --- | --- | --- | --- | --- | --- | --- |
+| Pickpocket's Gloves | Gloves | 1 | +25% Coin gain, +6% Attack speed, +5% Crit chance, +1.5 Resource / sec | Epic | 90 silver | Goblin Rogue (rare) |
+| Warpaint Greaves | Legs | 1 | +10 Attack, +14 Defense, +50 Max HP | Epic | 90 silver | Goblin Warrior (rare) |
+| Gorehorn Helm | Head | 1 | +22 Attack, +14 Defense, +90 Max HP, +3% Lifesteal | Legendary | 4 gold, 20 silver | Goblin Warrior (super rare) |
+| Bulwark Sabatons | Feet | 1 | +16 Defense, +70 Max HP, +3% Move speed | Epic | 1 gold, 10 silver | Goblin Tank (rare) |
+| Unbroken Cuirass | Chest | 1 | +40 Defense, +180 Max HP, +8 Attack | Legendary | 5 gold, 50 silver | Goblin Tank (super rare) |
+| Crown of Teeth | Head | 1 | +28 Attack, +20 Defense, +150 Max HP, +8% Crit chance, +20% Coin gain | Legendary | 9 gold | Goblin Chieftain (super rare) |
 | Saguaro Crown | Head | 1 | +260 Max HP, +26 Defense, +10 HP / sec, +14 Attack, +3 Resource / sec | Legendary | 9 gold | Cactoid (super rare) |
 | Duneswallower Plate | Chest | 1 | +420 Max HP, +44 Defense, +14 Attack | Legendary | 13 gold | Sand Worm (super rare) |
 | Scarab Regent's Greaves | Legs | 1 | +34 Defense, +200 Max HP, +40% Coin gain | Legendary | 12 gold | Golden Beetle (super rare) |
@@ -58,31 +64,40 @@ Rare finds from monsters also come in the other two types, under names of their 
 | Ghostscript Robe | Chest | 1 | +64 Attack, +200 Max resource, +28 Defense, +220 Max HP, +3 Resource / sec | Legendary | 52 gold | Jiangshi Caster (super rare) |
 | Thousand-League Leggings | Legs | 1 | +14% Move speed, +48 Defense, +260 Max HP, +26 Attack, +4% Crit chance | Legendary | 52 gold | Aqua Centipede (super rare) |
 | Crown of Xiangliu | Head | 1 | +72 Attack, +56 Defense, +460 Max HP, +10% Crit chance | Legendary | 1 platinum, 10 gold | Xiangliu (super rare), Xiangliu Head (super rare) |
-| Leather Cap | Head | 1 | +2 Defense, +8 Max HP | Common | 10 copper | sold by Brannoc |
 | Leather Vest | Chest | 1 | +4 Defense, +12 Max HP | Common | 16 copper | sold by Brannoc |
-| Leather Breeches | Legs | 1 | +3 Defense, +8 Max HP | Common | 13 copper | sold by Brannoc |
-| Leather Boots | Feet | 1 | +1 Defense, +2% Move speed | Common | 11 copper | sold by Brannoc |
-| Leather Gloves | Gloves | 1 | +1 Defense, +2% Attack speed | Common | 11 copper | sold by Brannoc |
-| Crown of the Slime King | Head | 1 | +120 Max HP, +12 Defense, +5 HP / sec, +6 Attack, +1.5 Resource / sec | Legendary | 1 gold, 50 silver | Slime (super rare) |
-| Direclaw Gauntlets | Gloves | 1 | +14 Attack, +8% Attack speed, +6 Defense | Epic | 1 gold, 20 silver | Direwolf (rare) |
-| Howling Helm | Head | 1 | +20 Attack, +18 Defense, +120 Max HP, +30% Crit damage | Legendary | 5 gold | Direwolf (super rare) |
+| Leather Cap | Head | 1 | +2 Defense, +8 Max HP | Common | 10 copper | sold by Brannoc |
+| Deckhand Pants | Legs | 1 |  | Common | 1 copper | starting clothes |
+| Deckhand Shirt | Chest | 1 |  | Common | 1 copper | starting clothes |
+| Deckhand Cap | Head | 1 |  | Common | 1 copper | starting clothes |
+| Apprentice Pants | Legs | 1 |  | Common | 1 copper | starting clothes |
+| Apprentice Shirt | Chest | 1 |  | Common | 1 copper | starting clothes |
+| Apprentice Cap | Head | 1 |  | Common | 1 copper | starting clothes |
+| Runner Pants | Legs | 1 |  | Common | 1 copper | starting clothes |
+| Runner Shirt | Chest | 1 |  | Common | 1 copper | starting clothes |
+| Runner Cap | Head | 1 |  | Common | 1 copper | starting clothes |
+| Scout Pants | Legs | 1 |  | Common | 1 copper | starting clothes |
+| Scout Shirt | Chest | 1 |  | Common | 1 copper | starting clothes |
+| Scout Cap | Head | 1 |  | Common | 1 copper | starting clothes |
+| Squire Pants | Legs | 1 |  | Common | 1 copper | starting clothes |
+| Squire Shirt | Chest | 1 |  | Common | 1 copper | starting clothes |
+| Squire Cap | Head | 1 |  | Common | 1 copper | starting clothes |
 | Bearhide Cuirass | Chest | 1 | +320 Max HP, +30 Defense, +6 HP / sec | Legendary | 7 gold | Bear (super rare) |
-| Pickpocket's Gloves | Gloves | 1 | +25% Coin gain, +6% Attack speed, +5% Crit chance, +1.5 Resource / sec | Epic | 90 silver | Goblin Rogue (rare) |
-| Warpaint Greaves | Legs | 1 | +10 Attack, +14 Defense, +50 Max HP | Epic | 90 silver | Goblin Warrior (rare) |
-| Gorehorn Helm | Head | 1 | +22 Attack, +14 Defense, +90 Max HP, +3% Lifesteal | Legendary | 4 gold, 20 silver | Goblin Warrior (super rare) |
-| Bulwark Sabatons | Feet | 1 | +16 Defense, +70 Max HP, +3% Move speed | Epic | 1 gold, 10 silver | Goblin Tank (rare) |
-| Unbroken Cuirass | Chest | 1 | +40 Defense, +180 Max HP, +8 Attack | Legendary | 5 gold, 50 silver | Goblin Tank (super rare) |
-| Crown of Teeth | Head | 1 | +28 Attack, +20 Defense, +150 Max HP, +8% Crit chance, +20% Coin gain | Legendary | 9 gold | Goblin Chieftain (super rare) |
-| Iron Gauntlets | Gloves | 4 | +4 Defense, +2 Attack | Uncommon | 69 copper | sold by Brannoc |
-| Iron Sabatons | Feet | 4 | +4 Defense, +3% Move speed | Uncommon | 69 copper | sold by Brannoc |
-| Iron Greaves | Legs | 4 | +7 Defense, +20 Max HP | Uncommon | 89 copper | sold by Brannoc |
+| Howling Helm | Head | 1 | +20 Attack, +18 Defense, +120 Max HP, +30% Crit damage | Legendary | 5 gold | Direwolf (super rare) |
+| Direclaw Gauntlets | Gloves | 1 | +14 Attack, +8% Attack speed, +6 Defense | Epic | 1 gold, 20 silver | Direwolf (rare) |
+| Crown of the Slime King | Head | 1 | +120 Max HP, +12 Defense, +5 HP / sec, +6 Attack, +1.5 Resource / sec | Legendary | 1 gold, 50 silver | Slime (super rare) |
+| Leather Gloves | Gloves | 1 | +1 Defense, +2% Attack speed | Common | 11 copper | sold by Brannoc |
+| Leather Boots | Feet | 1 | +1 Defense, +2% Move speed | Common | 11 copper | sold by Brannoc |
+| Leather Breeches | Legs | 1 | +3 Defense, +8 Max HP | Common | 13 copper | sold by Brannoc |
 | Iron Cuirass | Chest | 4 | +9 Defense, +30 Max HP | Uncommon | 1 silver, 10 copper | sold by Brannoc |
+| Iron Greaves | Legs | 4 | +7 Defense, +20 Max HP | Uncommon | 89 copper | sold by Brannoc |
+| Iron Sabatons | Feet | 4 | +4 Defense, +3% Move speed | Uncommon | 69 copper | sold by Brannoc |
+| Iron Gauntlets | Gloves | 4 | +4 Defense, +2 Attack | Uncommon | 69 copper | sold by Brannoc |
 | Iron Helm | Head | 4 | +5 Defense, +20 Max HP | Uncommon | 64 copper | sold by Brannoc |
-| Sunsteel Helm | Head | 10 | +11 Defense, +55 Max HP | Rare | 16 silver | sold by Zahra |
-| Sunsteel Cuirass | Chest | 10 | +19 Defense, +85 Max HP | Rare | 30 silver | sold by Zahra |
-| Sunsteel Greaves | Legs | 10 | +15 Defense, +60 Max HP | Rare | 23 silver | sold by Zahra |
 | Sunsteel Gauntlets | Gloves | 10 | +9 Defense, +6 Attack | Rare | 17 silver | sold by Zahra |
 | Sunsteel Sabatons | Feet | 10 | +9 Defense, +4% Move speed, +20 Max HP | Rare | 17 silver | sold by Zahra |
+| Sunsteel Greaves | Legs | 10 | +15 Defense, +60 Max HP | Rare | 23 silver | sold by Zahra |
+| Sunsteel Cuirass | Chest | 10 | +19 Defense, +85 Max HP | Rare | 30 silver | sold by Zahra |
+| Sunsteel Helm | Head | 10 | +11 Defense, +55 Max HP | Rare | 16 silver | sold by Zahra |
 
 
 ## Capes

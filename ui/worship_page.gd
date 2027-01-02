@@ -1,5 +1,5 @@
 class_name WorshipPage extends VBoxContainer
-## Leaning over a Worship Well: the eight gods on the left, and on the right the one you picked, what it does and a slot for your coins.
+## The other half of the Worship Well: the eight gods on the left, and on the right the one you picked, what it does and a slot for your coins.
 static var god := "aurelle"
 static var said := ""
 var menu: Menu
@@ -10,7 +10,7 @@ func _init(m: Menu) -> void:
 	name = "WorshipPage"
 	add_theme_constant_override("separation", 10)
 	var whose := "Everything here is for the whole world, so it's for everyone in it." if not Net.guest() else "You're giving to %s's world, and everyone in it feels it." % Net.crew.get(1, {}).get("name", "the host")
-	add_child(Kit.row([Kit.icon("worship", 48), Kit.grow(Kit.col([Kit.title("The Worship Well", 25, Kit.HOT), Kit.label(whose, 18, Kit.DIM, true)], -2)), Kit.coins(Game.p.coins)], 12))
+	add_child(Kit.row([Kit.icon("worship", 48), Kit.grow(Kit.col([Kit.title("The gods", 25, Kit.HOT), Kit.label(whose, 18, Kit.DIM, true)], -2)), Kit.coins(Game.p.coins)], 12))
 	var cards := []
 	for g in Worship.GODS: cards.append(_card(g))
 	var list := Kit.scroll(Kit.col(cards, 5), "gods")

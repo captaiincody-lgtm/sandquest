@@ -20,6 +20,11 @@ Built in Greenhollow with Carpentry. It belongs to whoever hosts, and friends ca
 | Workshop wing | 9 | 2 gold, 50 silver | 80 Fieldstone, 80 Oak Boards, 60 Duskpine Boards, 120 Copper Nails, 25 Iron Fittings | Great hall roof, Great hall walls |
 | Back chambers | 10 | 3 gold | 90 Duskpine Boards, 60 Redmaple Boards, 140 Copper Nails, 10 Silver Ore | Great hall roof, Great hall walls |
 | Tower | 12 | 5 gold | 200 Fieldstone, 120 Duskpine Boards, 40 Iron Fittings, 20 Sunsteel Ore | Back chambers |
+| Root cellar | 10 | 6 gold, 50 silver | 160 Fieldstone, 24 Iron Fittings, 75 Duskpine Boards | Kitchen wing |
+| Orchard court | 13 | 25 gold | 240 Fieldstone, 140 Ironpalm Boards, 60 Sageleaf, 50 Iron Fittings | Tower, Workshop wing, Garden and fence, Porch, Chimney and hearth, Root cellar |
+| Long library | 16 | 1 platinum | 240 Sun Acacia Boards, 40 Silver Ore, 80 Iron Fittings | Orchard court |
+| Festival hall | 19 | 12 platinum | 300 Bloodwood Boards, 60 Sunsteel Ore, 240 Copper Nails | Long library |
+| Starwatch manor | 22 | 1 mithral | 380 Petrified Boards, 120 Silver Ore, 90 Sunsteel Ore, 150 Iron Fittings | Festival hall |
 
 
 ## Woods
@@ -44,7 +49,7 @@ Refacing one surface takes 120 boards. Surfaces: floors, walls, beams and doors,
 
 ## Furniture
 
-There are 19 spots. A worktable at home teaches 25% more XP.
+There are 27 spots. A worktable at home teaches 25% more XP.
 
 | Piece | Use | Carpentry | Coins | Materials |
 | --- | --- | --- | --- | --- |

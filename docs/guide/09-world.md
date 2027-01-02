@@ -69,6 +69,8 @@ No monsters. Build your house here.
 
 | Place | What's there |
 | --- | --- |
+| Firbank Ridge | Duskpine and elm |
+| Larkspur Wood | Oak and maple |
 | The Plot | Your house goes here |
 | Greenhollow Gate | Back to the Hearthlands |
 | The Old Orchard | Oaks and elms |

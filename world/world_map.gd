@@ -80,7 +80,7 @@ static var _baked := {}
 static var _named := {}
 
 ## What a map has none of unless its file says so.
-const BLANK := {"SMITH": Vector2.ZERO, "SMITH_ID": "", "REGIONS": [], "SPAWNS": [], "GATHER": [], "STONES": [], "CHESTS": [], "PATHS": [], "PORTALS": [], "HOARDS": [], "DOORS": [], "CAVE": {}, "LAKE": Vector2.ZERO, "KEEPERS": [], "WELLS": [], "DIG": {}, "BRUSH": {}, "STORMS": false,
+const BLANK := {"SMITH": Vector2.ZERO, "SMITH_ID": "", "REGIONS": [], "SPAWNS": [], "GATHER": [], "STONES": [], "CHESTS": [], "PATHS": [], "PORTALS": [], "HOARDS": [], "DOORS": [], "CAVE": {}, "LAKE": Vector2.ZERO, "KEEPERS": [], "DIG": {}, "BRUSH": {}, "STORMS": false,
 	"TOWN": {"x": 0, "z": 0, "r": 0}, "SKY": {"haze": "#c2dce6", "zenith": "#337ac7", "far": "#a8c2d9", "near": "#8fb5c9", "clouds": 1.0, "ramp": 0.78, "depth": 2.2, "sun": "#fff0d0", "ambient": "#cfdcf0"}}
 
 ## Switches to a map and works out its land, or takes it from memory if you've been there.

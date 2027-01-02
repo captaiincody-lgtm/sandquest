@@ -118,7 +118,7 @@ static func weapon(p: Dictionary, kind: String, heavy := false) -> Dictionary:
 	if heavy: w.merge(w.heavy, true)
 	return w
 static func combo(p: Dictionary, kind: String) -> Array:
-	return Jobs.ALL[p.job].get("combos", {}).get(kind, COMBOS[kind]) if p.get("job", "") else COMBOS[kind]
+	return Jobs.ALL[p.job].get("combos", {}).get(kind, COMBOS[kind]) + Jobs.steps(p, "more", kind) if p.get("job", "") else COMBOS[kind]
 
 ## Skills that can sit on a number key.
 static func bindable(id: String) -> bool: return SKILLS[id].type == "active" or id == "blink"
@@ -126,5 +126,12 @@ static func bindable(id: String) -> bool: return SKILLS[id].type == "active" or 
 ## True if this weapon needs both hands.
 static func two_handed(item: String) -> bool: return item != "" and WEAPONS.get(Items.ALL[item].get("weapon", ""), {}).get("hands", 1) == 2
 
+## The most points a skill takes: its ranks, and one more if it has a mastery.
+static func cap(id: String) -> int: return SKILLS[id].max + int(SKILLS[id].has("master"))
+static func mastered(id: String, rank: int) -> bool: return rank > SKILLS[id].max
+## A skill as it is at this rank, with its mastery's name, words and numbers once it has that.
+static func face(id: String, rank: int) -> Dictionary: return SKILLS[id].merged(SKILLS[id].master, true) if mastered(id, rank) else SKILLS[id]
+static func picture(id: String, rank: int) -> String: return id + "_mastery" if mastered(id, rank) else id
 static func skill_power(id: String, rank: int) -> float:
+	if mastered(id, rank): return SKILLS[id].master.power
 	return SKILLS[id].power[0] + SKILLS[id].power[1] * (maxi(1, rank) - 1)

@@ -1,5 +1,5 @@
 class_name DevotionPage extends VBoxContainer
-## Devotion, in two places: leaning over an Offering Well, where you can give things, and under Life, where you can only activate blessings.
+## Devotion, in two places: leaning over a Worship Well, where you can give things, and under Life, where you can only activate blessings.
 static var sort := ""
 static var said := ""
 var menu: Menu
@@ -26,7 +26,7 @@ func _gave(xp: int, what: String) -> void:
 	if xp < 1: return Sfx.play("deny")
 	said = "%s. +%d XP" % [what, xp]
 	Sfx.play("splash")
-	var w := OfferingWell.nearest()
+	var w := WorshipWell.nearest()
 	if w: w.thank(xp)
 
 # ---------- Giving ----------
@@ -64,12 +64,13 @@ func _small(text: String, fn: Callable, called: String, off := false) -> Button:
 func _blessings() -> Control:
 	var tabs := [_tab("", "All")]
 	for s in Devotion.SORTS: tabs.append(_tab(s, s))
-	var every := Kit.primary("Activate all that are ready", menu.act(func(): if not Devotion.ask_all(): Sfx.play("deny")), not Devotion.BLESSINGS.keys().any(Devotion.ready))
-	every.name = "AskAll"
+	var every := Kit.primary("Activate your last %d" % Devotion.MOST, menu.act(func(): if not Devotion.ask_again(): Sfx.play("deny")), Devotion.again().is_empty())
+	every.name = "AskAgain"
+	var on: int = Game.p.blessings.size()
 	var cards := []
 	for id in Devotion.BLESSINGS: if sort in ["", Devotion.BLESSINGS[id].sort]: cards.append(_card(id))
 	var list := Kit.scroll(Kit.col(cards, 5), "blessings" + sort)
-	return Kit.col([Kit.row(tabs + [Kit.gap(), every], 6), Kit.label("Each lasts 10 minutes, and can be activated again after 5. They grow a tenth stronger for every 10 levels past their own, up to half again.", 17, Kit.DIM, true), Kit.grow(list, true)], 7)
+	return Kit.col([Kit.row(tabs + [Kit.gap(), every], 6), Kit.row([Kit.label("%d of %d active" % [on, Devotion.MOST], 20, Kit.HOT if on else Kit.DIM), Kit.grow(Kit.label("Each lasts 10 minutes, and can be activated again after 5. Most grow 10% stronger for every 10 levels past their own, up to 50%.", 17, Kit.DIM, true))], 12), Kit.grow(list, true)], 7)
 func _tab(s: String, text: String) -> Button:
 	var b := Kit.toggle(text, sort == s, menu.act(func():
 		sort = s
@@ -91,7 +92,12 @@ func _card(id: String) -> Control:
 		ask.name = "Ask_" + id
 		ask.custom_minimum_size.x = 104
 		_clocks[id] = [state, ask]
-		line += [state, ask]
+		line.append(state)
+		if Devotion.active(id):
+			var end := Kit.button("End", menu.act(Devotion.drop.bind(id)))
+			end.name = "End_" + id
+			line.append(end)
+		line.append(ask)
 	else: line.append(Kit.label("Level %d" % b.level, 20, Kit.DIM))
 	var c := Kit.panel(Kit.row(line, 10), Kit.box(Color("#33405a") if Devotion.active(id) else Kit.BG2 if can else Kit.BG, Kit.HOT if Devotion.active(id) else Color.TRANSPARENT, 2 if Devotion.active(id) else 0, 9, 4))
 	c.name = "Blessing_" + id
@@ -105,5 +111,5 @@ func _process(_delta: float) -> void:
 		_clocks[id][0].text = Devotion.clock(Devotion.left(id)) if on else ""
 		var wait := Devotion.wait(id)
 		_clocks[id][1].text = "Activate" if wait <= 0 else Devotion.clock(wait)
-		_clocks[id][1].disabled = wait > 0
+		_clocks[id][1].disabled = wait > 0 or not Devotion.room(id)
 func _ready() -> void: _process(0.0)

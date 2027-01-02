@@ -22,6 +22,7 @@ const ALL := {
 	"find": {"name": "Drop chance", "pct": true},
 	"jump": {"name": "Jump height", "pct": true},
 	# From advanced classes
+	"block": {"name": "Damage blocked by a shield", "pct": true, "job": true},
 	"bleed": {"name": "Damage left as wounds", "pct": true, "job": true},
 	"giant": {"name": "Damage to tougher enemies", "pct": true, "job": true},
 	"dot": {"name": "Damage over time", "pct": true, "job": true},

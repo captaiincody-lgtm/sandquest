@@ -222,7 +222,20 @@ func _guest() -> void:
 		Game.p.res = 300.0
 		await frames(5)
 		await tap("skill_1")
-	else: await until(func(): return Net.crew.values().any(func(c): return c.job == "cleric"), "knows who's a Cleric")
+		Game.p.skills.radiant_burst = 6 # and shows off something mastered
+		Game.p.skills.holy_wrath = 5
+		Game.p.binds[1] = "radiant_burst"
+		await frames(50)
+		await tap("skill_2")
+		await frames(40)
+		for i in 5:
+			Weave.cast("bug", p.global_position + Vector3(3, 0, 2), 0.0, ["#b9f27c", "#3b3f4a"], {"mult": 1.0, "knock": 1.0}, {"life": 2.0})
+			Weave.cast("keg", p.global_position + Vector3(-3, 0, 2), 0.0, ["#ff9a3d", "#8a5534"], {"mult": 0.1, "knock": 0.0}, {"big": 2.0, "life": 1.5, "powder": 1, "skull": 1})
+			await get_tree().create_timer(1.0).timeout
+	else:
+		await until(func(): return Game.world.find_children("*", "", false, false).any(func(n): return n is Weave and n.ghost and n.form == "bug"), "sees a friend's bug", 60)
+		await until(func(): return Game.world.find_children("*", "", false, false).any(func(n): return n is Weave and n.ghost and n.skull and n.big == 2.0), "and a mastered keg, skull and all")
+	if me != "bob": await until(func(): return Net.crew.values().any(func(c): return c.job == "cleric"), "knows who's a Cleric")
 	await meet("dressed")
 	if me == "bob": # poison and ice in his weapon
 		Game.p.equip.main.gems = [{"id": "cut_emerald", "plus": 3}, {"id": "cut_aquamarine", "plus": 3}]

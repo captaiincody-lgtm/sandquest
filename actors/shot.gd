@@ -19,6 +19,8 @@ var elem := ""  ## element of an enemy shot
 var level := 0  ## of whoever fired it, for enemy shots
 var ghost := false ## a friend's. It looks real, but only their computer decides what it hits
 var fuse := 0.0    ## seconds a bomb waits on the ground
+var napalm := 0.0  ## leaves this much fire on the ground
+var bugs := 0.0    ## turns into a bug that does this much
 var back := false  ## comes back to you, and hits again on the way
 var _down := -1.0  ## how long it has been lying there
 var _full := 0.0
@@ -52,6 +54,8 @@ func _arc_step(delta: float) -> void:
 
 
 static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> void:
+	if Game.player and not o.has("foe") and not o.get("ghost", false) and Game.player.coat():
+		o = o.merged({"tint": Gems.ink_name(Game.player.coat())}, true)
 	if Net.voice:
 		var seen := o.duplicate()
 		if kind == "arrow" and o.get("opt",{}).get("skill","") in Fx.RangerArt.SHOTS:
@@ -68,7 +72,7 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 		Net.tell("shot", [kind, from, angle, seen], true)
 	var s := Shot.new()
 	s.v = Combat.dir(angle) * o.get("speed", 20.0) + Vector3.UP * o.get("rise", 0.0)
-	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "elem", "ghost", "fuse", "back"]: if o.has(k): s.set(k, o[k])
+	for k in ["grav", "pierce", "splash", "opt", "foe", "level", "elem", "ghost", "fuse", "back", "napalm", "bugs"]: if o.has(k): s.set(k, o[k])
 	s.left = o.get("range", 15.0)
 	s._full = s.left
 	s.fat = o.get("scale", 1.0)
@@ -210,6 +214,13 @@ func _end() -> void:
 			var tag := "detonate" if _trace.kind=="explosive_bolt" else "snare"
 			var art := Fx.RangerArt.new(tag,[])
 			art.impact(Vector3(position.x,Game.world.floor_at(position),position.z),Fx.RangerArt.LIFE[tag])
+	if bugs > 0:
+		if not ghost: Weave.cast("bug", position, rotation.y, ["#b9f27c", "#3b3f4a"], opt.merged({"mult": bugs, "knock": 4.0}, true), {"life": 7.0})
+		queue_free()
+		return set_physics_process(false)
+	if napalm > 0 and not ghost:
+		opt = opt.merged({"mult": napalm * 0.85, "element": "fire"}, true)
+		Weave.cast("pool", position, rotation.y, ["#ff5a1a", "#ffb03a", "#ff8a2e"], opt.merged({"mult": napalm * 0.18, "knock": 0.0, "light": true, "once": "napalm"}, true), {"big": 0.75, "life": 5.0, "mage": 1})
 	if _kind in ["ball","fire"] and opt.get("skill",_style)==Fx.StarterArt.PROJECTILES[_kind]:
 		Game.fx.starter("shell" if _kind=="ball" else "fireball",Vector3(position.x,Game.world.floor_at(position),position.z),rotation.y,false)
 	if _kind == "fire": Game.fx.eruption(Vector3(position.x,Game.world.floor_at(position),position.z), _kind, maxf(1.2,splash))

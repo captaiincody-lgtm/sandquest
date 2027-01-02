@@ -8,6 +8,8 @@ const RED := Color("#ff5431")
 const SEA := Color("#3bdbcb")
 const FWD := Vector3.BACK
 var beat := 0
+var last := 2.0     # seconds on a keg's fuse
+var skull := false
 
 func paint(t: float, _points := {}) -> void:
 	var tick := int(t*45)
@@ -80,7 +82,7 @@ func _flash(at: Vector3,p: float,size: float,c: Color) -> void:
 		shard(at+d*size*p,d*size*.52*(1-p),size*.097*(1-p),WHITE if i%3 else c)
 
 func _keg(t: float) -> void:
-	var left := clampf(1-t*.5,0,1)
+	var left := clampf(1-t/maxf(.1,last),0,1)
 	for i in 12:
 		var d := Combat.dir(i*PI/6)
 		var e := Combat.dir((i+1)*PI/6)
@@ -97,6 +99,27 @@ func _keg(t: float) -> void:
 	var tip := UP*(1.08+left*.64)+Vector3.RIGHT*left*.31
 	line(UP*1.05,tip,.043,GOLD)
 	_flash(tip,fposmod(t*6,1),.53,RED)
+	if skull: _skull(UP*.6+Combat.dir(Game.cam_yaw-rotation.y)*.56,.3) # last, so it's on top
+
+# Faces the camera, so the warning can be read from any side.
+func _skull(at: Vector3,r: float) -> void:
+	var x := Vector3.RIGHT.rotated(UP,Game.cam_yaw-rotation.y)
+	var out := Combat.dir(Game.cam_yaw-rotation.y)*.02
+	var bone := Color("#f6efd8")
+	var ink := Color("#241a2e")
+	for i in 12:
+		var a := i*PI/6
+		var b := a+PI/6
+		tri(at,at+(x*cos(a)+UP*sin(a)*.92)*r,at+(x*cos(b)+UP*sin(b)*.92)*r,bone)
+	for s: float in [-1.0,1.0]:
+		tri(at+x*r*.58*s-UP*r*.5,at-UP*r*.5,at+x*r*.5*s-UP*r*1.25,bone)
+		tri(at-UP*r*.5,at-UP*r*1.25,at+x*r*.5*s-UP*r*1.25,bone)
+		var eye: Vector3 = at+out+x*r*.42*s
+		for i in 8:
+			var a := i*PI/4
+			tri(eye,eye+(x*cos(a)+UP*sin(a))*r*.27,eye+(x*cos(a+PI/4)+UP*sin(a+PI/4))*r*.27,ink)
+		line(at+out+x*r*.18*s-UP*r*.85,at+out+x*r*.18*s-UP*r*1.22,.02,ink)
+	tri(at+out-UP*r*.12,at+out+x*r*.13-UP*r*.42,at+out-x*r*.13-UP*r*.42,ink)
 
 func _blast(p: float,r: float) -> void:
 	var x := Vector3.RIGHT.rotated(UP,Game.cam_yaw-rotation.y)

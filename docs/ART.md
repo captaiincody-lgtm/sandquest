@@ -231,7 +231,7 @@ Placeholder again, made by `python3 tools/placeholder_art/devotion_icons.py`:
 - **Bones**: 11 icons, one per kind, from `gel_bones` to `sacred_bones`.
 - **Blessings**: `bless_<id>`, 25 of them. Each is a gold halo on a color for its group (red for battle, blue for body, green for work, gold for fortune) with an existing icon shrunk into the middle. Pictures of their own would help, above all for the six that borrow potion bottles.
 - **offering**: the emblem of the skill itself, also used on the HUD.
-- **The wells**: the stonework is part of each town. `things/offering_well.gd` adds the candles, the bowl of bones and the glow.
+- **The well**: each town has one Worship Well, for offerings and the gods. All of it is built in `things/worship_well.gd`.
 
 ## Worship Wells and the Ladder Tree
 
@@ -250,3 +250,16 @@ Sounds from `tools/placeholder_audio/generate.py`: `clink.wav`, one coin landing
 Nothing new to draw here. Other colors of a monster are its own sheet, recolored by `actors/doll.gdshader` from the settings in `SHADES` (`data/monsters.gd`), so new art for a monster gets its colors too. Ones with a `key` only change one hue, such as a goblin's skin or cloak: if you repaint that part in another hue, change `key` to match. Superior monsters are washed in gold.
 
 The Wild Garden's fence, arch and hives are built in `world/world.gd` (`_garden`), and the light around plants in `things/gather_node.gd` (`_glimmer`). The pyramid's glowing plates are `Sunplate` in `things/climbing.gd`.
+
+## Skills to level 50
+
+Placeholder, made by `python3 tools/placeholder_art/mastery.py`. All 32 x 32 in `assets/icons/`:
+
+- **Last passives**, one a class: `sword_shield`, `aerial_dive`, `sacrifice`, `double_trouble`, `aerial_archer`, `tipped_arrows`, `relentless`, `agile`, `silencer`, `hot_headed`, `charged`, `holy_wrath`, `street_fighter`, `tipped_bullets`, `demolitionist`.
+- **Masteries**: `<skill>_mastery`, 15 of them. Each is the old icon shrunk into a gold frame with a star. They'd all be better as pictures of their own.
+- **What Z changes**, shown small beside the middle of the screen: `tip_<element>`, `bullet_<element>`, `bomb_cluster`, `bomb_napalm` and `bomb_bugs`.
+- **Wards**: `bless_<element>_ward`, a shield with that element's gem.
+
+Most masteries reuse the effects of the skill they grew from, larger or more often: Bulwark Quake, Ten Thousand Thrusts, Carnage, Hawk Havoc, Rain of Death, Tsunami and Radiance would all gain from effects of their own. The combos in the air use the ground poses (`jab`, `jab_high`, `reap`, `plunge` and the bow's `snap_shot`). Backstab borrows Assassinate's cut. The skull on Kegapalypse is `_skull` in `actors/pirate_art.gd`, and the bug of a Bug Bomb is a few boxes and balls in `actors/weave.gd`.
+
+The Alt key on the HUD is `_hotbars` in `ui/hud.gd`, and the icon beside the crosshair is `_tip`.

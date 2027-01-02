@@ -248,6 +248,11 @@ func _aiming() -> void:
 				for w in [[5.0, Kit.DARK], [3.0, Kit.HOT]]:
 					draw_line(c, c - Vector2(11 * q.x, 0), w[1], w[0])
 					draw_line(c, c - Vector2(0, 11 * q.y), w[1], w[0])
+	var prey := pl.quarry()
+	if prey:
+		var s: Variant = screen(prey.get_global_transform_interpolated().origin + Vector3.UP * (2.15 * prey.girth() + prey.air))
+		if s != null: _txt("Right click: Backstab", Vector2(s.x, clampf(s.y, 195, size.y - 160)), 22, Color("#d8b0ff"), HORIZONTAL_ALIGNMENT_CENTER)
+	_tip()
 	if not Game.first_person(): return
 	_hands(pl)
 	var o := (size / 2).round()
@@ -376,15 +381,17 @@ func _skill_bar() -> void:
 	var y := size.y-78
 	draw_style_box(_tray,Rect2(x-10,y-9,512,76))
 	draw_rect(Rect2(x+364,y+9,2,38),Kit.BRASS)
-	for i in 6:
+	_hotbars(x-76,y-9)
+	for i in Hero.KEYS:
 		var r := Rect2(x+i*60,y,54,54)
-		var id: String = p.binds[i]
+		var id := Hero.bound(i+Hero.KEYS*p.bar)
 		if id:
 			_frame(r)
-			var s: Dictionary = Classes.SKILLS[id]
+			var rank: int = p.get("skills",{}).get(id,1)
+			var s := Classes.face(id,rank)
 			var enough: bool = p.res >= s.cost
 			var left: float = Game.player.cooldowns.get(id,-1.0)-Game.time
-			_icon(id,r.grow(-7),Color.WHITE if enough else Kit.LINE)
+			_icon(Classes.picture(id,rank),r.grow(-7),Color.WHITE if enough else Kit.LINE)
 			if left > 0:
 				var h := ceilf(44*clampf(left/s.cd,0,1))
 				draw_rect(Rect2(r.position+Vector2(5,49-h),Vector2(44,h)),Color(Kit.DARK,.82))
@@ -414,6 +421,41 @@ func _skill_bar() -> void:
 			draw_rect(Rect2(r.position + Vector2(5, 49 - h), Vector2(44, 2)), Kit.JADE)
 		_keycap(r.position,"R" if j == 0 else "T")
 		_txt(str(count),r.position+Vector2(50,50),20,Kit.INK if count else Kit.DIM,HORIZONTAL_ALIGNMENT_RIGHT)
+
+## Which row of skills the number keys use, and the key that changes it.
+var _bar_was := 0
+var _barred := -9.0
+func _hotbars(x: float, y: float) -> void:
+	if Game.p.bar != _bar_was:
+		_bar_was = Game.p.bar
+		_barred = Game.time
+	draw_style_box(_tray,Rect2(x,y,62,76))
+	draw_rect(Rect2(x+11,y+7,40,22),Kit.DARK)
+	draw_rect(Rect2(x+13,y+9,36,16),Kit.HOT)
+	draw_rect(Rect2(x+13,y+23,36,2),Kit.BRASS)
+	_txt("Alt",Vector2(x+31,y+23),18,Kit.DARK,HORIZONTAL_ALIGNMENT_CENTER,null,0)
+	for i in Hero.BARS:
+		var on: bool = i == Game.p.bar
+		var r := Rect2(x+9,y+35+i*17,44,13)
+		draw_rect(r,Kit.DARK)
+		for k in Hero.KEYS: draw_rect(Rect2(r.position+Vector2(2+k*7,2),Vector2(5,9)),(Kit.HOT if on else Kit.DIM) if Hero.bound(k+i*Hero.KEYS) else Kit.BG3)
+		if on: draw_rect(r.grow(1),Kit.JADE,false,2)
+	var glow := clampf(1.0-(Game.time-_barred)*2.5,0,1)
+	if glow > 0: draw_rect(Rect2(x+73,y+6,362,60),Color(Kit.JADE,glow),false,3)
+
+## The arrow tip, bullet or bomb Z has ready, beside the middle of the view.
+func _tip() -> void:
+	var pl := Game.player
+	var kind := pl.tip()
+	if kind == "": return
+	var glow := clampf(1.0-(Game.time-pl.tipped)*1.4,0,1)
+	var ink := Gems.ink(kind) if Gems.ELEMENTS.has(kind) else Color({"cluster": "#ff9a3d", "napalm": "#ff5a1a", "bugs": "#b9f27c"}[kind])
+	var r := Rect2((size/2).round()+Vector2(44,-20),Vector2(40,40))
+	draw_rect(r,Color(Kit.DARK,.8))
+	draw_rect(r.grow(-1),ink,false,2+int(glow*2))
+	_icon(("bullet_" if Game.p.job == "gunslinger" else "bomb_" if Game.p.job == "bomber" else "tip_")+kind,r.grow(-4))
+	_keycap(r.position-Vector2(5,5),"Z")
+	if glow > 0: _txt(Gems.ELEMENTS[kind].name if Gems.ELEMENTS.has(kind) else {"cluster": "Cluster Bombs", "napalm": "Napalm", "bugs": "Bug Bombs"}[kind],r.position+Vector2(48,27),21,Color(ink,glow))
 
 ## Both weapons, next to the skill bar: the one in your hands, and the one X brings out.
 var _swapped := 0.0
@@ -527,7 +569,7 @@ func _kind(t: Thing) -> String:
 	if t is Smith: return "smith"
 	if t is Keeper: return "shop" if t.who.trade == "General Merchant" else "flask"
 	if t is Waystone: return "stone"
-	if t is OfferingWell or t is WorshipWell: return "well"
+	if t is WorshipWell: return "well"
 	if t is DigSpot: return "dig"
 	if t is Portal: return "portal" if t.visible else ""
 	if t is DungeonDoor: return "dungeon" if t.kind == "dungeon" else "door"

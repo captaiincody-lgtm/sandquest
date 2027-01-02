@@ -3236,7 +3236,7 @@ func _pets() -> void:
 	for s in Outfits.SLOTS: Hero.add_item("hexweaver_" + s)
 	Hero.add_item("iron_helm")
 	check(not Hero.can_wear("iron_helm") and not Hero.can_wear("leather_vest") and Hero.can_wear("hexweaver_chest") and not Hero.can_wear("howling_helm") and Hero.can_wear("howling_helm_light"), "thieves wear light armor and nothing heavier")
-	check(Items.ALL.keys().all(func(k): return Items.ALL[k].get("slot", "") not in Outfits.SLOTS or Items.ALL[k].has("armor")), "every piece of armor has a type")
+	check(Items.ALL.keys().all(func(k): return Items.ALL[k].get("slot", "") not in Outfits.SLOTS or Items.ALL[k].has("armor") or Items.ALL[k].has("starter")), "every piece of armor has a type, starter clothes aside")
 	for kin in Outfits.RARES:
 		var three: Array = Outfits.TYPES.keys().map(func(t): return Items.ALL[Outfits.fit(kin, {"cls": {"light": "thief", "medium": "pirate", "heavy": "fighter"}[t]})])
 		if three[0].armor != "light" or three[1].armor != "medium" or three[2].armor != "heavy" or not (three[0].stats.get("def", 0) <= three[1].stats.get("def", 0) and three[1].stats.get("def", 0) < three[2].stats.def): check(false, "%s in three types: %s" % [kin, three.map(func(q): return q.stats)])

@@ -10,7 +10,7 @@ How a hit is worked out, what each weapon does, and what elements and gems add.
 - Each level a monster has on you makes it hit 18% harder and take 9% less, down to 15% of your damage.
 - An elemental attack from a monster is 40% element and the rest ordinary. Resistance R lets 100 / (100 + R) of the element through.
 - A weakness is x1.5 and a resistance x0.5.
-- Blocking with a shield takes 50% off a hit, and 12% of hits are blocked outright.
+- Blocking with a shield takes 50% off a hit (70% for a Knight with Sword & Shield Mastery), and 12% of hits are blocked outright.
 - Striking out of a crawl at something that hasn't noticed you does 75% more.
 - Acid Tide: poison while you're soaked, or water while you're poisoned, from a monster of level 20 or more does 45% of the blow again.
 - A skill is 25% stronger when the weapon holds a gem of its element, and 10% more for each gem after that.
@@ -128,4 +128,4 @@ Each + adds 15% of the weapon's own Attack, plus 1. The most is +10.
 
 **Anyone:** Max HP, Max resource, Attack, Defense, Crit chance, Crit damage, Attack speed, Move speed, HP / sec, Resource / sec, Coin gain, Lifesteal, Attack range, Heavy attack damage, Damage from behind, Faster dodge recovery, EXP gain, Drop chance, Jump height.
 
-**Mostly from Tier 2 classes:** Damage left as wounds, Damage to tougher enemies, Damage over time, Damage from far away, Explosion size, Hawk damage, Reload speed, Healing done, Harder to notice, Damage from the unseen.
+**Mostly from Tier 2 classes:** Damage blocked by a shield, Damage left as wounds, Damage to tougher enemies, Damage over time, Damage from far away, Explosion size, Hawk damage, Reload speed, Healing done, Harder to notice, Damage from the unseen.

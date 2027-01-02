@@ -470,7 +470,7 @@ static func describe(id: String, plus := 0) -> String:
 
 ## What something in the bag is good for.
 static func purpose(id: String) -> String:
-	if Devotion.worth(id): return "Offer it at an Offering Well for %d Devotion XP." % Devotion.worth(id)
+	if Devotion.worth(id): return "Offer it at a Worship Well for %d Devotion XP." % Devotion.worth(id)
 	if ALL[id].has("rare_of"): return "Use it in place of %s for a superior meal." % ALL[ALL[id].rare_of].name.trim_prefix("Raw ")
 	var out := []
 	for kind in [["cooking", "Cook it into"], ["alchemy", "Brew it into"], ["carpentry", "Saw it into" if id.ends_with("_log") else "Make it into"]]:

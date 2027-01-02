@@ -1,5 +1,5 @@
 extends "res://tests/playtest.gd"
-## Bones, the Offering Wells and every blessing: godot --headless --fixed-fps 60 -- --devotion
+## Bones, offerings at the Worship Wells and every blessing: godot --headless --fixed-fps 60 -- --devotion
 
 func _ready() -> void:
 	main = get_parent()
@@ -41,12 +41,12 @@ func _bones() -> void:
 		check(got == q[1], "a %s leaves %d %s" % [q[0], got, Items.ALL[bone].name])
 
 func _wells() -> void:
-	print("Offering Wells")
+	print("Offerings")
 	await veteran("fighter", 20)
 	for map in ["hearthlands", "sunscar", "jadewood"]:
 		if WorldMap.id != map: await cross(map)
 		quiet()
-		var w: Array = Game.things.filter(func(t): return t is OfferingWell)
+		var w: Array = Game.things.filter(func(t): return t is WorshipWell)
 		check(w.size() == 1, "one in %s" % WorldMap.NAME)
 		if w.is_empty(): continue
 		var town := Vector3(WorldMap.TOWN.x, 0, WorldMap.TOWN.z)
@@ -54,7 +54,7 @@ func _wells() -> void:
 		var ok := false
 		for k in 12: # from any side, by walking up to it
 			var d := Combat.dir(k * TAU / 12)
-			await warp(at.x + d.x * (w[0].data.r + 3.0), at.z + d.z * (w[0].data.r + 3.0))
+			await warp(at.x + d.x * 4.4, at.z + d.z * 4.4)
 			if world().blocked(Game.player.global_position + Vector3.UP * 0.9, 0.4): continue
 			await walk(at.x, at.z, 0, 60)
 			if Game.player.target == w[0]:
@@ -153,6 +153,13 @@ func _blessings_work() -> void:
 	give("footing")
 	var less: float = hurt.call()
 	check(less < full * 0.75, "traps hurt %d, not %d" % [less, full])
+	for e in Gems.order(): # the wards
+		give("")
+		p.life.devotion.lv = 60
+		var bare_in: float = Game.player.lets_in(e)
+		give(e + "_ward")
+		check(is_equal_approx(Game.player.lets_in(e), bare_in * 0.5) and Devotion.through("ice" if e != "ice" else "fire") == 1.0, "half the %s gets in" % e)
+	check(Devotion.BLESSINGS.poison_ward.level <= 12 and Devotion.BLESSINGS.water_ward.level <= 12, "poison and water come early enough for the Jadewood")
 	give("guardian")
 	Game.player.invuln = 0
 	Game.player.hurt(1e7, Vector3.ZERO)
@@ -162,15 +169,30 @@ func _blessings_work() -> void:
 	check(Game.player.dead > 0, "and only one")
 	await frames(240)
 	give("")
-	var n := Devotion.ask_all()
-	check(n == Devotion.BLESSINGS.size() and p.blessings.size() == n, "all %d at once" % n)
+	p.life.devotion.lv = 60
+	var five := ["traveler", "bulwark", "arm", "poison_ward", "water_ward"]
+	for id in five: Devotion.ask(id)
+	check(p.blessings.size() == 5 and not Devotion.ask("heart") and not p.vigils.has("heart"), "five at once, and no sixth")
+	Devotion.drop("arm")
+	check(Devotion.ask("heart") and p.blessings.size() == 5, "ending one makes room")
+	Devotion.tick(301)
+	check(Devotion.ask("heart"), "renewing one doesn't need any")
+	var n := Devotion.ask_again()
+	check(n == 4 and p.blessings.size() == 5, "and one button renews the other four")
+	Devotion.tick(301)
+	Devotion.tick(300)
+	check(p.blessings.is_empty() and Devotion.ask_again() == 5, "or brings all five back")
+	n = 5
 	Game.save()
 	var back: Dictionary = Game.upgrade(Game.saves().filter(func(q): return q.id == p.id)[0].duplicate(true))
-	check(back.blessings.size() == n and back.vigils.size() == n and back.given == p.given, "they're in the save")
+	check(back.blessings.size() == n and back.vigils.size() == n and back.chosen == p.chosen and back.given == p.given, "they're in the save")
 	var old := back.duplicate(true)
 	for k in ["blessings", "vigils", "given"]: old.erase(k)
 	old.life.erase("devotion")
 	old = Game.upgrade(old)
+	for id in Devotion.BLESSINGS: back.blessings[id] = 100.0
+	back = Game.upgrade(back)
+	check(back.blessings.size() == 5, "one from before with all of them keeps five")
 	check(old.life.devotion.lv == 1 and old.blessings == {} and old.given == {}, "and an older save starts at 1")
 
 func _pages() -> void:

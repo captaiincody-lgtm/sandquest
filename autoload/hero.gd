@@ -2,6 +2,8 @@ extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
 signal improved ## your level or what you wear changed
 const AURA := 40.0 ## how near a friend has to be for your party skills to reach each other
+const KEYS := 6  ## skill keys
+const BARS := 2  ## and how many rows of them. Alt goes from one to the next
 const BAG_SLOTS := 150 ## in each tab: equipment, consumables, valuables and cosmetics. Gems have a pouch with no end to it
 
 ## EXP for the next level. It climbs gently to level STEEP and faster from there, because dungeon tiers pay more and more.
@@ -438,15 +440,18 @@ func cut_gem(id: String) -> bool:
 func learn(id: String) -> void:
 	var p := Game.p
 	var r: int = p.skills.get(id, 0)
-	if p.sp <= 0 or r >= Classes.SKILLS[id].max:
+	if p.sp <= 0 or r >= Classes.cap(id):
 		Sfx.play("deny")
 		return
 	p.sp -= 1
 	p.skills[id] = r + 1
 	if Classes.bindable(id) and r == 0 and not p.binds.has(id) and p.binds.has(""): p.binds[p.binds.find("")] = id
 	Sfx.play("rank")
+	if Classes.mastered(id, r + 1): Game.banner.emit("%s mastered" % Classes.SKILLS[id].name, "It is now %s" % Classes.SKILLS[id].master.name, Color("#ffd23d"))
 	changed()
 
+## What's on a key, counting on into the second row.
+func bound(i: int) -> String: return Game.p.binds[i] if i < Game.p.binds.size() else ""
 func bind(id: String, i: int) -> void:
 	var b: Array = Game.p.binds
 	var was := b.find(id)

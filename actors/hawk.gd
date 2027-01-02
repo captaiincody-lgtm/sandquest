@@ -35,8 +35,8 @@ func _ready() -> void:
 	reset_physics_interpolation()
 
 ## Dives on a spot at once.
-func strike(at: Vector3, radius: float, opt: Dictionary) -> void:
-	_call = {"at": at, "radius": radius, "opt": opt}
+func strike(at: Vector3, radius: float, opt: Dictionary, times := 1) -> void:
+	_call = {"at": at, "radius": radius, "opt": opt, "times": times}
 	_state = "dive"
 
 func _physics_process(delta: float) -> void:
@@ -74,15 +74,20 @@ func _physics_process(delta: float) -> void:
 func _land(at: Vector3) -> void:
 	_state = "circle"
 	_rest = REST
-	Net.speak("hero", at, func():
-		Game.fx.burst(at, ["#f4e4c4", "#7a4a2c"], 10, {"speed": 3.0, "up": 3.0})
-		if _call:
-			Game.fx.ranger("hawk_strike",at,keeper.facing)
-			Game.fx.ring(at, _call.radius, Color("#fff0c8"), 0.4)
-			Sfx.play("boom"))
+	if _call: for i in _call.get("times", 1): # the first as it lands, and the rest while it tears about
+		if i == 0: _rake(at, _call)
+		else: Game.after(i * 0.24, _rake.bind(at, _call.merged({"opt": _call.opt.merged({"stun": 0.0, "knock": 1.0}, true)}, true)))
 	if real:
-		if _call: for m: Mob in Game.mobs.duplicate(): if Combat.flat_dist(m.global_position, at) < _call.radius + 0.4 * m.girth(): Combat.strike(m, _call.opt, at - Vector3.UP * 0.2)
+		if not _call: Net.speak("hero", at, func(): Game.fx.burst(at, ["#f4e4c4", "#7a4a2c"], 10, {"speed": 3.0, "up": 3.0}))
 		if not _call and is_instance_valid(target): Combat.strike(target, {"mult": Game.stats.hawk / 100.0, "knock": 1.0, "light": true, "pet": true}, global_position)
 		if not _call: Sfx.play("arrow")
 	_call = {}
 	target = null
+
+func _rake(at: Vector3, what: Dictionary) -> void:
+	Net.speak("hero", at, func():
+		Game.fx.burst(at, ["#f4e4c4", "#7a4a2c"], 10, {"speed": 3.0, "up": 3.0})
+		if is_instance_valid(keeper): Game.fx.ranger("hawk_strike",at,keeper.facing)
+		Game.fx.ring(at, what.radius, Color("#fff0c8"), 0.4)
+		Sfx.play("boom"))
+	if real: for m: Mob in Game.mobs.duplicate(): if m.hittable() and Combat.flat_dist(m.global_position, at) < what.radius + 0.4 * m.girth(): Combat.strike(m, what.opt, at - Vector3.UP * 0.2)

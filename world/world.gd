@@ -370,20 +370,6 @@ func _town() -> void:
 	forge.omni_range = 9
 	add_child(forge)
 	_smoke_at = Vector3(X - 1.6, y + 6.8, Z - 2.6)
-	# The Offering Well, off to one side so the dungeon portal has the middle
-	var WX := 11.5
-	var WZ := 3.9
-	b.add("brick", Shapes.cyl(1.2, 1.2, 0.9, 10), WX, y - 0.1, WZ).add("water", Shapes.cyl(0.9, 0.9, 0.06, 10), WX, y + 0.8, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX - 1, y, WZ).add("darkwood", Shapes.box(0.2, 2.2, 0.2), WX + 1, y, WZ).add("roof", Shapes.roof(1.8, 0.9, 2.8), WX, y + 2.1, WZ, PI / 2)
-	pillar(WX, WZ, 1.2, 0, y + 0.8)
-	# Well curb, winding drum, rope and iron-bound bucket.
-	for i in 12:
-		var a := i * TAU / 12
-		b.add("brick", Shapes.box(0.54, 0.17, 0.38), WX + sin(a) * 1.07, y + 0.8, WZ + cos(a) * 1.07, a)
-	b.add("planks", Shapes.cyl(0.11, 0.11, 2.58, 8), WX - 1.2, y + 1.72, WZ, 0, 0, -PI / 2)
-	b.add("darkwood", Shapes.cyl(0.043, 0.043, 0.73, 6), WX, y + 0.99, WZ)
-	b.add("planks", Shapes.cyl(0.19, 0.24, 0.32, 8), WX, y + 0.9, WZ)
-	b.add("metal", Shapes.cyl(0.25, 0.25, 0.055, 8), WX, y + 1.18, WZ)
-	b.add("darkwood", Shapes.box(0.12, 0.5, 0.12), WX + 1.31, y + 1.28, WZ)
 	# Smithy fascia and iron hoops.
 	b.add("darkwood", Shapes.box(9.86, 0.26, 0.27), X, y + 2.98, Z + 3)
 	for dx in [-4.2, 4.2]:
@@ -812,7 +798,6 @@ func populate() -> void:
 		return delve.furnish()
 	if WorldMap.SMITH_ID: _place(Smith.new(WorldMap.SMITH_ID), Vector3(WorldMap.SMITH.x, h(WorldMap.SMITH.x, WorldMap.SMITH.y), WorldMap.SMITH.y))
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
-	for q in WorldMap.info(WorldMap.id).WELLS: _place(OfferingWell.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	if Worship.SITES.has(WorldMap.id):
 		var site: Dictionary = Worship.SITES[WorldMap.id]
 		_place(WorshipWell.new(), Vector3(site.well[0], h(site.well[0], site.well[1]), site.well[1]))

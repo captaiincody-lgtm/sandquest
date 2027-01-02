@@ -12,9 +12,8 @@ signal door_opened(dungeon: String)
 signal haul_opened(haul: Dictionary)  ## what was in the last chest: see Delve.claim
 signal house_opened(spot: String) ## the plans, or an empty place in the house
 signal craft_opened(skill: String) ## you sat down at a worktable
-signal altar_opened      ## you leaned over a Worship Well
 signal faith_changed     ## a god rose a tier, or you joined a world with other ones
-signal well_opened       ## you leaned over an Offering Well
+signal well_opened       ## you leaned over a Worship Well
 signal met(peer: int)     ## you walked up to a friend and pressed F
 var keeper := ""         ## whose counter that is: "" for the blacksmith, or an id from Keeper.WHO
 signal boss_slain(id: String)
@@ -125,7 +124,7 @@ func new_character(cls: String, variant := "male") -> Dictionary:
 	bag.append({"id": "vigor_tonic", "n": 2, "plus": 0})
 	return upgrade({
 		"id": "%x%04x" % [int(Time.get_unix_time_from_system()), randi() % 65536], "cls": cls, "variant": variant, "features": Doll.features({}), "level": 1, "exp": 0, "sp": 1, "coins": 0, "minted": true, "hp": 1e9, "res": 1e9, "played": 0.0,
-		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0], "", "", "", "", ""], "job": "", "asked": false,
+		"equip": equip, "bag": bag, "skills": {c.skills[0]: 1}, "binds": [c.skills[0]], "job": "", "asked": false,
 		"pos": null, "map": "hearthlands", "way": "hearthmere", "regions": [], "chests": [], "stones": ["hearthmere"], "saved": 0.0,
 		"spare": {"main": {"id": c.start.spare, "plus": 0}, "off": null} if c.start.has("spare") else {},
 	})
@@ -197,6 +196,8 @@ func upgrade(d: Dictionary) -> Dictionary:
 	if not d.has("tag"): d.tag = ""
 	if not d.has("house"): d.house = {"parts": {}, "finish": {}, "owned": {}, "spots": {}, "fund": {}}
 	for k in ["buffs", "elixirs", "fish", "delves", "stickers", "sealed", "deeds"]: if not d.has(k): d[k] = {}
+	if d.has("binds"): while d.binds.size() < Hero.KEYS * Hero.BARS: d.binds.append("") # the second row of keys came later
+	for k in ["bar", "tip"]: if not d.has(k): d[k] = 0
 	Devotion.clean(d)
 	if not d.has("minted"): # every price and every coin got ten times smaller, once
 		d.minted = true

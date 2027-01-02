@@ -36,6 +36,10 @@ func money(n: int) -> String: return Coins.text(n)
 func elem(e: String) -> String: return Gems.ELEMENTS[e].name if e else ""
 func elems(a: Array) -> String: return ", ".join(a.map(elem))
 func mats(m: Dictionary) -> String: return ", ".join(m.keys().map(func(k): return "%d %s" % [m[k], item(k)]))
+func _commas(n: int) -> String:
+	var s := str(n)
+	for i in range(s.length() - 3, 0, -3): s = s.insert(i, ",")
+	return s
 func pct(v: float) -> String: return "%s%%" % Stats.num(snappedf(v * 100, 0.1))
 func cap(s: String) -> String: return s.substr(0, 1).to_upper() + s.substr(1)
 func stats(d: Dictionary) -> String: return Stats.summary(d)
@@ -73,6 +77,7 @@ func _power(s: Dictionary) -> String:
 func _skills(ids: Array) -> void:
 	var active := []
 	var rest := []
+	var peak := []
 	for id in ids:
 		var s: Dictionary = Classes.SKILLS[id]
 		match s.type:
@@ -81,8 +86,15 @@ func _skills(ids: Array) -> void:
 			_:
 				var full := {}
 				for m in s.mods: full[m] = s.mods[m] * s.max
-				rest.append([s.name, Classes.TYPES[s.type], s.max, "%s per rank. Full: %s" % [stats(s.mods), stats(full)], s.desc])
+				var gives := []
+				if s.mods: gives.append("%s per rank. Full: %s" % [stats(s.mods), stats(full)])
+				if s.has("gives"): gives.append("%s at rank 1. %s at rank %d" % [Jobs.gives(id, 1), Jobs.gives(id, s.max), s.max])
+				rest.append([s.name, Classes.TYPES[s.type], s.max, ". ".join(gives), s.desc])
+		if s.has("master"):
+			var q: Dictionary = s.merged(s.master, true)
+			peak.append([q.name, s.name, pct(q.power) + (" x %d" % q.times if q.has("times") else ""), q.desc])
 	table(["Active skill", "Element", "Cost", "Cooldown", "Damage per hit, rank 1 to 5", "What it does"], active)
+	if peak: table(["Mastery", "Grows from", "Damage per hit", "What it does"], peak)
 	table(["Other skill", "Type", "Ranks", "Gives", "What it does"], rest)
 func _classes() -> void:
 	line("# First classes")
@@ -97,7 +109,9 @@ func _classes() -> void:
 func _jobs() -> void:
 	line("# Tier 2 classes")
 	line()
-	para("At level %d a character takes one of three for good, and keeps the first class's skills. Each has three active skills and two passives, five ranks each, except the Cleric with four and one. Damage is a share of Attack." % Jobs.AT)
+	para("At level %d a character takes one of three for good, and keeps the first class's skills. Each has six skills with five ranks each: three active and three passive, except the Cleric with four and two. Damage is a share of Attack." % Jobs.AT)
+	para("One skill in each class has a mastery. At rank 5 it takes one more point, and turns into the stronger skill in the Mastery table. Tier 2 is complete at level %d, with every rank and the mastery learned. Tier 3 opens there, and isn't designed yet." % Jobs.DONE)
+	para("The last passive of each class works from rank 1 and reaches its full numbers at rank 5. Combos in the tables leave out the steps those passives add.")
 	table(["Tier 2 class", "From", "Weapon", "Always has", "In short"], Jobs.ALL.values().map(func(j): return [j.name, Classes.ALL[j.from].name, j.weaponText, stats(j.mods), j.blurb]))
 	for c in Classes.ALL:
 		h("From %s" % Classes.ALL[c].name)
@@ -125,7 +139,7 @@ func _combat() -> void:
 		"Each level a monster has on you makes it hit %s harder and take %s less, down to 15%% of your damage." % [pct(Monsters.GAP_HURT), pct(Monsters.GAP_TOUGH)],
 		"An elemental attack from a monster is %s element and the rest ordinary. Resistance R lets 100 / (100 + R) of the element through." % pct(Monsters.ELEMENTAL),
 		"A weakness is x%s and a resistance x%s." % [Monsters.WEAK, Monsters.STRONG],
-		"Blocking with a shield takes %s off a hit, and %s of hits are blocked outright." % [pct(Player.BLOCKS), pct(Player.PERFECT)],
+		"Blocking with a shield takes %s off a hit (70%% for a Knight with Sword & Shield Mastery), and %s of hits are blocked outright." % [pct(Player.BLOCKS), pct(Player.PERFECT)],
 		"Striking out of a crawl at something that hasn't noticed you does %s more." % pct(Combat.AMBUSH - 1.0),
 		"Acid Tide: poison while you're soaked, or water while you're poisoned, from a monster of level %d or more does %s of the blow again." % [Player.ACID_FROM, pct(Player.ACID)],
 		"A skill is 25% stronger when the weapon holds a gem of its element, and 10% more for each gem after that.",
@@ -368,7 +382,7 @@ func _life() -> void:
 func _devotion() -> void:
 	line("# Devotion")
 	line()
-	para("Offer bones or coins at the Offering Well in any town. 10 copper is 1 XP. Blessings last %d minutes and can be used again %d minutes after activating. They grow 10%% for every 10 levels past their own, up to 50%%." % [Devotion.LASTS / 60, Devotion.WAIT / 60])
+	para("Offer bones or coins at the Worship Well in any town. 10 copper is 1 XP. Up to %d blessings can be active at the same time. Each lasts %d minutes and has its own wait of %d minutes from when you activate it. They grow 10%% for every 10 levels past their own, up to 50%%. Wards stay at 50%%." % [Devotion.MOST, Devotion.LASTS / 60, Devotion.WAIT / 60])
 	h("Blessings")
 	table(["Level", "Blessing", "Group", "Does, when new"], Devotion.BLESSINGS.keys().map(func(k): return [Devotion.BLESSINGS[k].level, Devotion.BLESSINGS[k].name, Devotion.BLESSINGS[k].sort, Devotion.describe(k)]))
 	h("Bones")
@@ -380,7 +394,7 @@ func _devotion() -> void:
 func _worship() -> void:
 	line("# Worship Wells")
 	line()
-	para("There's one in each town. Coins given there raise a god, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier %d for good." % Worship.TIERS)
+	para("There's one in each town, for both offerings and the gods. Bones and coins offered there teach Devotion, which has its own tab. Coins given to the gods raise one of them, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier %d for good." % Worship.TIERS)
 	h("The gods")
 	table(["God", "Of", "Each tier", "The most"], Worship.GODS.keys().map(func(g): return [Worship.GODS[g].name, Worship.GODS[g].of.get_slice(" of ", 1), Worship.at(g, 1), Worship.at(g, Worship.TIERS)]))
 	h("What it costs")
@@ -437,8 +451,23 @@ func _progress() -> void:
 	line()
 	para("Level L needs 100 x L^1.55 EXP for the next. Past level %d that is multiplied by (L / %d)^0.85, so later levels take longer." % [Hero.STEEP, Hero.STEEP])
 	h("Skill points")
-	para("You have exactly enough to finish the first class at level %d. A Tier 2 class then takes %d more, one a level, so it's finished at level %d." % [Jobs.AT, 24, Jobs.AT + 24])
-	table(["Level", "Points in all", "EXP for the next level"], [1, 5, 10, 15, 20, 25, 30, 40, 44].map(func(l): return [l, Jobs.points(l), Hero.exp_need(l)]))
+	para("You have exactly enough to finish the first class at level %d. A Tier 2 class then takes %d more, one a level, so it's finished at level %d, mastery included." % [Jobs.AT, Jobs.DONE - Jobs.AT, Jobs.DONE])
+	table(["Level", "Points in all", "EXP for the next level"], [1, 5, 10, 15, 20, 25, 30, 40, 50].map(func(l): return [l, Jobs.points(l), Hero.exp_need(l)]))
+	h("Currencies")
+	para("There is one kind of money, in %d coins. 100 of each coin are worth 1 of the next, and your purse trades them up by itself." % Coins.TIERS.size())
+	var worth := 1
+	var coins := []
+	for i in Coins.TIERS.size():
+		coins.append([Coins.TIERS[i], "1" if i == 0 else "100 %s" % Coins.TIERS[i - 1].to_lower(), "%s copper" % _commas(worth)])
+		worth *= 100
+	table(["Coin", "Worth", "In copper"], coins)
+	para("These aren't money, but you save them up and spend them too:")
+	table(["What", "From", "Spent on"], [
+		["Skill points", "Leveling up", "Skills. They're gone for good once spent"],
+		["Bones", "Every monster", "Devotion XP at a Worship Well"],
+		["Coin purses", "Monsters and chests", "Opened for coins. What's inside grows with your level"],
+		["Materials", "Gathering and monsters", "Crafting, sockets, the house and its furniture"],
+	])
 	h("Parties")
 	list([
 		"Up to %d people. The host's computer runs the monsters." % Net.PARTY,
@@ -451,5 +480,5 @@ func _progress() -> void:
 	h("Falling in battle")
 	para("You lose 5 to 10% of the level's EXP and 2 to 4% of your coins, and wake at the nearest waystone you know.")
 	h("Your bag")
-	para("%d slots each for equipment, consumables, valuables and cosmetics. Materials and gems never fill up. Six skill keys, and two weapons with X to swap." % Hero.BAG_SLOTS)
+	para("%d slots each for equipment, consumables, valuables and cosmetics. Materials and gems never fill up. Twelve skill keys in two rows of six with Alt to switch, and two weapons with X to swap." % Hero.BAG_SLOTS)
 	save("15-progress")

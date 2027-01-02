@@ -32,7 +32,13 @@ func _wells() -> void:
 				break
 		check(ok, "%s: you can walk up to the well" % WorldMap.NAME)
 		await tap("interact")
-		check(main.menu.visible and main.menu.mode == "worship", "and F leans over it")
+		check(main.menu.visible and main.menu.mode in ["well", "worship"], "and F leans over it")
+		main.menu.find_child("Side_worship", true, false).pressed.emit()
+		await frames(2)
+		check(main.menu.mode == "worship", "with the gods one press away")
+		main.menu.find_child("Side_well", true, false).pressed.emit()
+		await frames(2)
+		check(main.menu.mode == "well", "and back to the offerings")
 		main.menu.close()
 		check(s.banners.size() == Worship.GODS.size() * 3, "three banners for each god")
 		var close := 99.0

@@ -3,7 +3,7 @@ class_name Weave extends Node3D
 const Art := preload("res://actors/weave_art.gd")
 var _art: Art
 
-const KINDS := ["wave", "pool", "nova", "chain", "rain", "spikes", "vortex", "orbit", "brand", "beam", "aura", "seekers", "cloud", "keg", "mine"]
+const KINDS := ["wave", "pool", "nova", "chain", "rain", "spikes", "vortex", "orbit", "brand", "beam", "aura", "seekers", "cloud", "keg", "mine", "bug"]
 
 var opt := {}           ## for a skill: what each strike is, as Combat.strike takes it. Synergies use `parts`
 var big := 1.0          ## how large, against its usual size
@@ -11,6 +11,8 @@ var life := 0.0         ## how long it lasts, if not as long as usual
 var roll := 0.0         ## how fast it travels ahead
 var hops := 5           ## enemies a chain can reach
 var beat := 0.0         ## seconds between hops
+var count := 8          ## drops in a rain
+var skull := false      ## a keg with a skull on it
 var form := ""
 var focused := false
 var facing := 0.0
@@ -86,6 +88,8 @@ func _shape(more: Dictionary) -> void:
 	focused = more.get("focused",0) == 1
 	hops = more.get("hops", 5)
 	beat = more.get("beat", 0.0)
+	count = clampi(int(more.get("count", 8)), 1, 20)
+	skull = more.get("skull", 0) == 1
 
 static func show_friend(kind: String, at: Vector3, angle: float, ink: Array, who: Node3D, more := {}) -> void:
 	var good := ink.filter(func(c): return c is String and Color.html_is_valid(c)).slice(0, 3)
@@ -166,6 +170,10 @@ func _tracker() -> Node3D:
 func _open() -> void:
 	if _powder:
 		_art = Fx.PirateArt.new(form,inks)
+		if form == "keg":
+			_art.last = life
+			_art.skull = skull
+			_art.scale = Vector3.ONE * big
 		add_child(_art)
 	elif _mage:
 		_art = Fx.MageArt.new(form,inks)
@@ -223,6 +231,14 @@ func _open() -> void:
 				hoop.height = 0.09
 				hoop.radial_segments = 9
 				_mesh(hoop, Color("#3b3f4a"), Vector3.UP * y)
+		"bug":
+			_mesh(_ball(0.2), ink(1), Vector3(0, 0.2, -0.08))
+			_mesh(_ball(0.13), ink(0), Vector3(0, 0.2, 0.18))
+			for s in [-1, 1]: for i in 3:
+				var leg := BoxMesh.new()
+				leg.size = Vector3(0.3, 0.035, 0.035)
+				_mesh(leg, ink(1), Vector3(s * 0.22, 0.12, 0.12 - i * 0.14))
+			rotation.y = facing
 		"mine":
 			_mesh(_ball(0.3), ink(1), Vector3.UP * 0.1)
 			_mesh(_ball(0.1), ink(0), Vector3.UP * 0.4)
@@ -250,6 +266,9 @@ func _strike(at: Vector3, r: float, o := {}, rest := 99.0) -> void:
 	for m: Mob in Game.mobs.duplicate():
 		if not is_instance_valid(m) or not m.hittable() or Combat.flat_dist(at, m.global_position) > r + 0.4 * m.girth() or absf(m.global_position.y - at.y) > 3.0: continue
 		if t - _hit.get(m, -99.0) < rest: continue
+		if opt.has("once"): # several of these on the same ground burn no hotter than one
+			if Game.time - m.get_meta(opt.once, -9.0) < 0.45: continue
+			m.set_meta(opt.once, Game.time)
 		_hit[m] = t
 		var q := o.duplicate()
 		if q.has("pull"): q.a = Combat.angle_to(m.global_position, at)
@@ -264,7 +283,7 @@ func _every(sec: float, delta: float) -> bool:
 # A tight, repeatable pattern for Rain of Ruin. Ordinary gem rain still scatters.
 static func rain_offset(index: int, size: float, clustered: bool) -> Vector3:
 	if index == 0: return Vector3.ZERO
-	var distance := (.55+.28*(index%3)) if clustered else randf_range(.8,3.4)*size
+	var distance := (.55+.28*(index%3))*size/1.5 if clustered else randf_range(.8,3.4)*size
 	return Combat.dir(index*2.4)*distance
 
 func _step(delta: float) -> void:
@@ -309,8 +328,8 @@ func _step(delta: float) -> void:
 			_n += 1
 			_sear(m)
 		"rain":
-			if _n >= 8:
-				if t > 1.9: queue_free()
+			if _n >= count:
+				if t > count * 0.19 + 0.38: queue_free()
 				return
 			if not _every(0.19, delta): return
 			var at := global_position + rain_offset(_n,big,focused)
@@ -354,8 +373,21 @@ func _step(delta: float) -> void:
 			_bits[0].scale = Vector3.ONE * (1.0 + 0.12 * absf(sin(t * t * 6.0)))
 			if _every(0.3, delta):
 				Game.fx.ring(global_position, 6.0 * big, ink(0), 0.28)
-				if not ghost: for m: Mob in Game.mobs: if m.hittable() and not m.mirrored and not m.def.has("boss") and Combat.flat_dist(m.global_position, global_position) < 6 and Combat.flat_dist(m.global_position, global_position) > 1.4: m._push += Combat.dir(Combat.angle_to(m.global_position, global_position)) * 5
+				if not ghost: for m: Mob in Game.mobs: if m.hittable() and not m.mirrored and not m.def.has("boss") and Combat.flat_dist(m.global_position, global_position) < 6 * big and Combat.flat_dist(m.global_position, global_position) > 1.4: m._push += Combat.dir(Combat.angle_to(m.global_position, global_position)) * 5
 			if t > life: _go_off(6.0)
+		"bug": # crawls to the nearest enemy, over whatever's in between
+			var to := Combat.near(global_position, 16.0)
+			if to:
+				facing = rotate_toward(facing, Combat.angle_to(global_position, to.global_position), delta * 9)
+				if not ghost and Combat.flat_dist(to.global_position, global_position) < 0.8 + 0.45 * to.girth(): return _go_off(2.1)
+			rotation.y = facing
+			var next := global_position + Combat.dir(facing) * (7.5 if to else 1.2) * delta
+			if Game.world.ray(global_position + Vector3.UP * 0.4, next + Combat.dir(facing) * 0.3 + Vector3.UP * 0.4).is_empty(): global_position = next
+			global_position.y = move_toward(global_position.y, Game.world.floor_at(global_position + Vector3.UP * 0.6), delta * 12)
+			for i in 6: _bits[2 + i].rotation.y = sin(t * 30 + i * 2.1) * 0.5
+			if t > life or (ghost and to and Combat.flat_dist(to.global_position, global_position) < 0.8 + 0.45 * to.girth()):
+				if ghost: _end()
+				else: _go_off(2.1)
 		"mine":
 			_bits[1].visible = fmod(t, 0.8) < 0.2
 			if t > 0.5 and not ghost and Combat.near(global_position, 1.5) != null: return _go_off(2.8)

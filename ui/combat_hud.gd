@@ -17,6 +17,7 @@ const GLYPHS := {
 	"shield": ["..+++..","++xxx++","xxx+xxx","xx+++xx",".xx+xx.",".xxxxx.","..xsx.."],
 	"wound": ["+.....+","x+...+x",".x+.+x.","..xxx..",".x.+.x.","x.x+x.x","..xxx.."],
 	"frenzy": ["+..+..+","x+.x.+x","x+x+x+x",".xxxxx.",".x.+.x.","..xxx..","...s..."],
+	"carnage": ["..+x+..",".x...x.","x..+..x","+.+x+.+","x..+..x",".x...x.","..+x+.."],
 	"wall": ["+.+.+.+","xxxxxxx","xx.x.xx","..xxx..","xx.x.xx","xx.x.xx","sssssss"],
 	"blessing": ["...+...","+..x..+","x+.x.+x","xxxxxxx",".x.+.x.","..+x+..","...x..."],
 	"mist": [".+xxx..","xx..x..","...+xx.","..xx..x",".+...xx","xxxxxx.","..sss.."],
@@ -25,7 +26,7 @@ const GLYPHS := {
 }
 
 const TINT := {
-	"wound":Color("#ff6b89"),"frenzy":Color("#ff9963"),"wall":Color("#98d4fa"),
+	"wound":Color("#ff6b89"),"frenzy":Color("#ff9963"),"carnage":Color("#ff6a4a"),"wall":Color("#98d4fa"),
 	"blessing":Kit.HOT,"mist":Color("#b996ff"),"smoke":Color("#c4ccd9"),
 	"haste":Color("#6df7dc"),"guard":Color("#8ec6ff"),"fury":Color("#ff9f70"),"shield":Kit.HOT,"expose":Kit.BAD}
 var _cache := {}

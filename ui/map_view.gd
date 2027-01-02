@@ -127,7 +127,6 @@ func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> v
 		return
 	if m.SMITH_ID: pin.call("smith", m.SMITH.x, m.SMITH.y, Color("#ffd98a"))
 	for k in m.KEEPERS: pin.call("shop" if Keeper.WHO[k.id].trade == "General Merchant" else "flask", k.x, k.z, Color("#ffe08a") if Keeper.WHO[k.id].trade == "General Merchant" else Color("#d3a4ff"))
-	for q in m.WELLS: pin.call("well", q.x, q.z, Color("#9fe8ff"))
 	if Worship.SITES.has(id): pin.call("well", Worship.SITES[id].well[0], Worship.SITES[id].well[1], Color("#ffd25a"))
 	for q in m.PORTALS: pin.call("portal", q.x, q.z, Color("#d3a4ff"))
 	for q in m.DOORS: pin.call("dungeon" if WorldMap.kind(q.to) == "dungeon" else "door", q.x, q.z, Color(WorldMap.info(q.to).INK[1]).lightened(0.25) if WorldMap.kind(q.to) == "dungeon" else Color("#ff9a6b"))

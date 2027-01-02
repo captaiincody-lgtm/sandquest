@@ -1,6 +1,6 @@
 # Worship Wells
 
-There's one in each town. Coins given there raise a god, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier 25 for good.
+There's one in each town, for both offerings and the gods. Bones and coins offered there teach Devotion, which has its own tab. Coins given to the gods raise one of them, and every tier is a small bonus for everyone in the world. It all belongs to whoever hosts. A god stops at tier 25 for good.
 
 
 ## The gods

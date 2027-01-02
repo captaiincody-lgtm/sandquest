@@ -52,12 +52,10 @@ func _ready() -> void:
 		page = "life"
 		_trade = skill
 		open())
-	Game.well_opened.connect(func():
+	Game.well_opened.connect(func(): # back to the side you used last
 		DevotionPage.said = ""
-		open("well"))
-	Game.altar_opened.connect(func():
 		WorshipPage.said = ""
-		open("worship"))
+		open(_well))
 	Game.faith_changed.connect(func(): (func(): if visible and mode == "worship": render()).call_deferred())
 	Game.met.connect(func(peer): # a minus is a trade both of you have agreed to
 		company.peer = absi(peer)
@@ -200,8 +198,16 @@ func render() -> void:
 		nav.add_child(b)
 	if mode == "advance": nav.add_child(Kit.title("  Class Advancement", 22, Kit.HOT))
 	if mode == "box": nav.add_child(Kit.title("  Material Box", 22, Kit.HOT))
-	var heads := {"well": "  Offering Well", "worship": "  Worship Well", "house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
+	var heads := {"well": "  Worship Well", "worship": "  Worship Well", "house": "  The house", "dungeon": "  Dungeon" if WorldMap.kind(queue.dungeon) == "dungeon" else "  Agility course", "haul": "  Your rewards", "friend": "  Friend", "profile": "  Profile", "trade": "  Trade"}
 	if heads.has(mode): nav.add_child(Kit.title(heads[mode], 22, Kit.HOT))
+	if mode in ["well", "worship"]: nav.add_child(Kit.label("  ", 22))
+	if mode in ["well", "worship"]: for q in [["well", "Offerings and blessings"], ["worship", "The gods"]]:
+		var b := Kit.toggle(q[1], mode == q[0], func():
+			_well = q[0]
+			Sfx.play("click")
+			open(_well))
+		b.name = "Side_" + q[0]
+		nav.add_child(b)
 	nav.add_child(Kit.gap())
 	nav.add_child(Kit.button("Close" if mode == "menu" else "Close (Tab)", close))
 	var bodies := {"equipment": _equipment, "inventory": _inventory, "skills": _skills, "life": _life, "bestiary": _bestiary, "stickers": func(): return StickerBook.new(self), "deeds": func(): return DeedBook.new(self), "house": func(): return HousePage.new(self), "well": func(): return DevotionPage.new(self, true), "worship": func(): return WorshipPage.new(self), "box": func(): return BoxOpening.new(self, _box), "dungeon": queue.page, "haul": queue.spoils, "friend": company.greet, "profile": company.profile, "trade": company.table, "map": _map, "party": _party, "settings": _settings, "upgrade": _upgrade, "armor": _armor, "sell": _sell, "stock": _stock, "advance": path.page, "sockets": func(): return _counter("", gems.sockets())}
@@ -537,9 +543,10 @@ func _stat_side() -> Control:
 		if held.is_empty(): continue
 		kids.append(Kit.label("Gems" if Hero.hand(true) == "main" else ("Light attack gems" if hand == "main" else "Heavy attack gems"), 20, Kit.HOT))
 		for e in held: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("+%d damage" % held[e], 20)]))
-	if Game.wards:
+	var kept := Gems.order().filter(func(e): return Game.wards.get(e, 0.0) > 0 or Devotion.through(e) < 1)
+	if kept:
 		kids.append(Kit.label("Resistance", 20, Kit.HOT))
-		for e in Game.wards: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("%d   (-%d%%)" % [Game.wards[e], roundi(100 - 100 * Gems.through(Game.wards[e]))], 20)]))
+		for e in kept: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("%s-%d%%" % ["%d   " % Game.wards[e] if Game.wards.get(e, 0.0) > 0 else "", roundi(100 - 100 * Gems.through(Game.wards.get(e, 0.0)) * Devotion.through(e))], 20)]))
 	kids.append(Kit.label("Select a slot to compare gear or set gems.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
 
@@ -1047,33 +1054,36 @@ func _skills() -> Control:
 	first.custom_minimum_size.x = 142
 	var cards := []
 	for id in of.call(_skill_type):
-		var data: Dictionary = Classes.SKILLS[id]
 		var rank: int = Game.p.skills.get(id, 0)
+		var data := Classes.face(id, rank)
 		var key: int = Game.p.binds.find(id)
-		var tag := "Rank %d / %d" % [rank, data.max] if rank else "Not learned"
-		if key >= 0: tag += "   Key %d" % (key + 1)
+		var tag := "Mastered" if Classes.mastered(id, rank) else "Rank %d / %d" % [rank, data.max] if rank else "Not learned"
+		if key >= 0: tag += "   Key %s" % _key_name(key)
 		var info := Kit.col([Kit.title(data.name, 20), Kit.label(tag, 18, Kit.HOT if rank else Kit.DIM)], 1)
-		var card := Tile.make(Kit.row([Kit.icon(id, 44), Kit.grow(info)]), _skill_pick.bind(_skill_type, id), id == _skill_id)
+		var card := Tile.make(Kit.row([Kit.icon(Classes.picture(id, rank), 44), Kit.grow(info)]), _skill_pick.bind(_skill_type, id), id == _skill_id)
 		card.name = "Skill_" + id
 		cards.append(card)
 	var second := Kit.col(cards, 9)
 	second.custom_minimum_size.x = 252
 	return Kit.row([first, second, Kit.grow(_skill_card(_skill_id, c.resource))], 12)
 
+func _key_name(i: int) -> String: return ("Alt " if i >= Hero.KEYS else "") + str(i % Hero.KEYS + 1)
+
 func _skill_card(id: String, res: String) -> Control:
-	var s: Dictionary = Classes.SKILLS[id]
 	var r: int = Game.p.skills.get(id, 0)
+	var s := Classes.face(id, r)
 	var effect := func(k: int) -> String:
 		if k == 0: return "Unlearned"
 		if s.has("effect") and s.type == "active": return s.effect
 		if s.type == "active":
-			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, s.get("times", 1))
+			var hits: int = {"whirlwind": 4, "arrow_rain": 6}.get(id, Classes.face(id, k).get("times", 1))
 			var power := "%d%% attack" % roundi(Classes.skill_power(id, k) * 100)
 			return power if hits == 1 else "%d × %s" % [hits, power]
 		if s.type == "utility": return s.effect
 		var d := {}
 		for m in s.mods: d[m] = s.mods[m] * k
-		return Stats.summary(d)
+		var more := Jobs.gives(id, k) if Jobs.SKILLS.has(id) else ""
+		return "\n".join([Stats.summary(d), more].filter(func(q): return q != ""))
 	var top := [Kit.title(s.name, 25, Kit.HOT), Kit.gap()]
 	if s.type == "active":
 		top.append(Kit.label("%d %s" % [s.cost, res], 21, Color(Classes.RESOURCES[res].color)))
@@ -1082,7 +1092,7 @@ func _skill_card(id: String, res: String) -> Control:
 	else: top.append(Kit.label("You and friends within %d m" % Hero.AURA if s.type == "party" else "Passive", 20, Kit.JADE))
 	var ranks := []
 	for k in [r, r + 1]:
-		var text: String = effect.call(k) if k <= s.max else "Maximum rank"
+		var text: String = effect.call(k) if k <= Classes.cap(id) else "Nothing more to learn"
 		var heading := "Current" if k == r else "Next"
 		var value := Kit.label(text, 21, Kit.INK if k == r else Kit.HOT, true)
 		ranks.append(Kit.grow(Kit.panel(Kit.col([Kit.label(heading, 18, Kit.DIM), value], 1), Kit.box(Kit.BG3))))
@@ -1090,29 +1100,45 @@ func _skill_card(id: String, res: String) -> Control:
 	if s.type == "utility": actions.append(Kit.grow(Kit.label(s.key, 20, Kit.HOT, true)))
 	if Classes.bindable(id) and r:
 		actions.append(Kit.label("Key", 19, Kit.DIM))
-		for i in 6:
-			var b := Kit.toggle(str(i + 1), Game.p.binds[i] == id, act(func(): Hero.bind(id, i)))
-			b.custom_minimum_size.x = 36
-			actions.append(b)
+		var rows := []
+		for bar in Hero.BARS:
+			var row := [Kit.label("Alt" if bar else "", 17, Kit.DIM)]
+			row[0].custom_minimum_size.x = 26
+			for k in Hero.KEYS:
+				var i: int = k + bar * Hero.KEYS
+				var b := Kit.toggle(str(k + 1), Hero.bound(i) == id, act(func(): Hero.bind(id, i)))
+				b.name = "Key_%d" % (i + 1)
+				b.custom_minimum_size.x = 36
+				row.append(b)
+			rows.append(Kit.row(row, 5))
+		actions.append(Kit.col(rows, 4))
 	actions.append(Kit.gap())
-	if r < s.max:
-		actions.append(Kit.primary("Rank up" if r else "Learn", act(func(): Hero.learn(id)), Game.p.sp <= 0))
+	if r < Classes.cap(id):
+		var up := Kit.primary("Master" if r == s.max else "Rank up" if r else "Learn", act(func(): Hero.learn(id)), Game.p.sp <= 0)
+		up.name = "RankUp"
+		actions.append(up)
 	var study := preload("res://ui/skill_study.gd").new(id)
 	var e: String = s.get("element", "")
 	var fed := Gems.tally(Hero.arm("main"), e) if e else 0
-	var bond: Control = Kit.row([GemBench.chip(e, 19), Kit.label("Your gems add %d%%" % roundi(100 * Gems.resonance(fed) - 100) if fed else "%ss in your weapon make it stronger" % Items.ALL[Gems.ELEMENTS[e].gem].name, 19, Kit.JADE if fed else Kit.DIM)], 9) if e else null
-	var track := [Kit.label("Rank %d / %d" % [r, s.max], 20, Kit.DIM)]
+	var bond: Control = Kit.row([GemBench.chip(e, 19), Kit.label("Your gems add %d%%" % roundi(100 * Gems.resonance(fed) - 100) if fed else "%s gems in your weapon make it stronger" % Items.ALL[Gems.ELEMENTS[e].gem].name, 19, Kit.JADE if fed else Kit.DIM)], 9) if e else null
+	var track := [Kit.label("Mastered" if Classes.mastered(id, r) else "Rank %d / %d" % [r, s.max], 20, Kit.HOT if Classes.mastered(id, r) else Kit.DIM)]
 	for i in s.max:
 		var pip := Panel.new()
 		pip.custom_minimum_size.y = 10
 		pip.size_flags_vertical = SIZE_SHRINK_CENTER
 		pip.add_theme_stylebox_override("panel", Kit.box(Kit.HOT if i < r else Kit.DARK, Kit.BRASS if i <= r else Kit.LINE, 1, 0, 0))
 		track.append(Kit.grow(pip))
-	var content := Kit.col([Kit.row(top), study, Kit.label(s.desc, 22, Kit.INK, true), bond, Kit.row(track, 6), Kit.row(ranks), Kit.row(actions, 5)], 18)
+	var peak: Control = null
+	if Classes.SKILLS[id].has("master") and not Classes.mastered(id, r): # what it turns into, so you know what you're saving for
+		var q: Dictionary = Classes.SKILLS[id].merged(Classes.SKILLS[id].master, true)
+		peak = Kit.panel(Kit.row([Kit.icon(id + "_mastery", 38), Kit.grow(Kit.col([Kit.row([Kit.label("Mastery: %s" % q.name, 20, Kit.HOT), Kit.gap(), Kit.label("One more point" if r == s.max else "After rank %d" % s.max, 17, Kit.DIM)]), Kit.label("%s. %s" % [("%d × %d%% attack" % [q.times, roundi(q.power * 100)] if q.has("times") else "%d%% attack" % roundi(q.power * 100)), q.desc], 18, Kit.INK if r == s.max else Kit.DIM, true)], 0))], 10), Kit.box(Kit.DARK, Kit.BRASS if r == s.max else Kit.LINE, 1, 10, 6))
+		peak.name = "Mastery"
+	var content := Kit.col([Kit.row(top), study, Kit.label(s.desc, 22, Kit.INK, true), bond, Kit.row(track, 6), Kit.row(ranks), peak, Kit.row(actions, 5)], 7 if peak else 16)
 	return Kit.panel(content, Kit.frame(Kit.BG2, Kit.BRASS, 16, 14))
 
 # ---------- Life skills ----------
 var _trade := "lumberjacking"
+var _well := "well" ## which side of the Worship Well you used last
 
 ## Every life skill at a glance, grouped by kind: a picture, your level, and how far along it is. Hover for the numbers.
 func _skills_panel() -> Control:
@@ -1459,7 +1485,7 @@ func _map() -> Control:
 		if _map_id == WorldMap.id: bar.append_array([Kit.button("Unstuck", unstick), Kit.button("Find me", func(): _view.find_me())])
 		bar.append_array([Kit.button("-", func(): _view.set_zoom(_view.zoom * 0.8)), Kit.button("+", func(): _view.set_zoom(_view.zoom * 1.25))])
 	var legend := []
-	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["well", "Offering Well", "#9fe8ff"], ["well", "Worship Well", "#ffd25a"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
+	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["well", "Worship Well", "#ffd25a"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
 		var pic := TextureRect.new()
 		pic.texture = Hud.pin(q[0], Color(q[2]))
 		pic.custom_minimum_size = pic.texture.get_size() * 2

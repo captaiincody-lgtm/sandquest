@@ -33,6 +33,7 @@ SORT={'Battle':'#8a3a4a','Body':'#35618f','Work':'#3f7a4f','Fortune':'#8a6a2a'}
 PIC={'traveler':'swiftfoot','lightheart':'featherstep','timber':'lumberjacking','stone':'mining','tide':'fishing','meadow':'foraging','hearth':'health_potion','bulwark':'iron_skin','palm':'coin_2','grave':'digging','candle':'worn_tome','arm':'warriors_draught','deep':'drowned_pearl','artisan':'carpentry','hush':'leather_boots','footing':'agility','eye':'keen_eye','heart':'wayfarer_charm','ossuary':'beast_bones','hands':'leather_gloves','fortune':'midas_draught','wilds':'bear_claw','exorcist':'demihuman_bones','thirst':'ruby','guardian':'blessing'}
 import re
 for m in re.finditer(r'^\t"(\w+)": \{"name": "[^"]+", "level": \d+, "sort": "(\w+)"',open(R+'data/devotion.gd').read(),re.M):
+    if m[1] not in PIC: continue # the wards are in mastery.py
     c=hx(SORT[m[2]]); im,d=cv()
     for i in range(12):
         import math; a=i*math.pi/6; L(d,[(16+math.cos(a)*11,16+math.sin(a)*11),(16+math.cos(a)*15,16+math.sin(a)*15)],2,hx('#ffd86a'))

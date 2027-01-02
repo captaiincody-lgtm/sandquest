@@ -220,6 +220,13 @@ func might() -> float: return def.atk * power * (0.85 if ailing("holy") else 1.0
 func element() -> String: return shade.get("hits", Monsters.element(id, _move))
 ## How much of an element's damage it takes.
 func takes(e: String) -> float: return Monsters.suits(shade if shade.has("weak") else Monsters.NATURE[id], e)
+## Knocked off its feet for a moment. Only its picture leaves the ground.
+var _toss := 0.0
+var _tossed := 1.0
+func toss(sec: float) -> void:
+	if def.has("burrow"): return
+	_toss = sec
+	_tossed = sec
 ## How big it is right now, for reach and hit checks.
 func girth() -> float: return def.size * grow
 ## Some foes flip clear of a hit. `a` is the direction the hit came along.
@@ -1520,7 +1527,8 @@ func _live(delta: float) -> void:
 	if _flip > 0:
 		_flip = maxf(0, _flip - delta)
 		doll.flip = _flip / 0.42 * TAU
-	doll.position.y = air + sin(_flip / 0.42 * PI) * 0.9
+	_toss = maxf(0.0, _toss - delta)
+	doll.position.y = air + sin(_flip / 0.42 * PI) * 0.9 + (sin(_toss / _tossed * PI) * 1.5 if _toss > 0 else 0.0)
 	if buried() and state != "windup" and go.length() > 1 and _pulse <= 0:
 		_pulse = 0.1
 		Game.fx.burst(at + Vector3.UP * 0.15, ["#e8c88a", "#c98f50"], 2, {"speed": 1.2, "up": 2.2, "size": 0.15})

@@ -208,7 +208,7 @@ func _town() -> void:
 	w.forge.omni_range = 9
 	w.add_child(w.forge)
 	w._smoke_at = Vector3(X - 2, y + 6.2, Z - 1.6)
-	# A bell in a frame, the Offering Well, and tea set out for somebody
+	# A bell in a frame, a koi pond, and tea set out for somebody
 	for s in [-1, 1]: b.add("lacquer", Shapes.cyl(0.17, 0.15, 3.2, 8), -72 + s * 1.2, y - 0.1, 24)
 	b.add("lacquer", Shapes.box(3.2, 0.3, 0.3), -72, y + 2.9, 24).add("copper", Shapes.cyl(0.72, 0.5, 1.25, 12), -72, y + 1.35, 24).add("copper", Shapes.cyl(0.5, 0.2, 0.25, 12), -72, y + 2.6, 24)
 	roof(b, -72, y + 3.2, 24, 4.4, 2.4, 1.0, 0, 0.35)
@@ -217,7 +217,7 @@ func _town() -> void:
 	b.add("water", Shapes.cyl(2.05, 2.05, 0.05, 12), -96.5, y + 0.43, 8.5)
 	for i in 5: b.add("leaf", Shapes.cyl(0.34, 0.34, 0.03, 8), -96.5 + cos(i * 1.9) * 1.3, y + 0.49, 8.5 + sin(i * 1.9) * 1.3)
 	b.trim = false
-	b.add("rock", Shapes.blob(0.45, 1.5, 0), -96.5, y + 0.5, 8.5) # the Offering Well: koi, a stone to lean wishes on, and a roof to keep the rain out
+	b.add("rock", Shapes.blob(0.45, 1.5, 0), -96.5, y + 0.5, 8.5) # the pond: koi, a stone in the middle, and a roof to keep the rain out
 	for i in 4:
 		var a := i * PI / 2 + PI / 4
 		b.add("lacquer", Shapes.cyl(0.17, 0.15, 3.2, 8), -96.5 + cos(a) * 2.9, y - 0.1, 8.5 + sin(a) * 2.9)

@@ -88,8 +88,8 @@
 | On Your Toes | Reach Agility 15 | Acrobat | 15 silver |  |
 | Well Wisher | Reach Devotion 15 | Devout | 15 silver |  |
 | Holier Than Thou | Reach Devotion 40 | High Priest | 2 gold, 50 silver |  |
-| No Bones About It | Offer 500 bones to a well | Bone Collector | 20 silver |  |
-| Throwing Money at It | Offer 10 gold to a well | Benefactor |  |  |
+| No Bones About It | Offer 500 bones at a Worship Well | Bone Collector | 20 silver |  |
+| Throwing Money at It | Offer 10 gold for Devotion at a Worship Well | Benefactor |  |  |
 | Jack of All Trades | Reach level 5 in every life skill | Jack of All Trades | 30 silver | Touch Wood |
 | Gainfully Employed | Reach a total life level of 150 | Master of Most | 2 gold | Evergreen |
 

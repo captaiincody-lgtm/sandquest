@@ -19,7 +19,8 @@ static func aim(from: Vector3, facing: float, reach: float, cone := 0.55) -> Mob
 			best = m
 	return best
 
-## opt: mult, knock, stun, slow, light (no hitstop), hand (whose gems count: "main" or "off"), skill (its id)
+## opt: mult, knock, stun, slow, light (no hitstop), hand (whose gems count: "main" or "off"), skill (its id), element (if it has
+## one without being a skill), bleed (times the usual wound), pet (not from you)
 static func strike(m: Mob, opt: Dictionary, from: Vector3) -> void: Net.speak("hero", m.global_position, _strike.bind(m, opt, from))
 static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	if not m.hittable(): return
@@ -45,15 +46,17 @@ static func _strike(m: Mob, opt: Dictionary, from: Vector3) -> void:
 	var parts := {}
 	var held := Hero.elements(hand)
 	for e in held: parts[e] = maxf(1.0, held[e] * mult * feels(m, e) * all)
+	var coat := Game.player.coat() if not opt.get("pet", false) else "" # arrow tips and bullets
+	if coat: parts[coat] = parts.get(coat, 0.0) + maxf(1.0, dmg * all * Jobs.at(Jobs.knack(Game.p, "tips"))[0] * feels(m, coat))
 	var marks := parts.duplicate()
-	if opt.has("skill"): # skills have an element of their own, and matching gems feed it
-		var e: String = Classes.SKILLS[opt.skill].get("element", "")
+	if opt.has("skill") or opt.has("element"): # skills have an element of their own, and matching gems feed it
+		var e: String = coat if coat else opt.get("element", Classes.SKILLS[opt.skill].get("element", "") if opt.has("skill") else "")
 		if e:
 			all *= Gems.resonance(Gems.tally(Hero.arm(hand), e)) * lerpf(1.0, feels(m, e), Monsters.ELEMENTAL)
 			marks[e] = marks.get(e, 0.0) + maxf(1.0, dmg * all * 0.25)
 	if m.ailing("earth"): all *= 1.15
 	marks.merge(opt.get("marks", {}), true)
-	if s.bleed > 0: marks.wound = maxf(1.0, dmg * all * s.bleed / 100.0)
+	if s.bleed > 0: marks.wound = maxf(1.0, dmg * all * s.bleed / 100.0 * opt.get("bleed", 1.0))
 	_land(m, maxi(1, roundi(dmg * all)), parts, marks, a, opt, crit, guarded)
 	if not opt.get("light", false):
 		Game.hitstop(0.06 if crit else 0.035)

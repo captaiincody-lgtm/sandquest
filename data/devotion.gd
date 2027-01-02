@@ -1,5 +1,5 @@
 class_name Devotion
-## The Devotion skill. Offer bones and coins at an Offering Well, and every few levels a new blessing answers.
+## The Devotion skill. Offer bones and coins at a Worship Well, and every few levels a new blessing answers.
 ## What a monster leaves behind follows from its tags: see Monsters.TAGS.
 
 ## Tag -> what the bestiary calls it, and the bones it leaves. A monster leaves the bones of its first tag that has any.
@@ -27,25 +27,37 @@ const STEP := 6
 const BOSS := 6          ## a boss has this many times as many
 const COPPER := 10      ## this much money is worth 1 XP
 const LASTS := 600.0     ## seconds a blessing stays with you
+const MOST := 5          ## blessings at work at the same time
+const WARD := 0.5        ## how much of an element a ward keeps out. It doesn't grow
 const WAIT := 300.0      ## seconds from asking until you can ask for the same one again
 
-## "stats" go in with everything else you wear and drink. "perks" are looked up where they matter, with perk(). "bane" is more damage to those tags.
+## "stats" go in with everything else you wear and drink. "perks" are looked up where they matter, with perk(). "bane" is more damage to those tags, and "ward" an element it protects you from.
 const BLESSINGS := {
 	"traveler": {"name": "Traveler's Stride", "level": 1, "sort": "Body", "stats": {"speed": 6.0}},
 	"lightheart": {"name": "Light Heart", "level": 3, "sort": "Body", "stats": {"jump": 15.0}},
 	"timber": {"name": "Grace of Timber", "level": 5, "sort": "Work", "perks": {"speed:lumberjacking": 0.2, "double:lumberjacking": 0.08}},
 	"stone": {"name": "Grace of Stone", "level": 7, "sort": "Work", "perks": {"speed:mining": 0.2, "double:mining": 0.08}},
 	"tide": {"name": "Grace of Still Water", "level": 9, "sort": "Work", "perks": {"speed:fishing": 0.2, "double:fishing": 0.08}},
+	"poison_ward": {"name": "Ward Against Poison", "level": 10, "sort": "Wards", "ward": "poison"},
 	"meadow": {"name": "Grace of the Meadow", "level": 11, "sort": "Work", "perks": {"speed:foraging": 0.2, "double:foraging": 0.08}},
+	"water_ward": {"name": "Ward Against Water", "level": 12, "sort": "Wards", "ward": "water"},
 	"hearth": {"name": "Hearthlight", "level": 13, "sort": "Battle", "stats": {"hpRegen": 5.0, "resRegen": 3.0}},
+	"fire_ward": {"name": "Ward Against Fire", "level": 14, "sort": "Wards", "ward": "fire"},
 	"bulwark": {"name": "Bulwark", "level": 15, "sort": "Battle", "stats": {"defPct": 10.0}},
+	"ice_ward": {"name": "Ward Against Ice", "level": 16, "sort": "Wards", "ward": "ice"},
 	"palm": {"name": "Open Palm", "level": 17, "sort": "Fortune", "stats": {"coin": 15.0}},
+	"earth_ward": {"name": "Ward Against Earth", "level": 18, "sort": "Wards", "ward": "earth"},
 	"grave": {"name": "Gravedigger's Nose", "level": 19, "sort": "Work", "perks": {"speed:digging": 0.2, "double:digging": 0.1}},
+	"lightning_ward": {"name": "Ward Against Lightning", "level": 20, "sort": "Wards", "ward": "lightning"},
 	"candle": {"name": "Scholar's Candle", "level": 21, "sort": "Fortune", "stats": {"exp": 10.0}},
+	"air_ward": {"name": "Ward Against Air", "level": 22, "sort": "Wards", "ward": "air"},
 	"arm": {"name": "Righteous Arm", "level": 23, "sort": "Battle", "stats": {"atkPct": 6.0}},
+	"dark_ward": {"name": "Ward Against Darkness", "level": 24, "sort": "Wards", "ward": "dark"},
 	"deep": {"name": "Breath of the Deep", "level": 25, "sort": "Body", "perks": {"lungs": 1.0, "swim": 0.3}},
+	"holy_ward": {"name": "Ward Against Holy Light", "level": 26, "sort": "Wards", "ward": "holy"},
 	"artisan": {"name": "Artisan's Calm", "level": 27, "sort": "Work", "perks": {"craft": 0.2}},
 	"hush": {"name": "Hushed Steps", "level": 29, "sort": "Body", "stats": {"quiet": 20.0}},
+	"dragon_ward": {"name": "Ward Against Dragons", "level": 30, "sort": "Wards", "ward": "dragon"},
 	"footing": {"name": "Sure Footing", "level": 31, "sort": "Body", "stats": {"rollCd": 20.0}, "perks": {"trap": 0.35}},
 	"eye": {"name": "Clear Sight", "level": 33, "sort": "Battle", "stats": {"crit": 5.0}},
 	"heart": {"name": "Great Heart", "level": 36, "sort": "Battle", "stats": {"hpPct": 10.0}},
@@ -57,7 +69,7 @@ const BLESSINGS := {
 	"thirst": {"name": "Red Communion", "level": 55, "sort": "Battle", "stats": {"lifesteal": 2.0}},
 	"guardian": {"name": "Guardian Spirit", "level": 60, "sort": "Battle", "perks": {"spare": 0.3}},
 }
-const SORTS := ["Battle", "Body", "Work", "Fortune"]
+const SORTS := ["Battle", "Wards", "Body", "Work", "Fortune"]
 ## How a perk reads. The number is a percentage.
 const PERKS := {"lungs": "+%d%% breath underwater", "swim": "+%d%% swimming speed", "craft": "+%d%% crafting XP, all four trades", "trap": "Traps hurt %d%% less", "bones": "%d%% chance of twice the bones", "spare": "Once, a killing blow leaves you at %d%% health instead. That ends the blessing"}
 
@@ -103,19 +115,31 @@ static func ready(id: String) -> bool: return known(id) and wait(id) <= 0
 ## They grow by a tenth for every 10 levels you're past them, up to half again.
 static func power(id: String, lv := -1) -> float: return 1.0 + 0.1 * clampi(((level() if lv < 0 else lv) - BLESSINGS[id].level) / 10, 0, 5)
 
+## Whether there's room for this one. Renewing one you already have never needs any.
+static func room(id: String) -> bool: return active(id) or Game.p.blessings.size() < MOST
 static func ask(id: String) -> bool:
-	if not BLESSINGS.has(id) or not ready(id): return false
+	if not BLESSINGS.has(id) or not ready(id) or not room(id): return false
 	_grant(id)
+	Game.p.chosen.erase(id)
+	Game.p.chosen.append(id)
+	if Game.p.chosen.size() > MOST: Game.p.chosen.pop_front()
 	_settle()
 	return true
-## Every one that's ready. Returns how many that was.
-static func ask_all() -> int:
+## The last few you picked, as many as are ready and fit. Returns how many that was.
+static func again() -> Array: return Game.p.chosen.filter(func(id): return ready(id) and room(id))
+static func ask_again() -> int:
 	var n := 0
-	for id in BLESSINGS: if ready(id):
+	for id in Game.p.chosen: if ready(id) and room(id):
 		_grant(id)
 		n += 1
 	if n: _settle()
 	return n
+## Ends one early, to make room. Its wait goes on.
+static func drop(id: String) -> void:
+	Game.p.chosen.erase(id)
+	if Game.p.blessings.erase(id): Hero.changed()
+## The share of this element that gets through your blessings.
+static func through(element: String) -> float: return 1.0 - WARD if element and Game.p.get("blessings", {}).has(element + "_ward") else 1.0
 static func _grant(id: String) -> void:
 	Game.p.blessings[id] = LASTS
 	Game.p.vigils[id] = WAIT
@@ -179,6 +203,7 @@ static func describe(id: String) -> String:
 		if q.begins_with("speed:"): out.append("%s %d%% faster" % [Life.ALL[q.get_slice(":", 1)].name, pct])
 		elif q.begins_with("double:"): out.append("+%d%% chance of a double haul" % pct)
 		else: out.append(PERKS[q] % pct)
+	if b.has("ward"): out.append("%d%% resistance to %s damage, and its effect lasts half as long" % [roundi(WARD * 100), Gems.ELEMENTS[b.ward].name.to_lower()])
 	if b.has("bane"): out.append("+%d%% damage to %s" % [roundi(b.by * k * 100), ", ".join(b.bane.map(func(t): return KINDS[t].name))])
 	return ". ".join(out)
 static func clock(sec: float) -> String: return "%d:%02d" % [ceili(sec) / 60, ceili(sec) % 60]
@@ -189,4 +214,8 @@ static func clean(d: Dictionary) -> void:
 		var ok := {}
 		for id in d.get(q[0], {}): if BLESSINGS.has(id): ok[id] = clampf(float(d[q[0]][id]), 0.0, q[1])
 		d[q[0]] = ok
+	var kept: Array = d.blessings.keys() # older saves could have them all at once
+	kept.sort_custom(func(a, b): return d.blessings[a] > d.blessings[b])
+	for id in kept.slice(MOST): d.blessings.erase(id)
+	d.chosen = d.get("chosen", []).filter(func(id): return BLESSINGS.has(id)).slice(-MOST)
 	if not d.has("given"): d.given = {}

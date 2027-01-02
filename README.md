@@ -48,15 +48,15 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **The pirate** punches with light attacks and fires the off-hand pistol with heavy ones. A thief's two daggers both add to every hit. The forge shows your total attack before and after an upgrade.
 
-**Every tree** can be chopped: oak from level 1, elm 3, redmaple 6 and duskpine 9, then ironpalm 10, sun acacia 13, bloodwood 16 and petrified trees 19 in the desert. Raw fish has to be cooked, on **Tab → Life → Cooking**, with a log for the fire.
+**Every tree** can be chopped: oak from level 1, elm 3, redmaple 6 and duskpine 9, then ironpalm 10, sun acacia 13, bloodwood 16 and petrified trees 19 in the desert, then spirit bamboo 22, camphor 25 and spiritwood 28 in the Jadewood. Raw fish has to be cooked, on **Tab → Life → Cooking**, with a log for the fire.
 
-**Life skills** all follow that ladder: something new at levels 1, 3, 6 and 9 in the Hearthlands, and at 10, 13, 16 and 19 in the Sunscar. **Tab → Life** lists where everything is.
+**Life skills** all follow that ladder: something new at levels 1, 3, 6 and 9 in the Hearthlands, at 10, 13, 16 and 19 in the Sunscar, and at 22, 25 and 28 in the Jadewood. **Tab → Life** lists where everything is.
 
 Each level helps: you work faster, get two or three at once more often, and find **Superior** and **Perfect** logs, ore and plants, which sell for more or work down into 3 and 10 ordinary ones. Nodes you've outgrown gain the most. A node in a golden ring is Superior and gives triple.
 
 **Some things get up.** About 1 in 70 nodes turns into a monster when you take it: an Iron Golem, an Oak Treant, a Tidecrab, a Bloomkin or a Mimic, as strong as the node was hard. It has 3 to 5 layers. Empty its health and it slumps over. Work it with F before it recovers and a layer comes off, smaller and angrier each time. The last one leaves a pile of material, Superior pieces and XP.
 
-**Carpentry and the house.** The south gate of the Hearthlands leads to **Greenhollow**, a meadow where nothing fights you. Saw logs into boards at the carpentry table, mine fieldstone, and press F on the plans by the plot. The house has 13 parts, each needing materials, coins and a Carpentry level, handed in a bit at a time if you like. Then reface its floors, walls, beams and roofs in any of eight woods, and furnish 19 spots. A worktable at home teaches 25% more XP. The house belongs to whoever hosts: friends see it, walk round it and can hand things in, and it stays with the host when they leave.
+**Carpentry and the house.** The south gate of the Hearthlands leads to **Greenhollow**, a meadow where nothing fights you. Saw logs into boards at the carpentry table, mine fieldstone, and press F on the plans by the plot. The house has 13 parts, each needing materials, coins and a Carpentry level, handed in a bit at a time if you like. Then reface its floors, walls, beams and roofs in any of eleven woods, and furnish 19 spots. A worktable at home teaches 25% more XP. The house belongs to whoever hosts: friends see it, walk round it and can hand things in, and it stays with the host when they leave.
 
 **Achievements**, under Tab, pay coins, titles and the odd sticker. Your title shows under your name, starting with your class. Some stickers dress up your nametag instead of adding an effect, and the Stickers and Achievements pages show you yours.
 
@@ -65,6 +65,14 @@ Each level helps: you work faster, get two or three at once more often, and find
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
 
 **Dungeons** are the heart of the game. Each town has a dungeon portal in the middle of it: the Grubtooth Warren in Hearthmere (from level 1) and the Tomb of the Sunken King in Amberwell (from level 10). Press F there and its window opens. Pick one of five tiers, each with higher level monsters, more coins and EXP, slightly better odds and better weapons. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, powder kegs, a puzzle and shielding idols. Traps take a share of your health, whatever you're wearing, and a boulder takes most of it. Falling in a pit doesn't hurt, but you have to jump your way up the broken pillars to get out. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **M** shows the whole floor plan.
+
+**The Jadewood** (from level 20) is a forest so thick that nobody in it has seen the sky. The gate to it is at the east end of the Sunscar. Jadebrook is the town. Jingwei dart about in the bamboo, Wupo throw wind and exploding gourds in Talisman Hollow, the four Sacred Beasts each guard a side of a shrine with hot springs in it, and some of the trees in the Gnarled Weald get up and walk. Standing in a hot spring mends you. Two field bosses: **Jiuwei**, a nine-tailed fox (level 30) in the southeast, and **Dijiang**, a winged tiger with a greatbow (level 31) in the northeast, who beats his wings to throw you back.
+
+**The Hollow Jianmu**, Jadebrook's dungeon, is a climb up the inside of the tree that holds up the sky. Serpents drop from its ceilings, and a Bruiser leaves a cloud of poison where it falls. At the top **Xiangliu** has nine heads in a pool, each with its own health. Fight from the bamboo rafts: a head that bites lies there for a moment, and that's when to hit it. Jump the waves. If you fall in, run for the edge, walk up the wood and jump back on. Everyone out, or everyone down, and the heads grow back.
+
+**Acid Tide.** In the Jadewood, water on top of poison, or the other way about, hurts you 45% more. Dodge at least one of the two.
+
+**Affinities.** Most monsters there shrug off their own element and have another they can't stand: fire for the walking trees, holy for the Black Tortoise, ice for the Azure Dragon. Jingwei and Wupo have no weakness. The bestiary lists them all.
 
 **Stuck?** Press **Unstuck**, on the map or under Settings. After three seconds you're at the last fire you lit, the dungeon's door, or the nearest waystone you know.
 
@@ -216,6 +224,12 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 | How maps are loaded and asked about | `world/world_map.gd` |
 | Moving between maps, saves loading into them | `main.gd` (`travel`), `things/portal.gd` |
 | Amberwell and the desert's landmarks | `world/desert.gd` |
+| Jadebrook, the shrine, the great trees, roofs, lanterns and charms | `world/jade.gd`. Light shafts, steam, snow and hot springs: `world/jade_air.gd` |
+| The canopy | `leaves` in `world/sky.gdshader`, `_ceiling` in `world/jade.gd` |
+| Inside the Jianmu, the pool, the rafts, Xiangliu's necks | `world/jianmu.gd` |
+| How Xiangliu fights | `_conduct`, `PLAN` and `_head` in `actors/mob.gd` |
+| Everything you can find in the Jadewood | `data/jadewood_items.gd` |
+| The look of Jadewood attacks and warnings | `actors/jade_art.gd` |
 | Dungeon furniture | `world/warren.gd`, `world/tomb.gd`, `world/mine.gd`, `world/climb.gd` |
 | Sandstorms | `world/weather.gd` |
 | Showers, falling leaves, fireflies, water glints, bubbles and desert gusts | `world/atmosphere.gd` |
@@ -282,6 +296,7 @@ In **Tab → Bestiary**, use the arrows to rotate a creature and the speed butto
 godot --headless --fixed-fps 60 -- --playtest     plays the game by itself and reports problems (a few minutes)
 godot --headless --fixed-fps 60 -- --playtest --stalls    checks all four counters and shop access in both towns
 godot --headless --fixed-fps 60 -- --playtest --news    checks achievements, nametags, what gets up, Scorchmaw, the second acts and the house
+godot --headless --fixed-fps 60 -- --jadewood     checks the Jadewood, its monsters and bosses, the Jianmu from door to hoard, and what you bring home
 godot --headless res://tests/maps.tscn           checks roads, lake shores, dungeon layers and discovery
 godot --headless res://tests/gem_art.tscn        checks all 165 combinations, cutting and socket selection
 godot --headless --fixed-fps 60 -- --playtest --elements    checks damage, resistance and shared ailment animations
@@ -293,6 +308,6 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling, a dungeon and leaving. Add `--lag` for a poor connection. `tests/crowd.sh path/to/godot` fills a party of eight.
+Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling, a dungeon, all nine of Xiangliu's heads and leaving. Add `--lag` for a poor connection. `tests/crowd.sh path/to/godot` fills a party of eight.
 
 The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, runs both dungeons from door to boss, opens boxes, covers the backpack in stickers, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--field` for loot, blocking, party skills, pits, Unstuck and the drake alone. Add `--dungeons` for dungeons, boxes and stickers alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

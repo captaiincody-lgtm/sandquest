@@ -141,6 +141,7 @@ func _host() -> void:
 	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
 	if main.menu.visible: main.menu.close()
 	await meet("outside")
+	await _nine_heads()
 	await _home_together()
 	await until(func(): return Net.crew.size() == 1, "Bob leaves")
 	await until(func(): return main.hud._party.rows.size() == 1, "HUD removes Bob")
@@ -312,6 +313,7 @@ func _guest() -> void:
 	check(Hero.count("tomb_box") >= 1, "%s: has a box from their own chest" % me)
 	if main.menu.visible: main.menu.close()
 	await meet("outside")
+	await _nine_heads()
 	await _home_together()
 	if me == "bob":
 		await get_tree().create_timer(1.0).timeout
@@ -450,3 +452,32 @@ func _home_together() -> void:
 	var lv: int = Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000
 	await until(func(): return Game.p.life.lumberjacking.exp + Game.p.life.lumberjacking.lv * 100000 >= lv and get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot and n.item == "maple_log") or Hero.count("maple_log") > 0, "and everyone gets a share of the maple", 15)
 	await meet("felled")
+
+## Xiangliu, seen from three rafts at once. Only the host runs it: the others see heads, necks and water.
+func _nine_heads() -> void:
+	if me == "host": Game.travel.emit("jianmu:2", WorldMap.info("jianmu").START, WorldMap.info("jianmu").FACE)
+	await until(func(): return WorldMap.id == "jianmu" and not main.crossing, "goes up the Jianmu", 60)
+	Game.player.invuln = 1e9
+	await until(func(): return Net.allies.values().all(func(a): return a.here), "with everyone", 60)
+	await meet("jianmu")
+	var raft: Array = WorldMap.land.RAFTS[{"host": 8, "ann": 0, "bob": 7}[me]]
+	Game.player.global_position = Vector3(raft[0], 36.4, raft[1])
+	Game.player.reset_physics_interpolation()
+	var heads := func() -> Array: return Game.mobs.filter(func(m): return m.def.has("part") and m.alive())
+	await until(func(): return heads.call().size() == 9 and Game.mobs.any(func(m): return m.id == "xiangliu"), "nine heads and a body", 20)
+	await until(func(): return heads.call().any(func(m): return m.state in ["windup", "strike"]), "one of them strikes", 20)
+	check(Game.world.get_children().any(func(n): return n is Jianmu and n._necks.visible_instance_count > 100), "%s: on the end of a neck" % me)
+	check(Game.player.global_position.y > 35.5, "%s: still on the raft" % me)
+	await meet("heads")
+	if me == "ann": heads.call()[0].damage(1e7, 0, 0, 0, 0)
+	await until(func(): return heads.call().size() == 8, "Ann takes one off", 15)
+	await meet("severed")
+	if me == "bob": heads.call()[0].damage(50.0, 0, 0, 0, 0)
+	await get_tree().create_timer(1.0).timeout
+	if me == "host": for m in heads.call():
+		m.blame(Game.player)
+		m.damage(1e7, 0, 0, 0, 0)
+	await until(func(): return heads.call().is_empty() and Game.delve.did("done"), "and the rest come off", 20)
+	await until(func(): return Game.p.best.get("xiangliu", {}).get("kills", 0) == 1, "it counts for everyone", 15)
+	print("        %s: %s, bag %s" % [me, Game.p.best.get("xiangliu"), Hero.count("serpent_scale")])
+	await meet("quiet")

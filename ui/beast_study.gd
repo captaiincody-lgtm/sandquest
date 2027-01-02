@@ -33,6 +33,7 @@ func _init(id: String) -> void:
 	if spec.has("boss"):
 		actions = ["idle", "move"]
 		for m in spec.boss.near + spec.boss.far: if not actions.has(m): actions.append(m)
+	if actions.size() < 3: actions.append("attack")
 	var group := ButtonGroup.new()
 	var buttons := []
 	for action in actions:
@@ -48,7 +49,8 @@ func _init(id: String) -> void:
 		buttons.append(Kit.grow(b))
 	var stage := Kit.panel(pic, Kit.frame(Kit.DARK, Kit.BRASS, 4, 4))
 	add_child(stage)
-	add_child(Kit.row(buttons, 4))
+	var wide := buttons.size() if buttons.size() < 10 else ceili(buttons.size() / 2.0)
+	for i in range(0, buttons.size(), wide): add_child(Kit.row(buttons.slice(i, i + wide), 4))
 	add_child(Kit.row([left, Kit.grow(phase), rate, right], 5))
 	track.custom_minimum_size.y = 10
 	add_child(track)

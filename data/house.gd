@@ -22,6 +22,7 @@ const PARTS := {
 const WOODS := {
 	"oak_log": {"name": "Oak", "ink": "#c08a58", "level": 1, "coins": 0}, "elm_log": {"name": "Elm", "ink": "#b59a72", "level": 4, "coins": 20000}, "maple_log": {"name": "Redmaple", "ink": "#c96f48", "level": 7, "coins": 50000}, "pine_log": {"name": "Duskpine", "ink": "#7f6a78", "level": 9, "coins": 100000},
 	"ironpalm_log": {"name": "Ironpalm", "ink": "#e0b070", "level": 11, "coins": 200000}, "acacia_log": {"name": "Sun Acacia", "ink": "#f0c460", "level": 14, "coins": 350000}, "bloodwood_log": {"name": "Bloodwood", "ink": "#a83a48", "level": 17, "coins": 600000}, "petrified_log": {"name": "Petrified", "ink": "#c4c0dc", "level": 20, "coins": 1000000},
+	"bamboo_log": {"name": "Spirit Bamboo", "ink": "#b8d06a", "level": 23, "coins": 1500000}, "camphor_log": {"name": "Camphor", "ink": "#f0b0a8", "level": 26, "coins": 2200000}, "spiritwood_log": {"name": "Spiritwood", "ink": "#dfe8ff", "level": 29, "coins": 3200000},
 }
 const SURFACES := {"floor": ["Floors", "floor"], "walls": ["Walls", "walls"], "trim": ["Beams and doors", "frame"], "roof": ["Roofs", "roof"]} ## name, and the part it needs
 const REFACE := 120        ## boards to change one surface

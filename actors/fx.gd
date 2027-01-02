@@ -532,6 +532,15 @@ func warren(chief: Mob, kind: String, seconds: float, at := Vector3.INF, relay :
 	art.radius = chief.def.boss.slam
 	art.impact(at, seconds)
 
+const JadeArt := preload("res://actors/jade_art.gd")
+## The Jadewood's warnings and strikes. `end` is where a thrown gourd comes down.
+func jade(kind: String, at: Vector3, facing: float, radius: float, seconds: float, elem := "", end := Vector3.ZERO, relay := true) -> void:
+	if relay: Net.tell("jade", [kind, at, facing, radius, seconds, elem, end], true)
+	var art := JadeArt.new(kind, elem)
+	art.radius = radius
+	art.rotation.y = facing
+	art.impact(at, seconds, end - at if kind == "gourd" else Vector3.ZERO)
+
 const WormArt := preload("res://actors/worm_art.gd")
 func worm(kind: String, at: Vector3, radius: float, seconds: float, relay := true, facing := 0.0) -> void:
 	if relay: Net.tell("worm", [kind, at, radius, seconds], true)

@@ -207,3 +207,19 @@ Everything here is placeholder, and the scripts that made it are in `tools/place
 - **The house**: built from simple shapes in `things/home.gd`. Boards and shingles are the gray tiles `boards.png` and `shingle.png`, tinted per wood by `House.WOODS`. Furniture is in `Home.piece`.
 - **Nametags**: drawn with plain shapes in `Nametag.paint`, one `trim` each. Their stickers, the encore stickers and all new icons come from `homestead.py`.
 - **Capes**: the Deathless and Eclipse Mantles wear the Buzzard King's Cloak with the frost and midnight dyes.
+
+## New in the Jadewood update
+
+Everything here is placeholder art waiting for a proper pass. Rebuild it with these, then import twice:
+
+- `python3 tools/placeholder_art/jadewood_tiles.py`: 21 tiles and the seven plants.
+- `node tools/placeholder_art/jadewood.js [id…]`: 17 creature sheets. Cell size and pixels per meter are in the table at the bottom of the file. If you change a cell, set `frame` in `data/monsters.gd` to cell divided by density. `creature_motion.tscn` fails if a pose touches the edge of its cell.
+- `python3 tools/placeholder_art/jadewood_icons.py`: icons, the smith Mei Lin, the Jianmu box and 17 stickers.
+
+What to know before painting over it:
+
+- **Xiangliu** is two sheets. `xiangliu` is the coiled body and `xiangliu_head` is one head, used nine times. The necks are a string of beads in `world/jianmu.gd` with the `serpent` tile on them, so a new skin for that tile changes all nine. Heads face eight ways like any creature. Bites need an open mouth in the attack row.
+- **The sky** is a shader (`canopy()` in `world/sky.gdshader`), and below it hang two sheets of leaves, `canopy` and `canopy_high`, with see-through holes. Both tiles need to repeat.
+- **The great trees** are three meshes from `Jade.giant_mesh`. Their bark is `giantbark`.
+- **Armor** is recolored: Jadesilk, Mistwalker, Red Lamellar, Ninescale, Serpent Stalker and Immortal's use existing sheets with hues 19 to 27 in `actors/dye.gdshaderinc`. Give one a folder of its own in `assets/sprites/player/worn/` and point `look` at it.
+- **Attack effects** are geometry in `actors/jade_art.gd`. Keep `mark`, `lane`, `cone` and `ring` at the size they're given, because that's the ground that hurts.

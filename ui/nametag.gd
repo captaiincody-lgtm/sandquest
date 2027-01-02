@@ -55,6 +55,13 @@ static func paint(c: CanvasItem, box: Rect2, p: Dictionary, own: Color, f: Font,
 				c.draw_rect(Rect2(x - 1, a.y - 5, 10, box.size.y + 10), Kit.DARK)
 				c.draw_rect(Rect2(x + 1, a.y - 3, 6, box.size.y + 6), Color("#c9975a"))
 				c.draw_rect(Rect2(x + 1, a.y - 3, 2, box.size.y + 6), Color("#efc98a"))
+		"bamboo":
+			for x in [a.x - 8, z.x - 1]:
+				c.draw_rect(Rect2(x - 1, a.y - 8, 11, box.size.y + 16), Kit.DARK)
+				c.draw_rect(Rect2(x + 1, a.y - 6, 7, box.size.y + 12), Color("#86ba4e"))
+				c.draw_rect(Rect2(x + 2, a.y - 6, 2, box.size.y + 12), Color("#c8e88a"))
+				for k in 3: c.draw_rect(Rect2(x, a.y + k * box.size.y / 2.4, 9, 2), Color("#f0f4b0"))
+			for k in 3: _tri(c, Vector2(z.x + 6, a.y - 4), Vector2(z.x + 9, a.y), Vector2(z.x + 16 + k * 2, a.y - 10 + k * 8 + sin(t * 2 + k)), Color("#6cbc50"))
 		"crown":
 			var m := Vector2(a.x + w / 2, a.y - 1)
 			c.draw_colored_polygon(PackedVector2Array([m + Vector2(-17, 2), m + Vector2(-20, -15), m + Vector2(-9, -7), m + Vector2(0, -19), m + Vector2(9, -7), m + Vector2(20, -15), m + Vector2(17, 2)]), Kit.DARK)
@@ -83,6 +90,11 @@ static func paint(c: CanvasItem, box: Rect2, p: Dictionary, own: Color, f: Font,
 		"wood":
 			for y in [0.33, 0.68]: c.draw_rect(Rect2(a + Vector2(0, box.size.y * y), Vector2(w, 1.5)), back.darkened(0.35))
 			for q in [Vector2(5, 5), Vector2(w - 5, 5), Vector2(5, box.size.y - 5), Vector2(w - 5, box.size.y - 5)]: c.draw_circle(a + q, 2, Color("#d8d4e4"))
+		"charms":
+			for x in [a.x + 9, z.x - 9]:
+				for k in 3: c.draw_rect(Rect2(x - 4, a.y + 6 + k * (box.size.y - 12) / 2.6, 8, 1.6), rim)
+				c.draw_rect(Rect2(x - 0.8, a.y + 4, 1.6, box.size.y - 8), rim)
+				c.draw_rect(Rect2(x - 2 + sin(t * 2), z.y, 4, 7), rim)
 		"ice":
 			for i in int(w / 9) + 1:
 				var long := 6.0 + 5.0 * absf(sin(i * 1.9))

@@ -39,6 +39,7 @@ func _ready() -> void:
 func _grows(x: float, z: float) -> bool:
 	if WorldMap.tile_at(x, z) not in WorldMap.BRUSH.on or WorldMap.near_cave(x, z): return false
 	if Vector2(x, z).distance_to(WorldMap.SMITH) < 5: return false
+	if WorldMap.land.has_method("bare") and WorldMap.land.bare(x, z): return false
 	if (WorldMap.STONES + WorldMap.CHESTS + WorldMap.PORTALS).any(func(q): return Vector2(q.x - x, q.z - z).length() < 3.5): return false
 	var y := WorldMap.height(x, z)
 	return y > WorldMap.WATER + 0.2 and WorldMap.slope(x, z) < 0.6 and WorldMap.path_dist(x, z) > 1.8 and not get_parent().blocked(Vector3(x, y + 0.7, z), 0.6)

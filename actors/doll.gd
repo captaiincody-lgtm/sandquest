@@ -39,7 +39,7 @@ const PLAYER_ANIMS := {
 }
 const MOB_ANIMS := {"idle": ["", 0, 8, 6.0], "move": ["", 8, 10, 16.0], "attack": ["", 18, 9, 0.0], "hurt": ["", 27, 2, 0.0]}
 const NPC_ANIMS := {"idle": ["", 0, 8, 5.0], "work": ["", 8, 12, 12.0]}
-const NPCS := ["blacksmith", "sandsmith"]
+const NPCS := ["blacksmith", "sandsmith", "jadesmith"]
 ## Monsters with a move of their own after the usual columns.
 const DOWN := {"spent": ["", 29, 2, 0.0]}
 const EXTRA_ANIMS := {"ore_golem": DOWN, "treant": DOWN, "tidecrab": DOWN, "bloomkin": DOWN, "mimic": DOWN, "sandgoblin_chieftain": {"drink": ["", 29, 8, 0.0]}}

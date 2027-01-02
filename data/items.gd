@@ -345,14 +345,17 @@ const LISTED := {
 	"nibs": {"name": "Nibs", "tab": "cosmetics", "value": 20000, "desc": "The smallest goblin in the Warren. He has decided you're in charge.", "rarity": "legendary", "pet": {"sheet": "goblin_warrior", "size": 0.5, "hue": 0.0, "call": "Nibs, the littlest goblin"}},
 	"riddlet": {"name": "Riddlet", "tab": "cosmetics", "value": 120000, "desc": "A sphinx kitten. She has one riddle so far, and she's forgotten the answer.", "rarity": "legendary", "pet": {"sheet": "sphinx", "size": 0.27, "hue": 0.0, "call": "Riddlet, a sphinx kitten"}},
 }
-static var ALL: Dictionary = Outfits.with_rares(LISTED.merged(Outfits.items()))
+## Everything written out by hand. The Jadewood has a file of its own.
+static var BASE: Dictionary = LISTED.merged(JadewoodItems.ALL)
+static var ALL: Dictionary = Outfits.with_rares(BASE.merged(Outfits.items()))
 
 const MAX_PLUS := 10
 
 ## How good a potion or meal came out, kept in the same "plus" that weapons use. Rare fish make meals Superior, and a perfect
 ## cook with a rare fish makes them Extravagant.
 ## Logs, ore and plants can turn up Superior or Perfect. They sell for more, and one works down into several ordinary ones.
-const RAW := ["oak_log", "elm_log", "maple_log", "pine_log", "ironpalm_log", "acacia_log", "bloodwood_log", "petrified_log", "copper_ore", "tin_ore", "iron_ore", "silver_ore", "sunsteel_ore", "turquoise", "obsidian_shard", "sunstone", "sageleaf", "redcap", "moonpetal", "starroot", "sunbloom", "ember_aloe", "ghost_orchid", "sun_lotus", "fieldstone"]
+const RAW := ["oak_log", "elm_log", "maple_log", "pine_log", "ironpalm_log", "acacia_log", "bloodwood_log", "petrified_log", "copper_ore", "tin_ore", "iron_ore", "silver_ore", "sunsteel_ore", "turquoise", "obsidian_shard", "sunstone", "sageleaf", "redcap", "moonpetal", "starroot", "sunbloom", "ember_aloe", "ghost_orchid", "sun_lotus", "fieldstone",
+	"bamboo_log", "camphor_log", "spiritwood_log", "raw_jade", "cinnabar", "moonsilver_ore", "lingzhi", "spirit_ginseng", "snow_lotus"]
 const GRADES := ["", "Superior", "Perfect"]
 const WORTH := [1, 3, 10]    ## ordinary ones in each
 const QUALITY := {"brew": ["", "Potent"], "food": ["", "Perfect", "Superior", "Extravagant"]}
@@ -382,6 +385,12 @@ const DYES := {"dye_ember": 1, "dye_frost": 2, "dye_midnight": 3}
 
 ## What going from +n to +(n + 1) costs.
 static func upgrade_cost(n: int, id := "") -> Dictionary:
+	if id and ALL[id].get("tier", 1) > 2:
+		var m := {"raw_jade": 2 + n, "bamboo_log": 1 + n}
+		if n >= 3 and n < 6: m["spirit_plume"] = 2 + n
+		if n >= 6 and n < 8: m["serpent_scale"] = 2 + n
+		if n >= 8: m["spirit_bark"] = 4 + n
+		return {"coins": roundi(4200.0 * pow(n + 1, 1.9)), "mats": m}
 	if id and ALL[id].get("tier", 1) > 1:
 		var m := {"sunsteel_ore": 2 + n, "ironpalm_log": 1 + n}
 		if n >= 3 and n < 6: m["cactus_flesh"] = 3 + n

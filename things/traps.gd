@@ -44,19 +44,23 @@ class Jet extends Gadget:
 	const HALF := 0.85
 	var _fire: MeshInstance3D
 	var _maw: MeshInstance3D
+	var _wet: bool = WorldMap.CAVE.look == "jianmu" ## a serpent's face in the wood, spitting poison
 	func _build() -> void:
 		var b := Shapes.Batch.new()
-		b.add("sandstone", Shapes.box(2.0, 2.6, 0.9), 0, -0.1, -0.2).add("gold", Shapes.box(2.1, 0.2, 1.0), 0, 2.4, -0.2).add("turquoise", Shapes.box(0.36, 0.2, 0.1), -0.45, 1.85, 0.27).add("turquoise", Shapes.box(0.36, 0.2, 0.1), 0.45, 1.85, 0.27).add("darkwood", Shapes.box(1.0, 0.7, 0.12), 0, 0.75, 0.24)
+		if _wet:
+			b.add("heartbark", Shapes.box(2.0, 2.6, 0.9), 0, -0.1, -0.2).add("heartbark", Shapes.blob(0.95, 0.8, 1), 0, 1.15, 0.1).add("moss", Shapes.blob(0.6, 0.6, 0), 0, 2.4, -0.1)
+			for s in [-1, 1]: b.add("glowcapskin", Shapes.blob(0.16, 1, 0), s * 0.42, 1.6, 0.72).add("bone", Shapes.cyl(0.0, 0.09, 0.4, 5), s * 0.32, 0.62, 0.98).add("heartbark", Shapes.cyl(0.18, 0.03, 0.9, 6), s * 0.6, 1.7, 0.1, 0, 0, -s * 0.5)
+		else: b.add("sandstone", Shapes.box(2.0, 2.6, 0.9), 0, -0.1, -0.2).add("gold", Shapes.box(2.1, 0.2, 1.0), 0, 2.4, -0.2).add("turquoise", Shapes.box(0.36, 0.2, 0.1), -0.45, 1.85, 0.27).add("turquoise", Shapes.box(0.36, 0.2, 0.1), 0.45, 1.85, 0.27).add("darkwood", Shapes.box(1.0, 0.7, 0.12), 0, 0.75, 0.24)
 		body.add_child(_model(b))
 		var e := Shapes.Batch.new().add("ember", Shapes.box(0.86, 0.56, 0.12), 0, 0.82, 0.27)
-		_maw = _model(e)
+		_maw = _model(e, {"ember": Fx.flat(Color("#d8ff8a"))} if _wet else {})
 		body.add_child(_maw)
 		var f := Shapes.Batch.new()
 		var n := int(spec.reach / 0.9)
 		for i in n: for s in [-1, 0, 1]:
 			var z: float = 0.5 + i * 0.9
 			f.add("ember", Shapes.cyl(0.3 + 0.1 * (i % 2), 0.03, 1.0 + 0.35 * ((i + s) % 2), 6), s * (0.22 + 0.36 * i / n), 0.35 + 0.1 * (i % 3), z, i * 1.3, 1.15, s * 0.2)
-		_fire = _model(f)
+		_fire = _model(f, {"ember": Fx.flat(Color("#9fe85a"))} if _wet else {})
 		body.add_child(_fire)
 		Game.world.pillar(position.x, position.z, 0.8, position.y - 1, position.y + 2.5)
 	func _physics_process(_delta: float) -> void:
@@ -74,11 +78,11 @@ class Jet extends Gadget:
 		_maw.visible = on or t > spec.beat[0] - 0.8
 		if near > 34: return
 		var ahead := Combat.dir(rotation.y)
-		if _maw.visible and not on and randf() < 0.4: Game.fx.burst(position + Vector3.UP * 1.1 + ahead * 0.6, ["#ff8a2e"], 1, {"speed": 0.6, "up": 1.5, "size": 0.1, "life": 0.4, "grav": -1.0})
+		if _maw.visible and not on and randf() < 0.4: Game.fx.burst(position + Vector3.UP * 1.1 + ahead * 0.6, ["#9fe85a" if _wet else "#ff8a2e"], 1, {"speed": 0.6, "up": 1.5, "size": 0.1, "life": 0.4, "grav": -1.0})
 		if not on: return
 		_fire.scale = Vector3(1.0, 0.92 + 0.12 * sin(Game.time * 31), minf(1.0, t * 5.0) * (0.97 + 0.03 * sin(Game.time * 23)))
-		if randf() < 0.7: Game.fx.burst(position + Vector3.UP * 0.9 + ahead * randf_range(0.6, spec.reach), ["#ffc84a", "#ff8a2e", "#fff2b0"], 1, {"speed": 0.8, "up": 2.2, "size": 0.13, "life": 0.5, "grav": -2.0})
-		if p.dead <= 0 and p.act.get("type") != "roll" and _over(p.global_position): Delve.sting(0.3, position, "fire")
+		if randf() < 0.7: Game.fx.burst(position + Vector3.UP * 0.9 + ahead * randf_range(0.6, spec.reach), (["#9fe85a", "#d8ff8a", "#4fae5a"] if _wet else ["#ffc84a", "#ff8a2e", "#fff2b0"]), 1, {"speed": 0.8, "up": 2.2, "size": 0.13, "life": 0.5, "grav": -2.0})
+		if p.dead <= 0 and p.act.get("type") != "roll" and _over(p.global_position): Delve.sting(0.3, position, "poison" if _wet else "fire")
 		if Net.guest() or t > 0.4 or Engine.get_physics_frames() % 6: return
 		for m in Game.mobs: if m.alive() and _over(m.global_position) and Game.time - m._singed > 1.5:
 			m._singed = Game.time
@@ -98,8 +102,8 @@ class Boulder extends Gadget:
 		_a = Vector3(spec.from[0], 0, spec.from[1])
 		_b = Vector3(spec.to[0], 0, spec.to[1])
 		var s := Shapes.Batch.new()
-		s.add("sandstone" if _tomb() else "rock", Shapes.blob(spec.size, 1.0, 1))
-		for i in 9: s.add("paving" if _tomb() else "caverock", Shapes.blob(0.36, 0.8, 0), cos(i * 2.4) * spec.size * 0.82, sin(i * 1.7) * spec.size * 0.8, sin(i * 2.4) * spec.size * 0.5)
+		s.add("sandstone" if _tomb() else "heartbark" if WorldMap.CAVE.look == "jianmu" else "rock", Shapes.blob(spec.size, 1.0, 1))
+		for i in 9: s.add("paving" if _tomb() else "moss" if WorldMap.CAVE.look == "jianmu" else "caverock", Shapes.blob(0.36, 0.8, 0), cos(i * 2.4) * spec.size * 0.82, sin(i * 1.7) * spec.size * 0.8, sin(i * 2.4) * spec.size * 0.5)
 		for i in ceili(_a.distance_to(_b) / (spec.every * spec.speed)) + 1:
 			var m := _model(s)
 			m.top_level = true

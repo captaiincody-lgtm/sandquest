@@ -3,6 +3,8 @@ class_name Shot extends Node3D
 const LOOKS := {
 	"arrow": [Vector3(0.07, 0.07, 0.9), "#ffe7b8", "#fff2cf"], "bolt": [Vector3(0.34, 0.34, 0.34), "#7cc4ff", "#7cc4ff"], "spark": [Vector3(0.22, 0.22, 0.22), "#e2a6ff", "#e2a6ff"],
 	"star": [Vector3(0.3, 0.05, 0.3), "#cfd8e8", "#a9b8e0"], "holy": [Vector3(0.34, 0.34, 0.34), "#fff0a8", "#fff0a8"], "lance": [Vector3(0.1, 0.1, 1.0), "#8fe9ff", "#c8f8ff"], "cluster": [Vector3(0.3, 0.3, 0.3), "#3b3f4a", "#ff9a3d"], "bomb": [Vector3(0.4, 0.4, 0.4), "#2a2c36", "#ff5a3a"],
+	"wave": [Vector3(0.44, 0.44, 0.44), "#5fb8ff", "#bfe8ff"], "gale": [Vector3(0.9, 0.06, 0.3), "#c8fff0", "#e4fff4"], "stone": [Vector3(0.6, 0.6, 0.6), "#a8885a", "#e8c078"], "void": [Vector3(0.5, 0.5, 0.5), "#8a4ae0", "#c89aff"], "venom": [Vector3(0.46, 0.46, 0.46), "#8fe04a", "#d8ff9a"],
+	"gust": [Vector3(0.1, 0.1, 1.2), "#e4fff4", "#c8ffe8"], "tide": [Vector3(0.1, 0.1, 1.0), "#5fb8ff", "#bfe8ff"], "foxfire": [Vector3(0.62, 0.62, 0.62), "#7fd0ff", "#e0faff"],
 	"bullet": [Vector3(0.13, 0.13, 0.34), "#ffd98a", "#c9c2bb"], "fire": [Vector3(0.5, 0.5, 0.5), "#ff8a2e", "#ffc84a"], "knife": [Vector3(0.08, 0.05, 0.55), "#eaf2f5", "#b79ad6"], "needle": [Vector3(0.05, 0.05, 0.6), "#f4ffd0", "#cfe89a"], "ball": [Vector3(0.5, 0.5, 0.5), "#3b3f4a", "#8a8078"],
 }
 var v := Vector3.ZERO
@@ -80,7 +82,7 @@ static func fire(kind: String, from: Vector3, angle: float, o: Dictionary) -> vo
 		s._exit_speed = s.v.length()
 	s._model = model(kind,s._style)
 	s._model.scale = Vector3.ONE * s.fat
-	s._spin = kind in ["fire", "bolt", "spark", "ball", "holy", "cluster", "bomb"]
+	s._spin = kind in ["fire", "bolt", "spark", "ball", "holy", "cluster", "bomb", "wave", "stone", "void", "venom", "foxfire"]
 	s.add_child(s._model)
 	s.position = from
 	s.rotation.y = angle
@@ -265,6 +267,18 @@ static func model(kind: String, style := "") -> MeshInstance3D:
 	elif kind == "star":
 		for i in 4: b.add("metal", Shapes.cyl(0.075, 0, 0.26, 3), 0, 0, 0, i * PI / 2, PI / 2)
 		b.add("slate", Shapes.box(0.12, 0.05, 0.12), 0, -0.025)
+	elif kind == "gale": # a blade of wind, flat and curved
+		for i in 7:
+			var a := (i - 3) * 0.34
+			b.add("core" if i % 2 else "flame", Shapes.cyl(0.02, 0.1 - absf(i - 3) * 0.022, 0.5, 3), sin(a) * 0.85, 0, cos(a) * 0.55 - 0.55, a, PI / 2)
+		m.mesh = b.mesh({"core": Fx.flat(Color.WHITE), "flame": Fx.flat(Color("#a8f0d8"))})
+	elif kind in ["gust", "tide"]:
+		var c := Color(LOOKS[kind][1])
+		b.add("core", Shapes.cyl(0.05, 0.05, 1.1, 5), 0, 0, -0.6, 0, PI / 2).add("flame", Shapes.cyl(0.19, 0, 0.5, 4), 0, 0, 0.4, 0, PI / 2)
+		for i in 3: b.add("flame", Shapes.cyl(0.14, 0.02, 0.3, 4), 0, 0, -0.55 + i * 0.2, i * 2.0, -PI / 2)
+		m.mesh = b.mesh({"core": Fx.flat(c.lightened(0.6)), "flame": Fx.flat(c)})
+	elif kind == "stone":
+		b.add("rock", Shapes.blob(0.36, 0.9, 0)).add("moss", Shapes.blob(0.2, 0.8, 0), 0.18, 0.16)
 	elif kind == "lance":
 		b.add("core", Shapes.cyl(0.09, 0, 0.75, 5), 0, 0, 0.1, 0, PI / 2).add("flame", Shapes.cyl(0.09, 0.02, 0.4, 5), 0, 0, 0.1, 0, -PI / 2)
 		m.mesh = b.mesh({"core": Fx.flat(Color("#c8f8ff")), "flame": Fx.flat(Color("#5fc8f0"))})

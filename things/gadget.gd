@@ -61,6 +61,10 @@ class Gate extends Gadget:
 		if _tomb():
 			b.add("sandstone", Shapes.box(w * 2, 4.8, 0.5), 0, -0.1).add("gold", Shapes.box(w * 2, 0.2, 0.56), 0, 0.7).add("gold", Shapes.box(w * 2, 0.2, 0.56), 0, 3.6)
 			b.add("turquoise", Shapes.cyl(0.85, 0.85, 0.6, 14), 0, 2.2, -0.3, 0, PI / 2).add("gold", Shapes.cyl(0.55, 0.55, 0.7, 14), 0, 2.2, -0.35, 0, PI / 2)
+		elif WorldMap.CAVE.look == "jianmu": # red doors with a charm across the middle
+			b.add("lacquer", Shapes.box(w * 2, 4.8, 0.4), 0, -0.1).add("gold", Shapes.box(0.12, 4.7, 0.5), 0, 0)
+			for y in [0.9, 1.9, 2.9, 3.9]: for x in 6: b.add("gold", Shapes.blob(0.11, 0.8, 0), (x - 2.5) * w * 0.31, y, 0.22).add("gold", Shapes.blob(0.11, 0.8, 0), (x - 2.5) * w * 0.31, y, -0.22)
+			for s in [-1, 1]: b.add("paper", Shapes.box(0.7, 2.0, 0.06), 0, 1.4, s * 0.3).add("jade", Shapes.cyl(0.3, 0.3, 0.1, 10), 0, 3.6, s * 0.3, 0, PI / 2)
 		else:
 			var n := int(w * 2 / 0.55)
 			for i in n + 1:

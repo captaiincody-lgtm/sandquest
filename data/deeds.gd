@@ -6,7 +6,9 @@ const GROUPS := {"hunt": "Hunting", "boss": "Bosses", "delve": "Dungeons", "life
 const GOBLINS := ["goblin_rogue", "goblin_warrior", "goblin_tank", "goblin_ranger"]
 const SANDGOBLINS := ["sandgoblin_rogue", "sandgoblin_ranger", "sandgoblin_tank", "sandgoblin_mage"]
 const RISEN := ["ore_golem", "treant", "tidecrab", "bloomkin", "mimic"]
-const FIELD := ["alpha_wolf", "cinder_drake", "sphinx", "scorchmaw"]
+const FIELD := ["alpha_wolf", "cinder_drake", "sphinx", "scorchmaw", "nine_tails", "dijiang"]
+const BEASTS := ["white_tiger", "azure_dragon", "vermilion_bird", "black_tortoise"]
+const SERPENTS := ["tengshe", "jiangshi_bruiser", "jiangshi_archer", "jiangshi_caster", "aqua_centipede"]
 const ALL := {
 	"slimes": {"group": "hunt", "name": "Jelly Roll", "desc": "Defeat 100 slimes", "of": ["kills", ["slime"]], "n": 100, "title": "Slimebane", "coins": 500},
 	"rats": {"group": "hunt", "name": "Pest Control", "desc": "Defeat 100 giant rats", "of": ["kills", ["giant_rat"]], "n": 100, "title": "Ratcatcher", "coins": 1000},
@@ -19,6 +21,12 @@ const ALL := {
 	"worms": {"group": "hunt", "name": "Can of Worms", "desc": "Defeat 75 sand worms", "of": ["kills", ["sand_worm"]], "n": 75, "title": "Sandwalker", "coins": 15000},
 	"beetles": {"group": "hunt", "name": "Gold Bug", "desc": "Defeat 75 golden beetles", "of": ["kills", ["golden_beetle"]], "n": 75, "title": "Gilded", "coins": 20000},
 	"sandgoblins": {"group": "hunt", "name": "Dune Patrol", "desc": "Defeat 300 sand goblins of any kind", "of": ["kills", SANDGOBLINS], "n": 300, "title": "Scourge of the Tomb", "coins": 30000},
+	"jingweis": {"group": "hunt", "name": "Wing and a Prayer", "desc": "Defeat 75 Jingwei", "of": ["kills", ["jingwei"]], "n": 75, "title": "Pebble Collector", "coins": 60000},
+	"witches": {"group": "hunt", "name": "Out of Your Gourd", "desc": "Defeat 75 Wupo", "of": ["kills", ["wupo"]], "n": 75, "title": "Hexproof", "coins": 70000},
+	"beasts": {"group": "hunt", "name": "Compass Points", "desc": "Defeat all four Sacred Beasts", "of": ["each", BEASTS], "n": 4, "title": "Fifth Guardian", "coins": 100000},
+	"beasts_100": {"group": "hunt", "name": "Beast Mode", "desc": "Defeat 100 Sacred Beasts", "of": ["kills", BEASTS], "n": 100, "title": "Beast Whisperer", "coins": 200000},
+	"shuyaos": {"group": "hunt", "name": "Root Cause", "desc": "Defeat 75 Shuyao", "of": ["kills", ["shuyao"]], "n": 75, "title": "Barking Mad", "coins": 120000},
+	"serpents": {"group": "hunt", "name": "Hiss Story", "desc": "Defeat 300 monsters of the Jianmu", "of": ["kills", SERPENTS], "n": 300, "title": "Snake Charmer", "coins": 150000},
 	"risen": {"group": "hunt", "name": "It Was Alive", "desc": "Defeat something that got up while you were gathering", "of": ["kills", RISEN], "n": 1, "coins": 2000},
 	"risen_25": {"group": "hunt", "name": "Nature's Complaint Department", "desc": "Defeat 25 of them", "of": ["kills", RISEN], "n": 25, "title": "Golem Breaker", "coins": 30000, "sticker": "touch_wood"},
 	"superior": {"group": "hunt", "name": "Only the Finest", "desc": "Defeat 10 Superior monsters", "of": ["superior"], "n": 10, "title": "Connoisseur", "coins": 15000},
@@ -28,19 +36,27 @@ const ALL := {
 	"drake": {"group": "boss", "name": "Too Hot to Handle", "desc": "Defeat the Cinder Drake", "of": ["kills", ["cinder_drake"]], "n": 1, "title": "Drakeslayer", "coins": 30000},
 	"sphinx": {"group": "boss", "name": "The Answer Is No", "desc": "Defeat the Sphinx", "of": ["kills", ["sphinx"]], "n": 1, "title": "Riddle Me Not", "coins": 20000},
 	"scorchmaw": {"group": "boss", "name": "Horns of the Dilemma", "desc": "Defeat Scorchmaw", "of": ["kills", ["scorchmaw"]], "n": 1, "title": "Furnace Diver", "coins": 40000},
-	"field": {"group": "boss", "name": "Grand Tour", "desc": "Defeat every field boss", "of": ["each", FIELD], "n": 4, "title": "World Warden", "coins": 80000, "sticker": "starstruck"},
+	"fox": {"group": "boss", "name": "Nine Lives? No, Tails", "desc": "Defeat Jiuwei, the Nine-Tailed", "of": ["kills", ["nine_tails"]], "n": 1, "title": "Outfoxer", "coins": 120000},
+	"dijiang": {"group": "boss", "name": "Bow Down", "desc": "Defeat Dijiang", "of": ["kills", ["dijiang"]], "n": 1, "title": "Windbreaker", "coins": 130000},
+	"field": {"group": "boss", "name": "Grand Tour", "desc": "Defeat every field boss", "of": ["each", FIELD], "n": 6, "title": "World Warden", "coins": 80000, "sticker": "starstruck"},
 	"field_10": {"group": "boss", "name": "Season Ticket", "desc": "Defeat field bosses 50 times", "of": ["kills", FIELD], "n": 50, "title": "Giant Killer", "coins": 150000},
 	"chieftain": {"group": "boss", "name": "Uncrowned", "desc": "Defeat the Goblin Chieftain", "of": ["kills", ["goblin_chieftain"]], "n": 1, "title": "Kingmaker", "coins": 5000},
 	"warlord": {"group": "boss", "name": "Last Call", "desc": "Defeat the Sand Goblin Chieftain", "of": ["kills", ["sandgoblin_chieftain"]], "n": 1, "title": "Warlord's End", "coins": 25000},
+	"xiangliu": {"group": "boss", "name": "Heads Will Roll", "desc": "Defeat Xiangliu, every head of it", "of": ["kills", ["xiangliu"]], "n": 1, "title": "Nine Heads Ahead", "coins": 100000},
+	"heads": {"group": "boss", "name": "Quit While You're a Head", "desc": "Cut off 99 of Xiangliu's heads", "of": ["kills", ["xiangliu_head"]], "n": 99, "title": "Headhunter", "coins": 300000},
+	"gonggong": {"group": "boss", "name": "Turning of the Tide", "desc": "Defeat Gonggong, the flood god", "of": ["kills", ["gonggong"]], "n": 1, "title": "Skymender", "coins": 600000},
 	"deathless": {"group": "boss", "name": "Dead Again", "desc": "Defeat Grubtooth the Deathless", "of": ["kills", ["deathless_chieftain"]], "n": 1, "title": "Gravekeeper", "coins": 100000},
 	"sunken": {"group": "boss", "name": "Long Live Nobody", "desc": "Defeat the Sunken King", "of": ["kills", ["sunken_king"]], "n": 1, "title": "Kingbreaker", "coins": 250000},
-	"encore_10": {"group": "boss", "name": "Encore! Encore!", "desc": "Defeat the bosses behind the last boss 10 times", "of": ["kills", ["deathless_chieftain", "sunken_king"]], "n": 10, "title": "Unkillable", "coins": 500000, "sticker": "living_color"},
+	"encore_10": {"group": "boss", "name": "Encore! Encore!", "desc": "Defeat the bosses behind the last boss 10 times", "of": ["kills", ["deathless_chieftain", "sunken_king", "gonggong"]], "n": 10, "title": "Unkillable", "coins": 500000, "sticker": "living_color"},
 	"warren": {"group": "delve", "name": "Mind Your Head", "desc": "Clear the Grubtooth Warren", "of": ["clears", "warren", 1], "n": 1, "coins": 3000},
 	"warren_5": {"group": "delve", "name": "Warren Peace", "desc": "Clear the Grubtooth Warren on Tier V", "of": ["clears", "warren", 5], "n": 1, "title": "Tunnel Master", "coins": 40000},
 	"warren_25": {"group": "delve", "name": "Frequent Burrower", "desc": "Clear the Grubtooth Warren 25 times", "of": ["clears", "warren", 1], "n": 25, "title": "Honorary Goblin", "coins": 50000, "sticker": "slime_time"},
 	"tomb": {"group": "delve", "name": "Grave Mistake", "desc": "Clear the Tomb of the Sunken King", "of": ["clears", "tomb", 1], "n": 1, "coins": 20000},
 	"tomb_5": {"group": "delve", "name": "Dust to Dust", "desc": "Clear the Tomb of the Sunken King on Tier V", "of": ["clears", "tomb", 5], "n": 1, "title": "Tomb Raider, Allegedly", "coins": 120000},
 	"tomb_25": {"group": "delve", "name": "Rent Is Due", "desc": "Clear the Tomb of the Sunken King 25 times", "of": ["clears", "tomb", 1], "n": 25, "title": "Honorary Mummy", "coins": 150000, "sticker": "unrolled"},
+	"jianmu": {"group": "delve", "name": "Barking Up the Right Tree", "desc": "Clear the Hollow Jianmu", "of": ["clears", "jianmu", 1], "n": 1, "coins": 80000},
+	"jianmu_5": {"group": "delve", "name": "Top of the Tree", "desc": "Clear the Hollow Jianmu on Tier V", "of": ["clears", "jianmu", 5], "n": 1, "title": "Branch Manager", "coins": 400000},
+	"jianmu_25": {"group": "delve", "name": "Turned Over a New Leaf", "desc": "Clear the Hollow Jianmu 25 times", "of": ["clears", "jianmu", 1], "n": 25, "title": "Honorary Serpent", "coins": 500000, "sticker": "bamboozled"},
 	"course": {"group": "delve", "name": "Watch Your Step", "desc": "Finish the pyramid course", "of": ["clears", "course", 0], "n": 1, "coins": 10000},
 	"course_25": {"group": "delve", "name": "Light on Your Feet", "desc": "Finish the pyramid course 25 times", "of": ["clears", "course", 0], "n": 25, "title": "Untouchable", "coins": 80000},
 	"lumberjacking": {"group": "life", "name": "Timber", "desc": "Reach Lumberjacking 15", "of": ["life", "lumberjacking"], "n": 15, "title": "Lumberjack", "coins": 15000},

@@ -6,9 +6,9 @@ const SIZE := 320
 const HALF := 160
 const WATER := -1.2
 
-const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd", "homestead": "res://world/maps/homestead.gd"}
+const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd", "homestead": "res://world/maps/homestead.gd", "jadewood": "res://world/maps/jadewood.gd"}
 ## Places that are made afresh each time you step in. KIND says what sort: a "dungeon" with tiers and a boss, a "mine" or a "course".
-const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd", "mine": "res://world/dungeons/mine.gd", "course": "res://world/dungeons/course.gd"}
+const DUNGEONS := {"warren": "res://world/dungeons/warren.gd", "tomb": "res://world/dungeons/tomb.gd", "mine": "res://world/dungeons/mine.gd", "course": "res://world/dungeons/course.gd", "jianmu": "res://world/dungeons/jianmu.gd"}
 ## The dungeon tier you're in, 1 to 5, or 0 anywhere else. A trip to one is written "warren:3".
 static var tier := 0
 static func place(trip: String) -> String: return trip.get_slice(":", 0)
@@ -39,7 +39,7 @@ static func doorstep(dungeon: String) -> Vector2:
 	return Vector2(q.x, q.z) + Vector2(sin(q.turn), cos(q.turn)) * 4.5
 
 ## Where each map sits on the world map, in cards.
-const PLACES := {"hearthlands": Vector2(0, 0), "sunscar": Vector2(1, 0), "homestead": Vector2(0, 1)}
+const PLACES := {"hearthlands": Vector2(0, 0), "sunscar": Vector2(1, 0), "homestead": Vector2(0, 1), "jadewood": Vector2(2, 0)}
 
 static var id := ""
 static var land: GDScript
@@ -66,7 +66,7 @@ static var BRUSH := {}
 static var SKY := {}
 static var STORMS := false
 
-const TILES := ["grass", "meadow", "forest", "dirt", "path", "sand", "redsand", "gravel", "rock", "redrock", "moss", "deepwood", "cave", "caverock", "dune", "paving", "sandstone", "tombfloor", "tombwall"]
+const TILES := ["grass", "meadow", "forest", "dirt", "path", "sand", "redsand", "gravel", "rock", "redrock", "moss", "deepwood", "cave", "caverock", "dune", "paving", "sandstone", "tombfloor", "tombwall", "jadegrass", "jademoss", "flagstone", "heartwood", "heartbark"]
 
 static var _h := PackedFloat32Array()
 static var _t := PackedByteArray()
@@ -182,7 +182,7 @@ static func floor_level(x: float, z: float) -> float:
 	var y: float = CAVE.floor
 	for r in CAVE.rooms:
 		var d := _room(r, x, z)
-		if d < 0: return r[4]
+		if d < 0: return r[4] - _bowl(x, z)
 		if d < best:
 			best = d
 			y = r[4]
@@ -194,6 +194,11 @@ static func floor_level(x: float, z: float) -> float:
 		var b := Vector2(h[1][0], h[1][1])
 		y = lerpf(h[2], h[3], clampf((Vector2(x, z) - a).dot(b - a) / a.distance_squared_to(b), 0, 1))
 	return y
+## "bowl" sinks the middle of a room: [x, z, radius of the bottom, radius where the slope starts, depth].
+static func _bowl(x: float, z: float) -> float:
+	if not CAVE.has("bowl"): return 0.0
+	var b: Array = CAVE.bowl
+	return b[4] * (1.0 - clampf(inverse_lerp(b[2], b[3], Vector2(x - b[0], z - b[1]).length()), 0, 1))
 static func ceiling(x: float, z: float) -> float:
 	if CAVE.square:
 		for r in CAVE.rooms: if _room(r, x, z) < 0.6: return r[4] + r[3]

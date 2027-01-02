@@ -2,6 +2,7 @@ class_name Smith extends Thing
 ## A blacksmith. Upgrades weapons, sells armor, buys loot. Which one you meet is set by the map's SMITH_ID.
 const WHO := {
 	"brannoc": {"name": "Brannoc", "sprite": "blacksmith", "upgrade": "I don't sell blades. I make yours worth keeping.", "armor": "Leather for the careful, iron for the stubborn.", "sell": "Let me see what you dragged in."},
+	"meilin": {"name": "Mei Lin", "sprite": "jadesmith", "upgrade": "Jade listens before it bends. Steel could learn from it.", "armor": "Silk for the quick, lacquer for the stubborn. Try not to bleed on either.", "sell": "Hm. The forest let you keep this?"},
 	"zahra": {"name": "Zahra", "sprite": "sandsmith", "upgrade": "Sunsteel wants a patient hand. Lucky you, I have two.", "armor": "It will not keep you cool. It will keep you.", "sell": "Shake the sand out first."},
 }
 ## The smith on this map.

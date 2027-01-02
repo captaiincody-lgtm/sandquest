@@ -781,7 +781,7 @@ func _materials(id: String) -> Array:
 	for recipe in Life.RECIPES:
 		if recipe.mats.has(id):
 			rows.append(Kit.row([Kit.icon(recipe.out, 28), Kit.label(Items.ALL[recipe.out].name, 20), Kit.gap(), Kit.label("%d per batch" % recipe.mats[id], 20, Kit.JADE)]))
-	for kind in [["training_sword", "Weapon"], ["dynasty_khopesh", "Level 10 weapon"]]:
+	for kind in [["training_sword", "Weapon"], ["dynasty_khopesh", "Level 10 weapon"], ["jade_jian", "Level 24 weapon"]]:
 		var ranks := range(Items.MAX_PLUS).filter(func(rank): return Items.upgrade_cost(rank, kind[0]).mats.has(id))
 		if ranks.is_empty(): continue
 		var low: int = ranks.front() + 1
@@ -1744,7 +1744,7 @@ func _amount(n: int) -> void:
 func _uses(id: String) -> String:
 	var uses := []
 	for rank in Items.MAX_PLUS:
-		if Items.upgrade_cost(rank).mats.has(id) or Items.upgrade_cost(rank, "dynasty_khopesh").mats.has(id):
+		if Items.upgrade_cost(rank).mats.has(id) or Items.upgrade_cost(rank, "dynasty_khopesh").mats.has(id) or Items.upgrade_cost(rank, "jade_jian").mats.has(id):
 			uses.append("weapon upgrades")
 			break
 	if Gems.is_cut(id): return "Set it in a weapon or armor."

@@ -43,6 +43,23 @@ const SETS := {
 	"highpriest": {"type": "light", "name": "High Priest's", "level": 12, "rarity": "legendary", "def": 72, "hp": 390, "atk": 64, "value": 450000, "from": "tomb", "look": "sunsteel", "hue": 15,
 		"names": ["Headdress", "Vestments", "Kilt", "Sandals", "Bracers"], "bonus": {3: {"resRegen": 6}, 5: {"atkPct": 11, "resPct": 20}},
 		"says": ["It has outlived four religions.", "Linen, gold thread, and a great deal of confidence.", "Ceremonial. The ceremony was mostly fire.", "He floated, so they never wore out.", "The inscription says to keep your hands raised."]},
+	# The Jadewood
+	"jadesilk": {"type": "light", "name": "Jadesilk", "level": 20, "rarity": "rare", "def": 84, "hp": 480, "atk": 62, "value": 620000, "sold": "meilin", "look": "sunsteel", "hue": 19,
+		"names": ["Hairband", "Robe", "Trousers", "Slippers", "Sleeves"]},
+	"mistwalker": {"type": "medium", "name": "Mistwalker", "level": 20, "rarity": "rare", "def": 112, "hp": 620, "atk": 50, "value": 620000, "sold": "meilin", "look": "leather", "hue": 20,
+		"names": ["Bamboo Hat", "Jacket", "Leggings", "Boots", "Wraps"]},
+	"redlamellar": {"type": "heavy", "name": "Red Lamellar", "level": 20, "rarity": "rare", "def": 150, "hp": 780, "atk": 38, "value": 620000, "sold": "meilin", "look": "iron", "hue": 21,
+		"names": ["Helm", "Cuirass", "Tassets", "Boots", "Gauntlets"]},
+	# The Hollow Jianmu
+	"ninescale": {"type": "heavy", "name": "Ninescale", "level": 24, "rarity": "legendary", "def": 215, "hp": 1250, "atk": 74, "value": 2200000, "from": "jianmu", "look": "sunsteel", "hue": 22,
+		"names": ["Helm", "Scale", "Tassets", "Treads", "Claws"], "bonus": {3: {"defPct": 12}, 5: {"hpPct": 16, "atkPct": 8}},
+		"says": ["Nine pairs of eyes went into this. None were consulted.", "It was shed, polished, and never once apologized for.", "They bend the way a river bends.", "Quiet on stone. Silent in water.", "They close by themselves. Mind your sleeves."]},
+	"serpentstalker": {"type": "medium", "name": "Serpent Stalker", "level": 24, "rarity": "legendary", "def": 160, "hp": 1000, "atk": 96, "value": 2200000, "from": "jianmu", "look": "leather", "hue": 23,
+		"names": ["Hood", "Coat", "Leggings", "Striders", "Grips"], "bonus": {3: {"crit": 9, "critDmg": 16}, 5: {"atkPct": 12, "speed": 7}},
+		"says": ["Tastes the air for you.", "Scaled on the outside, smug on the inside.", "For hanging from ceilings, mostly.", "You arrive before your footsteps do.", "Everything you hold stays held."]},
+	"immortal": {"type": "light", "name": "Immortal's", "level": 24, "rarity": "legendary", "def": 120, "hp": 780, "atk": 118, "value": 2200000, "from": "jianmu", "look": "sunsteel", "hue": 24,
+		"names": ["Hairpin", "Robe", "Sash", "Cloud Shoes", "Sleeves"], "bonus": {3: {"resRegen": 10}, 5: {"atkPct": 13, "resPct": 24}},
+		"says": ["He left it here when he went up. He said he'd be back.", "No seams. People have looked.", "It ties itself, if you're patient. He was.", "They don't touch the floor. Neither do you, quite.", "Long enough to hide a peach in. There is a peach in it."]},
 }
 const SHARE := {"head": 0.22, "chest": 0.36, "legs": 0.26, "feet": 0.07, "gloves": 0.09}
 ## What each look calls its five pieces.
@@ -124,6 +141,19 @@ const RARES := {
 	"bastion_helm": {"own": "heavy", "light": "Bastion Hood", "medium": "Bastion Cap"},
 	"suncaller_mantle": {"own": "light", "medium": "Suncaller's Coat", "heavy": "Suncaller's Plate"},
 	"colossus_gauntlets": {"own": "heavy", "light": "Colossus Wraps", "medium": "Colossus Gloves"},
+	"wupo_mantle": {"own": "light", "medium": "Coat of the Forest Witch", "heavy": "Plate of the Forest Witch"},
+	"white_tiger_gauntlets": {"own": "heavy", "light": "Wraps of the White Tiger", "medium": "Gloves of the White Tiger"},
+	"azure_scale_plate": {"own": "heavy", "light": "Azure Scale Robe", "medium": "Azure Scale Coat"},
+	"phoenix_crown": {"own": "light", "medium": "Vermilion Mask", "heavy": "Vermilion Helm"},
+	"xuanwu_greaves": {"own": "heavy", "light": "Skirts of the North", "medium": "Leggings of the North"},
+	"rootwalker_sabatons": {"own": "heavy", "light": "Rootwalker Slippers", "medium": "Rootwalker Boots"},
+	"cloudserpent_boots": {"own": "medium", "light": "Cloudserpent Slippers", "heavy": "Cloudserpent Sabatons"},
+	"bruiser_greaves": {"own": "heavy", "light": "Bruiser's Skirts", "medium": "Bruiser's Leggings"},
+	"stiffbone_gauntlets": {"own": "heavy", "light": "Stiffbone Wraps", "medium": "Stiffbone Gloves"},
+	"hundred_pace_grips": {"own": "medium", "light": "Hundred-Pace Wraps", "heavy": "Hundred-Pace Gauntlets"},
+	"ghostscript_robe": {"own": "light", "medium": "Ghostscript Coat", "heavy": "Ghostscript Plate"},
+	"millipede_greaves": {"own": "medium", "light": "Thousand-League Skirts", "heavy": "Thousand-League Greaves"},
+	"xiangliu_crown": {"own": "heavy", "light": "Circlet of Xiangliu", "medium": "Mask of Xiangliu"},
 }
 ## How much of a heavy piece's defense and health the lighter types keep. What they give up comes back as attack.
 const BULK := {"heavy": [1.0, 1.0], "medium": [0.74, 0.8], "light": [0.55, 0.62]}
@@ -158,7 +188,7 @@ static func with_rares(all: Dictionary) -> Dictionary:
 			d.name = RARES[id][type]
 			d.armor = type
 			d.stats = s
-			d.look = id
+			d.look = base.get("look", id) # the forest's rares borrow older pieces' art until they have their own
 			d.hue = TINT[type]
 			all[id + "_" + type] = d
 		if not base.stats.has("def") or own != "heavy": _flavor(base.stats, own, far)

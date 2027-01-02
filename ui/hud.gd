@@ -156,20 +156,21 @@ func _world_labels() -> void:
 		if m.dormant(): continue
 		if WorldMap.inside(m.global_position) != WorldMap.inside(pp): continue
 		if Combat.flat_dist(m.global_position, pp) > (30.0 if fight else 24.0): continue
-		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow + m.air))
+		var s: Variant = screen(m.get_global_transform_interpolated().origin + Vector3.UP * (1.75 * m.def.size * m.grow * (0.62 if m.def.has("part") else 1.0) + m.air))
 		if s == null: continue
 		var d: int = m.def.level - Game.p.level
-		_txt("Lv%d %s" % [m.def.level, m.def.name], s, 19, Color("#ffd23d") if m.superior else (Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE)), HORIZONTAL_ALIGNMENT_CENTER)
+		if not m.def.has("part"): _txt("Lv%d %s" % [m.def.level, m.def.name], s, 19, Color("#ffd23d") if m.superior else (Kit.BAD if d > 1 else (Kit.DIM if d < -2 else Color.WHITE)), HORIZONTAL_ALIGNMENT_CENTER)
 		if Game.player.sneaking and m.noticing > 0.02: # how close it is to spotting you
 			var q := Rect2((s + Vector2(-20, -30)).round(), Vector2(40, 7))
 			draw_rect(q.grow(2), Kit.DARK)
 			draw_rect(Rect2(q.position, Vector2(roundf(40 * m.noticing), 7)), Color("#ffe08a").lerp(Color("#ff4a3c"), m.noticing))
 			_txt("?", s + Vector2(0, -34), 22, Color("#ffe08a").lerp(Color("#ff4a3c"), m.noticing), HORIZONTAL_ALIGNMENT_CENTER)
 		if fight:
-			var r := Rect2((s + Vector2(-29, 5)).round(), Vector2(58, 5))
+			var wide := 104 if m.def.has("part") else 58 # a head of Xiangliu is worth a bigger bar
+			var r := Rect2((s + Vector2(-wide / 2, 5)).round(), Vector2(wide, 7 if wide > 58 else 5))
 			draw_rect(r.grow(2), Kit.DARK)
 			draw_rect(r, Color("#5a3440"))
-			draw_rect(Rect2(r.position, Vector2(roundf(58 * clampf(m.hp / m.def.hp, 0, 1)), 5)), Color("#e5533f"))
+			draw_rect(Rect2(r.position, Vector2(roundf(wide * clampf(m.hp / m.def.hp, 0, 1)), r.size.y)), Color("#e5533f"))
 			_combat.enemy(self, m, r.position + Vector2(29, 10))
 			if m.def.has("layers"): # a pip for each layer that still has to come off
 				for i in m.def.layers:
@@ -310,6 +311,13 @@ func _boss_bar(m: Mob) -> void:
 	_txt("Lv. %d  %s, %s" % [m.def.level, m.def.name, m.def.boss.title], Vector2(size.x / 2, 36), 26, Color("#ffcf9a"), HORIZONTAL_ALIGNMENT_CENTER)
 	_bar(r, float(m.hp) / m.def.hp, Color("#c23b32"), "")
 	_combat.enemy(self, m, r.position + Vector2(260, 6 + r.size.y), true)
+	if m.def.has("heads"): # one pip a head, in the order they sit round the ring
+		for i in m.def.heads:
+			var h: Array = Game.mobs.filter(func(q): return q.alive() and q.zone.get("head", -1) == i)
+			var pip := Rect2(r.position + Vector2(260 - m.def.heads * 15 + i * 30, r.size.y + 6), Vector2(26, 9))
+			draw_rect(pip.grow(2), Kit.DARK)
+			draw_rect(pip, Kit.BG3)
+			if h: draw_rect(Rect2(pip.position, Vector2(roundf(26 * clampf(h[0].hp / h[0].def.hp, 0, 1)), 9)), Color("#4fd0a0"))
 
 func _vitals() -> void:
 	var p := Game.p

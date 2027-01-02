@@ -33,12 +33,16 @@ const INK := {
 	"grass":"#a7b765", "meadow":"#c1cd70", "forest":"#668e54", "deepwood":"#396657",
 	"dirt":"#b89957", "path":"#e3be75", "redsand":"#cf8047", "dune":"#e7b35e",
 	"rock":"#857663", "redrock":"#9c4936", "sand":"#f1d486", "gravel":"#aea084",
-	"moss":"#949a6a", "paving":"#f1c77e", "sandstone":"#bf743d"
+	"moss":"#949a6a", "paving":"#f1c77e", "sandstone":"#bf743d",
+	"jadegrass":"#3f8f62", "jademoss":"#2c6658", "flagstone":"#c8d0b0"
 }
+static func X_(px: int) -> float: return px - HALF + 0.5
 const SIZE := WorldMap.SIZE
 const HALF := WorldMap.HALF
 # Small relief symbols. A space leaves the underlying map visible.
 const PINE := ["   1   ","  131  ","  132  "," 14321 ","  321  "," 14321 ","1433221","  11   "]
+const CANE := [" 4  4 "," 34 3 ","13 43 ","3 13 1"," 1 31 "," 3  1 "," 1  3 "]
+const PAGODA := ["   4   ","  343  "," 33433 ","  222  "," 34443 ","1333331"," 11111 "," 1 4 1 "]
 const RIDGE := ["     1     ","    141    ","   14421   ","   43221   ","  1432221  "," 143132221 ","14331212221","  11  1111 "]
 const DUNE := ["    444   ","  443224  ","4433222244","   11112  "]
 const CACTUS := ["  13   ","  13 1 ","1 13 3 ","3 1322 ","2213   ","  13   "," 1122  "]
@@ -109,6 +113,9 @@ static func _draw_map() -> Texture2D:
 			var roll := rng.randf()
 			if tile in ["forest","deepwood"] and roll < .85:
 				_stamp(img,u,v,PINE,[Color("#234538"),Color("#33634d"),Color("#72a954"),Color("#b7ce69")])
+			elif tile in ["jadegrass","jademoss"] and roll < .62:
+				if tile == "jadegrass" and WorldMap.noise(X_(u)*.05+9, X_(v)*.05) > .52: _stamp(img,u,v,CANE,[Color("#1f5a3c"),Color("#3f8a3c"),Color("#7fc050"),Color("#c8ee7c")])
+				else: _stamp(img,u,v,PINE,[Color("#153c34"),Color("#22554a"),Color("#3f9a68"),Color("#8fe08a")])
 			elif tile in ["rock","redrock","gravel"] and roll < .49:
 				_stamp(img,u,v,RIDGE,[Color("#593f37"),Color("#895037") if desert else Color("#776563"),Color("#c59966"),Color("#ffe5aa")])
 			elif tile in ["dune","redsand"] and roll < .17:
@@ -119,8 +126,17 @@ static func _draw_map() -> Texture2D:
 				img.fill_rect(Rect2i(u,v,3,1),Color("#82964d"))
 				img.set_pixel(u+1,v-1,Color("#ebe68a"))
 	var houses := [Vector2i(-77,2),Vector2i(-71,21),Vector2i(-84,28),Vector2i(-98,24)] if desert else [Vector2i(11,-9),Vector2i(17,8),Vector2i(-13,13),Vector2i(-6,19)]
+	if WorldMap.id == "jadewood": houses = []
 	for p in houses:
 		_stamp(img,p.x+HALF,p.y+HALF,DOME if desert else HOUSE,[Color("#503537"),Color("#275768"),Color("#419d99") if desert else Color("#bd4932"),Color("#ffda91")])
+	if WorldMap.id == "jadewood":
+		for p in [Vector2i(-84,-15),Vector2i(-66,16),Vector2i(-83,27),Vector2i(-104,19),Vector2i(66,36),Vector2i(-32,-133),Vector2i(32,131),Vector2i(10,9)]:
+			_stamp(img,p.x+HALF,p.y+HALF,PAGODA,[Color("#3a1c2c"),Color("#c0302c"),Color("#2fae86"),Color("#ffe0a0")])
+		var tree := Vector2i(info(WorldMap.id).TREE) + Vector2i.ONE * HALF
+		for y in range(-17,18):
+			for x in range(-17,18):
+				var far := sqrt(x*x+y*y)
+				if far < 17: img.set_pixelv(tree+Vector2i(x,y), Color("#3a2530") if far > 15.4 else (Color("#a8714a") if int(far*1.1)%3 else Color("#7a4e36")))
 	# Ink the pyramid from its outer terraces, concealing the halls below.
 	if desert:
 		var m := info(WorldMap.id)
@@ -145,7 +161,7 @@ static func _draw_map() -> Texture2D:
 
 ## A dungeon's plan: floors, lighter the higher they are, with the drops left black.
 static func _draw_dungeon() -> Texture2D:
-	var tomb: bool = WorldMap.CAVE.look == "tomb"
+	var tomb: bool = WorldMap.CAVE.look in ["tomb", "jianmu"]
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
 	var info_ := info(WorldMap.id)
 	for z in range(-HALF, HALF):
@@ -154,11 +170,12 @@ static func _draw_dungeon() -> Texture2D:
 			var Z := z + 0.5
 			var c := Color("#2a2339") if not tomb else Color("#33241c")
 			if (x + z) % 7 == 0: c = c.lightened(0.07)
-			var open: bool = WorldMap.roofed(X, Z) or (tomb and maxf(absf(X - info_.TOP.x), absf(Z - info_.TOP.y)) < 21)
+			var open: bool = WorldMap.roofed(X, Z) or (info_.has("TOP") and maxf(absf(X - info_.TOP.x), absf(Z - info_.TOP.y)) < 21)
 			if open:
 				var h := WorldMap.height(X, Z)
-				c = (Color("#d9a868") if tomb else Color("#a98a78")).lightened(clampf((h - 1.0) * 0.022, 0, 0.35))
-				if info_.PITS.any(func(q): return absf(X - q[0]) < q[2] and absf(Z - q[1]) < q[3]) and h < 2.0: c = Color("#0e0b16")
+				c = (Color("#d9a868") if tomb else Color("#a98a78")).lightened(clampf((h - 1.0) * (0.011 if info_.has("POOL") else 0.022), 0, 0.35))
+				if info_.PITS.any(func(q): return absf(X - q[0]) < q[2] and absf(Z - q[1]) < q[3]) and h < WorldMap.CAVE.get("dark", 2.0): c = Color("#0e0b16")
+				elif info_.has("POOL") and Vector2(X - info_.POOL.x, Z - info_.POOL.z).length() < 24: c = Color("#8fbf5a") if info_.RAFTS.any(func(q): return Vector2(X - q[0], Z - q[1]).length() < q[2]) else Color("#2f9a8a")
 				elif WorldMap.slope(X, Z) > 0.35: c = c.darkened(0.25 if x % 2 else 0.1)
 			elif WorldMap.roofed(X - 1, Z) or WorldMap.roofed(X + 1, Z) or WorldMap.roofed(X, Z - 1) or WorldMap.roofed(X, Z + 1): c = Color("#ffdc93")
 			img.set_pixel(x + HALF, z + HALF, c)

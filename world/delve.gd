@@ -105,7 +105,7 @@ func fill() -> void:
 	slain = 0
 	for i in info.MOBS.size():
 		var q: Array = info.MOBS[i]
-		if q[4].has("key") and did(q[4].key) or q[4].has("boss") and did("done"): # taking over from a host who left
+		if q[4].has("key") and did(q[4].key) or (q[4].has("boss") or q[4].has("head")) and did("done"): # taking over from a host who left
 			slain += 1
 			continue
 		horde[q[0]] = horde.get(q[0], 0) + 1
@@ -260,11 +260,25 @@ func _wipe() -> void:
 	_guards = []
 	for m: Mob in Game.mobs.duplicate():
 		if m.zone.has("called") or m.zone.has("called_up"): _dismiss(m)
+		elif m.def.has("heads"): _regrow(m)
 		elif (m.zone.has("boss") or m.zone.has("encore")) and m.hp < m.def.hp:
 			m.place()
 			m.reset_physics_interpolation()
 			for g in gadgets: g.restore()
 			put("rage", false)
+## Xiangliu gets its heads back.
+func _regrow(body: Mob) -> void:
+	var had := 0
+	for m: Mob in Game.mobs.duplicate(): if m.zone.has("head"):
+		had += int(m.alive())
+		_dismiss(m)
+	var back := 0
+	for i in info.MOBS.size(): if info.MOBS[i][4].has("head"):
+		Mob.spawn(info.MOBS[i][1], berth(i))
+		back += 1
+	slain -= back - had
+	horde[body.zone.room] += back - had
+	body.place()
 func _dismiss(m: Variant) -> void:
 	if not is_instance_valid(m) or not m.alive(): return
 	Game.mobs.erase(m)

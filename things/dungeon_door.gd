@@ -33,9 +33,10 @@ func _portal() -> void:
 	_ring = Node3D.new()
 	var b := Shapes.Batch.new()
 	var goblins: bool = data.to == "warren"
-	var stone := "ruin" if goblins else "sandstone"
+	var jade: bool = data.to == "jianmu"
+	var stone := "ruin" if goblins else "jade" if jade else "sandstone"
 	# three round steps
-	for i in 3: b.add("paving" if not goblins else "brick", Shapes.cyl(4.3 - i * 0.55, 4.2 - i * 0.55, 0.2, 20), 0, -0.1 + i * 0.2)
+	for i in 3: b.add("flagstone" if jade else "paving" if not goblins else "brick", Shapes.cyl(4.3 - i * 0.55, 4.2 - i * 0.55, 0.2, 20), 0, -0.1 + i * 0.2)
 	for i in 12: b.add("gold" if not goblins else "bone", Shapes.box(0.26, 0.05, 0.7), sin(i * TAU / 12) * 3.55, 0.3, cos(i * TAU / 12) * 3.55, i * TAU / 12)
 	# the ring, block by block
 	for i in 18:
@@ -48,10 +49,14 @@ func _portal() -> void:
 		if goblins: # horns, torches and teeth
 			b.add("bone", Shapes.cyl(0.42, 0.26, 1.3, 7), s * 2.0, 5.5, 0, 0, 0, -s * 0.9).add("bone", Shapes.cyl(0.26, 0.02, 1.5, 7), s * 3.0, 6.15, 0, 0, 0, -s * 0.15)
 			for k in 3: b.add("bone", Shapes.cyl(0.0, 0.13, 0.5, 5), s * (0.45 + k * 0.5), 5.05 - k * k * 0.14, 0.1)
+		elif jade: # a dragon either side, and lanterns
+			for k in 6: b.add("giantbark" if k % 2 else "lacquer", Shapes.blob(0.34 - k * 0.03, 0.9, 1), s * (1.0 + k * 0.42), 6.25 - k * k * 0.05 + 0.12 * (k % 2), 0.1)
+			Jade.lantern(b, s * 3.9, 2.5, 1.5, 1.2)
 		else: # wings either side of a sun
 			for k in 4: b.add("gold" if k % 2 == 0 else "turquoise", Shapes.box(1.9 - k * 0.32, 0.2, 0.2), s * (1.5 - k * 0.12), 6.5 - k * 0.24, 0.1, 0, 0, s * 0.16)
-		b.add("darkwood" if goblins else "sandstone", Shapes.cyl(0.14, 0.1, 2.3, 7), s * 3.9, 0, 1.5).add("gold", Shapes.cyl(0.16, 0.32, 0.3, 8), s * 3.9, 2.2, 1.5)
+		b.add("darkwood" if goblins else "lacquer" if jade else "sandstone", Shapes.cyl(0.14, 0.1, 2.3, 7), s * 3.9, 0, 1.5).add("gold", Shapes.cyl(0.16, 0.32, 0.3, 8), s * 3.9, 2.2, 1.5)
 	if goblins: b.add("bone", Shapes.blob(0.62, 0.95, 1), 0, 6.1, 0.15).add("deepwood", Shapes.blob(0.16, 1, 0), -0.22, 6.05, 0.68).add("deepwood", Shapes.blob(0.16, 1, 0), 0.22, 6.05, 0.68)
+	elif jade: Jade.roof(b, 0, 6.5, 0, 4.4, 2.6, 1.5, 0, 0.6)
 	else: b.add("gold", Shapes.cyl(0.75, 0.75, 0.3, 18), 0, 6.55, -0.05, 0, PI / 2).add("turquoise", Shapes.cyl(0.42, 0.42, 0.4, 14), 0, 6.55, -0.1, 0, PI / 2)
 	add_child(b.node())
 	Game.world.harden(_moved(b))

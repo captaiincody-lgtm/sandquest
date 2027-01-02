@@ -5,6 +5,7 @@ const SPAN := 26.0
 const DRIFT := 100
 const DROPS := 300
 const LEAVES := [Color("#f1ad46"), Color("#b3cb58"), Color("#f27739"), Color("#ffdc76")]
+const BLOSSOM := [Color("#ffb0d0"), Color("#8fd45c"), Color("#ffe0ec"), Color("#4fa86a")]
 var _seeds := PackedVector3Array()
 var _count := 0
 var _elapsed := 0.0
@@ -58,6 +59,7 @@ func sample(center: Vector3, t: float, rain: float, storm: float, dive: float) -
 	multimesh.visible_instance_count = 0
 	if WorldMap.roofed(center.x,center.z): return
 	var desert := WorldMap.id in ["sunscar", "tomb"]
+	var jade := WorldMap.id == "jadewood"
 	var low: bool = Settings.at("foliage") == 0
 	var density := .5 if low else 1.0
 	var wet := 0.0 if desert or dive > .05 else rain
@@ -109,13 +111,13 @@ func sample(center: Vector3, t: float, rain: float, storm: float, dive: float) -
 			_put(at,Vector3(.58,.042,.055)*gust,Color("#ffe1a1"))
 		else:
 			var tile := WorldMap.tile_at(x,z)
-			if tile in ["forest","deepwood"] and i%3 != 0:
+			if tile in ["forest","deepwood","jadegrass","jademoss","flagstone"] and i%3 != 0:
 				var fall := fposmod(s.y*6.0-t*.82,6.0)
 				at.y += fall
 				var size := edge*smoothstep(0,.55,fall)*(1.0-smoothstep(5.4,6.0,fall))
-				_put(at,Vector3(.19,.045+.075*absf(sin(phase*3)),.1)*maxf(.001,size),LEAVES[i%4],sin(phase*2.7)*1.2)
-			elif tile in ["meadow","deepwood","forest","moss"]:
+				_put(at,Vector3(.19,.045+.075*absf(sin(phase*3)),.1)*maxf(.001,size),(BLOSSOM if jade else LEAVES)[i%4],sin(phase*2.7)*1.2)
+			elif tile in ["meadow","deepwood","forest","moss","jadegrass","jademoss"]:
 				at.y += .75+.55*sin(phase*1.45)+s.y*.45
 				var glow := edge*(.62+.38*sin(phase*3))*(1.0-rain)
-				if glow > .25: _put(at,Vector3.ONE*.092*glow,Color("#fff391"))
+				if glow > .25: _put(at,Vector3.ONE*(.12 if jade else .092)*glow,Color("#b8ffb0") if jade and i%2 else Color("#fff391"))
 	multimesh.visible_instance_count = _count

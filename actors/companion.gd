@@ -57,4 +57,5 @@ func _physics_process(delta: float) -> void:
 			_joy = randf_range(4.0, 11.0)
 			_up = 4.2
 	doll.play("move" if _v.length() > 0.35 else "idle", -1, clampf(_v.length() / 5.0, 0.6, 1.8) if _v.length() > 0.35 else 1.0)
+	if q.has("fly"): doll.position.y = q.fly + 0.12 * sin(Game.time * 2.6)
 	doll.tick(delta, facing, ground)

@@ -29,7 +29,7 @@ func refresh() -> void:
 	env.fog_light_color = fog
 	env.fog_depth_begin = lerpf(lerpf(lerpf(view * lerpf(.28,.17,wet), 5.0, dust), 12.0, inside), 2.0, dive)
 	env.fog_depth_end = lerpf(lerpf(lerpf(view * (1.0-.2*wet), 31.0, dust), 46.0, inside), 26.0, dive)
-	w.sun.light_energy = lerpf(lerpf(0.62-.31*wet, 0.3, dust), 0.0, inside) * (1.0 - dive * 0.45)
+	w.sun.light_energy = lerpf(lerpf(WorldMap.SKY.get("light", 0.62)-.31*wet, 0.3, dust), 0.0, inside) * (1.0 - dive * 0.45)
 	env.ambient_light_energy = lerpf(0.42, 0.34, dive * 0.7)
 	env.ambient_light_color = Color(WorldMap.SKY.ambient).lerp(Color("#b9d1ea"),wet).lerp(Color("#f0b878"), dust).lerp(Color(c.ambient), inside).lerp(Color("#7fd0dc"), dive)
 	w.sky.set_shader_parameter("veil", raw(fog))

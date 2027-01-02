@@ -14,6 +14,7 @@ const ELIXIR := 0.02    ## one permanent stat, any of them
 const TABLE := {
 	"warren": {"treasure": [["gold_tooth", 0.10], ["stolen_regalia", 0.035], ["grubtooth_idol", 0.01]], "pet": ["nibs", 0.012], "stickers": [["boom_town", 0.02], ["chief_of_everything", 0.012], ["warren_royalty", 0.006]]},
 	"tomb": {"treasure": [["funeral_mask", 0.10], ["star_lapis", 0.035], ["heart_of_the_king", 0.01]], "pet": ["riddlet", 0.012], "stickers": [["plague_of_shinies", 0.02], ["weighed_and_found_awesome", 0.012], ["eternal_sunrise", 0.006]]},
+	"jianmu": {"treasure": [["imperial_seal", 0.10], ["dragon_pearl", 0.035], ["tear_of_nuwa", 0.01]], "pet": ["noodle", 0.012], "stickers": [["many_happy_returns", 0.02], ["koi_to_the_city", 0.012], ["mandate_of_heaven", 0.006]]},
 }
 
 ## What gets up after the last boss of the highest tier, and what it alone can give you. It also rolls the dungeon's own chest again,
@@ -21,8 +22,9 @@ const TABLE := {
 const ENCORE := {
 	"warren": {"boss": "deathless_chieftain", "pet": ["mortimer", 0.05], "stickers": [["over_my_dead_body", 0.10], ["ghostlight", 0.05]]},
 	"tomb": {"boss": "sunken_king", "pet": ["kinglet", 0.05], "stickers": [["royally_late", 0.10], ["total_eclipse", 0.05]]},
+	"jianmu": {"boss": "gonggong", "pet": ["puddle", 0.05], "stickers": [["high_tide", 0.10], ["sky_is_falling", 0.05]]},
 }
-const ENCORES := ["deathless_chieftain", "sunken_king"]
+const ENCORES := ["deathless_chieftain", "sunken_king", "gonggong"]
 const ENCORE_LUCK := 25.0  ## for its own rare drops: 1 in 20, and 1 in 100
 const ENCORE_CHEST := 2.5  ## and for everything the chest can hold
 static func encore(boss: String) -> void:

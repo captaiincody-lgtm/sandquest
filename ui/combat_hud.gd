@@ -92,7 +92,7 @@ func statuses(h, p, now: float, party_size: int) -> void:
 		if w >= 2 and id != "shield": h.draw_rect(Rect2(r.position+Vector2(28+w,23),Vector2(2,3)),Kit.INK)
 
 func buff_rect(i: int, height: float) -> Rect2:
-	return Rect2(14+50*(i%7),height-65-72*(i/7),44,44)
+	return Rect2(14+41*(i%9),height-65-72*(i/9),40,44)
 
 func supplies(h, buffs: Dictionary, now: float) -> void:
 	var i := 0
@@ -105,7 +105,7 @@ func supplies(h, buffs: Dictionary, now: float) -> void:
 		h.draw_rect(r.grow(-2),Kit.BG2)
 		h.draw_rect(r.grow(-3),c.darkened(.34),false,2)
 		var offset := roundi(1.5*sin(now*3+i))
-		h._icon(b.id,Rect2(r.position+Vector2(6,6+offset),Vector2(32,32)))
+		h._icon(b.id,Rect2(r.position+Vector2(4,6+offset),Vector2(32,32)))
 		if b.plus:
 			h.draw_rect(Rect2(r.position+Vector2(33,1),Vector2(10,10)),Kit.DARK)
 			h.draw_rect(Rect2(r.position+Vector2(34,5),Vector2(8,2)),Kit.HOT)

@@ -198,13 +198,17 @@ func _show_senses(delta: float) -> void:
 func alive() -> bool: return _dead <= 0 and hp > 0
 ## In a fight, as opposed to wandering about.
 func fighting() -> bool: return alive() and not state in ["idle", "walk", "home"]
+## These draw their attacks with Fx.jade, in the color of the element behind them.
+const FOREST := ["jingwei", "wupo", "white_tiger", "azure_dragon", "vermilion_bird", "black_tortoise", "shuyao", "nine_tails", "dijiang", "tengshe", "jiangshi_bruiser", "jiangshi_archer", "jiangshi_caster", "aqua_centipede", "xiangliu", "xiangliu_head", "gonggong"]
+## Boss moves that stand still and let something else do the traveling.
+const CASTS := ["foxfire", "blizzard", "stormfall", "geysers", "greatshot"]
 const WORMS := ["sand_worm", "scorchmaw"]
 const SPITS := ["ripple", "furrow", "embers", "breath", "meteors"] ## what a worm puts its head out for
 ## Underground, where nothing can reach it.
 func buried() -> bool:
 	if mirrored: return _flags & 1 != 0
 	return def.has("burrow") and stun <= 0 and not (_move in SPITS and state == "windup") and state in ["walk", "chase", "home", "windup"]
-func hittable() -> bool: return alive() and not buried() and state != "spent"
+func hittable() -> bool: return alive() and not buried() and state != "spent" and not def.has("heads") and not (def.has("ceiling") and air > 2.6)
 ## Pretending to be scenery.
 func dormant() -> bool:
 	if mirrored: return _flags & 2 != 0
@@ -257,7 +261,11 @@ func place() -> void:
 	_gone = 0.0
 	_alerted = -9.0
 	var spot := Vector3(zone.x, WorldMap.height(zone.x, zone.z), zone.z)
-	for n in 12:
+	var fixed: bool = def.has("heads") or def.has("part")
+	if fixed:
+		collision_mask = 0
+		if def.has("part"): spot.y = _rim() + 0.3
+	for n in 0 if fixed else 12:
 		var q: Variant = Game.world.free_spot(zone.x, zone.z, zone.r, 0.7)
 		if q == null: continue
 		spot = q
@@ -295,7 +303,8 @@ func place() -> void:
 	_next_art = 2.0
 	_flip = 0.0
 	_move = ""
-	air = def.get("fly", 0.0)
+	air = def.get("fly", def.get("ceiling", 0.0))
+	_ready_at = 0.0
 	doll.flip = 0.0
 	doll.size = _scale()
 	velocity = Vector3.ZERO
@@ -343,6 +352,11 @@ func damage(n: int, a: float, knock: float, add_stun: float, add_slow: float, ma
 	# mid-attack they brace, so light hits no longer shove them off target
 	_push += Combat.dir(a) * knock * 1.8 * (1 - def.get("weight", 0.0)) * (0.25 if state in ["windup", "strike"] else 1.0)
 	if def.has("boss"): add_stun *= 0.25
+	if def.has("part"): # the other eight would notice
+		for m in Game.mobs: if m.def.has("part") and m.unaware(): m.join()
+		stun = maxf(stun, add_stun * 0.2)
+		if hp <= 0: _die()
+		return
 	slow = maxf(slow, add_slow)
 	if state == "drink": add_stun = 0.0
 	if add_stun > 0:
@@ -527,6 +541,8 @@ func _die() -> void:
 	doll.clear_marks()
 	_dead = 0.001
 	var at := global_position
+	if def.has("mist"): _leave_mist(at)
+	if def.has("part"): _severed(at)
 	doll.play("hurt", 0)
 	Game.fx.motes(at + Vector3.UP * air, Color(def.color), girth())
 	Game.fx.burst(at + Vector3.UP * 0.6, [def.color, "#ffffff"], 22, {"speed": 5.0, "up": 5.0})
@@ -548,6 +564,7 @@ func _die() -> void:
 static func spoils(kind: String, at: Vector3, was_superior := false, helped := true, close := true, node := "") -> void: Net.speak("", at, _spoils.bind(kind, at, was_superior, helped, close, node))
 static func _spoils(id: String, at: Vector3, was_superior: bool, helped: bool, close: bool, node := "") -> void:
 	if helped: Hero.record_kill(id, was_superior)
+	if Monsters.ALL[id].has("heads") and Game.player: at = Game.player.global_position # the rest of it is at the bottom of a pool
 	var def := Monsters.of(id, was_superior) if not node else Monsters.risen(node)
 	var xp := roundi(def.exp * (1.0 + Game.stats.exp / 100.0))
 	Game.pop(at + Vector3.UP * 2, "+%d EXP" % xp, Color("#bfa6ff"), 0.85)
@@ -594,6 +611,10 @@ static func _drops(id: String, at: Vector3, was_superior: bool, node := "") -> v
 			got.call(r[0], 1)
 			Sfx.play("rare")
 			Game.banner.emit(Items.ALL[r[0]].name, "A rare treasure hits the ground", Items.color(r[0]))
+	if def.has("pet") and randf() < def.pet[1] * luck * times:
+		got.call(def.pet[0], 1)
+		Sfx.play("rare")
+		Game.banner.emit(Items.ALL[def.pet[0]].name, "Somebody small has decided to come with you", Items.color(def.pet[0]))
 	for chance in Gems.BOSS if def.has("boss") else [Gems.MOB * times]: Gems.find(chance, at)
 	if not def.has("boss"):
 		for item in Treasure.roll(luck * times):
@@ -616,14 +637,14 @@ func _return() -> void:
 const RECOVERY := 0.35
 
 static func windup_seconds(spec: Dictionary, move: String) -> float:
-	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7, "leap": 0.75, "volley": 0.6, "gust": 0.7, "ripple": 0.8, "barrel": 0.7, "vanish": 0.4, "rain": 0.9, "rally": 0.6, "ward": 0.6, "cleave": 0.95, "rush": 1.0, "howl": 1.35, "moonfall": 0.7, "breath": 1.1, "embers": 0.85, "buffet": 0.75, "meteors": 0.9, "furrow": 0.7}.get(move, spec.windup)
+	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7, "leap": 0.75, "volley": 0.6, "gust": 0.7, "ripple": 0.8, "barrel": 0.7, "vanish": 0.4, "rain": 0.9, "rally": 0.6, "ward": 0.6, "cleave": 0.95, "rush": 1.0, "howl": 1.35, "moonfall": 0.7, "breath": 1.1, "embers": 0.85, "buffet": 0.75, "meteors": 0.9, "furrow": 0.7, "gourd": 0.8, "lash": 0.95, "jet": 0.9, "foxfire": 1.0, "blizzard": 0.9, "stormfall": 0.9, "geysers": 0.9, "greatshot": 1.3}.get(move, spec.windup)
 
 static func strike_seconds(spec: Dictionary, move: String) -> float:
 	if move in ["charge", "pounce", "whirl", "gaze", "leap", "barrel"]: return {"leap": 0.55, "barrel": 0.75, "charge": 0.5, "pounce": 0.55, "whirl": 1.4, "gaze": 0.3}[move]
 	if move == "rush": return 0.5
 	if move == "breath": return BREATH * 3
 	if move == "embers": return 0.3
-	if move in ["cleave", "howl", "moonfall", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward", "buffet", "meteors", "furrow"]: return 0.25
+	if move in ["cleave", "howl", "moonfall", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward", "buffet", "meteors", "furrow", "gourd", "lash", "jet"] + CASTS: return 0.25
 	if spec.has("burrow"): return 0.3
 	return 0.26 if spec.has("lunge") else 0.16
 
@@ -632,7 +653,7 @@ static func recovery_seconds(spec: Dictionary) -> float: return spec.burrow.up i
 
 func _pick_move(far: float) -> bool:
 	var p := foe
-	if far > 5.5 * maxf(1, grow * 0.75) and far < 13 and _sees(p):
+	if far > 5.5 * maxf(1, grow * 0.75) and far < def.boss.get("reach", 13.0) and _sees(p):
 		_move = def.boss.far[_fars % def.boss.far.size()]
 		_fars += 1
 	elif far < def.reach * grow + 1.2:
@@ -640,21 +661,24 @@ func _pick_move(far: float) -> bool:
 		_moves += 1
 	else: return false
 	_t = windup_seconds(def, _move) * (0.75 if hp < def.hp * 0.33 else 1.0)
-	if _move == "slam" and form not in ["sphinx","goblin_chieftain"]: Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
+	if _move == "slam" and id in FOREST: Game.fx.jade("mark", global_position, 0.0, def.boss.slam, _t, element())
+	elif _move == "slam" and form not in ["sphinx","goblin_chieftain"]: Game.fx.arc(global_position + Vector3.UP * 0.2, 0, def.boss.slam, 360, Color("#ff4a3c"), _t, 0.05)
 	if _move == "pounce":
 		_mark = p.global_position
 		var duration := _t + strike_seconds(def, _move)
 		if form == "alpha_wolf": Game.fx.alpha("pounce", _mark, 0.0, def.boss.slam * .75, duration)
 		elif form == "sphinx": Game.fx.sphinx("pounce", _mark, 0.0, def.boss.slam * .75, duration)
+		elif id in FOREST: Game.fx.jade("mark", _mark, 0.0, def.boss.slam * .75, duration, element())
 		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
 	if def.has("burrow") and _move == "swing": Game.fx.worm("ambush", global_position, def.burrow.radius, _t)
-	if _move in ["breath", "buffet"]: Game.fx.arc(global_position + Vector3.UP * 0.2, facing, AREA[_move], 115 if _move == "breath" else 92, Color("#ff4a3c") if _move == "breath" else Color("#ffe0a0"), _t, 0.05)
+	if id in FOREST and _move in ["breath", "buffet", "greatshot"]: Game.fx.jade("lane" if _move == "greatshot" else "cone", global_position, facing, AREA[_move], _t, element())
+	elif _move in ["breath", "buffet"]: Game.fx.arc(global_position + Vector3.UP * 0.2, facing, AREA[_move], 115 if _move == "breath" else 92, Color("#ff4a3c") if _move == "breath" else Color("#ffe0a0"), _t, 0.05)
 	if form == "goblin_chieftain": Game.fx.warren(self, _move, _t)
 	if form == "sandgoblin_chieftain": Game.fx.warlord(self, _move, _t)
 	if form == "sphinx" and _move != "pounce":
 		Game.fx.sphinx(_move, global_position, facing, def.boss.slam, _t)
-	if (form == "alpha_wolf" and _move == "swing") or _move in ["cleave", "rush", "howl"]:
+	if id not in FOREST and ((form == "alpha_wolf" and _move == "swing") or _move in ["cleave", "rush", "howl"]):
 		Game.fx.alpha(_move, global_position, facing, AREA.get(_move, 0.0), _t)
 	match _move:
 		"moonfall": for n in 6: Game.after(n * 0.42, func(): # light falls wherever you are standing
@@ -662,6 +686,23 @@ func _pick_move(far: float) -> bool:
 			var at: Vector3 = foe.global_position + (Vector3.ZERO if n % 2 == 0 else Combat.dir(randf() * TAU) * randf_range(1.5, 3.5))
 			at.y = Game.world.floor_at(at + Vector3.UP)
 			_later(0.95, at, 2.5, 0.8, true))
+		"blizzard", "stormfall", "geysers": # icicles, arrows or water, wherever you stop
+			var many: int = {"blizzard": 10, "stormfall": 9, "geysers": 8}[_move]
+			for n in many: Game.after(0.25 + n * 0.24, func():
+				if not alive() or not is_instance_valid(foe): return
+				var at: Vector3 = foe.global_position + (Vector3.ZERO if n % 2 == 0 else Combat.dir(randf() * TAU) * randf_range(2.0, 5.0))
+				at.y = Game.world.floor_at(at + Vector3.UP)
+				_later(0.95, at, 2.5, 0.7))
+		"foxfire": # nine flames, one at a time
+			for n in 9:
+				Game.after(n * 0.09, func(): if alive(): Game.fx.burst(_tail(n), ["#7fd0ff", "#ffffff"], 8, {"grav": -1.0, "speed": 0.8, "up": 1.6, "size": 0.2, "life": 0.9}))
+				Game.after(_t + n * 0.2, func():
+					if not alive() or stun > 0 or not is_instance_valid(foe): return
+					var from := _tail(n)
+					var to := foe.global_position
+					from.y = minf(from.y, to.y + 1.1)
+					Shot.fire("foxfire", from, Combat.angle_to(from, to) + randf_range(-0.05, 0.05), {"speed": 17.0, "range": 24.0, "foe": might() * 0.6, "level": def.level, "elem": element()})
+					Sfx.play("bolt"))
 		"meteors": # fire coughed straight up, and what goes up comes down on you
 			for n in 7: Game.after(0.3 + n * 0.3, func():
 				if not alive() or not is_instance_valid(foe): return
@@ -674,6 +715,7 @@ func _pick_move(far: float) -> bool:
 				var at: Vector3 = global_position + way * (3.0 + n * 2.7)
 				at.y = Game.world.floor_at(at + Vector3.UP * 2)
 				_later(_t + 0.14 * n, at, 2.1, 0.8)
+	if id in FOREST and _move in ["howl", "rush"]: Game.fx.jade("ring" if _move == "howl" else "lane", global_position, 0.0 if _move == "howl" else facing, AREA[_move], _t, element())
 	_again = def.get("combo", 1) - 1 if _move == "swing" else 0
 	if _move != "swing": Sfx.play("roar")
 	return true
@@ -681,10 +723,10 @@ const ALPHA_POSES := {
 	"swing": [0,1,2,3], "cleave": [0,1,2,2,2,3], "rush": [0,1,1,2,1,2,3],
 	"howl": [0,1,2,3,4,4,4,4], "moonfall": [0,1,3,4,4], "pounce": [0,1,2,3,3,3,3]
 }
-const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0, "breath": 10.0, "buffet": 9.0} ## meters
+const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0, "breath": 10.0, "buffet": 9.0, "greatshot": 24.0} ## meters
 const BREATH := 0.3 ## seconds between gouts of fire. There are three
 ## Attacks that commit to a direction as they start, so the red shape tells the truth.
-const LOCKED := ["furrow", "cleave", "rush", "howl", "moonfall", "breath", "buffet"]
+const LOCKED := ["furrow", "cleave", "rush", "howl", "moonfall", "breath", "buffet", "greatshot", "jet", "lash"]
 func _slam(radius: float) -> void:
 	var at := _mark if id=="sandgoblin_tank" else global_position
 	if id in ["sandgoblin_rogue","sandgoblin_tank"]:
@@ -693,7 +735,8 @@ func _slam(radius: float) -> void:
 		Game.fx.desert(self, "bloom" if id=="cactoid" else "talons", at, facing, radius, .49)
 	if form == "goblin_chieftain": Game.fx.warren(self, "slam_hit", .53)
 	if form == "sphinx": Game.fx.sphinx(_move + "_hit", at, facing, radius, .53)
-	Game.fx.ring(at, radius, Color("#ffb14a"), 0.35)
+	if id in FOREST: Game.fx.jade("spikes", at, 0.0, radius, 0.6, element())
+	else: Game.fx.ring(at, radius, Color("#ffb14a"), 0.35)
 	Game.fx.burst(at + Vector3.UP * 0.3, ["#857a90", "#ffb14a", "#4a4252"], 34, {"speed": 9.0, "up": 6.0, "size": 0.2})
 	Sfx.play("boom")
 	Game.add_shake(0.6)
@@ -704,10 +747,12 @@ func _erupt(at: Vector3, radius: float, dmg: float, elem := element(), ripple :=
 	var sandy := id == "sand_worm" or (id == "scorchmaw" and elem == "earth") # its fire is another matter
 	if sandy:
 		Game.fx.worm("spout" if ripple else "breach", at, radius, .51)
+	elif id in FOREST: Game.fx.jade("splash" if elem in ["water", "poison"] else "spikes", at, 0.0, radius, 0.55, elem)
 	else: Game.fx.ring(at, radius, Color("#ffdf9a"), 0.3)
-	Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
+	if id in FOREST: Game.fx.burst(at + Vector3.UP * 0.2, Fx.JadeArt.INKS[elem if Fx.JadeArt.INKS.has(elem) else ""], 16, {"speed": radius * 1.6, "up": 6.0, "size": 0.17, "life": 0.6, "spread": radius * 0.3})
+	else: Game.fx.burst(at + Vector3.UP * 0.2, ["#e8c88a", "#c98f50", "#fff0c8"], 40, {"speed": radius * 2.2, "up": 9.0, "size": 0.2, "life": 0.7, "spread": radius * 0.4})
 	Sfx.play("boom")
-	Game.add_shake((.21 if ripple else .53) if sandy else .35)
+	Game.add_shake((.21 if ripple else .53) if sandy else .16 if id in FOREST else .35)
 	if elem: Game.fx.burst(at + Vector3.UP * 0.3, [Gems.ink_name(elem)], 14, {"speed": radius * 2.0, "up": 6.0, "size": 0.16})
 	Net.zone("erupt", at, radius, dmg, def.level, 0.0, elem)
 ## Whether a blast caught you. Every computer checks only its own player.
@@ -723,6 +768,7 @@ static func zone_hits(kind: String, at: Vector3, size: float, dmg: float, level:
 			var off := p.global_position - at
 			var ahead := off.dot(Combat.dir(facing))
 			if ahead > -0.5 and absf(off.dot(Combat.dir(facing + PI / 2))) < Fx.LANE and absf(off.y) < 2.6: p.hurt(dmg, at, level, elem)
+		"wave": if Combat.flat_dist(at, p.global_position) > size - 1.7 and p.global_position.y - at.y < 0.65: p.hurt(dmg, at, level, elem) # jump it
 		"gust":
 			var a := Combat.angle_to(at, p.global_position)
 			if absf(angle_difference(facing, a)) < Fx.DesertArt.GUST_HALF and absf(p.global_position.y - at.y) < 6.0 and p.hurt(dmg, at, level, elem): p.shove(a, 32)
@@ -842,6 +888,9 @@ func _pick_art(far: float) -> bool:
 			"ripple": ok = far > 4 and far < 13
 			"vanish": ok = far > 2.5 and far < 12
 			"rain": ok = far < 16
+			"gourd": ok = far > 3.5 and far < q.range and _sees(foe)
+			"jet": ok = far > 3 and far < q.range - 1 and _sees(foe)
+			"lash": ok = far < q.range * 0.8
 			"rally": ok = _friends(q.range).any(func(m): return m.spurred <= 0)
 			"ward": ok = _friends(q.range).any(func(m): return m.warded <= 0 and m.hp < m.def.hp)
 		if not ok: continue
@@ -866,11 +915,26 @@ func _pick_art(far: float) -> bool:
 					Game.fx.band(self,"vault",_mark,duration,q.radius)
 				elif id in ["cactoid","vulture"]:
 					Game.fx.desert(self, "spring" if id=="cactoid" else "dive", _mark, facing, q.radius, duration)
+				elif id in FOREST: Game.fx.jade("mark", _mark, 0.0, q.radius, duration, element())
 				else: Game.fx.arc(_mark + Vector3.UP * 0.2, 0, q.radius, 360, Color("#ff4a3c"), duration, 0.05)
+			"gourd":
+				_mark.y = Game.world.floor_at(_mark + Vector3.UP)
+				var spot := _mark
+				var by := element()
+				var land := _t + GOURD
+				Game.fx.jade("mark", spot, 0.0, q.radius, land, by)
+				Game.after(_t, func(): if alive() and stun <= 0: Game.fx.jade("gourd", global_position, 0.0, 1.0, GOURD, by, spot))
+				Game.after(land, func(): if alive():
+					_erupt(spot, q.radius, might() * 1.1, by)
+					_fog(spot, q.radius, might() * 0.3, def.level))
+			"jet", "lash":
+				facing = Combat.angle_to(global_position, _mark)
+				Game.fx.jade("lane" if _move == "jet" else "cone", global_position, facing, q.range, _t, element())
 			"volley":
 				if id=="cactoid": Game.fx.desert(self, "volley", global_position, facing, 0.0, _t)
 			"gust":
 				if id=="vulture": Game.fx.desert(self, "gust", global_position, Combat.angle_to(global_position,_mark), q.range, _t)
+				elif id in FOREST: Game.fx.jade("cone", global_position, Combat.angle_to(global_position, _mark), q.range, _t, element())
 				else: Game.fx.arc(global_position + Vector3.UP * 0.2, Combat.angle_to(global_position, _mark), q.range, 80, Color("#ffe0a0"), _t, 0.05)
 			"rain":
 				for n in q.count:
@@ -889,7 +953,8 @@ func _pick_art(far: float) -> bool:
 
 ## An eruption that shows its ring first.
 func _later(sec: float, at: Vector3, radius: float, share: float, moon := false) -> void:
-	if id=="sand_worm" or _move == "furrow": Game.fx.worm("ripple", at, radius, sec)
+	if id in FOREST: Game.fx.jade("mark", at, 0.0, radius, sec, element())
+	elif id=="sand_worm" or _move == "furrow": Game.fx.worm("ripple", at, radius, sec)
 	elif id=="sandgoblin_ranger": Game.fx.band(self,"rain",at,sec,radius)
 	elif moon: Game.fx.alpha("moonfall", at, 0.0, radius, sec)
 	else: Game.fx.arc(at + Vector3.UP * 0.2, 0, radius, 360, Color("#ff8a3c"), sec, 0.05)
@@ -913,10 +978,20 @@ func _art_lands(at: Vector3) -> void:
 				Sfx.play("heavy")
 				Game.add_shake(.19)
 			if id=="vulture": Game.fx.desert(self, "launch", at, facing, 0.0, _strike_time)
+		"jet":
+			Game.fx.jade("beam", at, facing, _art.range, 0.45, element())
+			Sfx.play("splash")
+			Net.zone("lane", at, _art.range, might() * 1.0, def.level, facing, element())
+		"lash":
+			Game.fx.jade("lash", at, facing, _art.range, 0.5, element())
+			Sfx.play("heavy")
+			Game.add_shake(0.3)
+			Net.zone("cone", at, _art.range, might() * 1.1, def.level, facing, element())
 		"gust":
+			if id in FOREST: Game.fx.jade("gale", at, facing, _art.range, 0.5, element())
 			if id=="vulture": Game.fx.desert(self, "wind", at, facing, _art.range, .46)
 			Sfx.play("swing")
-			if id!="vulture": Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#e8c88a"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
+			if id!="vulture" and id not in FOREST: Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#e8c88a"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
 			Net.zone("gust", at, _art.range, might() * 0.45, def.level, facing, element())
 		"vanish":
 			if id=="sandgoblin_rogue": Game.fx.band(self,"exit",at,.38)
@@ -984,7 +1059,11 @@ func _strike_from(at: Vector3) -> void:
 	if _art:
 		_art_lands(at)
 		return
-	if (form == "alpha_wolf" and _move == "swing") or _move in ["cleave", "rush", "howl"]:
+	if id in FOREST:
+		if _move == "howl": Game.fx.jade("spikes", at, 0.0, AREA.howl, 0.7, element())
+		if _move in ["rush", "greatshot"]: Game.fx.jade("beam", at, facing, AREA[_move], 0.45, element())
+		if _move == "buffet": Game.fx.jade("gale", at, facing, AREA.buffet, 0.55, element())
+	elif (form == "alpha_wolf" and _move == "swing") or _move in ["cleave", "rush", "howl"]:
 		Game.fx.alpha(_move + "_hit", at, facing, AREA.get(_move, 0.0), .5 if _move in ["rush", "howl"] else .3)
 	if form == "goblin_chieftain" and _move in ["charge","swing"]:
 		Game.fx.warren(self, _move + "_hit", .31 if _move=="swing" else _strike_time)
@@ -1004,11 +1083,17 @@ func _strike_from(at: Vector3) -> void:
 		Game.fx.burst(at + Vector3.UP, ["#c9d6ff", "#ffffff"], 60, {"speed": 14.0, "up": 2.0, "size": 0.2, "life": 0.7})
 		Game.add_shake(0.6)
 		Net.zone("donut", at, AREA.howl, hit * 1.1, def.level, 0.0, element())
-	elif _move in ["moonfall", "meteors", "furrow"]: pass
+	elif _move in ["moonfall", "meteors", "furrow", "foxfire", "blizzard", "stormfall", "geysers"]: pass
+	elif _move == "greatshot":
+		Sfx.play("arrow")
+		Sfx.play("boom")
+		Game.add_shake(0.4)
+		Net.zone("lane", at, AREA.greatshot, hit * 1.45, def.level, facing, element())
 	elif _move == "breath": for n in 3: Game.after(n * BREATH, _exhale.bind(hit * 0.6))
 	elif _move == "embers":
-		_volley(at, 5, 14.0, "fire", 15.0, 19.0, hit * 0.75)
-		if hp < def.hp * 0.5: Game.after(0.35, func(): if alive() and stun <= 0: _volley(global_position, 4, 14.0, "fire", 15.0, 19.0, hit * 0.75))
+		var q: Dictionary = def.boss.get("spit", {"kind": "fire", "count": 5, "spread": 14.0, "speed": 15.0})
+		_volley(at, q.count, q.spread, q.kind, q.speed, q.speed + 4.0, hit * 0.75)
+		if hp < def.hp * 0.5: Game.after(0.35, func(): if alive() and stun <= 0: _volley(global_position, q.count - 1, q.spread, q.kind, q.speed, q.speed + 4.0, hit * 0.75))
 	elif _move == "buffet":
 		Sfx.play("swing")
 		Game.add_shake(0.3)
@@ -1042,8 +1127,8 @@ func _exhale(dmg: float) -> void:
 	Game.add_shake(0.18)
 	for i in 9:
 		var d := 2.2 + i * 0.9
-		Game.fx.burst(at + Combat.dir(facing + randf_range(-0.7, 0.7) * minf(1.0, d / 5.0)) * d + Vector3.UP * 0.7, ["#ffc84a", "#ff8a2e", "#fff2b0", "#e0452a"], 7, {"speed": 2.4, "up": 2.6, "size": 0.26, "life": 0.55, "grav": -2.5, "spread": 0.7})
-	Net.zone("cone", at, AREA.breath, dmg, def.level, facing, "fire")
+		Game.fx.burst(at + Combat.dir(facing + randf_range(-0.7, 0.7) * minf(1.0, d / 5.0)) * d + Vector3.UP * 0.7, Fx.JadeArt.INKS.poison if id in FOREST else ["#ffc84a", "#ff8a2e", "#fff2b0", "#e0452a"], 7, {"speed": 2.4, "up": 2.6, "size": 0.26, "life": 0.55, "grav": -2.5, "spread": 0.7})
+	Net.zone("cone", at, AREA.breath, dmg, def.level, facing, Monsters.element(id, "breath") if id in FOREST else "fire")
 
 ## How much farther than its old limits a monster will follow you.
 const CHASE := 2.5
@@ -1138,6 +1223,8 @@ func _live(delta: float) -> void:
 			doll.tick(delta, facing, global_position.y)
 		return
 	_tend()
+	if def.has("part"): return _head(delta)
+	if def.has("heads"): return _conduct(delta)
 	_think -= delta
 	if _think <= 0 or not is_instance_valid(foe) or foe.is_queued_for_deletion():
 		_think = 0.4
@@ -1190,7 +1277,14 @@ func _live(delta: float) -> void:
 					_cd = 0.4
 					Game.pop(at + Vector3.UP * 1.9, "!", Color("#ffd23d"), 1.4)
 			"chase":
-				if zone.has("horn") and not zone.has("blown"):
+				if air > 0.5 and def.has("ceiling"): # letting go
+					if _ready_at == 0.0:
+						Game.fx.jade("mark", Vector3(at.x, at.y, at.z), 0.0, 1.5, maxf(0.2, air / DROP), element())
+						Sfx.play("growl")
+					_ready_at = Game.time
+					_cd = 0.3
+					facing = to_player
+				elif zone.has("horn") and not zone.has("blown"):
 					zone.blown = true
 					Game.delve.horn(self)
 				# Hitting it keeps it coming, wherever you lead it. Otherwise it gives up in time.
@@ -1270,7 +1364,7 @@ func _live(delta: float) -> void:
 					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 6 if _move=="gust" else 4
-					_landed = _move in ["meteors", "furrow", "breath", "embers", "buffet", "cleave", "rush", "howl", "moonfall", "slam", "gaze", "pounce", "leap", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"] or def.has("burrow") or def.has("shoots")
+					_landed = _move in CASTS or _move in ["gourd", "lash", "jet", "meteors", "furrow", "breath", "embers", "buffet", "cleave", "rush", "howl", "moonfall", "slam", "gaze", "pounce", "leap", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"] or def.has("burrow") or def.has("shoots")
 					_strike_from(at)
 				elif _burst > 0: # snaps at your heels without breaking stride
 					go = Combat.dir(facing) * minf(Vector2(p.velocity.x, p.velocity.z).length() + 1.5, 14.0)
@@ -1302,7 +1396,7 @@ func _live(delta: float) -> void:
 				elif id=="sandgoblin_rogue" and not _art:
 					go = Combat.dir(facing)*minf(14.0,maxf(0,far-.91)/delta) if not _landed else Vector3.ZERO
 				elif _art and _move != "barrel": pass
-				else: go = Combat.dir(facing) * (0.0 if _move in ["meteors", "furrow"] else 28.0 if _move == "rush" else 0.0 if _landed and (_move in ["breath", "embers", "buffet", "cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
+				else: go = Combat.dir(facing) * (0.0 if _move in ["meteors", "furrow"] or _move in CASTS else 28.0 if _move == "rush" else 0.0 if _landed and (_move in ["breath", "embers", "buffet", "cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
 				if not _landed:
 					for h in Net.heroes():
 						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()):
@@ -1403,8 +1497,15 @@ func _live(delta: float) -> void:
 	if def.has("boss") and state != "home":
 		_call_help()
 		_turn()
-	if def.has("fly") and not (id=="vulture" and state=="strike" and _move=="leap"):
+	if def.has("fly") and not (state=="strike" and (_move=="pounce" or _move=="leap")):
 		air = move_toward(air, 0.25 if state == "strike" and _move!="gust" else def.fly + (0.5 if state == "windup" else 0.18 * sin(Game.time * 2.2 + _home.x)), delta * (9.0 if state == "strike" else 3.0))
+	if def.has("ceiling"):
+		var up := air
+		air = move_toward(air, def.ceiling if unaware() else 0.0, delta * (3.0 if unaware() else DROP)) if not (state == "strike" and _move == "leap") else air
+		if up > 0.0 and air == 0.0 and not unaware():
+			_ready_at = 0.0
+			Sfx.play("thud")
+			Game.fx.burst(at, ["#7ac04a", "#c8f0e0"], 12, {"speed": 3.0, "up": 2.5})
 	if grow != _grow_to:
 		grow = move_toward(grow, _grow_to, delta * 1.6)
 		doll.size = grow * _scale()
@@ -1451,6 +1552,266 @@ func _live(delta: float) -> void:
 		if pace == 0: anim = "idle"
 	doll.play(anim, frame, pace if pace != 0 else 1.0)
 	doll.tick(delta, facing, global_position.y)
+
+# ---------- What forest things leave behind ----------
+const DROP := 15.0   ## how fast they come off a ceiling
+const GOURD := 0.75  ## seconds it's in the air
+var _ready_at := 0.0
+## The tip of one of nine tails.
+func _tail(n: int) -> Vector3:
+	var k := (n - 4) / 4.0
+	return global_position - Combat.dir(facing) * 2.0 + Combat.dir(facing + PI / 2) * k * 2.2 + Vector3.UP * (4.4 - absf(k) * 1.3)
+## A Bruiser goes off a second after it drops.
+const FUSE := 1.0
+func _leave_mist(at: Vector3) -> void:
+	var dmg := might() * 0.9
+	var wide: float = def.mist
+	var lv: int = def.level
+	Game.fx.jade("mark", at, 0.0, wide, FUSE, "poison")
+	Game.fx.burst(at + Vector3.UP, ["#8fe04a", "#d8ff9a"], 20, {"grav": -2.0, "speed": 1.5, "up": 2.0, "size": 0.2, "life": 1.0})
+	Game.after(FUSE, func():
+		Game.fx.jade("splash", at, 0.0, wide, 0.6, "poison")
+		Sfx.play("boom")
+		Game.add_shake(0.3)
+		Net.zone("erupt", at, wide, dmg, lv, 0.0, "poison")
+		_fog(at, wide, dmg * 0.3, lv))
+## Poison that hangs about for a while.
+static func _fog(at: Vector3, wide: float, dmg: float, lv: int) -> void:
+	Game.fx.jade("cloud", at, 0.0, wide, 2.6, "poison")
+	for i in 3: Game.after(0.8 * (i + 1), func(): Net.zone("erupt", at, wide * 0.92, dmg, lv, 0.0, "poison"))
+
+# ---------- Xiangliu ----------
+# Nine monsters and a body. The body (`_conduct`) decides who strikes and with what. Each head (`_head`) carries it out on the end of a neck,
+# which world/jianmu.gd draws. Heads don't walk: they have a place in the ring, and go from there to wherever they're striking and back.
+const NECK := 23.0           ## how far from the middle one can reach
+const OPEN := 2.3            ## seconds a head stays down after a bite
+var _aim: Node3D             ## who this head is going for
+var _from := Vector3.ZERO
+var _wait := 2.0
+var _plan := 0
+var _alone := 0.0         ## seconds with nobody near the pool
+static func _rim() -> float: return WorldMap.land.POOL.y
+func _perch() -> Vector3: # where it waits, weaving about
+	var i: int = zone.get("head", 0)
+	var a := deg_to_rad(i * 40 + 1) + sin(Game.time * 0.5 + i) * 0.09
+	var P: Vector3 = WorldMap.land.POOL
+	return P + Vector3(cos(a), 0, sin(a)) * (8.6 + 0.9 * sin(Game.time * 0.9 + i * 2.0)) + Vector3.UP * (0.25 + 0.8 * (i % 3) * 0.6 + 0.3 * sin(Game.time * 1.3 + i * 1.7))
+func _heads() -> Array: return Game.mobs.filter(func(m): return m.def.has("part") and m.alive())
+func _seen_by() -> bool:
+	visible = Game.player != null and Combat.flat_dist(global_position, Game.player.global_position) < 70
+	return visible
+
+func _conduct(delta: float) -> void:
+	_seen_by()
+	var heads := _heads()
+	var P: Vector3 = WorldMap.land.POOL
+	var total := 0.0
+	for m in heads: total += m.hp
+	if heads.is_empty():
+		if state != "idle": _die()
+		return
+	hp = maxf(1.0, def.hp * total / (heads[0].def.hp * def.heads))
+	var here := Net.heroes().filter(func(h): return h.dead <= 0 and Combat.flat_dist(h.global_position, P) < 33 and h.global_position.y > P.y - 6)
+	if here.is_empty():
+		_wait = 1.5
+		if Net.heroes().any(func(h): return Combat.flat_dist(h.global_position, P) < 45): _alone = 0.0
+		else:
+			for m in heads + [self]: if m.state != "idle": m.state = "idle"
+			_alone += delta
+			if _alone > 8.0 and (heads.size() < def.heads or hp < def.hp): # left in peace, it gets its heads back
+				_alone = 0.0
+				Game.delve._regrow.call_deferred(self)
+	elif state == "idle":
+		for m in heads + [self]: m.state = "chase"
+		_wait = 2.2
+		Sfx.play("roar")
+		Game.add_shake(0.5)
+		Game.pop(P + Vector3.UP * 9, "Nine pairs of eyes open", Color("#a8ffb0"), 1.5)
+	else:
+		_wait -= delta
+		if _wait <= 0: _order(heads, here)
+	facing = lerp_angle(facing, Combat.angle_to(global_position, Game.player.global_position), delta)
+	_hurt = 0.1 if heads.any(func(m): return m._hurt > 0) else 0.0
+	doll.play("attack" if heads.any(func(m): return m._move == "tide" and m.state == "windup") else "idle", -1)
+	if doll.anim == "attack": doll.play("attack", 3)
+	doll.tick(delta, facing, global_position.y)
+
+## The next thing it does, and how many heads do it together. Fewer heads means angrier ones.
+const PLAN := ["bite", "jet", "bite", "spit", "bite", "jet", "tide", "bite", "spit", "bite", "brew"]
+func _order(heads: Array, here: Array) -> void:
+	var free := heads.filter(func(m): return m.state == "chase" and m.stun <= 0)
+	var what: String = PLAN[_plan % PLAN.size()]
+	if free.is_empty() or (what in ["tide", "brew"] and free.size() < mini(heads.size(), 2)):
+		_wait = 0.4
+		return
+	_plan += 1
+	var few := heads.size() <= 3
+	var crew := 1 if heads.size() > 6 else 2 if not few else 3
+	_wait = (2.5 if heads.size() > 6 else 2.1) if not few else 1.7
+	match what:
+		"tide": # all of them rear up, and the whole pool goes with them
+			for m in free: m._begin("tide", here.pick_random())
+			_tide()
+			_wait = 4.2
+		"brew": # one soaks you and the other poisons you
+			var who: Node3D = here.pick_random()
+			free.sort_custom(func(a, b): return Combat.flat_dist(a.global_position, who.global_position) < Combat.flat_dist(b.global_position, who.global_position))
+			free[0]._begin("jet", who)
+			if free.size() > 1: Game.after(0.75, func(): if is_instance_valid(free[1]) and free[1].alive() and free[1].state == "chase": free[1]._begin("spit", who))
+			_wait += 1.0
+		_:
+			for i in mini(crew, free.size()):
+				var who: Node3D = here[(_plan + i) % here.size()]
+				var near: Mob = free.reduce(func(a, b): return a if b == null or (a != null and Combat.flat_dist(a.global_position, who.global_position) < Combat.flat_dist(b.global_position, who.global_position)) else b)
+				free.erase(near)
+				if i == 0: near._begin(what, who)
+				else: Game.after(i * 0.45, func(): if is_instance_valid(near) and near.alive() and near.state == "chase" and is_instance_valid(who): near._begin(what, who))
+
+## Two rings out from the middle: water, then poison. Jump them both, or jump one and only be wet.
+const SURGE := 15.0
+func _tide() -> void:
+	var P: Vector3 = WorldMap.land.POOL
+	Game.pop(P + Vector3.UP * 8, "The whole pool heaves! Jump", Color("#8fe8ff"), 1.6)
+	Sfx.play("roar")
+	var dmg := might() * 0.8
+	for k in 2:
+		var e: String = ["water", "poison"][k]
+		Game.after(1.5 + k * 1.0, func():
+			Sfx.play("splash")
+			Game.add_shake(0.5)
+			for i in 20: Game.after(i * 0.08, func():
+				if not alive(): return
+				var size := 7.0 + i * 0.08 * SURGE
+				Game.fx.jade("wave", P, 0.0, size, 0.1, e)
+				Net.zone("wave", P, size + 0.8, dmg, def.level, 0.0, e)))
+
+func _begin(move: String, who: Node3D) -> void:
+	_move = move
+	_aim = who
+	_from = global_position
+	state = "windup"
+	_t = {"bite": 1.0, "jet": 1.1, "spit": 0.9, "tide": 1.5}[move] * (0.8 if _heads().size() <= 3 else 1.0)
+	_windup_time = _t
+	_mark = _reachable(who.global_position)
+	match move:
+		"bite":
+			_mark.y = Game.world.floor_at(_mark + Vector3.UP * 0.6)
+			Game.fx.jade("mark", _mark, 0.0, 2.7, _t + 0.22, "poison")
+			Sfx.play("growl")
+		"jet":
+			facing = Combat.angle_to(_level(), who.global_position)
+			Game.fx.jade("lane", _level(), facing, 22.0, _t, "water")
+		"spit":
+			for n in 3:
+				var at := _reachable(who.global_position + (Vector3.ZERO if n == 0 else Combat.dir(randf() * TAU) * randf_range(2.6, 4.5)))
+				at.y = Game.world.floor_at(at + Vector3.UP * 0.6)
+				_later(_t + 0.5 + n * 0.16, at, 2.5, 0.75)
+				Game.after(_t, func(): if alive(): Game.fx.jade("gourd", global_position, 0.0, 1.0, 0.5 + n * 0.16, "poison", at))
+## The same spot, but on a level with the rafts.
+func _level() -> Vector3: return Vector3(global_position.x, _rim() + 0.1, global_position.z)
+func _reachable(at: Vector3) -> Vector3:
+	var P: Vector3 = WorldMap.land.POOL
+	return P + (at - P).limit_length(NECK) if Vector2(at.x - P.x, at.z - P.z).length() > NECK else at
+
+func _head(delta: float) -> void:
+	if not _seen_by(): return
+	_t -= delta
+	_hurt -= delta
+	slow -= delta
+	_suffer(delta)
+	if _dead > 0: return
+	var p: Node3D = _aim if is_instance_valid(_aim) else Net.nearest(global_position, false)
+	var to := _perch()
+	var anim := "idle"
+	var frame := -1
+	var quick := 5.0
+	if stun > 0:
+		stun -= delta
+		_t += delta
+		to = global_position
+		anim = "hurt"
+		frame = 0
+	else:
+		match state:
+			"idle", "chase", "walk", "home":
+				if state != "idle": state = "chase"
+				foe = Net.nearest(global_position)
+				if p and state == "chase": facing = lerp_angle(facing, Combat.angle_to(global_position, p.global_position), minf(1, delta * 4))
+				elif state == "idle":
+					var P: Vector3 = WorldMap.land.POOL
+					facing = lerp_angle(facing, Combat.angle_to(P, global_position), delta * 2)
+			"windup":
+				anim = "attack"
+				var k := clampf(1.0 - _t / _windup_time, 0, 1)
+				frame = clampi(int(k * 4), 0, 3)
+				if _move == "bite":
+					var back := Combat.dir(Combat.angle_to(_mark, _from))
+					to = _from + back * 1.5 + Vector3.UP * (3.2 * minf(1, k * 1.6))
+					facing = lerp_angle(facing, Combat.angle_to(global_position, _mark), minf(1, delta * 9))
+				elif _move == "tide": to = _from.lerp(WorldMap.land.POOL, 0.25) + Vector3.UP * 3.6 * k
+				elif _move == "jet": to = _level() + Vector3.UP * 0.2
+				else:
+					to = _from + Vector3.UP * 1.6
+					if p: facing = lerp_angle(facing, Combat.angle_to(global_position, p.global_position), minf(1, delta * 6))
+				if _t <= 0:
+					state = "strike"
+					_t = 0.22 if _move == "bite" else 0.45
+					_strike_time = _t
+					_from = global_position
+					if _move == "jet":
+						Game.fx.jade("beam", _level(), facing, 22.0, 0.5, "water")
+						Sfx.play("splash")
+						Game.add_shake(0.25)
+						Net.zone("lane", _level(), 22.0, might() * 1.1, def.level, facing, "water")
+					elif _move == "spit": Sfx.play("bolt")
+			"strike":
+				anim = "attack"
+				frame = 4 if _t > _strike_time * 0.5 else 5
+				if _move == "bite":
+					global_position = _from.lerp(_mark + Vector3.UP * 0.1, clampf(1.0 - _t / _strike_time, 0, 1))
+					to = global_position
+				else: to = _from
+				if _t <= 0:
+					if _move == "bite": # down on the bamboo, with its teeth in it
+						Game.fx.jade("splash", _mark, 0.0, 2.7, 0.55, "poison")
+						Sfx.play("boom")
+						Game.add_shake(0.35)
+						Net.zone("erupt", _mark, 2.7, might() * 1.2, def.level, 0.0, "poison")
+					state = "recover"
+					_t = OPEN if _move == "bite" else 0.5
+					_strike_time = _t
+			"recover":
+				anim = "attack"
+				frame = 6 + clampi(int(3.0 * (1.0 - _t / _strike_time)), 0, 2)
+				if _move == "bite":
+					to = _mark + Vector3.UP * (0.1 + 0.06 * sin(Game.time * 9))
+					if _t > 0.5: frame = 6
+				if _t <= 0:
+					state = "chase"
+					_move = ""
+	if not (state == "strike" and _move == "bite"): global_position = global_position.lerp(to, 1.0 - exp(-quick * delta * (0.5 if slow > 0 else 1.0)))
+	air = 0.0
+	doll.position.y = 0.0
+	if _hurt > 0: doll.flash(0.75)
+	elif state == "windup": doll.flash(0.25 + 0.25 * sin(Game.time * 30), Color("#ff4a3c") if _move == "bite" else Color("#5fb8ff") if _move == "jet" else Color("#a8ff6a"))
+	else: doll.flash(0)
+	_show_ails(delta)
+	if superior and _pulse <= 0: _pulse = 0.35
+	doll.play(anim, frame)
+	doll.tick(delta, facing, WorldMap.height(global_position.x, global_position.z))
+
+func _severed(at: Vector3) -> void:
+	for m: Mob in Game.mobs: if m.def.has("heads"): m.helpers.merge(helpers) # whoever worked on a head worked on the whole of it
+	var left_ := _heads().filter(func(m): return m != self).size()
+	Game.fx.jade("sever", at, 0.0, 4.0, 0.9, "poison")
+	Game.fx.burst(at + Vector3.UP, ["#e8455a", "#4fd0a0", "#a8ff6a"], 46, {"speed": 6.0, "up": 8.0, "size": 0.26, "life": 1.0})
+	Sfx.play("roar")
+	Game.add_shake(0.6)
+	Game.pop(at + Vector3.UP * 3, "Severed!" if left_ else "That's all of them!", Color("#ffd23d"), 1.6)
+	if left_ in [6, 3, 1]:
+		var news := ["%d heads left" % left_ if left_ > 1 else "One head left", {6: "Two at a time now", 3: "They've stopped arguing. Three at a time", 1: "It looks lonely. Don't feel sorry for it"}[left_], Color("#a8ffb0")]
+		Game.banner.emit(news[0], news[1], news[2])
+		Net.tell("banner", news, true)
 
 # ---------- In someone else's party ----------
 ## A picture of one of the host's monsters. `follow` keeps it up to date.

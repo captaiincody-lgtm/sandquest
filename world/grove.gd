@@ -10,7 +10,7 @@ var _awake := {}                  ## tree -> GatherNode
 var _grid := {}
 var _mm := {}
 
-static func mesh_of(kind: String) -> ArrayMesh: return Desert.palm_mesh() if kind == "ironpalm" else World.tree_mesh(Life.NODES[kind].get("look", "oak"), Life.NODES[kind].get("tint", ""))
+static func mesh_of(kind: String) -> ArrayMesh: return Desert.palm_mesh() if kind == "ironpalm" else Jade.bamboo_mesh() if kind == "bamboo" else World.tree_mesh(Life.NODES[kind].get("look", "oak"), Life.NODES[kind].get("tint", ""))
 
 ## Adds a tree with its trunk already solid.
 func plant(kind: String, where: Transform3D, trunk: CollisionShape3D) -> void:

@@ -5,7 +5,7 @@ extends Node
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
 const PARTY := 8
-const VERSION := 9               ## raise this when a change would confuse an older copy of the game
+const VERSION := 10               ## raise this when a change would confuse an older copy of the game
 const NEAR := 80.0               ## how close you must be to share the EXP for a kill
 const LOOT := 40.0               ## and to have it drop something for you
 
@@ -780,6 +780,9 @@ func _perform(what: String, args: Array, at: Vector3) -> void:
 			if id==1 and args.size()==6 and args[0] is int and args[1] is String and args[1] in Fx.DesertArt.FORMS and args[2] is Vector3 and args[2].is_finite() and args[3] is float and is_finite(args[3]) and args[4] is float and args[4]>=0 and args[4]<=10 and args[5] is float and args[5]>0 and args[5]<=2:
 				var beast := mob(args[0])
 				if beast and beast.id in ["vulture","cactoid"]: Game.fx.desert(beast,args[1],args[2],args[3],args[4],args[5],false)
+		"jade":
+			if id == 1 and args.size() == 7 and args[0] is String and args[0] in Fx.JadeArt.KINDS and args[1] is Vector3 and args[1].is_finite() and args[2] is float and is_finite(args[2]) and args[3] is float and args[3] >= 0 and args[3] <= 40 and args[4] is float and args[4] > 0 and args[4] <= 6 and args[5] is String and args[6] is Vector3 and args[6].is_finite():
+				Game.fx.jade(args[0], args[1], args[2], args[3], args[4], args[5], args[6], false)
 		"worm":
 			if id == 1 and args.size()==4 and args[0] is String and args[0] in Fx.WormArt.KINDS and args[1] is Vector3 and args[1].is_finite() and args[2] is float and args[2]>=0 and args[2]<=6 and args[3] is float and args[3]>0 and args[3]<=2:
 				Game.fx.worm(args[0], args[1], args[2], args[3], false)

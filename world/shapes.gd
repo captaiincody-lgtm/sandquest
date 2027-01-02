@@ -56,11 +56,11 @@ static func surface(id: String, vertex_color := false) -> StandardMaterial3D:
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	m.roughness = 1.0
 	m.vertex_color_use_as_albedo = vertex_color
-	if id in ["ember", "lantern"]:
+	if id in ["ember", "lantern", "redlantern", "amber", "glowcapskin"]:
 		m.emission_enabled = true
 		m.emission_texture = m.albedo_texture
-		m.emission_energy_multiplier = 1.2 if id == "ember" else 0.55
-	if id in ["pine", "leaf", "deadleaf", "oak", "palmleaf", "awning", "awning2"]: # branches right in front of the camera dissolve, so forests don't hide the fight
+		m.emission_energy_multiplier = 1.2 if id == "ember" else 0.9 if id == "redlantern" else 0.55
+	if id in ["pine", "leaf", "deadleaf", "oak", "palmleaf", "bambooleaf", "awning", "awning2"]: # branches right in front of the camera dissolve, so forests don't hide the fight
 		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 		m.distance_fade_min_distance = 6.0
 		m.distance_fade_max_distance = 9.8
@@ -92,6 +92,9 @@ class Batch:
 			for k in 3:
 				var p := tris[i + k]
 				# Run shingle courses parallel to the ridge on both pitches.
+				if id == "jadetile": # the ridges always run down the slope
+					us.append((Vector2(p.z, p.x) if a.x > a.z else Vector2(p.x, p.z)) / 2.0)
+					continue
 				if id in ["roof", "slate", "shingle"] and a.x > 0.01 and a.y > 0.01:
 					us.append(Vector2(p.z, absf(p.x) / a.y) / 2.0)
 					continue

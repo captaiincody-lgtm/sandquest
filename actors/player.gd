@@ -481,7 +481,10 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	_hurt = 0.22
 	sneaking = false
 	_push = Combat.dir(Combat.angle_to(from, global_position)) * (2 if blocking else 6)
-	if elem: afflict(elem, part, from)
+	if elem:
+		var other: String = {"water": "poison", "poison": "water"}.get(elem, "")
+		if level >= ACID_FROM and other and ails.has(other): _acid(n, from)
+		else: afflict(elem, part, from)
 	if act and act.type == "gather": act = {}
 	Game.add_shake(0.35)
 	Sfx.play("hurt")
@@ -499,6 +502,20 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 		if Game.delve: Game.delve.touch("fall")
 		Game.after(2.8, respawn)
 	return true
+
+## Deep-forest monsters work water and poison together. Being caught by one while the other is still on you sets both off at once.
+const ACID_FROM := 20
+const ACID := 0.45 ## of the blow again
+func _acid(n: int, from: Vector3) -> void:
+	ails.erase("water")
+	ails.erase("poison")
+	var more := maxi(1, roundi(n * ACID * Gems.through((Game.wards.get("water", 0.0) + Game.wards.get("poison", 0.0)) / 2)))
+	Game.p.hp -= mini(more, maxi(0, int(Game.p.hp) - 1)) # it hurts, but it's the blow that kills you
+	Game.pop(global_position + Vector3.UP * 2.7, "Acid Tide! %d" % more, Color("#a8ff6a"), 1.3)
+	Game.fx.jade("splash", global_position, 0.0, 2.2, 0.6, "poison")
+	Game.fx.burst(global_position + Vector3.UP, ["#8fe04a", "#5fb8ff", "#ffffff"], 22, {"speed": 4.0, "up": 5.0, "size": 0.15})
+	Sfx.play("splash")
+	_push = Combat.dir(Combat.angle_to(from, global_position)) * 10
 
 ## Health back, from anything but time. Curses halve it.
 func mend(n: float) -> void:
@@ -632,7 +649,7 @@ func embrace(what: String, friend: Ally) -> void:
 # Used in bag order. The HUD shows whichever comes first.
 static var HEALS := _restores("hp")
 static var TONICS := _restores("res")
-static func _restores(what: String) -> Array: return Items.LISTED.keys().filter(func(k): return Items.LISTED[k].get("use", {}).has(what))
+static func _restores(what: String) -> Array: return Items.BASE.keys().filter(func(k): return Items.BASE[k].get("use", {}).has(what))
 
 func _read_input() -> void:
 	if Engine.get_physics_frames() % 6 == 0: Game.world.grove.stir(global_position)

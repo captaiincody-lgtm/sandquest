@@ -11,7 +11,7 @@ fi
 copies=()
 for who in host ann bob; do
 	mkdir "$dir/$who"
-	HOME="$dir/$who" timeout 420 "$godot" --headless --path . -- --party --no-upnp --as=$who --meet="$dir/meet" $through > "$dir/$who.log" 2>&1 & copies+=($!)
+	HOME="$dir/$who" timeout 520 "$godot" --headless --path . -- --party --no-upnp --as=$who --meet="$dir/meet" $through > "$dir/$who.log" 2>&1 & copies+=($!)
 done
 wait "${copies[@]}"
 [ -n "$relay" ] && kill $relay

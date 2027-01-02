@@ -18,8 +18,17 @@ vec3 dyed(vec3 c, float code) {
 	else if (n == 13) { lo = vec3(0.40, 0.16, 0.06); mid = vec3(0.96, 0.66, 0.16); hi = vec3(1.0, 0.98, 0.76); } // sun guard
 	else if (n == 14) { lo = vec3(0.04, 0.12, 0.17); mid = vec3(0.10, 0.44, 0.46); hi = vec3(1.0, 0.84, 0.42); } // dune stalker
 	else if (n == 15) { lo = vec3(0.16, 0.24, 0.46); mid = vec3(0.86, 0.86, 0.84); hi = vec3(1.0, 0.99, 0.90); } // high priest
+	else if (n == 19) { lo = vec3(0.10, 0.24, 0.22); mid = vec3(0.42, 0.78, 0.62); hi = vec3(0.94, 1.0, 0.90); } // jadesilk
+	else if (n == 20) { lo = vec3(0.10, 0.14, 0.20); mid = vec3(0.34, 0.46, 0.52); hi = vec3(0.84, 0.92, 0.90); } // mistwalker
+	else if (n == 21) { lo = vec3(0.22, 0.06, 0.09); mid = vec3(0.66, 0.16, 0.16); hi = vec3(1.0, 0.80, 0.42); } // red lamellar
+	else if (n == 22) { lo = vec3(0.03, 0.16, 0.14); mid = vec3(0.08, 0.50, 0.40); hi = vec3(0.98, 0.86, 0.46); } // ninescale
+	else if (n == 23) { lo = vec3(0.08, 0.06, 0.18); mid = vec3(0.26, 0.24, 0.50); hi = vec3(0.62, 1.0, 0.70); } // serpent stalker
+	else if (n == 24) { lo = vec3(0.42, 0.30, 0.46); mid = vec3(0.95, 0.86, 0.90); hi = vec3(1.0, 0.98, 0.86); } // immortal
+	else if (n == 25) { lo = vec3(0.05, 0.25, 0.18); mid = vec3(0.25, 0.78, 0.52); hi = vec3(1.0, 0.93, 0.62); } // gold on jade
+	else if (n == 26) { lo = vec3(0.30, 0.04, 0.08); mid = vec3(0.90, 0.26, 0.18); hi = vec3(1.0, 0.88, 0.48); } // vermilion
+	else if (n == 27) { lo = vec3(0.14, 0.16, 0.40); mid = vec3(0.56, 0.70, 0.96); hi = vec3(1.0, 1.0, 1.0); } // moonlight
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
-	if (n >= 16) { // the other types of a monster rare keep their colors, leaning toward linen, hide or steel
+	if (n >= 16 && n <= 18) { // the other types of a monster rare keep their colors, leaning toward linen, hide or steel
 		vec3 lean = n == 16 ? vec3(1.12, 1.02, 1.18) : (n == 17 ? vec3(1.08, 0.86, 0.62) : vec3(0.84, 0.94, 1.1));
 		return clamp(mix(c, lean * (l * 0.9 + 0.08), 0.45), 0.0, 1.0);
 	}

@@ -12,6 +12,7 @@ func build() -> void:
 	_lookout()
 	_porch()
 	_furrows()
+	_overgrown()
 	_scatter()
 
 # ---------- Shared shapes ----------
@@ -247,6 +248,24 @@ func _furrows() -> void:
 	glow.position = Vector3(q.x, h(q.x, q.z) + 2.5, q.z)
 	w.add_child(glow)
 
+## The Jadewood leaking through its gate: roots under the sand, grass where there shouldn't be any, and bamboo.
+func _overgrown() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("eastward")
+	for i in 15:
+		var a := i * 2.4
+		var d := 4.5 + fmod(i * 1.9, 8.0)
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 2.4 or x > 131 and absf(z - q.z) < 7: continue
+		b.add("jadegrass", Shapes.blob(0.9 + fmod(i * 0.43, 0.9), 0.16, 1), x, h(x, z), z, a)
+		if i % 3 == 0:
+			Jade.bamboo(b, Vector3(x, h(x, z), z), 3 + i % 3, 0.62, i)
+			w.pillar(x, z, 0.5, h(x, z), h(x, z) + 3)
+		elif i % 3 == 1: Jade.root(b, Vector3(x, h(x, z), z), Vector3(x + cos(a + 2) * 3.2, h(x + cos(a + 2) * 3.2, z + sin(a + 2) * 3.2), z + sin(a + 2) * 3.2), 0.26, 0.6)
+	w.harden(b)
+	w.add_child(b.node())
+
 ## A fallen watchtower. Hop up the rubble to the chest.
 func _lookout() -> void:
 	var b := Shapes.Batch.new()
@@ -306,7 +325,7 @@ func _scatter() -> void:
 		var grove := od < 30 and od > 21
 		if WorldMap.near_cave(x, z) or WorldMap.path_dist(x, z) < 3.4 or WorldMap.slope(x, z) > 0.8 or h(x, z) < WorldMap.WATER + 0.5: continue
 		if at.distance_to(Vector2(WorldMap.TOWN.x, WorldMap.TOWN.z)) < 27 or (WorldMap.STONES + WorldMap.CHESTS + WorldMap.PORTALS).any(func(q): return at.distance_to(Vector2(q.x, q.z)) < 5.5): continue
-		if ["court", "sea", "lookout", "homeward"].any(func(k): return at.distance_to(Vector2(WorldMap.region(k).x, WorldMap.region(k).z)) < WorldMap.region(k).r): continue
+		if ["court", "sea", "lookout", "homeward", "eastward"].any(func(k): return at.distance_to(Vector2(WorldMap.region(k).x, WorldMap.region(k).z)) < WorldMap.region(k).r): continue
 		if used.any(func(q): return q.distance_squared_to(at) < (8.0 if grove else 22.0)): continue
 		var needles := at.distance_to(Vector2(-44, -62)) < 30
 		if r() > (0.5 if grove else (0.55 if needles else (0.2 if id == "redsand" else 0.07))): continue

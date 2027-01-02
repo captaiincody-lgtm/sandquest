@@ -10,6 +10,7 @@ const KEEPERS := [{"id": "dov", "x": -79, "z": 5, "turn": -0.8}, {"id": "nefra",
 const REGIONS := [
 	{"id": "amberwell", "name": "Amberwell", "x": -86, "z": 12, "r": 24, "tile": "dune", "sub": "Last shade before the deep sand"},
 	{"id": "homeward", "name": "Homeward Gate", "x": -132, "z": 10, "r": 13, "tile": "dune", "sub": "The road back to the Hearthlands"},
+	{"id": "eastward", "name": "Jadewood Gate", "x": 132, "z": 50, "r": 11, "tile": "dune", "sub": "Something green is growing through the sand"},
 	{"id": "needles", "name": "The Needles", "x": -44, "z": -62, "r": 28, "tile": "redsand", "sub": "Cactus monsters, level 10"},
 	{"id": "carrion", "name": "Carrion Shelf", "x": -52, "z": 80, "r": 26, "tile": "redsand", "sub": "Vultures, level 11"},
 	{"id": "oasis", "name": "Mirage Oasis", "x": 10, "z": 10, "r": 26, "tile": "grass", "sub": "Fishing, Ironpalms and very deep water"},
@@ -57,6 +58,7 @@ const STONES := [
 	{"id": "court", "name": "The Riddler's Court", "x": 60, "z": 48},
 	{"id": "furrows", "name": "The Red Furrows", "x": 89, "z": 99},
 	{"id": "pyramid", "name": "Pyramid Steps", "x": 66, "z": 2},
+	{"id": "eastward", "name": "Jadewood Gate", "x": 127, "z": 55},
 ]
 
 ## "y" is height above the ground, for chests that sit on top of something.
@@ -75,13 +77,14 @@ const PATHS := [
 	[[42, -16], [58, 20], [64, 46], [78, 66]],
 	[[78, 66], [88, 84], [98, 100], [106, 107]],
 	[[-54, 72], [-18, 88], [18, 100]],
+	[[78, 66], [98, 57], [118, 51], [134, 50]],
 	[[42, -16], [66, -56], [96, -76], [108, -94]],
 	[[-86, 12], [-85, -14], [-97, -34], [-110, -62]],
 	[[-86, 12], [-102, 50], [-115, 80]],
 ]
 
 ## Doors to other maps. "turn" is the way you face when you step out. "to" is [map, portal id].
-const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to": ["hearthlands", "sunward"], "text": "To the Hearthlands"}]
+const PORTALS := [{"id": "homeward", "x": -138.5, "z": 10, "turn": PI / 2, "to": ["hearthlands", "sunward"], "text": "To the Hearthlands"}, {"id": "eastward", "x": 138.5, "z": 50, "turn": -PI / 2, "to": ["jadewood", "moongate"], "text": "To the Jadewood, level 20+"}]
 ## The dungeon's portal, in the middle of town, and the pyramid's front door. "turn" is the way each one faces.
 const DOORS := [{"to": "tomb", "x": -86, "z": 12, "turn": -PI / 2}, {"to": "course", "x": 75.6, "z": -8, "turn": -PI / 2}]
 const TOWN := {"x": -86, "z": 12, "r": 30}
@@ -107,6 +110,7 @@ static func raw_height(x: float, z: float) -> float:
 	h = lerpf(minf(h, 0.9 + crest * 1.6), h, smoothstep(3.0, 19.0, WorldMap.path_dist(x, z))) # roads keep to the gaps
 	h = WorldMap._flat(h, x, z, "amberwell", 0.6, 0.95, 1.5)
 	h = WorldMap._flat(h, x, z, "homeward", 1.2, 0.8, 1.6)
+	h = WorldMap._flat(h, x, z, "eastward", 1.2, 0.8, 1.6)
 	if WorldMap._reaches(x, z, "needles", 1.3): h = WorldMap._flat(h, x, z, "needles", 1.4 + WorldMap.noise(x * 0.07, z * 0.07) * 1.8, 0.7, 1.3)
 	if WorldMap._reaches(x, z, "carrion", 1.3): h = WorldMap._flat(h, x, z, "carrion", 2.4 + WorldMap.noise(x * 0.06, z * 0.06) * 2.2, 0.7, 1.3)
 	if WorldMap._reaches(x, z, "sea", 1.2): h = WorldMap._flat(h, x, z, "sea", 0.9 + sin(x * 0.22 + sin(z * 0.09) * 2.0) * 0.5 + 0.5, 0.8, 1.2)
@@ -123,7 +127,7 @@ static func raw_height(x: float, z: float) -> float:
 		h = lerpf(-2.3, h, smoothstep(17.0, 22.0, od))
 		h = lerpf(-11.0, h, smoothstep(10.5, 14.0, od))
 	var e := maxf(absf(x), absf(z)) - 141.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
-	if e > 0: h += pow(e / 10.0, 2) * 8.0 * (smoothstep(5.0, 12.0, absf(z - 10)) if x < -100 and x > -146 else 1.0)
+	if e > 0: h += pow(e / 10.0, 2) * 8.0 * (smoothstep(5.0, 12.0, absf(z - 10)) if x < -100 and x > -146 else smoothstep(5.0, 12.0, absf(z - 50)) if x > 100 and x < 146 else 1.0)
 	var d := in_pyramid(x, z)
 	if d > -24: h = lerpf(1.0, h, smoothstep(9.0, 24.0, -d)) # no dune close enough to jump on from
 	if d > 0: h = minf(SUMMIT, 11.0 + floorf((d - 0.01) / 4.0) * 3.5)

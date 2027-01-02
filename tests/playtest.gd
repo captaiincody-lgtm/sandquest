@@ -131,6 +131,12 @@ func _ready() -> void:
 		print("CHIEF: %d problems" % fails)
 		await _finish()
 		return
+	if "--encores" in OS.get_cmdline_user_args():
+		await _second_acts()
+		end()
+		print("ENCORES: %d problems" % fails)
+		await _finish()
+		return
 	if "--worm" in OS.get_cmdline_user_args():
 		await _worm()
 		end()
@@ -414,17 +420,18 @@ func _classes() -> void:
 ## Fights `kills` of one monster by walking up and holding attack, no dodging, potions or skills. Returns [kills, seconds, lowest health].
 func brawl(cls: String, id: String, kills: int, level := 1, gear := [], seconds := 150, careful := false) -> Array:
 	await start(cls)
-	if level >= 10: gear = gear + [Spoils.weapons("warren", Game.p).filter(func(k): return Items.ALL[k].weapon == Hero.weapon_type())[0]]
-	if not WorldMap.SPAWNS.any(func(q): return q.mob == id): await cross("sunscar")
+	if level >= 10: gear = gear + [Spoils.weapons("tomb" if level >= 20 else "warren", Game.p).filter(func(k): return Items.ALL[k].weapon == Hero.weapon_type())[0]]
+	if not WorldMap.SPAWNS.any(func(q): return q.mob == id): await cross("jadewood" if level >= 20 else "sunscar")
 	Game.p.level = level
+	if level >= 20: Hero.advance(Jobs.of(cls)[0])
 	for g in gear: Hero.add_item(g); Hero.equip({"id": g, "plus": 0})
 	Hero.recalc()
 	Game.p.hp = Game.stats.hp
 	var roll_t := 0
-	var drink := "greater_potion" if level >= 10 else "health_potion"
+	var drink := "spirit_potion" if level >= 20 else "greater_potion" if level >= 10 else "health_potion"
 	if careful:
 		Hero.add_item(drink, 5)
-		Game.p.equip.main.plus = 3
+		Game.p.equip.main.plus = 3 if level < 20 else 4
 		var k := 0
 		for q in Classes.ALL[cls].skills:
 			Game.p.skills[q] = 2 if Classes.SKILLS[q].type == "active" else 1
@@ -1201,7 +1208,7 @@ func _elements() -> void:
 	Game.p.hp = 100
 	p.hurt(60, Vector3(0, 60, 3))
 	check(Game.p.hp >= 99 and p.shield < 50, "a shield soaks a hit")
-	for id in Monsters.ALL: check(Monsters.NATURE.has(id) and (Monsters.NATURE[id].weak + Monsters.NATURE[id].strong).all(func(e): return Gems.ELEMENTS.has(e)), "%s: weak to %s" % [Monsters.ALL[id].name, ", ".join(Monsters.NATURE[id].weak)])
+	for id in Monsters.ALL: check(Monsters.NATURE.has(id) and (Monsters.NATURE[id].get("weak", []) + Monsters.NATURE[id].get("strong", [])).all(func(e): return Gems.ELEMENTS.has(e)), "%s: weak to %s" % [Monsters.ALL[id].name, ", ".join(Monsters.NATURE[id].get("weak", ["nothing"]))])
 	stage.queue_free()
 
 func _check_marks() -> void:
@@ -1558,7 +1565,7 @@ func _scorchmaw() -> void:
 	check(Game.p.best.scorchmaw.kills == kills + 1, "and it can be beaten")
 
 func _second_acts() -> void:
-	for q in [["warren", "goblin_chieftain", "deathless_chieftain"], ["tomb", "sandgoblin_chieftain", "sunken_king"]]:
+	for q in [["warren", "goblin_chieftain", "deathless_chieftain"], ["tomb", "sandgoblin_chieftain", "sunken_king"], ["jianmu", "xiangliu", "gonggong"]]:
 		print("After the last boss: ", q[0])
 		await veteran("fighter", 24)
 		for tier in [4, 5]:
@@ -1568,9 +1575,11 @@ func _second_acts() -> void:
 			for m in Game.mobs: if not m.def.has("boss"): m.process_mode = Node.PROCESS_MODE_DISABLED
 			Game.player.invuln = 1e9
 			var b := boss_of(q[1])
-			await warp(b.global_position.x + 1, b.global_position.z + 6)
+			await warp(b.global_position.x + (28 if q[0] == "jianmu" else 1), b.global_position.z + (0 if q[0] == "jianmu" else 6))
 			var was: Dictionary = b.def
-			b.damage(1e8, 0, 0, 0, 0)
+			if b.def.has("heads"):
+				for h in b._heads(): h.damage(1e8, 0, 0, 0, 0)
+			else: b.damage(1e8, 0, 0, 0, 0)
 			await frames(60 * 8)
 			var up := Game.mobs.filter(func(m): return m.id == q[2])
 			if tier == 4:
@@ -1580,7 +1589,7 @@ func _second_acts() -> void:
 			check(up.size() == 1 and delve().did("done"), "on Tier V something gets up, and the chest is already yours")
 			if up.is_empty(): continue
 			var k: Mob = up[0]
-			check(k.def.hp > was.hp * 1.5 and k.def.atk > was.atk and k.def.size > was.size, "bigger, tougher and harder: level %d, %d HP" % [k.def.level, k.def.hp])
+			check(k.def.hp > was.hp * 1.5 and k.def.atk > was.atk and (k.def.size > was.size or was.has("heads")), "bigger, tougher and harder: level %d, %d HP" % [k.def.level, k.def.hp])
 			var moves := {}
 			for i in 60 * 60:
 				await frames(1)
@@ -1600,7 +1609,7 @@ func _second_acts() -> void:
 	var got := {}
 	WorldMap.use("warren:5")
 	for id in Spoils.ENCORE: for s in Spoils.ENCORE[id].stickers: got[s[0]] = Stickers.ALL[s[0]].from
-	check(got.size() == 4 and got.values().all(func(v): return v.ends_with("_encore")) and not Stickers.from("warren").has("ghostlight"), "its stickers come from nowhere else")
+	check(got.size() == 6 and got.values().all(func(v): return v.ends_with("_encore")) and not Stickers.from("warren").has("ghostlight"), "its stickers come from nowhere else")
 	WorldMap.use("hearthlands")
 
 func _homestead() -> void:
@@ -2645,7 +2654,7 @@ func outlast(id: String) -> int:
 func trek(points: Array) -> void:
 	for q in points:
 		var off := await walk(q[0], q[1], 0, 900)
-		check(off < 1.6, "walks to %s (off by %.1f)" % [q[2] if q.size() > 2 else q, off])
+		check(off < 1.6, "walks to %s (off by %.1f%s)" % [q[2] if q.size() > 2 else q, off, "" if off < 1.6 else " at %s" % Game.player.global_position])
 
 func _dungeons() -> void:
 	print("Dungeon doors")

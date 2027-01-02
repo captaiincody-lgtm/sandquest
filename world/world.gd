@@ -41,10 +41,11 @@ func build() -> void:
 	_light()
 	_land()
 	if WorldMap.in_dungeon():
-		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb}[WorldMap.CAVE.look].new()
+		cave = {"warren": Warren, "tomb": Tomb, "mine": Mine, "course": Climb, "jianmu": Jianmu}[WorldMap.CAVE.look].new()
 		delve = Delve.new()
 	elif WorldMap.id == "sunscar": Desert.new(self).build()
 	elif WorldMap.id == "homestead": Homestead.new(self).build()
+	elif WorldMap.id == "jadewood": Jade.new(self).build()
 	else:
 		_road_edges()
 		_town()
@@ -104,7 +105,7 @@ func _shape(s: Shape3D, at: Vector3, body := solid) -> CollisionShape3D:
 	return c
 
 ## Tiles you can walk through.
-const SOFT := ["ember", "lantern", "water", "leaf", "moss", "sand", "stonegem"]
+const SOFT := ["ember", "lantern", "redlantern", "paper", "amber", "water", "leaf", "moss", "sand", "stonegem"]
 ## Makes everything in a batch solid, apart from trim, soft things and pieces too small to matter.
 ## Big pieces also stop shots and the camera.
 func harden(b: Shapes.Batch) -> void:
@@ -163,6 +164,7 @@ func _light() -> void:
 	add_child(sun)
 	sky.shader = load("res://world/sky.gdshader")
 	for k in ["haze", "zenith", "far", "near", "clouds", "ramp", "depth"]: sky.set_shader_parameter(k, Mood.raw(Color(WorldMap.SKY[k])) if WorldMap.SKY[k] is String else WorldMap.SKY[k])
+	sky.set_shader_parameter("leaves", WorldMap.SKY.get("leaves", 0.0))
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.background_mode = Environment.BG_SKY
@@ -197,7 +199,7 @@ func _land() -> void:
 			if not chunks.has(at): chunks[at] = {}
 			if not chunks[at].has(id): chunks[at][id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
 			var q: Array = chunks[at][id]
-			var cliff := id in ["rock", "redrock", "caverock", "sandstone", "tombwall"]
+			var cliff := id in ["rock", "redrock", "caverock", "sandstone", "tombwall", "heartbark"]
 			var steep_x := absf(WorldMap.vert(i + 1, j) - WorldMap.vert(i, j)) > absf(WorldMap.vert(i, j + 1) - WorldMap.vert(i, j))
 			for c in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 				var x: int = i + c[0]
@@ -654,7 +656,8 @@ func _scatter() -> void:
 
 # Card widths in meters. Sage is a separate interactive node and stays on at all settings.
 const PLANTS := {"tuft": 0.55, "flower": 0.68, "poppy": 0.74, "dry": 0.76,
-	"agave": 0.87, "fern": 0.94, "caps": 0.48, "reed": 1.26}
+	"agave": 0.87, "fern": 0.94, "caps": 0.48, "reed": 1.26,
+	"spiderlily": 0.95, "jadefern": 1.0, "cloudorchid": 0.8, "glowcap": 0.6}
 
 func _plant() -> void:
 	_grown = int(Settings.at("foliage"))
@@ -669,7 +672,7 @@ func _plant() -> void:
 		var z := rng.randf_range(-146, 146)
 		var y := h(x, z)
 		var id := WorldMap.tile_at(x, z)
-		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood", "dune"]: continue
+		if id not in ["sand", "meadow", "forest", "grass", "redsand", "moss", "deepwood", "dune", "jadegrass", "jademoss"]: continue
 		if y < WorldMap.WATER - 0.12 or WorldMap.slope(x, z) > 0.68: continue
 		if Vector2(x - WorldMap.SMITH.x + 2, z - WorldMap.SMITH.y + 4).length() < 6: continue
 		if WorldMap.id == "homestead" and absf(x) < 21 and z > -15 and z < 22: continue # the house goes here
@@ -691,6 +694,15 @@ func _plant() -> void:
 				if patch < 0.29: continue
 				if patch > 0.58 and roll < 0.22: kind = "caps"
 				elif roll < 0.56: kind = "fern"
+			"jadegrass":
+				if patch < 0.2: continue
+				if patch > 0.6 and roll < 0.5: kind = "cloudorchid" if fmod(x + z, 31.0) < 15.0 else "spiderlily"
+				elif roll < 0.4: kind = "jadefern"
+			"jademoss":
+				if patch < 0.24: continue
+				if patch > 0.57 and roll < 0.34: kind = "glowcap"
+				elif patch < 0.4 and roll < 0.3: kind = "spiderlily"
+				elif roll < 0.72: kind = "jadefern"
 			"dune":
 				if roll > 0.09 or WorldMap.path_dist(x, z) < 2.0: continue
 				kind = "agave" if patch > 0.7 else "dry"

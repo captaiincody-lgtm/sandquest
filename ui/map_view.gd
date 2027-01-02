@@ -40,7 +40,8 @@ func _keep_in() -> void:
 	if fit.has_area() and size.x > 60 and size.y > 60:
 		zoom = clampf(minf(size.x / fit.size.x, size.y / fit.size.y), 1.0, 6.0)
 		_middle = fit.get_center()
-	var room := Vector2.ONE * WorldMap.HALF - (size / zoom / 2).min(Vector2.ONE * WorldMap.HALF)
+	var half := Vector2.ONE * WorldMap.span(map) * 0.5
+	var room := half - (size / zoom / 2).min(half)
 	_middle = _middle.clamp(-room, room)
 	queue_redraw()
 
@@ -102,9 +103,9 @@ func _draw() -> void:
 func _draw_land(id: String, box: Rect2, z: float, mid: Vector2, full: bool) -> void:
 	var m := MapArt.info(id)
 	var here := id == WorldMap.id and Game.player != null
-	var S := float(WorldMap.SIZE)
+	var S := float(WorldMap.span(id))
 	var spot := func(x: float, y: float) -> Vector2: return box.get_center() + (Vector2(x, y) - mid) * z
-	var from: Vector2 = spot.call(-WorldMap.HALF, -WorldMap.HALF)
+	var from: Vector2 = spot.call(-S/2, -S/2)
 	var border := Rect2(from, Vector2(S,S)*z)
 	draw_rect(border.grow(5),Kit.DARK)
 	draw_rect(border.grow(3),Kit.BRASS)
@@ -221,7 +222,7 @@ func _draw_world() -> void:
 		draw_rect(Rect2(box.position-Vector2(0,55), Vector2(CARD,47)),Color(Kit.DARK,.84))
 		var m := MapArt.info(id)
 		if known:
-			_draw_land(id, box, CARD / WorldMap.SIZE, Vector2.ZERO, false)
+			_draw_land(id, box, CARD / WorldMap.span(id), Vector2.ZERO, false)
 			_txt(m.NAME, Vector2(box.get_center().x, box.position.y - 28), 26, Kit.HOT)
 			_txt(m.SUB + ("  •  You are here" if id == WorldMap.id else ""), Vector2(box.get_center().x, box.position.y - 11), 18, Kit.DIM)
 		else:
@@ -244,4 +245,4 @@ func _draw_world() -> void:
 				draw_rect(Rect2(point-Vector2(4,4),Vector2(8,8)),Kit.DARK)
 				draw_rect(Rect2(point-Vector2(2,2),Vector2(4,4)), Kit.INK if lit else Kit.HOT)
 
-func _on_card(id: String, q: Dictionary) -> Vector2: return _card(id).get_center() + Vector2(q.x, q.z) * CARD / WorldMap.SIZE
+func _on_card(id: String, q: Dictionary) -> Vector2: return _card(id).get_center() + Vector2(q.x, q.z) * CARD / WorldMap.span(id)

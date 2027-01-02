@@ -168,17 +168,28 @@ class Plan extends Control:
 		var rooms := {"garden": Rect2(-25, -20, 50, 38), "foundation": Home.HALL, "kitchen": Home.WEST, "workshop": Home.EAST, "chambers": Home.BACK, "porch": Rect2(-6.5, 7, 13, 5)}
 		var part := key.get_slice(":", 1) if key.begins_with("part:") else ""
 		if part in ["floor", "frame", "walls", "roof", "doors", "hearth"]: part = "foundation"
+		var selected := House.SPOTS[key.get_slice(":", 1)][3] as String if key.begins_with("spot:") else part
+		var floor_name: String = {"cellar":"Basement", "library":"Floor 2", "banquet":"Floor 3", "stars":"Floor 4"}.get(selected, "Ground floor")
+		var estate := House.built("court") or selected in ["court","library","banquet","stars"]
+		if estate:
+			z=3.6
+			mid.y=113
+			rooms = {"garden":Rect2(-25,-30,50,48), "foundation":Rect2(-19,-2,38,9), "kitchen":Rect2(-19,-27,12,25), "workshop":Rect2(7,-7.6,12,5.6), "chambers":Rect2(-7,-27,15,5), "court":Rect2(-7,-22,14,20)}
+			draw_rect(Rect2(Vector2(-7,-22)*z+mid,Vector2(14,20)*z),Color("#477961"))
+		if selected == "cellar": rooms = {"cellar":Rect2(-8.5,-5.5,17,11)}
 		for k in rooms:
 			var r: Rect2 = Rect2(rooms[k].position * z + mid, rooms[k].size * z)
 			var up: bool = House.built(k)
 			if k != "garden": draw_rect(r, Color(1, 1, 1, 0.3 if up else 0.05))
 			elif up: draw_rect(r, Color(0.5, 1, 0.5, 0.14))
 			draw_rect(r, Kit.HOT if k == part else Color(1, 1, 1, 0.9 if up else 0.35), false, 3 if k == part else 2)
-		draw_circle(Home.PEAK * z + mid, 21, Color(1, 1, 1, 0.3 if House.built("tower") else 0.05))
-		draw_arc(Home.PEAK * z + mid, 21, 0, TAU, 24, Kit.HOT if part == "tower" else Color(1, 1, 1, 0.9 if House.built("tower") else 0.35), 3 if part == "tower" else 2)
+		if selected != "cellar": draw_circle(Home.PEAK * z + mid, 21, Color(1, 1, 1, 0.3 if House.built("tower") else 0.05))
+		if selected != "cellar": draw_arc(Home.PEAK * z + mid, 21, 0, TAU, 24, Kit.HOT if part == "tower" else Color(1, 1, 1, 0.9 if House.built("tower") else 0.35), 3 if part == "tower" else 2)
 		for s in House.SPOTS:
 			if not House.built(House.SPOTS[s][3]) and not key.begins_with("spot:"): continue
-			var at: Vector2 = Vector2(House.SPOTS[s][0], House.SPOTS[s][1]) * z + mid
+			var pos := House.spot_position(s)
+			if (pos.y != 0.5 or floor_name != "Ground floor") and House.SPOTS[s][3] != selected: continue
+			var at := Vector2(pos.x,pos.z)*z+mid
 			var here: bool = key == "spot:" + s
 			draw_rect(Rect2(at - Vector2(5, 4), Vector2(10, 8)), Kit.HOT if here else (Kit.JADE if House.now().spots.has(s) else Color(1, 1, 1, 0.35)), here or House.now().spots.has(s))
-		draw_string(Kit.body(), Vector2(12, 20), "Front door faces the road", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.6))
+		draw_string(Kit.body(), Vector2(12, 20), floor_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.6))

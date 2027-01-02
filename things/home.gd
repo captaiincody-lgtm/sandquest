@@ -39,21 +39,27 @@ func refresh() -> void:
 	var has := func(k: String) -> bool: return h.parts.has(k)
 	_ink = {}
 	for s in House.SURFACES: _ink[s] = Color(House.WOODS[House.wood(s)].ink)
-	if has.call("foundation"): _base(HALL)
-	if has.call("floor"): _boards(HALL)
-	if has.call("frame"): _frame(HALL, TALL)
-	if has.call("walls"): _hall_walls(has)
-	if has.call("roof"): _gable(HALL, TALL, 5.0, true, has.call("walls"))
-	if has.call("hearth"): _hearth()
-	if has.call("porch"): _porch()
-	elif has.call("foundation"): _ramp(Vector2(-1.6, 7), Vector2(1.6, 9.2))
-	if has.call("kitchen"): _wing(WEST, has)
-	if has.call("workshop"): _wing(EAST, has)
-	if has.call("chambers"): _chambers(has)
+	var estate := preload("res://things/estate.gd").new(self)
+	if has.call("court"):
+		estate.manor()
+	else:
+		if has.call("foundation"): _base(HALL)
+		if has.call("floor"): _boards(HALL)
+		if has.call("frame"): _frame(HALL, TALL)
+		if has.call("walls"): _hall_walls(has)
+		if has.call("roof"): _gable(HALL, TALL, 5.0, true, has.call("walls"))
+		if has.call("hearth"): _hearth()
+		if has.call("porch"): _porch()
+		elif has.call("foundation"): _ramp(Vector2(-1.6, 7), Vector2(1.6, 9.2))
+		if has.call("kitchen"): _wing(WEST, has)
+		if has.call("workshop"): _wing(EAST, has)
+		if has.call("chambers"): _chambers(has)
+		estate.cottage()
+	if has.call("cellar"): estate.cellar()
 	if has.call("tower"): _tower()
 	if has.call("garden"): _garden()
 	var m := MeshInstance3D.new()
-	m.mesh = _b.mesh({"floorwood": Shapes.tinted("boards", _ink.floor), "wallwood": Shapes.tinted("boards", _ink.walls), "trim": Shapes.tinted("boards", Color(_ink.trim).darkened(0.42)), "shingle": Shapes.tinted("shingle", Color(_ink.roof).darkened(0.18)), "stone": Shapes.tinted("ruin", Color("#f0e8ea")), "pane": Fx.flat(Color(0.75, 0.93, 1.0, 0.28)), "white": Shapes.tinted("plaster", Color("#fff6e8")), "red": Shapes.tinted("plaster", Color("#c84a40")), "blue": Shapes.tinted("plaster", Color("#4a7ac0")), "green": Shapes.tinted("plaster", Color("#5a9a50")), "chalk": Fx.flat(Color(1, 1, 1, 0.5))})
+	m.mesh = _b.mesh(estate.palette().merged({"floorwood": Shapes.tinted("boards", _ink.floor), "wallwood": Shapes.tinted("boards", _ink.walls), "trim": Shapes.tinted("boards", Color(_ink.trim).darkened(0.42)), "shingle": Shapes.tinted("shingle", Color(_ink.roof).darkened(0.18)), "stone": Shapes.tinted("ruin", Color("#f0e8ea")), "pane": Fx.flat(Color(0.75, 0.93, 1.0, 0.28)), "white": Shapes.tinted("plaster", Color("#fff6e8")), "red": Shapes.tinted("plaster", Color("#c84a40")), "blue": Shapes.tinted("plaster", Color("#4a7ac0")), "green": Shapes.tinted("plaster", Color("#5a9a50")), "chalk": Fx.flat(Color(1, 1, 1, 0.5))}))
 	add_child(m)
 	for k in House.SPOTS: if has.call(House.SPOTS[k][3]): _spot(k, h.spots.get(k, ""))
 
@@ -323,7 +329,7 @@ func _tower() -> void:
 	_lamp(P + Vector3.UP * (TOP + 2.3), 9, 0.7)
 
 func _garden() -> void:
-	var r := Rect2(-25, -20, 50, 38)
+	var r := Rect2(-25, -30, 50, 48) if House.built("court") else Rect2(-25, -20, 50, 38)
 	var post := func(x: float, z: float, turn: float):
 		_b.add("white", Shapes.box(0.16, 1.2, 0.16), x, -0.1, z).add("white", Shapes.cyl(0.13, 0.01, 0.16, 4), x, 1.1, z, PI / 4)
 		for y in [0.35, 0.8]: _b.add("white", Transform3D(Basis(Vector3.UP, turn), Vector3(x, y, z)) * Shapes.box(2.0, 0.12, 0.08))
@@ -332,7 +338,7 @@ func _garden() -> void:
 		var x := r.position.x + i * 2.0
 		post.call(x, r.position.y, 0.0)
 		if absf(x) > 2.5: post.call(x, r.end.y, 0.0)
-	for i in range(1, 19): for x in [r.position.x, r.end.x]: post.call(x, r.position.y + i * 2.0, PI / 2)
+	for i in range(1, int(r.size.y/2)): for x in [r.position.x, r.end.x]: post.call(x, r.position.y + i * 2.0, PI / 2)
 	_block(Vector3(0, 0.5, r.position.y), Vector3(r.size.x, 1.3, 0.2))
 	for s in [-1, 1]:
 		_block(Vector3(s * 14.0, 0.5, r.end.y), Vector3(22.0, 1.3, 0.2))
@@ -345,21 +351,53 @@ func _garden() -> void:
 				_b.add("leaf", Shapes.blob(0.26, 0.9, 0), x, 0.5, z - 0.45 + (i / 7) * 0.9, i).add(["red", "white", "gold", "blue"][(i + int(z)) % 4], Shapes.blob(0.15, 0.8, 0), x + 0.05, 0.8 + 0.1 * (i % 3), z - 0.4 + (i / 7) * 0.9)
 			_block(Vector3(s * 11.5, 0.1, z), Vector3(6.4, 0.6, 2.2))
 		_box("trim", Vector3(s * 6.4, 0.5, 15.0), Vector3(2.4, 0.14, 0.7))
+		seat(Vector3(s * 6.4, 0, 15.0), 0.0)
 		_b.add("trim", Shapes.box(2.4, 0.7, 0.12), s * 6.4, 0.55, 14.6)
 		for o in [-0.9, 0.9]: _b.add("metal", Shapes.box(0.12, 0.55, 0.6), s * 6.4 + o, 0, 15.0)
 	_b.add("trim", Shapes.box(6.2, 0.3, 0.4), 0, 3.1, r.end.y)
 	for i in 9: _b.add("leaf", Shapes.blob(0.42, 0.7, 0), -2.8 + i * 0.7, 3.35 + 0.1 * (i % 2), r.end.y, i).add("red" if i % 2 else "white", Shapes.blob(0.13, 0.9, 0), -2.7 + i * 0.7, 3.6, r.end.y + 0.25)
 	for i in 8: _b.add("stone", Shapes.cyl(0.75, 0.7, 0.1, 7), 0.15 * (i % 2), -0.03, 14.6 + i * 1.2, i) # stepping stones to the gate
 
+class Seat extends Thing:
+	var festival := false
+	func label() -> String: return "Sit and eat a festival meal" if festival else "Sit down"
+	func interact() -> void:
+		Home.take_seat(self, festival)
+
+const FEAST := {"speed":10, "defPct":25, "atkPct":15, "coin":5, "exp":5}
+static func take_seat(chair: Thing, festival: bool) -> void:
+	var p:=Game.player
+	if not p or p.dead>0 or p.swimming: return
+	var dir:=chair.global_basis.z.normalized()
+	var where:=chair.global_position+dir*0.16+Vector3.UP*0.06
+	var stand:=p.global_position
+	p.sit(where,atan2(dir.x,dir.z))
+	p.act.stand=stand
+	if not festival: return
+	Game.p.buffs["meal"]={"id":"anglers_stew","name":"Festival feast","plus":0,"stats":FEAST.duplicate(),"left":1800.0,"full":1800.0}
+	Hero.changed()
+	Game.banner.emit("Festival feast · 30 min","+10% speed   +25% defense   +15% attack   +5% coins and EXP",Color("#ffda89"))
+	Sfx.play("drink",-4)
+
+func seat(at:Vector3,angle:float,festival:=false) -> void:
+	var t:=Seat.new()
+	t.festival=festival
+	t.reach=1.95
+	t.dot_size=0
+	_things.append(t)
+	Game.world._place(t,to_global(at))
+	t.rotation.y=rotation.y+angle
+
 # ---------- Furniture ----------
 ## Half width, half depth and height, for bumping into. The rug has none.
 const BULK := {"bench": [1.3, 0.6, 1.0], "cauldron": [1.1, 0.8, 1.2], "stove": [1.1, 0.7, 1.4], "wheel": [0.9, 0.7, 1.2], "anvil": [0.6, 0.45, 1.1], "loom": [1.1, 0.6, 1.9], "table": [1.9, 0.75, 0.9], "armchair": [0.65, 0.6, 1.0], "bed": [1.15, 1.5, 0.8], "shelf": [1.1, 0.35, 2.4], "lamp": [0.25, 0.25, 1.9], "plant": [0.4, 0.4, 1.0], "rack": [1.1, 0.35, 1.8], "tank": [1.0, 0.45, 1.5], "trophy": [0.9, 0.4, 2.0], "throne": [0.85, 0.75, 1.6]}
 func _spot(k: String, what: String) -> void:
 	var q: Array = House.SPOTS[k]
-	var at := Transform3D(Basis(Vector3.UP, q[2]), Vector3(q[0], UP + 0.02, q[1]))
+	var at := Transform3D(Basis(Vector3.UP, q[2]), House.spot_position(k) + Vector3.UP * 0.02)
 	var t := Worktable.new(House.FURNISH[what].get("skill", "") if what else "", k, what)
 	Game.world.add_child(t)
 	t.global_position = to_global(at.origin)
+	t.rotation.y = rotation.y + q[2]
 	Game.world.things.append(t)
 	_things.append(t)
 	if not what:

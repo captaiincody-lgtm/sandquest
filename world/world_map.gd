@@ -2,8 +2,10 @@ class_name WorldMap
 ## The map you are standing on. Each map is a file in world/maps/ holding its regions, spawns, chests, roads and land shape;
 ## dungeons are files in world/dungeons/, with rooms, traps and monsters instead. Every visit to one builds a new copy: see Delve.
 ## `use` loads one, and everything else asks here. x runs west to east, z runs north to south, both -HALF..HALF.
-const SIZE := 320
-const HALF := 160
+static var SIZE := 320
+static var HALF := 160
+static func span(which: String) -> int:
+	return 400 if which == "homestead" else 320
 const WATER := -1.2
 
 const MAPS := {"hearthlands": "res://world/maps/hearthlands.gd", "sunscar": "res://world/maps/sunscar.gd", "homestead": "res://world/maps/homestead.gd", "jadewood": "res://world/maps/jadewood.gd"}
@@ -87,6 +89,8 @@ static func use(trip: String) -> void:
 	tier = clampi(int(trip.get_slice(":", 1)), 1, 5) if DUNGEONS.has(which) and kind(which) == "dungeon" and ":" in trip else int(kind(which) == "dungeon")
 	if id == which: return
 	id = which
+	SIZE = span(which)
+	HALF = SIZE >> 1
 	land = load(file(which))
 	var all := info(which)
 	NAME = all.NAME

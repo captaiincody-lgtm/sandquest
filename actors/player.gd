@@ -760,7 +760,13 @@ func _live(delta: float) -> void:
 	if act and act.type == "sit":
 		global_position = act.at
 		velocity = Vector3.ZERO
-		if w != null or _tap("jump") or _tap("attack") or _tap("interact") and act.t > 0.3: act = {}
+		if w != null or _tap("jump") or _tap("attack") or _tap("interact") and act.t > 0.3:
+			global_position = act.get("stand",global_position)
+			act = {}
+		elif act.has("stand"):
+			act.t += delta
+			_animate(delta,false,s)
+			return
 	var speed: float = RUN * (1 + s.speed / 100)
 	zip -= delta
 	_squared -= delta
@@ -802,7 +808,7 @@ func _live(delta: float) -> void:
 					act.done = true
 					act.fire.call()
 		if act and act.type != "gather" and act.t >= act.dur: act = {}
-	var wading := global_position.y < WorldMap.WATER
+	var wading := global_position.y < WorldMap.WATER and WorldMap.id != "homestead"
 	if w != null and act.get("type") not in ["roll", "emote", "sit"]:
 		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
 		if not act and not blocking and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
@@ -871,6 +877,7 @@ func _settle() -> void:
 	_air_used = false
 
 func _stay_in_the_world(was: Vector3) -> void:
+	if House.in_cellar(was) and House.in_cellar(global_position): return
 	var safe := WorldMap.keep_out(was, global_position)
 	if safe != global_position:
 		global_position = safe

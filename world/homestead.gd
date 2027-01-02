@@ -20,23 +20,26 @@ func build() -> void:
 	# Pegs and string round the plot
 	for i in 28:
 		var a := i * TAU / 28
-		var q := Vector2(cos(a) * 29, sin(a) * 29)
+		var q := Vector2(cos(a), sin(a))
+		q *= 34.0 / maxf(absf(q.x), absf(q.y))
 		if absf(q.x) < 4 and q.y < 0: continue
 		b.add("planks", Shapes.box(0.13, 0.75, 0.13), q.x, h(q.x, q.y) - 0.1, q.y, a).add("roof", Shapes.box(0.17, 0.14, 0.17), q.x, h(q.x, q.y) + 0.5, q.y, a)
 	w.harden(b)
 	w.add_child(b.node())
-	# Big old trees to look at, kept well back
+	# Mix harvestable trees and old growth outside the plot.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
-	for i in 420:
-		var p := Vector2(rng.randf_range(-148, 148), rng.randf_range(-148, 148))
+	for i in 1180:
+		var p := Vector2(rng.randf_range(-178, 178), rng.randf_range(-178, 178))
 		var edge := maxf(absf(p.x), absf(p.y))
-		if edge < 108 and rng.randf() > 0.1: continue
-		if p.length() < 44 or WorldMap.path_dist(p.x, p.y) < 5 or WorldMap.slope(p.x, p.y) > 1.1 or h(p.x, p.y) < 0.2: continue
+		if edge < 98 and rng.randf() > 0.62: continue
+		if p.length() < 39 or WorldMap.path_dist(p.x, p.y) < 5 or WorldMap.slope(p.x, p.y) > 1.1 or h(p.x, p.y) < 0.2: continue
 		if WorldMap.REGIONS.any(func(r): return Vector2(p.x - r.x, p.y - r.z).length() < r.r + 2): continue
 		if w.grove.at.any(func(t): return Vector2(t.origin.x - p.x, t.origin.z - p.y).length() < 5.0): continue
-		var s := rng.randf_range(1.0, 1.6)
-		w.grove.plant(["elm", "elm", "redmaple", "duskpine"][rng.randi() % 4], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, h(p.x, p.y), p.y)), w.pillar(p.x, p.y, 0.34 * s, h(p.x, p.y) - 1, h(p.x, p.y) + 3 * s))
+		var veteran := rng.randf() < 0.36
+		var s := rng.randf_range(1.48, 2.14) if veteran else rng.randf_range(0.67, 1.16)
+		if veteran: w.grove.old_growth[w.grove.at.size()] = true
+		w.grove.plant(["lumberjacking", "elm", "redmaple", "duskpine"][rng.randi() % 4], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(p.x, h(p.x, p.y), p.y)), w.pillar(p.x, p.y, 0.34 * s, h(p.x, p.y) - 1, h(p.x, p.y) + 3 * s))
 
 ## The things you can use, and the house itself.
 func furnish() -> void:
@@ -48,3 +51,4 @@ func furnish() -> void:
 	w.home.position = Vector3(WorldMap.land.PLOT.x, 1.0, WorldMap.land.PLOT.y)
 	w.home.rotation.y = PI
 	w.add_child(w.home)
+	w.add_child(preload("res://world/songbirds.gd").new())

@@ -7,6 +7,8 @@ const START := Vector2(0, -130)
 const PLOT := Vector2(0, 2)       ## the middle of the great hall. Its front door looks north, at the road
 
 const REGIONS := [
+	{"id": "firbank", "name": "Firbank Ridge", "x": -142, "z": 127, "r": 23, "tile": "grass", "sub": "Duskpine and elm"},
+	{"id": "larkspur", "name": "Larkspur Wood", "x": 144, "z": -112, "r": 21, "tile": "grass", "sub": "Oak and maple"},
 	{"id": "plot", "name": "The Plot", "x": 0, "z": 0, "r": 34, "tile": "meadow", "sub": "Your house goes here"},
 	{"id": "greengate", "name": "Greenhollow Gate", "x": 0, "z": -132, "r": 13, "tile": "meadow", "sub": "Back to the Hearthlands"},
 	{"id": "orchard", "name": "The Old Orchard", "x": -82, "z": -30, "r": 24, "tile": "grass", "sub": "Oaks and elms"},
@@ -16,6 +18,10 @@ const REGIONS := [
 ]
 const SPAWNS := []
 const GATHER := [
+	{"kind": "duskpine", "x": -142, "z": 127, "r": 21, "count": 14},
+	{"kind": "elm", "x": -142, "z": 127, "r": 21, "count": 7},
+	{"kind": "lumberjacking", "x": 144, "z": -112, "r": 20, "count": 13},
+	{"kind": "redmaple", "x": 144, "z": -112, "r": 20, "count": 7},
 	{"kind": "lumberjacking", "x": -82, "z": -30, "r": 22, "count": 14},
 	{"kind": "elm", "x": -82, "z": -30, "r": 23, "count": 9},
 	{"kind": "fieldstone", "x": 84, "z": -34, "r": 22, "count": 18},
@@ -25,6 +31,8 @@ const GATHER := [
 ]
 const STONES := [{"id": "greenhollow", "name": "Greenhollow", "x": 7, "z": -30}]
 const PATHS := [
+	[[-46, 10], [-89, 66], [-117, 115], [-142, 127]],
+	[[44, -40], [77, -82], [114, -87], [144, -112]],
 	[[0, -138], [0, -100], [3, -60], [0, -22]],
 	[[0, -40], [-40, -38], [-72, -32]],
 	[[2, -44], [44, -40], [72, -36]],
@@ -39,18 +47,18 @@ const DIG := {"digging": 5, "mossy_mound": 2}
 const SKY := {"haze": "#d4ecdc", "zenith": "#3a8ad8", "far": "#a8d0c0", "near": "#8cc8a8", "clouds": 1.0, "ramp": 0.78, "depth": 2.0, "sun": "#fff4d8", "ambient": "#d8e6ee"}
 
 ## Nothing grows or gets buried where the house goes.
-static func keep_off(x: float, z: float) -> bool: return Vector2(x, z).length() < 31
+static func keep_off(x: float, z: float) -> bool: return maxf(absf(x), absf(z)) < 34
 
 static func raw_height(x: float, z: float) -> float:
 	var h := 0.6 + WorldMap.noise(x * 0.016 + 40, z * 0.016 + 12) * 5.0 + WorldMap.noise(x * 0.06, z * 0.06) * 0.6
-	h = lerpf(1.0, h, smoothstep(30.0, 52.0, Vector2(x, z).length()))
+	h = lerpf(1.0, h, smoothstep(33.0, 52.0, maxf(absf(x), absf(z))))
 	h = WorldMap._flat(h, x, z, "greengate", 1.2, 0.8, 1.8)
 	h = lerpf(minf(h, 3.0), h, smoothstep(2.0, 12.0, WorldMap.path_dist(x, z)))
 	var od := Vector2(x - LAKE.x, z - LAKE.y).length() + (WorldMap.noise(x * 0.14, z * 0.14) - 0.5) * 5.0
 	if od < 40:
 		h = lerpf(0.0, h, smoothstep(20.0, 36.0, od))
 		h = lerpf(-2.5, h, smoothstep(12.0, 21.0, od))
-	var e := maxf(absf(x), absf(z)) - 140.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
+	var e := maxf(absf(x), absf(z)) - 180.0 + (WorldMap.noise(x * 0.08, z * 0.08) - 0.5) * 7.0
 	if e > 0: h += pow(e / 10.0, 2) * 7.0 * (smoothstep(5.0, 12.0, absf(x)) if z < -100 and z > -146 else 1.0)
 	return h
 

@@ -15,8 +15,13 @@ const PARTS := {
 	"porch": {"name": "Porch", "desc": "A covered porch at the front.", "level": 7, "coins": 10000, "mats": {"maple_log_plank": 50, "oak_log_plank": 40, "copper_nails": 60}, "after": ["doors"]},
 	"kitchen": {"name": "Kitchen wing", "desc": "The west wing. Room for two worktables and a stove.", "level": 8, "coins": 20000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "maple_log_plank": 60, "copper_nails": 120, "iron_fittings": 10}, "after": ["roof", "walls"]},
 	"workshop": {"name": "Workshop wing", "desc": "The east wing. Room for four worktables.", "level": 9, "coins": 25000, "mats": {"fieldstone": 80, "oak_log_plank": 80, "pine_log_plank": 60, "copper_nails": 120, "iron_fittings": 25}, "after": ["roof", "walls"]},
-	"chambers": {"name": "Back chambers", "desc": "A second floor with space for more furniture.", "level": 10, "coins": 30000, "mats": {"pine_log_plank": 90, "maple_log_plank": 60, "copper_nails": 140, "silver_ore": 10}, "after": ["roof", "walls"]},
+	"chambers": {"name": "Back chambers", "desc": "A quiet suite behind the great hall.", "level": 10, "coins": 30000, "mats": {"pine_log_plank": 90, "maple_log_plank": 60, "copper_nails": 140, "silver_ore": 10}, "after": ["roof", "walls"]},
 	"tower": {"name": "Tower", "desc": "A tower with a view.", "level": 12, "coins": 50000, "mats": {"fieldstone": 200, "pine_log_plank": 120, "iron_fittings": 40, "sunsteel_ore": 20}, "after": ["chambers"]},
+	"cellar": {"name": "Root cellar", "desc": "A vaulted pantry under the hall. Use the brass hatch beside the west wall.", "level": 10, "coins": 65000, "mats": {"fieldstone": 160, "iron_fittings": 24, "pine_log_plank": 75}, "after": ["kitchen"]},
+	"court": {"name": "Orchard court", "desc": "Rebuild around a garden open to the sky. Your furniture moves with the rooms.", "level": 13, "coins": 250000, "mats": {"fieldstone": 240, "ironpalm_log_plank": 140, "sageleaf": 60, "iron_fittings": 50}, "after": ["tower", "workshop", "garden", "porch", "hearth", "cellar"]},
+	"library": {"name": "Long library", "desc": "Second floor. Climb the west stairs to the reading gallery and green court balconies.", "level": 16, "coins": 1000000, "mats": {"acacia_log_plank": 240, "silver_ore": 40, "iron_fittings": 80}, "after": ["court"]},
+	"banquet": {"name": "Festival hall", "desc": "Sit for a 30 min feast. +10% speed, +25% defense, +15% attack, +5% coins and EXP.", "level": 19, "coins": 12000000, "mats": {"bloodwood_log_plank": 300, "sunsteel_ore": 60, "copper_nails": 240}, "after": ["library"]},
+	"stars": {"name": "Starwatch manor", "desc": "Fourth floor. A private observatory, chart room and twin gilded spires.", "level": 22, "coins": 100000000, "mats": {"petrified_log_plank": 380, "silver_ore": 120, "sunsteel_ore": 90, "iron_fittings": 150}, "after": ["banquet"]},
 }
 ## Woods a surface can be refaced in, plainest first: what the boards look like, and what changing one surface costs.
 const WOODS := {
@@ -53,8 +58,20 @@ const SPOTS := {
 	"shop1": [12.4, -4.2, 0.0, "workshop", "work"], "shop2": [16.6, -4.2, 0.0, "workshop", "work"], "shop3": [12.6, 3.2, PI, "workshop", "work"], "shop4": [16.6, 3.2, PI, "workshop", "work"],
 	"back1": [-4.4, -14.6, 0.0, "chambers", "home"], "back2": [0.0, -15.2, 0.0, "chambers", "home"], "back3": [4.4, -14.6, 0.0, "chambers", "home"], "back4": [-4.6, -9.6, 0.0, "chambers", "home"], "back5": [4.6, -9.6, 0.0, "chambers", "home"],
 	"porch1": [-4.4, 9.4, 0.0, "porch", "home"], "porch2": [4.4, 9.4, 0.0, "porch", "home"],
+	"stars1": [12.0, 3.0, 0.0, "stars", "home", 14.0], "stars2": [-12.0, 3.0, 0.0, "stars", "home", 14.0],
+	"banquet1": [12.0, 3.0, 0.0, "banquet", "home", 9.5], "banquet2": [-12.0, 3.0, 0.0, "banquet", "home", 9.5],
+	"library1": [12.0, 3.0, 0.0, "library", "home", 5.0], "library2": [-12.0, 3.0, 0.0, "library", "home", 5.0],
+	"cellar1": [5.0, 0.0, 0.0, "cellar", "home", -6.0], "cellar2": [-5.0, 0.0, 0.0, "cellar", "home", -6.0],
 }
-const ROOMS := {"hall": "Great hall", "kitchen": "Kitchen", "shop": "Workshop", "back": "Back chambers", "porch": "Porch"}
+const ROOMS := {"stars": "Observatory", "banquet": "Festival hall", "library": "Library", "cellar": "Cellar", "hall": "Great hall", "kitchen": "Kitchen", "shop": "Workshop", "back": "Back chambers", "porch": "Porch"}
+# Preserve paid slot IDs when the original rear rooms become an open quadrangle.
+const RELOCATED := {"hall3": Vector2(-9, -6), "hall4": Vector2(9.8, -6), "back1": Vector2(-5, -25), "back2": Vector2(0, -25), "back3": Vector2(5, -25), "back4": Vector2(-10, -12), "back5": Vector2(-11, -24.5), "kitchen1": Vector2(-16.6, -2.5)}
+static func spot_position(k: String) -> Vector3:
+	var q: Array = SPOTS[k]
+	var v := Vector2(q[0], q[1])
+	if built("court"): v = RELOCATED.get(k, v)
+	return Vector3(v.x, q[5] if q.size() > 5 else 0.5, v.y)
+
 static func spot_name(s: String) -> String: return "%s, place %s" % [ROOMS[s.left(-1)], s.right(1)]
 const BONUS := 0.25        ## more life skill EXP for crafting at a worktable in the house
 
@@ -62,6 +79,9 @@ static func uses(id: String) -> bool: return id.ends_with("_plank") or (PARTS.va
 static func plank(wood: String) -> String: return wood + "_plank"
 ## The house you're looking at: the host's in a party, and otherwise your own.
 static func now() -> Dictionary: return Net.home if Net.guest() else Game.p.house
+static func in_cellar(at: Vector3) -> bool:
+	return WorldMap.id == "homestead" and at.y < -0.65 and at.y >= -5.2 and absf(at.x) < 8.5 and absf(at.z-2.0) < 5.5 and built("cellar")
+
 static func built(part: String) -> bool: return now().parts.has(part)
 static func wood(surface: String) -> String: return now().finish.get(surface, "oak_log")
 
@@ -181,5 +201,5 @@ static func clean(h: Variant) -> Dictionary:
 	return out
 
 ## The worktable you're standing at, or "". Boards can only be cut at one.
-static func at_bench(skill: String) -> bool: return Game.things.any(func(t): return t is Worktable and t.skill == skill and Combat.flat_dist(t.global_position, Game.player.global_position) < 5.0) if Game.player else false
-static func bonus(skill: String) -> float: return BONUS if Game.things.any(func(t): return t is Worktable and t.skill == skill and t.spot and Combat.flat_dist(t.global_position, Game.player.global_position) < 5.0) else 0.0
+static func at_bench(skill: String) -> bool: return Game.things.any(func(t): return t is Worktable and t.skill == skill and absf(t.global_position.y - Game.player.global_position.y) < 2.4 and Combat.flat_dist(t.global_position, Game.player.global_position) < 5.0) if Game.player else false
+static func bonus(skill: String) -> float: return BONUS if Game.things.any(func(t): return t is Worktable and t.skill == skill and t.spot and absf(t.global_position.y - Game.player.global_position.y) < 2.4 and Combat.flat_dist(t.global_position, Game.player.global_position) < 5.0) else 0.0

@@ -101,7 +101,7 @@ func save() -> void:
 		p.map = WorldMap.door(WorldMap.id).map
 		p.pos = Vector3(at.x, 0, at.y) # `play` puts it on the ground
 	elif player and player.dead <= 0.0:
-		p.pos = player.global_position
+		p.pos = player.act.get("stand", player.global_position)
 		p.map = WorldMap.id
 	p.saved = Time.get_unix_time_from_system()
 	var all := _read()

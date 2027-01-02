@@ -1,4 +1,5 @@
 extends Node
+const Estate = preload("res://things/estate.gd")
 ## Plays the game by itself and reports anything broken. From the project folder:
 ##   godot --headless --fixed-fps 60 -- --playtest
 ## Add --quick for movement, collision, chases and grass, or --desert for the second map.
@@ -52,6 +53,11 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 func _ready() -> void:
 	main = get_parent()
 	await frames(5)
+	if "--estate" in OS.get_cmdline_user_args():
+		await _homestead()
+		print("ESTATE: %d problems" % fails)
+		await _finish()
+		return
 	if "--synergies" in OS.get_cmdline_user_args():
 		await _synergies()
 		end()
@@ -1670,10 +1676,11 @@ func _homestead() -> void:
 	main.menu._root.find_child("GiveAll", true, false).pressed.emit()
 	check(House.built("foundation") and p.coins == 700 and Hero.count("fieldstone") == 70, "the rest finishes it, and no more is taken than it needs")
 	main.menu.close()
-	p.coins = 99999999
-	p.life.carpentry.lv = 20
+	p.coins = 150000000
+	p.life.carpentry.lv = 22
 	for id in Items.ALL: if id.ends_with("_plank") or id in ["fieldstone", "copper_nails", "iron_fittings", "silver_ore", "sunsteel_ore", "sageleaf"]: Hero.add_item(id, 3000)
 	for k in House.PARTS:
+		if k == "court": break
 		if not House.built(k): check(House.contribute("part:" + k) and House.built(k), "builds the " + House.PARTS[k].name.to_lower())
 		await frames(3)
 	check(p.house.fund.is_empty(), "nothing is left half paid")
@@ -1681,13 +1688,14 @@ func _homestead() -> void:
 	House.choose("floor", "oak_log")
 	check(House.wood("floor") == "oak_log" and House.finished("finish:floor:maple_log"), "and back to oak, with the maple kept")
 	for s in House.SPOTS:
+		if not House.built(House.SPOTS[s][3]): continue
 		for f in House.FURNISH:
 			var key := "spot:%s:%s" % [s, f]
 			if House.FURNISH[f].kind != House.SPOTS[s][4] or House.SPOTS.keys().find(s) % 6 != House.FURNISH.keys().filter(func(g): return House.FURNISH[g].kind == House.FURNISH[f].kind).find(f) % 6: continue
 			for id in House.FURNISH[f].mats: Hero.add_item(id, House.FURNISH[f].mats[id])
 			if not House.finished(key) and not House.now().spots.has(s): House.contribute(key)
 	await frames(5)
-	check(p.house.spots.size() == House.SPOTS.size(), "every spot can be filled (%d)" % p.house.spots.size())
+	check(p.house.spots.size() == House.SPOTS.values().filter(func(v): return House.built(v[3])).size(), "every spot can be filled (%d)" % p.house.spots.size())
 	# walk in the front door, through every room, and up the tower
 	await warp(0, -16)
 	check(await walk(0, -6.4, 0, 600) < 1.5, "up the steps and in at the front door")
@@ -1704,6 +1712,59 @@ func _homestead() -> void:
 		await walk(mid.x + sin(a) * 3.0, mid.z + cos(a) * 3.0, 0, 60)
 		high = maxf(high, Game.player.global_position.y)
 	check(high > 9.2, "all the way up the tower (%.1f m)" % high)
+	var furnished: Dictionary = p.house.spots.duplicate()
+	for k in ["court", "library", "banquet", "stars"]:
+		check(House.contribute("part:" + k) and House.built(k), "estate " + k)
+		await frames(3)
+	check(p.house.spots == furnished, "renovation keeps furniture")
+	var home: Home = Game.world.home
+	check(WorldMap.SIZE == 400 and WorldMap.span("hearthlands") == 320, "larger homestead only")
+	var grove = Game.world.grove
+	var young := -1
+	for i in grove.at.size():
+		if grove.at[i].basis.get_scale().x < 0.85 and not grove.old_growth.has(i):
+			young = i
+			break
+	check(young >= 0 and not grove.old_growth.is_empty(), "mixed tree sizes")
+	if young >= 0 and not grove.old_growth.is_empty():
+		var veteran = grove.old_growth.keys()[0]
+		grove.stir(grove.at[young].origin)
+		grove.stir(grove.at[veteran].origin)
+		check(grove._awake.has(young) and not grove._awake.has(veteran), "only young trees offer chopping")
+	var springs = home.get_children().filter(func(o): return o.get_script() == preload("res://things/fountain.gd"))
+	check(springs.size()==1 and springs[0].clock>0, "fountain running")
+	var chairs = home._things.filter(func(o): return o is Home.Seat and not o.festival)
+	if chairs:
+		var previous = p.buffs.get("meal",{}).get("name","")
+		chairs[0].interact()
+		await frames(3)
+		check(Game.player.act.get("type")=="sit" and previous==p.buffs.get("meal",{}).get("name",""), "ordinary chair keeps meal")
+		await tap("move_up")
+	var seats = home._things.filter(func(o): return o is Home.Seat and o.festival)
+	check(seats.size()==8, "eight festival seats")
+	if seats:
+		Game.player.global_position = seats[0].global_position - seats[0].global_basis.z * 1.3
+		seats[0].interact()
+		await frames(5)
+		check(Game.player.act.get("type")=="sit" and Game.player.global_position.distance_to(seats[0].global_position)<0.4, "remain seated")
+		check(p.buffs.meal.stats==Home.FEAST and p.buffs.meal.left>1790, "festival meal")
+		await tap("move_up")
+		check(Game.player.act.get("type")!="sit", "leave chair")
+	var hatch = home._things.filter(func(o): return o is Estate.Hatch)
+	check(hatch.size()==2, "both cellar passages")
+	if hatch.size()==2:
+		hatch[0].interact()
+		await frames(15)
+		check(House.in_cellar(Game.player.global_position) and Game.player.is_on_floor(), "land inside the cellar")
+		hatch[1].interact()
+		await frames(15)
+		check(Game.player.global_position.y > 1.4, "return from cellar")
+	for n in 3:
+		Game.player.global_position = home.to_global(Vector3(-16.3, 0.62+n*4.5, -4.15))
+		Game.player.velocity = Vector3.ZERO
+		await frames(6)
+		await walk(16.3,16.2,0,440)
+		check(Game.player.global_position.y > 5.9+4.5*n, "climb flight %d to %s" % [n+1, Game.player.global_position])
 	# a worktable of your own
 	var t: Worktable = Game.things.filter(func(w): return w is Worktable and w.spot and w.skill == "cooking")[0]
 	Game.player.global_position = t.global_position + Vector3(0, 0.1, -1.5)

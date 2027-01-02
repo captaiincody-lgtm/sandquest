@@ -6,6 +6,7 @@ var kinds: Array[String] = []
 var at: Array[Transform3D] = []
 var shapes: Array[CollisionShape3D] = []
 var _slot: Array[int] = []        ## where each tree sits in its kind's MultiMesh
+var old_growth := {}
 var _awake := {}                  ## tree -> GatherNode
 var _grid := {}
 var _mm := {}
@@ -39,6 +40,7 @@ func stir(pos: Vector3) -> void:
 
 func rouse(i: int) -> void: if i >= 0 and i < at.size() and not _awake.has(i): _wake(i)
 func _wake(i: int) -> void:
+	if old_growth.has(i): return
 	var n := GatherNode.new(kinds[i])
 	n.standing = at[i].basis
 	n.trunk = shapes[i]

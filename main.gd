@@ -196,7 +196,7 @@ func play(p: Dictionary) -> void:
 	for q in WorldMap.DOORS: if WorldMap.kind(q.to) == "dungeon" and Vector2(q.x - at.x, q.z - at.z).length() < 4.0: # its portal stands here now
 		var beside := WorldMap.doorstep(q.to)
 		at = Vector3(beside.x, 0, beside.y)
-	if at.y < WorldMap.height(at.x, at.z): at.y = WorldMap.height(at.x, at.z) # the land may have changed since this save
+	if not House.in_cellar(at) and at.y < WorldMap.height(at.x, at.z): at.y = WorldMap.height(at.x, at.z) # the land may have changed since this save
 	pl.position = at + Vector3.UP * 0.05
 	_port.add_child(pl)
 	Game.player = pl
@@ -286,7 +286,8 @@ func _process(delta: float) -> void:
 		return
 	var orbit := maxf(Game.cam_pitch, ORBIT_LOW)
 	var back := Vector3(sin(Game.cam_yaw) * cos(orbit), sin(orbit), cos(Game.cam_yaw) * cos(orbit))
-	var under := WorldMap.inside(p)
+	var cellar := House.in_cellar(p)
+	var under := cellar or WorldMap.inside(p)
 	var sunk := Game.player.diving()
 	_sink(sunk, delta)
 	var hit := world.ray(at + back * 0.6, at + back * (Game.cam_dist + 0.3), World.PROPS | World.LAND if under or sunk else World.PROPS)
@@ -294,6 +295,10 @@ func _process(delta: float) -> void:
 	if sunk: want = minf(want, maxf(1.6, (WorldMap.WATER - 0.35 - at.y) / maxf(0.05, back.y))) # stay below the surface
 	_zoom = lerpf(_zoom, want, minf(1, delta * (14.0 if want < _zoom else 3.0)))
 	var eye := at + back * _zoom
+	if cellar:
+		eye.y = minf(eye.y,-1.15)
+		eye.x = clampf(eye.x,-8.1,8.1)
+		eye.z = clampf(eye.z,-3.1,7.1)
 	if sunk:
 		if _zoom < 3.2: eye.y += (3.2 - _zoom) * 0.8 # up against a wall, so look down past it instead
 		eye.y = minf(eye.y, WorldMap.WATER - 0.3)

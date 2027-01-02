@@ -36,9 +36,7 @@ const INK := {
 	"moss":"#949a6a", "paving":"#f1c77e", "sandstone":"#bf743d",
 	"jadegrass":"#3f8f62", "jademoss":"#2c6658", "flagstone":"#c8d0b0"
 }
-static func X_(px: int) -> float: return px - HALF + 0.5
-const SIZE := WorldMap.SIZE
-const HALF := WorldMap.HALF
+static func X_(px: int) -> float: return px - WorldMap.HALF + 0.5
 # Small relief symbols. A space leaves the underlying map visible.
 const PINE := ["   1   ","  131  ","  132  "," 14321 ","  321  "," 14321 ","1433221","  11   "]
 const CANE := [" 4  4 "," 34 3 ","13 43 ","3 13 1"," 1 31 "," 3  1 "," 1  3 "]
@@ -67,20 +65,20 @@ static func _roads(img: Image) -> void:
 				var b := Vector2(path[j+1][0],path[j+1][1])
 				var steps := maxi(1,ceili(a.distance_to(b)*2))
 				for k in steps+1:
-					var p := Vector2i(a.lerp(b,float(k)/steps).floor()) + Vector2i.ONE*HALF
+					var p := Vector2i(a.lerp(b,float(k)/steps).floor()) + Vector2i.ONE*WorldMap.HALF
 					img.fill_rect(Rect2i(p-Vector2i.ONE*(width/2),Vector2i.ONE*width), color)
 
 static func _draw_map() -> Texture2D:
 	var desert := WorldMap.id == "sunscar"
-	var img := Image.create(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	var img := Image.create(WorldMap.SIZE,WorldMap.SIZE,false,Image.FORMAT_RGB8)
 	var palette := {}
 	for key in INK: palette[key] = Color(INK[key])
 	var tiles := PackedStringArray()
-	tiles.resize(SIZE*SIZE)
-	for y in SIZE:
-		for x in SIZE:
-			var X := x - HALF + .5
-			var Z := y - HALF + .5
+	tiles.resize(WorldMap.SIZE*WorldMap.SIZE)
+	for y in WorldMap.SIZE:
+		for x in WorldMap.SIZE:
+			var X := x - WorldMap.HALF + .5
+			var Z := y - WorldMap.HALF + .5
 			var h := WorldMap.height(X,Z)
 			var tile := WorldMap.tile_at(X,Z)
 			var c: Color = palette[tile]
@@ -91,25 +89,25 @@ static func _draw_map() -> Texture2D:
 				light = 0
 			elif h > 1 and fposmod(h, 2.5) < .18:
 				light -= .09
-			tiles[y*SIZE+x] = tile
+			tiles[y*WorldMap.SIZE+x] = tile
 			var grain := ((x*73 ^ y*139 ^ x*y*17) % 19 - 9) * .004
 			img.set_pixel(x,y,c.lerp(Color("#fff5bb") if light+grain > 0 else Color("#37273a"),absf(light+grain)))
 	# Shoreline ink and short wave crests.
-	for y in range(1,SIZE-1):
-		for x in range(1,SIZE-1):
-			var i := y*SIZE+x
+	for y in range(1,WorldMap.SIZE-1):
+		for x in range(1,WorldMap.SIZE-1):
+			var i := y*WorldMap.SIZE+x
 			if tiles[i] != "water": continue
-			if tiles[i-1] != "water" or tiles[i+1] != "water" or tiles[i-SIZE] != "water" or tiles[i+SIZE] != "water":
+			if tiles[i-1] != "water" or tiles[i+1] != "water" or tiles[i-WorldMap.SIZE] != "water" or tiles[i+WorldMap.SIZE] != "water":
 				img.set_pixel(x,y,Color("#265368"))
 			elif y%5 == 0 and (x+y*7)%13 < 4:
 				img.set_pixel(x,y,Color("#86dfcf"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1931
-	for y in range(7,SIZE-7,6):
-		for x in range(7,SIZE-7,7):
+	for y in range(7,WorldMap.SIZE-7,6):
+		for x in range(7,WorldMap.SIZE-7,7):
 			var u := x+rng.randi_range(-2,2)
 			var v := y+rng.randi_range(-1,1)
-			var tile := tiles[v*SIZE+u]
+			var tile := tiles[v*WorldMap.SIZE+u]
 			var roll := rng.randf()
 			if tile in ["forest","deepwood"] and roll < .85:
 				_stamp(img,u,v,PINE,[Color("#234538"),Color("#33634d"),Color("#72a954"),Color("#b7ce69")])
@@ -128,11 +126,11 @@ static func _draw_map() -> Texture2D:
 	var houses := [Vector2i(-77,2),Vector2i(-71,21),Vector2i(-84,28),Vector2i(-98,24)] if desert else [Vector2i(11,-9),Vector2i(17,8),Vector2i(-13,13),Vector2i(-6,19)]
 	if WorldMap.id == "jadewood": houses = []
 	for p in houses:
-		_stamp(img,p.x+HALF,p.y+HALF,DOME if desert else HOUSE,[Color("#503537"),Color("#275768"),Color("#419d99") if desert else Color("#bd4932"),Color("#ffda91")])
+		_stamp(img,p.x+WorldMap.HALF,p.y+WorldMap.HALF,DOME if desert else HOUSE,[Color("#503537"),Color("#275768"),Color("#419d99") if desert else Color("#bd4932"),Color("#ffda91")])
 	if WorldMap.id == "jadewood":
 		for p in [Vector2i(-84,-15),Vector2i(-66,16),Vector2i(-83,27),Vector2i(-104,19),Vector2i(66,36),Vector2i(-32,-133),Vector2i(32,131),Vector2i(10,9)]:
-			_stamp(img,p.x+HALF,p.y+HALF,PAGODA,[Color("#3a1c2c"),Color("#c0302c"),Color("#2fae86"),Color("#ffe0a0")])
-		var tree := Vector2i(info(WorldMap.id).TREE) + Vector2i.ONE * HALF
+			_stamp(img,p.x+WorldMap.HALF,p.y+WorldMap.HALF,PAGODA,[Color("#3a1c2c"),Color("#c0302c"),Color("#2fae86"),Color("#ffe0a0")])
+		var tree := Vector2i(info(WorldMap.id).TREE) + Vector2i.ONE * WorldMap.HALF
 		for y in range(-17,18):
 			for x in range(-17,18):
 				var far := sqrt(x*x+y*y)
@@ -140,7 +138,7 @@ static func _draw_map() -> Texture2D:
 	# Ink the pyramid from its outer terraces, concealing the halls below.
 	if desert:
 		var m := info(WorldMap.id)
-		var apex := Vector2i(m.APEX) + Vector2i.ONE * HALF
+		var apex := Vector2i(m.APEX) + Vector2i.ONE * WorldMap.HALF
 		var base := int(m.BASE)
 		for y in range(-base,base):
 			for x in range(-base,base):
@@ -162,10 +160,10 @@ static func _draw_map() -> Texture2D:
 ## A dungeon's plan: floors, lighter the higher they are, with the drops left black.
 static func _draw_dungeon() -> Texture2D:
 	var tomb: bool = WorldMap.CAVE.look in ["tomb", "jianmu"]
-	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
+	var img := Image.create(WorldMap.SIZE, WorldMap.SIZE, false, Image.FORMAT_RGB8)
 	var info_ := info(WorldMap.id)
-	for z in range(-HALF, HALF):
-		for x in range(-HALF, HALF):
+	for z in range(-WorldMap.HALF, WorldMap.HALF):
+		for x in range(-WorldMap.HALF, WorldMap.HALF):
 			var X := x + 0.5
 			var Z := z + 0.5
 			var c := Color("#2a2339") if not tomb else Color("#33241c")
@@ -178,8 +176,8 @@ static func _draw_dungeon() -> Texture2D:
 				elif info_.has("POOL") and Vector2(X - info_.POOL.x, Z - info_.POOL.z).length() < 24: c = Color("#8fbf5a") if info_.RAFTS.any(func(q): return Vector2(X - q[0], Z - q[1]).length() < q[2]) else Color("#2f9a8a")
 				elif WorldMap.slope(X, Z) > 0.35: c = c.darkened(0.25 if x % 2 else 0.1)
 			elif WorldMap.roofed(X - 1, Z) or WorldMap.roofed(X + 1, Z) or WorldMap.roofed(X, Z - 1) or WorldMap.roofed(X, Z + 1): c = Color("#ffdc93")
-			img.set_pixel(x + HALF, z + HALF, c)
-	for g in info_.GADGETS: if g.kind == "bridge": img.fill_rect(Rect2i(int(g.x - g.hx) + HALF, int(g.z - g.hz) + HALF, maxi(2, int(g.hx * 2)), maxi(2, int(g.hz * 2))), Color("#c99368"))
+			img.set_pixel(x + WorldMap.HALF, z + WorldMap.HALF, c)
+	for g in info_.GADGETS: if g.kind == "bridge": img.fill_rect(Rect2i(int(g.x - g.hx) + WorldMap.HALF, int(g.z - g.hz) + WorldMap.HALF, maxi(2, int(g.hx * 2)), maxi(2, int(g.hz * 2))), Color("#c99368"))
 	return ImageTexture.create_from_image(img)
 
 static var _rose: ImageTexture

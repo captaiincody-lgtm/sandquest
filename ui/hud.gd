@@ -257,6 +257,7 @@ func _hands(pl: Player) -> void:
 		var right: bool = slot == "main"
 		var k := 0.0
 		if a and (a.type == "skill" or right != (a.type == "heavy" and gun)): k = sin(PI * clampf(a.t / a.dur, 0, 1))
+		if pl.blocking and not right: k = 0.55
 		var shoots: bool = Classes.WEAPONS.get(Items.ALL[e[slot].id].get("weapon", ""), {}).get("kind", "") == "ranged"
 		var px := 250.0
 		var side := 1.0 if right else -1.0
@@ -269,7 +270,7 @@ func _hands(pl: Player) -> void:
 static func friend_color(id: int) -> Color:
 	var ids := Net.crew.keys()
 	ids.sort()
-	return [Color("#7fe0ff"), Color("#ffb3e1"), Color("#b9f27c")][maxi(0, ids.find(id)) % 3]
+	return [Color("#7fe0ff"), Color("#ffb3e1"), Color("#b9f27c"), Color("#ffc27a"), Color("#c9a6ff"), Color("#ff9a8a"), Color("#8affd6")][maxi(0, ids.find(id)) % 7]
 
 ## Names over friends' heads, and their health down the left.
 func _friends() -> void:
@@ -279,8 +280,9 @@ func _friends() -> void:
 		var a: Ally = Net.allies.get(id)
 		var row: Dictionary = _party.rows[id]
 		var c := friend_color(id)
-		_party.panel(self, row, Vector2(12,y), c)
-		y += 65
+		if _party.rows.size() > 3: _party.slim(self, row, Vector2(12,y), c)
+		else: _party.panel(self, row, Vector2(12,y), c)
+		y += _party.step(_party.rows.size())
 		if not a or not a.here or WorldMap.inside(a.global_position) != WorldMap.inside(Game.player.global_position): continue
 		var s: Variant = screen(a.get_global_transform_interpolated().origin + Vector3.UP * 2.05)
 		if s != null: _party.plate(self, row, s, c, used)
@@ -309,6 +311,10 @@ func _vitals() -> void:
 	draw_rect(Rect2(xp.position,Vector2(roundf(250*clampf(float(p.exp)/n,0,1)),7)),Kit.PURPLE)
 	for i in range(1,10): draw_rect(Rect2(100+i*25,80,2,7),Kit.DARK)
 	_txt("XP %d / %d" % [p.exp,n],Vector2(101,109),17,Kit.DIM)
+	var shared := Hero.auras().keys() if Net.crew else []
+	for i in shared.size(): # party skills at work on you
+		draw_rect(Rect2(366, 12 + i * 20, 20, 19), Kit.DARK)
+		_icon(shared[i], Rect2(367, 12 + i * 20, 18, 18))
 	# Keep the wallet on a separate line for late-game, multi-tier balances.
 	var width := 0.0
 	for q in Coins.split(p.coins): width += 26 + _f.get_string_size(str(q[1]),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x
@@ -615,6 +621,6 @@ func _messages() -> void:
 	if Game.player.swimming:
 		_txt("Space up, C dive", Vector2(size.x / 2, size.y - 184), 20, Kit.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	if Game.p.played < 16:
-		var lines := ["WASD move, Shift sprint, mouse look", "Left click attack, right click heavy", "Ctrl roll, C crawl, Space jump, F interact, Tab menu"]
+		var lines := ["WASD move, Shift sprint, mouse look", "Left click attack, right click heavy or block", "M map", "Ctrl roll, C crawl, Space jump, F interact, Tab menu"]
 		draw_style_box(_tray, Rect2(18, size.y - 178, 396, 84))
 		for i in 3: _txt(lines[i], Vector2(30, size.y - 153 + i * 23), 20, Kit.INK, HORIZONTAL_ALIGNMENT_LEFT, null, 0)

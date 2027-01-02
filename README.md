@@ -14,7 +14,7 @@ The earlier browser version is on the `web-prototype` branch.
 | --- | --- |
 | W A S D | Move |
 | Mouse, Q E, arrows | Look and aim. Attacks go where you look |
-| Left / right click | Attack / heavy attack |
+| Left / right click | Attack / heavy attack. A fighter with a shield blocks instead |
 | Wheel | Zoom. All the way in is first person |
 | Left Ctrl | Dodge roll |
 | C | Crawl, to sneak. Dive while swimming |
@@ -26,6 +26,7 @@ The earlier browser version is on the `web-prototype` branch.
 | F | Interact, gather, dig |
 | R / T | Healing item / tonic |
 | Tab | Menu |
+| M | Map of where you are, dungeons included |
 
 Rebind them in Project Settings, Input Map.
 
@@ -39,9 +40,11 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 | Ranger | Cartwheel | Space again in the air. 20% faster for 3 seconds |
 | Thief | Flash Step | Space again in the air |
 | Magician | Blink | Its number key, or Space in the air. Goes up if you're in the air and holding no direction |
-| Pirate | Recoil | Space again in the air. Ends in a long roll |
+| Pirate | Recoil | Space again in the air. Ends in a long roll if you're moving, and a plain landing if you're not |
 
 **Aiming** snaps to an enemy near the middle of your view. Gold brackets show who you'd hit.
+
+**Blocking.** A fighter with a shield on has no heavy attack. Hold right click to raise the shield instead: every hit does half damage, and 12% of them do none. You move slowly and face where you look.
 
 **The pirate** punches with light attacks and fires the off-hand pistol with heavy ones. A thief's two daggers both add to every hit. The forge shows your total attack before and after an upgrade.
 
@@ -53,25 +56,27 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Alchemy and Cooking** are hands-on. Brewing: press Space as the needle crosses the gold mark, five times. All five perfect makes the whole batch Potent. Cooking: hold Space to raise the heat and stay in the green band for ten seconds. 90% or better is Perfect. Rare fish make a Superior meal, and a perfect cook with one is Extravagant. Better means stronger and longer. **Quick brew** and **Quick cook** skip the game for an ordinary batch.
 
-**Dungeons** are the heart of the game. Each town has a dungeon portal in the middle of it: the Grubtooth Warren in Hearthmere (from level 1) and the Tomb of the Sunken King in Amberwell (from level 10). Walk up and its window opens. Pick one of five tiers, each with higher level monsters, more coins and EXP, slightly better odds and better weapons. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, pits, powder kegs, a puzzle and shielding idols. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **Tab → Map** shows the floor plan.
+**Dungeons** are the heart of the game. Each town has a dungeon portal in the middle of it: the Grubtooth Warren in Hearthmere (from level 1) and the Tomb of the Sunken King in Amberwell (from level 10). Press F there and its window opens. Pick one of five tiers, each with higher level monsters, more coins and EXP, slightly better odds and better weapons. Everyone in the party goes together, and every visit is a fresh copy: leave and it starts over. Expect gates with levers and keys, ambushes, spikes, flames, boulders, powder kegs, a puzzle and shielding idols. Traps take a share of your health, whatever you're wearing, and a boulder takes most of it. Falling in a pit doesn't hurt, but you have to jump your way up the broken pillars to get out. Light a fire to heal and to wake up there if you fall. The next goal, the clock and the monsters left are under the minimap, and **M** shows the whole floor plan.
+
+**Stuck?** Press **Unstuck**, on the map or under Settings. After three seconds you're at the last fire you lit, the dungeon's door, or the nearest waystone you know.
 
 **The last chest** rolls for each player alone: a five-piece armor set in your type, weapons you can hold, treasures worth a fortune, a permanent stat, a companion that follows you about, and foil stickers. Press **Drops and odds** in the portal's window for everything in there and how likely it is. Materials, potions, coins and Material Boxes come every time. Leave without opening it and it comes with you.
 
 **Armor types.** Magicians and thieves wear light armor, rangers and pirates medium, fighters heavy. Smiths stock a set for each, and chests only give you your own type. Dungeon sets have bonuses at three and five pieces. Rare armor from monsters comes in all three types as well, and you only find yours.
 
-**Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes that hold raw gems.
+**Glimmerdeep Mine**, in the mountain west of Hearthmere, has copper, tin, iron and silver close together, and crystal geodes, about a third of which hold a raw gem.
 
 **Agility** comes from the Trial of the Pyramid, behind the pyramid's front door: stepping stones, drifting slabs, crumbling floors, swinging blades and boulders, with eight treasures on the way and a vault at the top. Run it as often as you like, alone or with your party. Higher Agility makes more traps miss you, in dungeons too, and puts more in the course's treasures.
 
 **Friends.** Walk up to someone in your party and press F to follow them, trade, look at their gear and stats, hi-five or hug. They get a prompt, and pressing F on you accepts. In a trade you both accept, then both confirm, and any change takes back everyone's yes.
 
-**Material Boxes** are the reward for beating a dungeon's boss: one for clearing it, one more for beating the clock, and one more for leaving no monster standing. They stack. Open one from **Tab → Inventory → Consumables** by dragging along its seal, from either end. Inside are materials, something finer, and always a sticker.
+**Material Boxes** are the reward for beating a dungeon's boss: one for clearing it, one more for beating the clock, and one more for leaving no monster standing. They stack. Open one from **Tab → Inventory → Consumables** by taking hold of the lid and lifting, or with a few clicks. Inside are materials, something finer, and always a sticker.
 
 **Stickers** go on the backpack in **Tab → Stickers**. Pick one, click the bag to stick it, wheel to turn it, Shift and wheel to resize it. Every copy can be stuck once and peeled off again. Each has an effect, such as golden sparkles or fiery footprints, and three can be on at once. They're only for looks, and friends see them too.
 
 **Combos.** Light attacks chain: three hits for every class and five for a thief, ending in a bigger one. The marks above your weapon count them. Pause for half a second and it starts over.
 
-**Level 20.** By then you've had exactly enough skill points to finish your first class, and the **Class Advancement Quest** comes up at the next quiet moment. Accept it, look at the three classes (each has a clip), and choose one for good. **J** or the Skills page brings the quest back. You keep your first class's skills, and get a level 20 weapon and a new set of skills.
+**Level 20.** By then you've had exactly enough skill points to finish your first class, and the **Class Advancement Quest** comes up at the next quiet moment. Accept it, look at the three classes (each has a clip), and choose one for good. **J** or the Skills page brings the quest back. Each class also has a **party skill** with ten ranks, which helps every friend within 40 m. Two of the same class don't add up, so the better one counts. You keep your first class's skills, and get a level 20 weapon and a new set of skills.
 
 | From | Classes | In short |
 | --- | --- | --- |
@@ -91,7 +96,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **The rare drop table** is shared by every monster that isn't a boss: coin purses, and at 1 in 5,000 an elixir that raises one stat for good. The bestiary lists the odds.
 
-**The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit.
+**The Alpha Wolf** (level 9) hunts in Moonhowl Clearing, southwest of Duskwood. Red ground is where it will hit. **The Cinder Drake** (level 17) lives in Cinderfall Hollow, past the Old Quarry to the southeast. Bring friends, or come back from the desert.
 
 **Merchants and alchemists** have stalls in both towns. Merchants buy anything and sell health and energy potions. Alchemists sell some of the potions you can brew.
 
@@ -99,7 +104,7 @@ Open **Settings** on the title screen or through **Tab** while playing. The lake
 
 **Monsters** follow you a long way, and won't give up within 12 seconds of being hit unless you leave them far behind. Wolves, coyotes, direwolves and bears sprint after anyone who runs. Falling in battle costs 5 to 10% of the level's EXP and a few coins.
 
-**Gems** drop from any monster (1 in 25), every boss, ore veins (1 in 25) and dig spots (1 in 8). No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
+**Gems** drop from any monster (1 in 80), bosses (39%), ore veins (1 in 80) and dig spots (1 in 26). Opals (holy) and onyxes (dark) are half as common as the rest and 75% stronger. No shop sells them. **Gemcutting**, under **Tab → Life**, turns a raw gem into a cut one, and your level sets the quality: Poor at 1, a step better every 5 levels, and Planetary at 100, worth 50 Poor ones.
 
 **Sockets.** A blacksmith adds up to three to any weapon or piece of armor. Click a cut gem to set it, there or on the Equipment page. Gems come out unharmed. In a weapon a gem adds its element's damage to every hit, shown under the ordinary damage. In armor it's resistance.
 
@@ -131,7 +136,7 @@ In **Tab → Map**, drag to move and use the wheel to zoom. **World** shows how 
 
 ## Playing with friends
 
-Up to four people can play together. It costs nothing and needs no account or server.
+Up to eight people can play together. It costs nothing and needs no account or server.
 
 1. Everyone needs the same version of the game.
 2. One person opens **Tab → Party**, presses **Host a party** and sends the code to the others. If Windows asks, let Sandquest through the firewall.
@@ -139,7 +144,7 @@ Up to four people can play together. It costs nothing and needs no account or se
 
 Each teammate has a portrait on the left. The top bar shows health and the thin bar below it shows their class resource. The colored stripe matches their nameplate and map dot. A gold trail marks recent damage, an exclamation mark appears at 25% health or below, and a green cross signals healing or revival.
 
-The host's computer runs the monsters, so the party ends when the host leaves. Everyone keeps their own character, save, loot, EXP, trees, ore and chests. Anyone within 80 m of a kill gets the full reward, and monsters gain 60% more health for each extra person on the map. A portal takes the whole party after three seconds. If you fall, you wake on the map your friends are on. The game doesn't pause for menus while you're in a party.
+The host's computer runs the monsters, so the party ends when the host leaves. Everyone keeps their own character, save, loot, EXP, mastery and chests. Trees, ore, fish and dig spots are the same for everyone: when one person takes one, it's gone for all until it grows back, and two people working on the same one both get something. Anyone within 80 m of a kill gets the EXP, anyone within 40 m gets loot of their own, and only those who hit it get mastery. Loot lies there for 60 seconds, or three minutes if it's rare. Monsters gain 60% more health for each extra person on the map. A portal takes the whole party after three seconds. If you fall, you wake on the map your friends are on. The game doesn't pause for menus while you're in a party.
 
 If the page says your router wouldn't open a port, the code still works for friends in your home. For friends elsewhere, either:
 
@@ -270,6 +275,6 @@ godot -- --screenshots                            saves pictures of every screen
 
 `godot --headless --fixed-fps 60 -- --balance` prints how a careless player fares against each monster at a fitting level. Add `--careful` for one who dodges and uses skills, or `--only=bear,wolf` to narrow it down.
 
-Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling, a dungeon and leaving. Add `--lag` for a poor connection.
+Run `tests/party.sh path/to/godot` to play with three connected copies: joining, sharing a fight, loot, a portal, a storm, falling, a dungeon and leaving. Add `--lag` for a poor connection. `tests/crowd.sh path/to/godot` fills a party of eight.
 
-The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, runs both dungeons from door to boss, opens boxes, covers the backpack in stickers, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--dungeons` for dungeons, boxes and stickers alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.
+The playtest walks every road, climbs to the chests, uses every weapon and skill, fights, gathers, digs, runs both dungeons from door to boss, opens boxes, covers the backpack in stickers, crosses the portal, dives, weathers a sandstorm, shops, saves and loads. Add `--combat` to `--playtest` to check light attacks, heavy attacks and both active skills with every weapon. Run `godot --headless res://tests/treasure.tscn` to check effect meshes, boss warning radii and cleanup. Add `--quick` to `--playtest` for movement, aiming, trees, cooking, collision, chases and grass alone. Add `--field` for loot, blocking, party skills, pits, Unstuck and the drake alone. Add `--dungeons` for dungeons, boxes and stickers alone. Add `--desert` to `--playtest` or `--screenshots` for the Sunscar alone. Screenshots finish sooner with `--fixed-fps 60`.

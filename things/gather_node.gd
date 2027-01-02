@@ -101,8 +101,8 @@ func nudge() -> void:
 	for a in [0.05, -0.04, 0.02, 0.0]: t.tween_property(_live, "rotation:z", a, 0.05)
 
 ## Leans the tree away from whoever is chopping it. Steps are [radians, seconds].
-func _topple(t: Tween, steps: Array, ease_in := false) -> void:
-	var away := Combat.dir(Combat.angle_to(Game.player.global_position, global_position))
+func _topple(t: Tween, steps: Array, ease_in := false, by := Game.player.global_position) -> void:
+	var away := Combat.dir(Combat.angle_to(by, global_position))
 	var axis := Vector3.UP.cross(away).normalized()
 	var from := 0.0
 	for s in steps:
@@ -112,14 +112,16 @@ func _topple(t: Tween, steps: Array, ease_in := false) -> void:
 		ease_in = false
 
 ## Down it goes: a creak, a crash, a bounce, and then it's gone.
-func _timber() -> void:
-	var away := Combat.dir(Combat.angle_to(Game.player.global_position, global_position))
+func _timber(by: Vector3) -> void:
+	var away := Combat.dir(Combat.angle_to(by, global_position))
 	var tall := standing.get_scale().y * 3.6
-	Sfx.play("creak")
+	var near := Combat.flat_dist(Game.player.global_position, global_position) < 40
+	if near: Sfx.play("creak")
 	_shape.set_deferred("disabled", true)
 	var t := create_tween()
-	_topple(t, [[PI / 2 - 0.06, 1.05]], true)
+	_topple(t, [[PI / 2 - 0.06, 1.05]], true, by)
 	t.tween_callback(func():
+		if not near: return
 		Sfx.play("timber")
 		Game.add_shake(0.3)
 		for k in 4:
@@ -133,22 +135,30 @@ func _timber() -> void:
 	t.tween_callback(func(): _live.visible = ready_to_use)
 
 func finish() -> void:
+	reward()
+	var sec: float = spec.respawn * randf_range(0.9, 1.2)
+	Net.took(key, sec, Game.player.global_position)
+	use_up(sec, Game.player.global_position)
+func reward() -> void:
 	var l := spec
 	var p := Game.player
 	var n := 2 if randf() < Life.double(Game.p.life[skill].lv) else 1
 	var at := p.global_position if skill == "fishing" else global_position + Combat.dir(Combat.angle_to(global_position, p.global_position)) * 0.7
-	Loot.drop(_catch(n, at) if skill == "fishing" else (Gems.pick() if l.has("gems") else l.item), _haul if skill == "fishing" else n, at, true)
+	Loot.drop(_catch(n, at) if skill == "fishing" else (Gems.pick() if l.has("gems") and randf() < Gems.GEODE else l.item), _haul if skill == "fishing" else n, at, true)
 	if skill == "mining": Gems.find(Gems.MINE, at)
 	Hero.gain_life(skill, l.exp)
 	Game.pop(p.global_position + Vector3.UP * 2.1, "+%d %s" % [l.exp, Life.ALL[skill].name], Color("#a9ecc0"), 0.8)
 	Sfx.play("gather")
 	Game.fx.burst(global_position + Vector3.UP * 0.8, l.chips, 18)
+func use_up(sec: float, from: Vector3) -> void:
 	ready_to_use = false
+	back_at = Game.time + sec
 	_spent.visible = true
-	if skill == "lumberjacking": _timber()
+	if skill == "lumberjacking" and from.is_finite(): _timber(from)
 	else: _live.visible = false
-	if skill == "mining": _shape.set_deferred("disabled", true)
-	Game.after(l.respawn * randf_range(0.9, 1.2), _regrow)
+	if skill in ["mining", "lumberjacking"]: _shape.set_deferred("disabled", true)
+	_wait(back_at)
+func _wait(until: float) -> void: Game.after(until - Game.time, func(): if back_at == until and not ready_to_use: _regrow())
 
 var _haul := 1
 ## Lands a fish: which kind, how long it is, and how many meals it makes. Returns its item.
@@ -173,7 +183,8 @@ func _catch(n: int, at: Vector3) -> String:
 
 func _regrow() -> void:
 	if skill in ["mining", "lumberjacking"] and Combat.flat_dist(Game.player.global_position, global_position) < 1.4:
-		Game.after(1.0, _regrow) # don't grow back on top of someone
+		back_at = Game.time + 1.0 # don't grow back on top of someone
+		_wait(back_at)
 		return
 	reset()
 	create_tween().tween_property(_live, "scale", standing.get_scale() if skill == "lumberjacking" else Vector3.ONE, 0.3).from(Vector3.ONE * 0.01)

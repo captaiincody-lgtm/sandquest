@@ -37,11 +37,13 @@ func stir(pos: Vector3) -> void:
 			for i in _grid.get(Vector2i(cx, cz), []):
 				if not _awake.has(i) and Combat.flat_dist(pos, at[i].origin) < NEAR: _wake(i)
 
+func rouse(i: int) -> void: if i >= 0 and i < at.size() and not _awake.has(i): _wake(i)
 func _wake(i: int) -> void:
 	var n := GatherNode.new(kinds[i])
 	n.standing = at[i].basis
 	n.trunk = shapes[i]
 	n.dot_range = 0.0 # a pin for every tree would bury the minimap
 	_awake[i] = n
+	Game.world._list(n, "t%d" % i)
 	_mm[kinds[i]].set_instance_transform(_slot[i], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), at[i].origin + Vector3.DOWN * 5))
 	Game.world._place(n, at[i].origin)

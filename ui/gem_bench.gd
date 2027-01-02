@@ -169,7 +169,7 @@ func fitting(it: Dictionary) -> Control:
 	var body := [Kit.row(cells, 6)]
 	if weapon:
 		var s := Synergies.of(Gems.sum([it]).keys())
-		body.append(Kit.label("%s: %s" % [s.name, Synergies.describe(s)] if s else "Gems of two or three different elements in here would combine.", 18, Kit.HOT if s else Kit.DIM, true))
+		body.append(Kit.label("Synergy: %s. %s" % [s.name, Synergies.describe(s)] if s else "Gems of two or three different elements in here would combine.", 18, Kit.HOT if s else Kit.DIM, true))
 	if held[hole]: body.append(Kit.row([Kit.label("Taking a gem out never harms it.", 18, Kit.DIM), Kit.gap(), Kit.button("Take out", menu.act(func(): _change(func(): return Hero.pry(it, hole))))]))
 	var tray := []
 	var stones: Array = Game.p.bag.filter(func(b): return Gems.is_cut(b.id))

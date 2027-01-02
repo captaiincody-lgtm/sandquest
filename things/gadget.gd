@@ -15,7 +15,7 @@ static func make(s: Dictionary) -> Thing:
 		var out: Dictionary = {"turn": s.turn, "leave": true, "text": "Leave"}
 		if s.has("when"): out.when = s.when
 		return Portal.new(out)
-	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift}[s.kind].new()
+	var g: Gadget = {"gate": Gate, "lever": Lever, "camp": Camp, "keg": Keg, "crack": Crack, "spikes": Traps.Spikes, "jet": Traps.Jet, "boulder": Traps.Boulder, "rite": Rite, "mural": Mural, "stone": Climbing.Stone, "steps": Climbing.Steps, "drift": Climbing.Drift, "crumble": Climbing.Crumble, "blade": Climbing.Blade, "cache": Climbing.Cache, "prize": Climbing.Prize, "bridge": Bridge, "idol": Idol, "lift": Lift}[s.kind].new()
 	g.spec = s
 	g.id = s.get("id", "")
 	g.ready_to_use = false
@@ -205,7 +205,7 @@ class Keg extends Gadget:
 		Game.fx.eruption(at, "fire", 2.6)
 		var p := Game.player
 		var d := Combat.flat_dist(p.global_position, at)
-		if d < BLAST and absf(p.global_position.y - at.y) < 3 and p.act.get("type") != "roll" and Delve.sting(0.3 * lerpf(1.0, 0.5, d / BLAST), at): p.shove(Combat.angle_to(at, p.global_position), 18)
+		if d < BLAST and absf(p.global_position.y - at.y) < 3 and p.act.get("type") != "roll" and Delve.sting(0.6 * lerpf(1.0, 0.5, d / BLAST), at): p.shove(Combat.angle_to(at, p.global_position), 18)
 		if Net.guest(): return
 		for m: Mob in Game.mobs.duplicate():
 			if m.alive() and Combat.flat_dist(m.global_position, at) < BLAST + 0.4 * m.girth() and absf(m.global_position.y - at.y) < 3.2: Delve.bite(m, 0.55, at, 14.0)

@@ -42,7 +42,7 @@ const CAVE := {
 		[44, 37, 3, 2.5, 3.4], [48.7, 37, 1.8, 1.5, 3.4, 1.0, "x"], [52, 55, 3, 2.5, 3.4], [47.3, 55, 1.8, 1.5, 1.0, 3.4, "x"], [86, 38, 2.5, 4, 5.4], [81.9, 38, 1.7, 1.6, 3.0, 5.4, "x"],
 		[0, 8, 16, 6, 0.4], [0, -91, 5, 3, 7.8]],
 }
-## Fall in one of these and you climb out bruised. Monsters don't climb out. [x, z, half width, half length]
+## Fall in one of these and you climb out by the steps. Monsters don't. [x, z, half width, half length]
 const PITS := [[34, 84, 3, 13], [0, 8, 16, 6]]
 ## For the map page, and the name under the minimap.
 const ROOMS := [["Mudgate", 0, 108, 8], ["Guardpost", 0, 82, 11], ["Kennels", -36, 78, 12], ["Fletchers' Gallery", 38, 84, 13], ["A Dry Corner", 42, 111, 6], ["The Great Hearth", 0, 46, 15], ["The Boulder Run", -33, 46, 9], ["Jail", -62, 46, 12], ["Bone Pantry", -62, 20, 9], ["Powder Store", 48, 46, 14], ["Quartermaster", 80, 40, 11], ["The Chasm", 0, 8, 15], ["Drum Hall", 0, -24, 12], ["The Long Breath", 0, -46, 7], ["Throne of Teeth", 0, -76, 21]]
@@ -80,12 +80,16 @@ const GADGETS := [
 	{"kind": "spikes", "x": 18, "z": 82.8, "hx": 1.2, "hz": 3.2, "beat": [2.6, 1.0, 0.9]},
 	{"kind": "spikes", "x": 22, "z": 83.2, "hx": 1.2, "hz": 3.2, "beat": [2.6, 1.0, 1.8]},
 	{"kind": "bridge", "x": 34, "z": 84, "hx": 4.4, "hz": 1.15, "y": 6.0},
+	{"kind": "steps", "at": [[32.0, 94], [32.0, 92.2], [32.0, 90.4], [32.0, 88.6], [30.9, 86.7]], "from": 0.6, "to": 6.0},
+	{"kind": "steps", "at": [[36.0, 74], [36.0, 75.8], [36.0, 77.6], [36.0, 79.4], [37.1, 81.3]], "from": 0.6, "to": 6.0},
 	{"kind": "lever", "id": "lever_e", "x": 46, "z": 89, "turn": -PI / 2, "say": "East lever"},
 	{"kind": "camp", "id": "camp_hearth", "x": 3.6, "z": 55},
 	{"kind": "boulder", "from": [-50, 46], "to": [-13, 46], "every": 4.6, "size": 1.7, "speed": 9.0},
 	{"kind": "gate", "id": "g_hall", "x": 0, "z": 30.6, "turn": 0.0, "wide": 3.4, "open": ["key_jail", "key_store"], "say": "Two locks. The jailer has one key and the quartermaster has the other"},
 	{"kind": "bridge", "x": -5, "z": 8, "hx": 1.15, "hz": 7.4, "y": 7.0},
 	{"kind": "bridge", "x": 5, "z": 8, "hx": 1.15, "hz": 7.4, "y": 7.0},
+	{"kind": "steps", "at": [[-2.7, 11.0], [-0.9, 11.0], [0.9, 11.0], [2.7, 11.0], [2.7, 12.9], [0.9, 12.9], [-1.2, 14.0]], "from": 0.4, "to": 7.0},
+	{"kind": "steps", "at": [[2.7, 5.0], [0.9, 5.0], [-0.9, 5.0], [-2.7, 5.0], [-2.7, 3.1], [-0.9, 3.1], [1.2, 2.0]], "from": 0.4, "to": 7.0},
 	{"kind": "ambush", "id": "drums", "x": 0, "z": -24, "r": 6, "gates": ["g_drum_s", "g_drum_n"], "waves": [[["goblin_rogue", -8, -24], ["goblin_rogue", 8, -24], ["goblin_warrior", 0, -32]], [["goblin_ranger", -8, -30], ["goblin_ranger", 8, -30], ["goblin_warrior", -6, -18], ["goblin_warrior", 6, -18]], [["goblin_tank", 0, -32], ["goblin_tank", 0, -16], ["goblin_rogue", -8, -22], ["goblin_rogue", 8, -22], ["direwolf", 0, -30]]]},
 	{"kind": "gate", "id": "g_drum_s", "x": 0, "z": -11.5, "turn": 0.0, "wide": 3.2, "shut": ["drums"]},
 	{"kind": "gate", "id": "g_drum_n", "x": 0, "z": -37, "turn": 0.0, "wide": 3.2, "open": ["drums"], "shut": ["drums"], "say": "The drums haven't started yet"},

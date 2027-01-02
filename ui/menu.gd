@@ -81,6 +81,14 @@ func open(m := "menu") -> void:
 	Sfx.play("click")
 	render()
 
+## M: straight to the map you're on. Dungeons are shown whole.
+func open_map() -> void:
+	page = "map"
+	_map_id = WorldMap.id
+	_world_map = false
+	_refit = true
+	open()
+
 ## Tabs at whichever counter this is.
 func _counters() -> Dictionary: return STALL if Game.keeper else SHOP
 
@@ -101,7 +109,7 @@ func close() -> void:
 func _input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed or e.echo: return
 	if get_viewport().gui_get_focus_owner() is LineEdit and not e.is_action("menu"): return
-	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon"] and e.is_action("interact")):
+	if e.is_action("menu") or e.is_action("ui_cancel") or (mode in ["shop", "dungeon"] and e.is_action("interact")) or (mode == "menu" and page == "map" and e.is_action("map")):
 		get_viewport().set_input_as_handled()
 		close()
 	elif e.is_action("camera_left") and e.physical_keycode == KEY_Q or e.is_action("camera_right") and e.physical_keycode == KEY_E:
@@ -224,7 +232,7 @@ func _card(i: Dictionary, worn: bool) -> Control:
 		kids.append(Kit.row([Kit.icon(g.id, 20), Kit.label(Gems.line(g, d.has("weapon")), 19, Gems.ink(Gems.element(g.id)))], 5) if g else Kit.label("Empty socket", 18, Kit.DIM))
 	if d.has("weapon"):
 		var syn := Synergies.of(Gems.sum([i]).keys())
-		if syn: kids.append(Kit.label(syn.name, 20, Kit.HOT))
+		if syn: kids.append(Kit.label("Synergy: " + syn.name, 20, Kit.HOT))
 	if Items.describe(i.id, i.get("plus", 0)):
 		var l := Kit.label(Items.describe(i.id, i.get("plus", 0)), 19, Color("#ffe0a8"), true)
 		l.custom_minimum_size.x = 250
@@ -462,23 +470,44 @@ func _draw_lines() -> void:
 
 func _stat_side() -> Control:
 	var c := Classes.of(Game.p)
-	var kids := [Kit.heading("%s   Lv. %d" % [c.name, Game.p.level]), Kit.meter(float(Game.p.exp) / Hero.exp_need(Game.p.level), Kit.PURPLE, "%d / %d EXP" % [Game.p.exp, Hero.exp_need(Game.p.level)]), _arms(), Kit.label("Attributes", 22, Kit.JADE)]
+	var kids := [Kit.heading("%s   Lv. %d" % [c.name, Game.p.level]), Kit.meter(float(Game.p.exp) / Hero.exp_need(Game.p.level), Kit.PURPLE, "%d / %d EXP" % [Game.p.exp, Hero.exp_need(Game.p.level)]), _arms(), _synergies(), Kit.label("Attributes", 22, Kit.JADE)]
 	for k in Stats.ALL:
 		if Stats.ALL[k].get("hidden", false) or (not Game.stats[k] and not k in ["hp", "res", "atk", "def", "crit"]): continue
 		var line := Kit.row([Kit.label(Stats.label(k), 21, Kit.DIM), Kit.gap(), Kit.label(Stats.value(k, Game.stats[k]), 21, Kit.INK)])
 		kids.append(Kit.panel(line, Kit.box(Kit.BG if kids.size() % 2 else Kit.BG2, Color.TRANSPARENT, 0, 9, 4)))
+	var shared := Hero.auras()
+	if shared: kids.append(Kit.label("Party skills", 20, Kit.HOT))
+	for id in shared:
+		var d := {}
+		for m in Classes.SKILLS[id].mods: d[m] = Classes.SKILLS[id].mods[m] * shared[id]
+		kids.append(Kit.row([Kit.icon(id, 26), Kit.grow(Kit.col([Kit.label("%s %d" % [Classes.SKILLS[id].name, shared[id]], 19), Kit.label(Stats.summary(d), 17, Kit.DIM, true)], -3))], 7))
 	for hand in ["main", "off"]:
 		if hand == "off" and Hero.hand(true) != "off": continue
 		var held := Hero.elements(hand)
 		if held.is_empty(): continue
-		var syn := Synergies.of(held.keys())
-		kids.append(Kit.label("%s%s" % ["Gems" if Hero.hand(true) == "main" else ("Light attack gems" if hand == "main" else "Heavy attack gems"), ": " + syn.name if syn else ""], 20, Kit.HOT))
+		kids.append(Kit.label("Gems" if Hero.hand(true) == "main" else ("Light attack gems" if hand == "main" else "Heavy attack gems"), 20, Kit.HOT))
 		for e in held: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("+%d damage" % held[e], 20)]))
 	if Game.wards:
 		kids.append(Kit.label("Resistance", 20, Kit.HOT))
 		for e in Game.wards: kids.append(Kit.row([GemBench.chip(e, 19), Kit.gap(), Kit.label("%d   (-%d%%)" % [Game.wards[e], roundi(100 - 100 * Gems.through(Game.wards[e]))], 20)]))
 	kids.append(Kit.label("Select a slot to compare gear or set gems.", 19, Kit.DIM, true))
 	return Kit.col(kids, 2)
+
+## The synergy in each weapon you carry, or how to get one.
+func _synergies() -> Control:
+	var rows := [Kit.title("Synergies", 21, Kit.HOT)]
+	var arms := [[Game.p.equip.get("main"), "Main hand"], [Game.p.equip.get("off"), "Off hand"], [Game.p.spare.get("main"), "On your back"]]
+	for q in arms:
+		if not q[0] or not Items.ALL[q[0].id].has("weapon"): continue
+		var syn := Synergies.of(Gems.sum([q[0]]).keys())
+		if not syn: continue
+		rows.append(Kit.row([Kit.label(syn.name, 21, Kit.INK), Kit.gap(), Kit.label(q[1], 17, Kit.DIM)]))
+		rows.append(Kit.row(syn.elements.map(func(e): return GemBench.chip(e, 18)), 6))
+		rows.append(Kit.label(Synergies.describe(syn), 18, Kit.DIM, true))
+	if rows.size() == 1: rows.append(Kit.label("None yet. Set gems of two or three different elements in one weapon.", 18, Kit.DIM, true))
+	var box := Kit.panel(Kit.col(rows, 3), Kit.box(Kit.DARK, Kit.BRASS, 2, 10, 8))
+	box.name = "Synergies"
+	return box
 
 ## Both weapons side by side, so nobody misses the second one.
 func _arms() -> Control:
@@ -888,7 +917,7 @@ func _inventory() -> Control:
 var _skill_id := ""
 var _advanced := true     ## showing the tier 2 class's skills
 var _skill_type := "active"
-const TYPE_ICONS := {"active": "spell_power", "passive": "iron_skin", "utility": "fleet_foot"}
+const TYPE_ICONS := {"active": "spell_power", "passive": "iron_skin", "party": "blessing", "utility": "fleet_foot"}
 
 func _skill_pick(kind: String, id: String) -> void:
 	_skill_type = kind
@@ -964,7 +993,7 @@ func _skill_card(id: String, res: String) -> Control:
 		top.append(Kit.label("%d %s" % [s.cost, res], 21, Color(Classes.RESOURCES[res].color)))
 		top.append(Kit.label("•  %ss cooldown" % Stats.num(s.cd), 20, Kit.DIM))
 	elif s.type == "utility": top.append(Kit.label("Free" + ("  •  %ss cooldown" % Stats.num(s.cd) if s.cd else ""), 20, Kit.JADE))
-	else: top.append(Kit.label("Passive", 20, Kit.JADE))
+	else: top.append(Kit.label("You and friends within %d m" % Hero.AURA if s.type == "party" else "Passive", 20, Kit.JADE))
 	var ranks := []
 	for k in [r, r + 1]:
 		var text: String = effect.call(k) if k <= s.max else "Maximum rank"
@@ -1242,7 +1271,7 @@ func _bestiary() -> Control:
 		f.custom_minimum_size.x = 100
 		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		kids.append(tipped(Kit.panel(Kit.row([Kit.icon(d[0]), Kit.grow(Kit.row([_item_label({"id": d[0]}), Kit.label(d[2], 18, Kit.DIM)])), Kit.label(d[1], 20), f])), {"id": d[0]}))
-	kids.append(Kit.panel(Kit.row([Kit.icon("ruby", 26), Kit.grow(Kit.label("A raw gem of any kind", 20)), Kit.label("Always, sometimes two" if m.has("boss") else "1 in %d" % roundi(1 / Gems.MOB), 19)]), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3)))
+	kids.append(Kit.panel(Kit.row([Kit.icon("ruby", 26), Kit.grow(Kit.label("A raw gem of any kind", 20)), Kit.label("%d%%" % roundi(100 - 100 * Gems.BOSS.reduce(func(k, q): return k * (1 - q), 1.0)) if m.has("boss") else "1 in %d" % roundi(1 / Gems.MOB), 19)]), Kit.box(Kit.BG2, Color.TRANSPARENT, 0, 9, 3)))
 	kids.append(Kit.label("1 in %d %ss is Superior: a level higher, another color, and three times the EXP, coins and drops." % [roundi(1 / Monsters.SUPERIOR_RATE), m.name.trim_prefix("The ")], 19, Kit.HOT, true))
 	if not m.has("boss"):
 		kids.append(Kit.title("Rare drop table", 19))
@@ -1257,7 +1286,12 @@ func _bestiary() -> Control:
 func _settings() -> Control:
 	return preload("res://ui/preferences.gd").new("Save + Quit", func():
 		close()
-		quit_requested.emit())
+		quit_requested.emit(), unstick)
+
+## For when you've ended up somewhere you can't get out of.
+func unstick() -> void:
+	close()
+	Game.player.unstick()
 
 # ---------- Map ----------
 var _world_map := false
@@ -1266,15 +1300,19 @@ var _map_zoom := 2.0
 var _map_middle: Variant = null
 var _view: MapView
 
+var _refit := false
 func _map() -> Control:
+	if _refit: _map_middle = null
+	_refit = false
 	if _map_id == "" or not MapArt.visited(Game.p, _map_id): _map_id = WorldMap.id
-	_view = MapView.new(_map_id, _world_map, maxf(_map_zoom, 3.4) if WorldMap.DUNGEONS.has(_map_id) and _map_middle == null else _map_zoom, _map_middle)
+	_view = MapView.new(_map_id, _world_map, _map_zoom, _map_middle)
 	_view.picked.connect(func(id):
 		_map_id = id
 		_map_middle = null
 		_world_map = false
 		Sfx.play("click")
 		render())
+	if WorldMap.DUNGEONS.has(_map_id) and _map_middle == null: _view.fit = MapArt.extent(_map_id)
 	var keep := func(): # rebuilding the page shouldn't lose your place
 		_map_zoom = _view.zoom
 		_map_middle = _view.middle()
@@ -1290,7 +1328,7 @@ func _map() -> Control:
 	else:
 		bar.append(Kit.title(land.NAME, 22, Kit.HOT))
 		bar.append(Kit.gap())
-		if _map_id == WorldMap.id: bar.append(Kit.button("Find me", func(): _view.find_me()))
+		if _map_id == WorldMap.id: bar.append_array([Kit.button("Unstuck", unstick), Kit.button("Find me", func(): _view.find_me())])
 		bar.append_array([Kit.button("-", func(): _view.set_zoom(_view.zoom * 0.8)), Kit.button("+", func(): _view.set_zoom(_view.zoom * 1.25))])
 	var legend := []
 	for q in [["smith", "Blacksmith", "#ffd98a"], ["shop", "Merchant", "#ffe08a"], ["flask", "Alchemist", "#d3a4ff"], ["stone", "Waystone", "#72edce"], ["dungeon", "Dungeon", "#8dff9a"], ["portal", "Portal", "#d3a4ff"], ["chest", "Opened chest", "#8d7a5c"]]:
@@ -1299,8 +1337,16 @@ func _map() -> Control:
 		pic.custom_minimum_size = pic.texture.get_size() * 2
 		pic.size_flags_vertical = SIZE_SHRINK_CENTER
 		legend.append(Kit.row([pic, Kit.label(q[1], 18, Kit.DIM)], 6))
+	if WorldMap.DUNGEONS.has(_map_id): legend = _dungeon_legend()
 	legend.append_array([Kit.gap(), Kit.label("Drag to move, wheel to zoom" if not _world_map else "", 18, Kit.DIM)])
 	return Kit.col([Kit.row(bar, 8), Kit.grow(Kit.panel(Kit.grow(_view, true), Kit.frame(Kit.DARK, Kit.BRASS, 5, 5)), true), Kit.row(legend, 20)], 10)
+
+func _dungeon_legend() -> Array: return [["camp", "Fire", "#ffb14a"], ["lever", "Lever", "#7fe0ff"], ["gate", "Shut gate", "#ffb14a"], ["idol", "Idol", "#ffe08a"], ["chest", "Chest", "#ffd25a"], ["boss", "Boss", "#ff6a5e"], ["portal", "Way out", "#d3a4ff"]].map(func(q):
+	var pic := TextureRect.new()
+	pic.texture = Hud.pin(q[0], Color(q[2]))
+	pic.custom_minimum_size = pic.texture.get_size() * 2
+	pic.size_flags_vertical = SIZE_SHRINK_CENTER
+	return Kit.row([pic, Kit.label(q[1], 18, Kit.DIM)], 6))
 
 # ---------- Party ----------
 var _stale := false      ## the party changed while this page was open
@@ -1313,7 +1359,7 @@ func _party() -> Control:
 	var friends := Net.crew.keys()
 	var cards := []
 	for i in Net.PARTY:
-		var inside := Kit.col([], 8)
+		var inside := Kit.col([], 2)
 		inside.alignment = BoxContainer.ALIGNMENT_CENTER
 		var here := i <= friends.size()
 		if i == 0:
@@ -1326,27 +1372,22 @@ func _party() -> Control:
 			name_box.text_changed.connect(func(t): Game.p.name = t.strip_edges())
 			name_box.text_submitted.connect(func(_t): name_box.release_focus())
 			name_box.focus_exited.connect(Net.share_card)
-			for k in [_member(p), name_box, _middle(Kit.label("%s, level %d" % [c.name, p.level], 21, Kit.HOT))]: inside.add_child(k)
-			if not Net.on(): # with friends the world keeps going, so these would be out of date. The main screen has live ones
-				var res: String = c.resource
-				inside.add_child(Kit.meter(p.hp / Game.stats.hp, Color("#da4054"), "HP %d / %d" % [ceili(p.hp), Game.stats.hp]))
-				inside.add_child(Kit.meter(p.res / Game.stats.res, Color(Classes.RESOURCES[res].color), "%s %d / %d" % [res, p.res, Game.stats.res]))
-			elif Net.hosting(): inside.add_child(_middle(Kit.label("Host", 19, Kit.JADE)))
+			for k in [_member(p), name_box, _middle(Kit.label("%s, level %d%s" % [c.name, p.level, ", host" if Net.hosting() else ""], 20, Kit.HOT))]: inside.add_child(k)
 		elif here:
 			var id: int = friends[i - 1]
 			var f: Dictionary = Net.crew[id]
-			for k in [_member(f), _middle(Kit.title(f.name, 22, Hud.friend_color(id))), _middle(Kit.label("%s, level %d" % [Classes.title(f), f.level], 21, Kit.HOT)), _middle(Kit.label("Host" if id == 1 else "", 19, Kit.JADE))]: inside.add_child(k)
+			for k in [_member(f), _middle(Kit.title(f.name, 21, Hud.friend_color(id))), _middle(Kit.label("%s, level %d%s" % [Classes.title(f), f.level, ", host" if id == 1 else ""], 20, Kit.HOT))]: inside.add_child(k)
 		else:
-			var ghost := _member(Game.new_character(["ranger", "thief", "magician"][i - 1], ["female", "male", "female"][i - 1]))
+			var ghost := _member(Game.new_character(["ranger", "thief", "magician", "pirate", "fighter", "ranger", "magician"][i - 1], ["female", "male", "female", "male", "female", "male", "male"][i - 1]))
 			ghost.still = true
 			ghost.modulate = Color(0.2, 0.24, 0.42, 0.9)
 			inside.add_child(ghost)
-			inside.add_child(_middle(Kit.label("Open spot", 22, Kit.DIM)))
-		cards.append(Kit.grow(Kit.panel(inside, Kit.frame(Kit.BG2 if here else Kit.DARK, Kit.HOT if i == 0 else (Kit.BRASS if here else Kit.BG3), 14, 14)), true))
-	return Kit.col([Kit.grow(Kit.row(cards, 12), true), Kit.panel(_lobby())], 14)
+			inside.add_child(_middle(Kit.label("Open spot", 20, Kit.DIM)))
+		cards.append(Kit.grow(Kit.panel(inside, Kit.frame(Kit.BG2 if here else Kit.DARK, Kit.HOT if i == 0 else (Kit.BRASS if here else Kit.BG3), 10, 8)), true))
+	return Kit.col([Kit.grow(Kit.row(cards.slice(0, 4), 10), true), Kit.grow(Kit.row(cards.slice(4), 10), true), Kit.panel(_lobby())], 10)
 
 func _member(who: Dictionary) -> PaperDoll:
-	var d := PaperDoll.hero(who, 190)
+	var d := PaperDoll.hero(who, 128)
 	d.crop = Rect2(0.19, 0.24, 0.62, 0.62)
 	d.size_flags_horizontal = SIZE_SHRINK_CENTER
 	return d
@@ -1368,7 +1409,7 @@ func _lobby() -> Control:
 			buttons.append(Kit.button("Close party", Net.stop))
 			return Kit.row([Kit.grow(Kit.col([Kit.row([code, Kit.gap(), Kit.label(Net.note, 20, Kit.JADE)], 16), Kit.label(help, 19, Kit.DIM, true)], 4)), Kit.col(buttons, 8)], 20)
 		Net.JOINING: return Kit.row([Kit.grow(Kit.title(Net.note, 24, Kit.HOT)), Kit.button("Cancel", Net.stop)], 20)
-		Net.JOINED: return Kit.row([Kit.grow(Kit.col([Kit.title(Net.note, 24, Kit.HOT), Kit.label("Everyone gets their own loot, EXP and trees. A portal takes the whole party.", 20, Kit.DIM, true)], 2)), Kit.button("Leave party", Net.stop)], 20)
+		Net.JOINED: return Kit.row([Kit.grow(Kit.col([Kit.title(Net.note, 24, Kit.HOT), Kit.label("Everyone gets their own loot and EXP. Trees, ore and dig spots are shared. A portal takes the whole party.", 20, Kit.DIM, true)], 2)), Kit.button("Leave party", Net.stop)], 20)
 	var box := LineEdit.new()
 	box.name = "PartyJoin"
 	box.placeholder_text = "Code or address"

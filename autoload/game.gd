@@ -177,7 +177,10 @@ func upgrade(d: Dictionary) -> Dictionary:
 	if not d.has("job"): # tier 2 classes came with a few more skill points, enough to finish the first class at 20
 		d.job = ""
 		d.asked = false
-		d.sp = d.get("sp", 0) + Jobs.points(d.get("level", 1)) - d.get("level", 1)
+		d.sp = d.get("sp", 0) + int(minf(d.get("level", 1), Jobs.AT) / 4.0)
+	if not d.has("aura"): # every class learned something for the party, with the points to master it by 20
+		d.aura = true
+		d.sp = d.get("sp", 0) + int(minf(d.get("level", 1), Jobs.AT) / 2.0)
 	if not WorldMap.MAPS.has(d.get("map", "")): d.map = "hearthlands"
 	if not d.has("name"): d.name = ""
 	if not d.has("life"): d.life = {}

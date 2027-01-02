@@ -29,11 +29,11 @@ const CAVE := {
 	"halls": [[[-76, 15.5], [-76, 7], 1.0, 1.0], [[-76, -7], [-76, -27], 1.0, 3.0], [[-67, -36], [-47, -36], 3.0, 5.0], [[-21, -36], [-6, -36], 5.0, 5.0], [[6, -48], [6, -50], 5.0, 5.0], [[18, -36], [37, -36], 5.0, 7.0], [[48, -25], [48, -15], 7.0, 7.0], [[48, 23], [48, 33], 7.0, 7.0],
 		[[37, 44], [23, 44], 7.0, 7.0], [[-3, 44], [-20, 44], 7.0, 9.0], [[-32, 32], [-32, 11], 9.0, 15.0], [[-23, 2], [-7, 2], 15.0, 15.0], [[19, 2], [24, 2], 15.0, 15.0]],
 	"shelves": [[-45, -46.5, 2, 2.5, 7.4], [-45, -42.2, 2, 1.8, 7.4, 5.0, "z"], [-23, -46.5, 2, 2.5, 7.4], [-23, -42.2, 2, 1.8, 7.4, 5.0, "z"],
-		[41.6, -4, 1.6, 6, 7], [48, 0, 8, 1.6, 7], [54.4, 8, 1.6, 9.5, 7], [48, 4, 10, 13, 0.5]],
+		[41.0, -4, 2.2, 6, 7], [48, 0, 9.2, 1.6, 7], [55.0, 8, 2.2, 9.5, 7], [48, 4, 10, 13, 0.5]],
 }
 const PITS := [[48, 4, 10, 13]]
 ## Solid ground crossing a pit, so nobody counts as having fallen while on it. Same numbers as PITS.
-const WALKWAYS := [[41.6, -4, 1.6, 6], [48, 0, 8, 1.6], [54.4, 8, 1.6, 9.5]]
+const WALKWAYS := [[41.0, -4, 2.2, 6], [48, 0, 9.2, 1.6], [55.0, 8, 2.2, 9.5]]
 const ROOMS := [["The Porch", -76, 21, 7], ["Antechamber", -76, 0, 9], ["Embalmers' Room", -76, -36, 12], ["Hall of Signs", -34, -36, 17], ["The Sand Pit", 6, -36, 15], ["A Quiet Shrine", 6, -54, 6], ["Guards' Vault", 48, -36, 14], ["The Long Gallery", 48, 4, 20], ["Treasury", 48, 44, 14], ["The Crypt", 10, 44, 16], ["The Vizier's Room", -32, 44, 15], ["The Rolling Stair", -32, 22, 10], ["King's Rest", -32, 2, 12], ["The Sun Court", 6, 2, 16], ["The Lift", 30, 2, 8], ["The Sunken Crown", 104, -104, 24]]
 
 const SKY := {"haze": "#f2d9ae", "zenith": "#58a8dc", "far": "#e3b98a", "near": "#cf9a6c", "clouds": 0.25, "ramp": 0.6, "depth": 1.2, "sun": "#ffeedd", "ambient": "#d6d8ea"}
@@ -72,6 +72,8 @@ const GADGETS := [
 	{"kind": "jet", "x": 48, "z": -3, "turn": 0.0, "reach": 5.6, "beat": [3.2, 1.2, 1.2]},
 	{"kind": "jet", "x": 56.6, "z": 5, "turn": -PI / 2, "reach": 5.0, "beat": [3.2, 1.2, 0.0]},
 	{"kind": "jet", "x": 56.6, "z": 12, "turn": -PI / 2, "reach": 5.0, "beat": [3.2, 1.2, 1.6]},
+	{"kind": "steps", "at": [[45.6, -5.2], [47.5, -5.2], [49.4, -5.2], [51.3, -5.2], [51.3, -7.1], [49.4, -7.1], [47.2, -9.0]], "from": 0.5, "to": 7.0},
+	{"kind": "steps", "at": [[42, 14.4], [42, 12.5], [42, 10.6], [42, 8.7], [42, 6.8], [42, 4.9], [42, 2.1]], "from": 0.5, "to": 7.0},
 	{"kind": "lever", "id": "lever_sun", "x": 56, "z": 53, "turn": -2.36, "say": "Turn the sun disc"},
 	{"kind": "gate", "id": "g_sun", "x": 35.6, "z": 44, "turn": PI / 2, "wide": 3.0, "open": ["lever_sun"], "shut": ["crypt"], "say": "A sun disc in the treasury turns this door"},
 	{"kind": "ambush", "id": "crypt", "x": 10, "z": 44, "r": 7, "gates": ["g_sun", "g_crypt"], "waves": [[["sandgoblin_rogue", 1, 36], ["sandgoblin_rogue", 1, 52], ["sandgoblin_tank", 10, 34]], [["sandgoblin_mage", 19, 36], ["sandgoblin_mage", 19, 52], ["sandgoblin_tank", 0, 44]], [["sandgoblin_ranger", 1, 36], ["sandgoblin_ranger", 1, 52], ["sandgoblin_tank", 19, 44], ["sandgoblin_rogue", 10, 53], ["sandgoblin_mage", 10, 34]]]},

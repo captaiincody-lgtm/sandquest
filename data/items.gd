@@ -301,6 +301,9 @@ const LISTED := {
 	"powder_barrel": {"name": "Powder Barrel", "tab": "equipment", "slot": "main", "stats": {"atk": 66, "heavy": 10}, "value": 4000, "rarity": "epic", "desc": "Strap it on your back and try not to think about it.", "weapon": "barrel", "classes": ["pirate"], "tier": 2, "level": 20},
 	"alphafang_ring": {"name": "Alphafang Ring", "tab": "equipment", "slot": "ring", "stats": {"atk": 13, "crit": 5, "speed": 4}, "value": 160000, "rarity": "epic", "desc": "It was pulled out of something that got away."},
 	"first_howl_collar": {"name": "Collar of the First Howl", "tab": "equipment", "slot": "neck", "stats": {"atk": 22, "crit": 10, "critDmg": 25, "speed": 6}, "value": 600000, "rarity": "legendary", "desc": "When you speak, dogs three valleys over sit down."},
+	"emberheart_ring": {"name": "Emberheart Ring", "tab": "equipment", "slot": "ring", "stats": {"atk": 30, "crit": 7, "heavy": 12}, "value": 900000, "rarity": "epic", "desc": "Warm all year. Don't wear it near hay."},
+	"drakewing_mantle": {"name": "Drakewing Mantle", "tab": "equipment", "slot": "cape", "stats": {"atk": 38, "def": 20, "crit": 10, "speed": 12}, "value": 2200000, "rarity": "legendary", "look": "buzzard_cloak", "hue": 1, "desc": "It grew out of these. You won't."},
+	"drake_scale": {"name": "Drake Scale", "tab": "valuables", "value": 1100, "rarity": "rare", "desc": "Still shedding its baby scales. They stop swords anyway."},
 	"alpha_pelt": {"name": "Alpha Pelt", "tab": "valuables", "value": 320, "rarity": "uncommon", "desc": "Black, silver, and heavy as a drowned rug."},
 	# The tomb's weapons for tier 2 classes
 	"pharaohs_lance": {"name": "Lance of the First Dawn", "tab": "equipment", "slot": "main", "stats": {"atk": 76, "critDmg": 25, "hp": 60}, "value": 220000, "rarity": "legendary", "desc": "It was never thrown. Everyone else was.", "weapon": "spear", "classes": ["fighter"], "hoard": "sandgoblin_chieftain", "tier": 2, "level": 20, "hue": 13},

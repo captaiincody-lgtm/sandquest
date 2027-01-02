@@ -15,6 +15,25 @@ class Stone extends Gadget:
 		body.add_child(_model(b))
 		Game.world.block(position.x, position.z, spec.hx, spec.hz, spec.y - 0.55, spec.y)
 
+## Broken pillars up the side of a pit, each an easy jump above the last. {at: [[x, z], ...], from, to}. The last is level with the edge.
+class Steps extends Gadget:
+	const HALF := 0.8
+	const LAST := 1.15
+	static func top(s: Dictionary, i: int) -> float: return lerpf(s.from, s.to, (i + 1.0) / s.at.size())
+	func _build() -> void:
+		var b := Shapes.Batch.new()
+		for i in spec.at.size():
+			var q: Array = spec.at[i]
+			var y := Steps.top(spec, i)
+			var foot := WorldMap.height(q[0], q[1]) - 0.6
+			var half := LAST if i == spec.at.size() - 1 else HALF
+			if _tomb():
+				b.add("tombwall", Shapes.box(half * 1.8, y - foot - 0.3, half * 1.8), q[0], foot, q[1]).add("sandstone", Shapes.box(half * 2, 0.34, half * 2), q[0], y - 0.34, q[1]).add("gold", Shapes.box(half * 2 + 0.06, 0.1, half * 2 + 0.06), q[0], y - 0.24, q[1])
+			else:
+				b.add("caverock", Shapes.cyl(half * 1.25, half * 1.1, y - foot - 0.2, 7), q[0], foot, q[1], i * 1.3).add("rock", Shapes.box(half * 2, 0.3, half * 2), q[0], y - 0.3, q[1]).add("planks", Shapes.box(half * 1.5, 0.05, half * 1.5), q[0], y - 0.04, q[1], i * 0.4)
+			Game.world.block(q[0], q[1], half, half, foot, y)
+		body.add_child(_model(b))
+
 ## A slab that glides from one spot to another and back. {from, to, every, y, half}
 class Drift extends Gadget:
 	var _raft := AnimatableBody3D.new()
@@ -107,7 +126,7 @@ class Blade extends Gadget:
 		var near := Combat.flat_dist(p.global_position, position)
 		if absf(a) < 0.12 and near < 18 and Engine.get_physics_frames() % 8 == 0: Sfx.play("swing", -near * 0.6 - 4)
 		if p.dead > 0 or p.invuln > 0 or near > 8: return
-		if edge.distance_to(p.global_position + Vector3.UP * 0.8) < 1.35 and Delve.sting(0.18, edge):
+		if edge.distance_to(p.global_position + Vector3.UP * 0.8) < 1.35 and Delve.sting(0.36, edge):
 			p.shove(atan2(basis.x.x, basis.x.z) + (0.0 if cos((delve.clock + spec.get("lead", 0.0)) * TAU / spec.every) > 0 else PI), 11.0)
 
 ## A small chest along the way. Yours alone, once a run. {id, x, z, y}

@@ -62,7 +62,7 @@ static func percent(rate: float) -> String:
 ## What a treasure along the way holds, before Agility: coins, and one pick from "loot" ([item, weight, fewest, most]).
 ## The vault has more coins, three picks, and its own chances at something rare. Agility adds coins, picks and luck: see Life.
 const COURSE := {"exp": 80, "per_cache": 10, "cache": [700, 1400], "vault": [5000, 7500],
-	"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 9, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
+	"loot": [["sunsteel_ore", 12, 2, 5], ["turquoise", 10, 2, 4], ["ironpalm_log", 9, 2, 5], ["ember_aloe", 9, 2, 4], ["greater_potion", 13, 1, 2], ["greater_tonic", 9, 1, 2], ["purse_small", 12, 1, 2], ["purse_moderate", 9, 1, 1], ["cracked_canopic", 9, 1, 2], ["gem", 3, 1, 1], ["purse_big", 2, 1, 1], ["lapis_scarab", 1.2, 1, 1]],
 	"rare": [["tomb_box", 0.25], ["funeral_mask", 0.05], ["elixir", 0.012], ["star_lapis", 0.012]]}
 static func _picks(n: int) -> Array:
 	var out := []

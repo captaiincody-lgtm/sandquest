@@ -59,8 +59,8 @@ func enemy(h, m: Mob, center: Vector2, boss := false) -> void:
 		x += px+2
 
 func status_rect(index: int, party_size: int) -> Rect2:
-	var cols := 4 if party_size == 3 else 3
-	return Rect2(12+118*(index%cols),161+65*party_size+33*(index/cols),114,30)
+	var cols := 4 if party_size >= 3 else 3
+	return Rect2(12+118*(index%cols),161+preload("res://ui/party_hud.gd").height(party_size)+33*(index/cols),114,30)
 
 func statuses(h, p, now: float, party_size: int) -> void:
 	var rows := []
@@ -142,6 +142,7 @@ func synergy(h, recipe: Dictionary, age: float, busy: bool) -> void:
 		h.draw_rect(Rect2(r.position+Vector2(l,0),Vector2(end-l,3)),Color(ink,a))
 	var text_at := r.position+Vector2(21+32*elements.size(),25)
 	h._txt(recipe.name,text_at,26,Color(Kit.INK,a),HORIZONTAL_ALIGNMENT_LEFT,null,0)
+	h._txt("SYNERGY",r.position+Vector2(roundf(width*.5),-5),16,Color(Kit.JADE,a),HORIZONTAL_ALIGNMENT_CENTER,null,3)
 	h._txt(subtitle,text_at+Vector2(0,19),17,Color(Kit.HOT,a),HORIZONTAL_ALIGNMENT_LEFT,null,0)
 	var shine := r.position+Vector2(roundf(width*smoothstep(0,.62,age)),1)
 	if age < .62:

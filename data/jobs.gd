@@ -6,7 +6,7 @@ const AT := 20
 
 const ALL := {
 	"knight": {"from": "fighter", "name": "Knight", "color": "#8fb0d8", "weapons": ["sword"], "gift": ["oathkeeper"], "weaponText": "Sword and shield",
-		"blurb": "The wall your friends stand behind.", "play": ["Much more health and defense", "Pulls enemies onto itself and shrugs them off", "Stuns in a line and around you"],
+		"blurb": "The wall your friends stand behind.", "play": ["Much more health and defense, and a shield to block with", "Pulls enemies onto itself and shrugs them off", "Stuns in a line and around you"],
 		"mods": {"defPct": 35, "hpPct": 25, "atkPct": 5, "hpRegen": 2}, "skills": ["shield_wall", "shield_charge", "bulwark_slam", "heavy_plate", "unyielding"]},
 	"spearman": {"from": "fighter", "name": "Spearman", "color": "#5fb8a0", "weapons": ["spear"], "gift": ["vanguard_spear"], "weaponText": "Spear, held in both hands",
 		"blurb": "Reach first, reach often.", "play": ["Hits from farther out than any other blade", "Long thrusts that go through a whole line", "Leaps in and lands hard"],
@@ -160,5 +160,5 @@ const BOONS := {
 static func of(cls: String) -> Array: return ALL.keys().filter(func(k): return ALL[k].from == cls)
 static func ready(p: Dictionary) -> bool: return p.level >= AT and p.get("job", "") == ""
 ## Skill points a character has been given in all by this level, on top of their free first skill. At 20 it's exactly enough for every skill of the first class.
-static func points(level: int) -> int: return level + int(minf(level, AT) / 4.0)
+static func points(level: int) -> int: return level + int(minf(level, AT) / 4.0) + int(minf(level, AT) / 2.0)
 static func points_at(level: int) -> int: return points(level) - points(level - 1)

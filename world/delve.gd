@@ -6,7 +6,6 @@ var flags := {}
 var clock := 0.0              ## seconds since the party came in, the same for everyone. The traps run on it
 var gadgets: Array[Gadget] = []
 var info := {}
-var safe := Vector3.ZERO      ## the last solid ground you stood on, for climbing out of a pit
 var horde := {}               ## room -> how many of its monsters still stand. Host only
 var slain := 0
 var claimed := false         ## you've opened the last chest. Everyone has their own
@@ -230,25 +229,15 @@ func pit(x: float, z: float, room := 0.0) -> bool:
 		if absf(x - q[0]) > q[2] + 1.0 - room or absf(z - q[1]) > q[3] + 1.0 - room: continue # the land takes a meter to drop
 		return not _ledges.any(func(w): return absf(x - w[0]) <= w[2] + 0.1 and absf(z - w[1]) <= w[3] + 0.1)
 	return false
-## Down one, from ground that was at height `from`.
+## Down one, from ground that was at height `from`. Monsters don't climb out.
 func fallen(at: Vector3, from: float) -> bool: return at.y < from - 3.0 and pit(at.x, at.z)
 
+## A pit is only a detour: nothing hurts you, and there are steps up the side.
 func _watch_your_step() -> void:
-	var p := Game.player
-	if p.dead > 0: return
-	if p.is_on_floor() and not pit(p.global_position.x, p.global_position.z, -0.4): safe = p.global_position
-	elif fallen(p.global_position, safe.y if safe else 99.0):
-		if safe == Vector3.ZERO: safe = wake()
-		sting(0.2, p.global_position)
-		if p.dead > 0: return
-		p.global_position = safe + Vector3.UP * 0.1
-		p.velocity = Vector3.ZERO
-		p._push = Vector3.ZERO
-		p.surge = Vector3.ZERO
-		p._dash_t = 0.0
-		p.reset_physics_interpolation()
-		Game.toast.emit("You climb back out")
-		Sfx.play("land")
+	var down := Game.player.is_on_floor() and pit(Game.player.global_position.x, Game.player.global_position.z, 1.0) and Game.player.global_position.y < WorldMap.height(Game.player.global_position.x, Game.player.global_position.z) + 1.0
+	if down and not _below: Game.toast.emit("Climb the broken pillars to get back up")
+	_below = down if Game.player.is_on_floor() else _below
+var _below := false
 
 ## Where you wake up: beside the last fire anyone lit, or just inside the door.
 func wake() -> Vector3:

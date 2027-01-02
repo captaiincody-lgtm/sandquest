@@ -36,30 +36,46 @@ func _ready() -> void:
 	add_child(_hole)
 	reset()
 
-## Moves to a fresh random place, away from town, other dig spots and the player.
+## Moves to a fresh random place, away from town, other dig spots and the player. In a party the host picks it.
 func reset() -> void:
+	if Net.guest(): return
+	for n in 60:
+		var q: Variant = Game.world.free_spot(0, 0, 152, 0.45, 1.0, 2.6)
+		if q == null or Vector2(q.x - WorldMap.TOWN.x, q.z - WorldMap.TOWN.z).length() < WorldMap.TOWN.r or WorldMap.near_cave(q.x, q.z): continue
+		if Game.player and Net.anyone_near(q, 25): continue
+		if Game.things.any(func(t): return t != self and Combat.flat_dist(t.global_position, q) < (13.0 if t is DigSpot else 3.0)): continue
+		settle(q)
+		Net.moved(key, q)
+		return
+	settle(position)
+	Net.moved(key, position)
+## Here, and ready to dig.
+func settle(at: Vector3) -> void:
+	position = at
 	if _chest: _chest.queue_free()
 	_chest = null
 	_hole.visible = false
 	_mound.visible = true
 	_mound.scale = Vector3.ONE
 	ready_to_use = true
-	for n in 60:
-		var q: Variant = Game.world.free_spot(0, 0, 152, 0.45, 1.0, 2.6)
-		if q == null or Vector2(q.x - WorldMap.TOWN.x, q.z - WorldMap.TOWN.z).length() < WorldMap.TOWN.r or WorldMap.near_cave(q.x, q.z): continue
-		if Game.player and Combat.flat_dist(q, Game.player.global_position) < 25: continue
-		if Game.things.any(func(t): return t != self and Combat.flat_dist(t.global_position, q) < (13.0 if t is DigSpot else 3.0)): continue
-		position = q
-		return
 
 func nudge() -> void:
 	_mound.scale = _mound.scale * Vector3(0.93, 0.72, 0.93)
 	_hole.visible = true
 
 func finish() -> void:
+	reward()
+	var sec := randf_range(Life.DIG_RESPAWN[0], Life.DIG_RESPAWN[1])
+	Net.took(key, sec, Game.player.global_position)
+	use_up(sec, Game.player.global_position)
+func use_up(sec: float, _from: Vector3) -> void:
 	ready_to_use = false
+	back_at = Game.time + sec
 	_mound.visible = false
 	_hole.visible = true
+	var until := back_at
+	Game.after(sec, func(): if back_at == until and not ready_to_use: reset())
+func reward() -> void:
 	var lv: int = Game.p.life.digging.lv
 	Hero.gain_life("digging", spec.exp)
 	Game.pop(Game.player.global_position + Vector3.UP * 2.1, "+%d Digging" % spec.exp, Color("#a9ecc0"), 0.8)
@@ -75,7 +91,6 @@ func finish() -> void:
 	t.tween_callback(func(): _open(lv))
 	t.tween_interval(7)
 	t.tween_property(_chest, "scale", Vector3.ONE * 0.01, 0.4)
-	Game.after(randf_range(Life.DIG_RESPAWN[0], Life.DIG_RESPAWN[1]), reset)
 
 func _open(lv: int) -> void:
 	_chest.swing_open()

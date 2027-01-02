@@ -119,6 +119,7 @@ func advance(delta: float) -> void:
 		pic.frame_override = int((elapsed - total) * 6)
 
 func field_note() -> String:
+	if spec.has("boss") and spec.boss.has("note"): return spec.boss.note
 	if spec.has("boss") and spec.boss.has("drink"):
 		return "At half health he stops to drink. Hit him while he does. After that he is twice the size, twice the damage and half again as fast."
 	if spec.has("boss") and spec.boss.has("storm"):

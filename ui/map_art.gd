@@ -12,6 +12,16 @@ static func of(id: String) -> Texture2D:
 	return _made[id]
 
 static func info(id: String) -> Dictionary: return WorldMap.info(id)
+## The part of a dungeon's map with anything on it, and a little room around it.
+static func extent(id: String) -> Rect2:
+	var m := info(id)
+	var out := Rect2()
+	for r in m.CAVE.rooms:
+		var half := Vector2(r[2], r[5] if r.size() > 5 else r[2])
+		var box := Rect2(Vector2(r[0], r[1]) - half, half * 2)
+		out = out.merge(box) if out.has_area() else box
+	if m.has("TOP"): out = out.merge(Rect2(m.TOP - Vector2.ONE * 21, Vector2.ONE * 42))
+	return out.grow(9)
 
 ## True if this character has set foot there.
 static func visited(p: Dictionary, id: String) -> bool:

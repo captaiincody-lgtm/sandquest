@@ -1,6 +1,9 @@
 class_name Loot extends Sprite3D
 ## A coin or item on the ground. Bounces, waits a beat, then zooms to you when you're close.
 const PULL := 3.0
+const LASTS := 60.0      ## seconds on the ground
+const RARE_LASTS := 180.0 ## for anything with a beam of light
+const FADES := 8.0       ## and it blinks for the last few
 static var _full_at := -9.0
 var item := ""
 var amount := 1
@@ -96,9 +99,10 @@ func _physics_process(delta: float) -> void:
 				_y = g
 		else: position.y = _y + maxf(0, sin(_t * 3)) * 0.12
 		if _t > 0.7 and (d < PULL or _sure) and p.dead <= 0: _zoom = 0.001
-		if _t > 180 and _beam == null: queue_free()
+		if _t > (RARE_LASTS if _beam else LASTS): return queue_free()
 	rotation.y = Game.cam_yaw
-	visible = not (Game.first_person() and _zoom > 0 and d < 1.6) # it would fill the screen on its way into your pocket
+	var left := (RARE_LASTS if _beam else LASTS) - _t
+	visible = not (_zoom <= 0 and left < FADES and fmod(left, 0.5) < 0.2) and not (Game.first_person() and _zoom > 0 and d < 1.6) # it would fill the screen on its way into your pocket
 	if _beam:
 		_beam.visible = _zoom <= 0
 		_spark.visible = _beam.visible

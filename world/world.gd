@@ -51,6 +51,7 @@ func build() -> void:
 		_standing_stones()
 		_scatter()
 		_gate_road()
+		_scorch()
 	grove.grow()
 	add_child(mood)
 	add_child(preload("res://world/atmosphere.gd").new())
@@ -489,6 +490,44 @@ func _standing_stones() -> void:
 	harden(b)
 	add_child(b.node())
 
+## Where the drake practices: black stumps, old bones and ground that hasn't cooled.
+func _scorch() -> void:
+	var b := Shapes.Batch.new()
+	var q := WorldMap.region("cinder")
+	for i in 15: # burnt trunks round the edge
+		var a := i / 15.0 * TAU + 0.2
+		var d: float = q.r * (0.86 + 0.12 * (i % 3))
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 3.0: continue
+		var y := h(x, z)
+		var ht := 1.1 + fmod(i * 1.7, 2.6)
+		b.add("darkwood", Shapes.cyl(0.42, 0.2, ht, 6), x, y - 0.2, z, a, 0.08 * (i % 3 - 1), 0.1 * (i % 2))
+		if i % 2: b.add("darkwood", Shapes.cyl(0.12, 0.03, 1.1, 5), x, y + ht * 0.55, z, a, 0, 1.0)
+		if i % 3 == 0: b.add("ember", Shapes.cyl(0.23, 0.16, 0.05, 6), x, y + ht - 0.22, z)
+		pillar(x, z, 0.42, y - 0.5, y + ht)
+	for i in 9: # glassy rock thrown up in the middle distance
+		var a := i * 2.4 + 0.7
+		var d := 8.5 + fmod(i * 1.3, 4.0)
+		var x: float = q.x + cos(a) * d
+		var z: float = q.z + sin(a) * d
+		if WorldMap.path_dist(x, z) < 3.0: continue
+		var y := h(x, z)
+		var s := 0.5 + fmod(i * 0.43, 0.7)
+		b.add("slate", Shapes.blob(s, 0.8, 0), x, y + s * 0.2, z, i).add("ember", Shapes.blob(s * 0.35, 0.3, 0), x + s * 0.7, y + 0.02, z + 0.2, i)
+		if s > 0.75: pillar(x, z, s * 0.7, y - 0.5, y + s * 0.8)
+	for s in [-1, 1]: # something large came here first, and lost
+		for i in 5: b.add("bone", Shapes.cyl(0.13, 0.04, 1.9 - absf(i - 2) * 0.25, 6), q.x - 7 + i * 0.8, h(q.x - 7, q.z + 6) - 0.1, q.z + 6 + s * 0.75, 0, -s * 0.45)
+	b.add("bone", Shapes.blob(0.62, 0.8, 0), q.x - 2.4, h(q.x - 2.4, q.z + 6) + 0.2, q.z + 6)
+	harden(b)
+	add_child(b.node())
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#ff7a3a")
+	glow.omni_range = 16
+	glow.light_energy = 0.9
+	glow.position = Vector3(q.x, h(q.x, q.z) + 2.5, q.z)
+	add_child(glow)
+
 ## The way east: a signpost, a wagon that didn't make it, and the desert leaking through the gate.
 func _gate_road() -> void:
 	var b := Shapes.Batch.new()
@@ -575,7 +614,7 @@ func _scatter() -> void:
 			continue
 		grove.plant(kinds["pine" if id == "forest" or y > 4 else ("leaf" if k < 0.75 else "deadleaf")], Transform3D(b, Vector3(x, y, z)), pillar(x, z, 0.34 * s, y - 1, y + 3 * s))
 	# Second pass: the outer wilds, and Duskwood's crowded pines
-	var arena := WorldMap.region("moonhowl")
+	var arenas := [WorldMap.region("moonhowl"), WorldMap.region("cinder")]
 	var trunks := {} # occupied 3.4 m cells, so trees keep their distance
 	for i in 2600:
 		var x := r(-150, 150)
@@ -583,7 +622,7 @@ func _scatter() -> void:
 		var id := WorldMap.tile_at(x, z)
 		var deep := id == "deepwood" or (z < -88 and id in ["grass", "forest"])
 		if not deep and (maxf(absf(x), absf(z)) < 111 or not id in ["grass", "forest", "rock", "meadow"]): continue
-		if arena and Vector2(x - arena.x, z - arena.z).length() < arena.r + 1.5: continue # room to fight
+		if arenas.any(func(q): return q and Vector2(x - q.x, z - q.z).length() < q.r + 1.5): continue # room to fight
 		if WorldMap.path_dist(x, z) < 3.6 or WorldMap.slope(x, z) > 1.2 or WorldMap.near_cave(x, z): continue
 		if r() > (0.8 if deep else 0.4) or WorldMap.STONES.any(func(q): return Vector2(x - q.x, z - q.z).length() < 4): continue
 		var cell := Vector2i(floori(x / 3.4), floori(z / 3.4))
@@ -690,13 +729,15 @@ static func card_mesh(size: float) -> ArrayMesh:
 ## Call once physics has seen the props, so nothing spawns inside a wall.
 func populate() -> void:
 	var put: Array[Vector3] = [] # shared, so different kinds don't grow into each other
+	var seeded := RandomNumberGenerator.new() # the same on every computer in the party
+	seeded.seed = hash(WorldMap.id) + (Net.soil if cave else 0)
 	for g in WorldMap.GATHER:
 		var skill: String = Life.NODES[g.kind].skill
 		var planted := 0
 		for n in 900:
 			if planted >= g.count: break
-			var a := randf() * TAU
-			var d: float = sqrt(randf()) * g.r
+			var a := seeded.randf() * TAU
+			var d: float = sqrt(seeded.randf()) * g.r
 			var pos := Vector3(g.x + cos(a) * d, 0, g.z + sin(a) * d)
 			pos.y = h(pos.x, pos.z)
 			if cave and WorldMap.pocket(pos.x, pos.z) > -1.3: continue
@@ -706,7 +747,10 @@ func populate() -> void:
 			if not ok or crowded or WorldMap.near_cave(pos.x, pos.z) or put.any(func(q): return Vector2(q.x - pos.x, q.z - pos.z).length() < gap): continue
 			put.append(pos)
 			planted += 1
-			_place(GatherNode.new(g.kind), pos)
+			var node := GatherNode.new(g.kind)
+			node._seed = seeded.randf() * 6
+			_list(node, "n%d" % put.size())
+			_place(node, pos)
 	for c in WorldMap.CHESTS: _place(Chest.new(c), Vector3(c.x, h(c.x, c.z) + c.get("y", 0.0), c.z))
 	for s in WorldMap.STONES: _place(Waystone.new(s), Vector3(s.x, h(s.x, s.z), s.z))
 	for q in WorldMap.PORTALS: _place(Portal.new(q), Vector3(q.x, h(q.x, q.z), q.z))
@@ -720,7 +764,19 @@ func populate() -> void:
 	for q in WorldMap.KEEPERS: _place(Keeper.new(q), Vector3(q.x, h(q.x, q.z), q.z))
 	brush = Brush.new()
 	add_child(brush)
-	for kind in WorldMap.DIG: for i in WorldMap.DIG[kind]: _place(DigSpot.new(kind), Vector3.ZERO)
+	for kind in WorldMap.DIG: for i in WorldMap.DIG[kind]:
+		var spot := DigSpot.new(kind)
+		_list(spot, "d%s%d" % [kind, i])
+		_place(spot, Vector3.ZERO)
+
+var _patches := {}            ## what can be gathered, by the name the whole party knows it by
+func _list(n: Thing, key: String) -> void:
+	n.key = key
+	_patches[key] = n
+## The node, tree or dig spot with this name, or null.
+func patch(key: String) -> Thing:
+	if not _patches.has(key) and key.begins_with("t"): grove.rouse(int(key.trim_prefix("t")))
+	return _patches.get(key)
 
 func _place(n: Node3D, pos: Vector3) -> void:
 	n.position = pos

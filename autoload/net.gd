@@ -1,12 +1,13 @@
 extends Node
-## Playing together. One player hosts and up to three join with a code or an address, straight from one computer to another.
+## Playing together. One player hosts and up to seven join with a code or an address, straight from one computer to another.
 ## The host runs the monsters and the weather. Everyone runs their own hero, decides for themselves whether a blow landed,
-## and gets their own loot, EXP, trees, ore and chests. The party always shares one map.
+## and gets their own loot, EXP and chests. Trees, ore, fish and dig spots are the same for the whole party, which always shares one map.
 signal changed                   ## anything on the party page is different
 const PORT := 24680              ## UDP
-const PARTY := 4
-const VERSION := 7               ## raise this when a change would confuse an older copy of the game
-const NEAR := 80.0               ## how close you must be to share in a kill
+const PARTY := 8
+const VERSION := 8               ## raise this when a change would confuse an older copy of the game
+const NEAR := 80.0               ## how close you must be to share the EXP for a kill
+const LOOT := 40.0               ## and to have it drop something for you
 
 enum {OFF, OPENING, HOSTING, JOINING, JOINED}
 var state := OFF
@@ -257,7 +258,9 @@ func stop(why := "") -> void:
 	if multiplayer.multiplayer_peer: multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	if was_host: _close_door()
-	if was_guest and Game.playing and main: main.refill() # the monsters were the host's
+	if was_guest and Game.playing and main:
+		main.refill() # the monsters were the host's
+		for t in Game.things: if t is DigSpot and not t.ready_to_use: t.reset()
 	if why and Game.playing: Game.banner.emit("Party over", why, Color("#ffcf8a"))
 	if Game.menu_open: get_tree().paused = true
 	changed.emit()
@@ -287,7 +290,7 @@ func card() -> Dictionary:
 	var p := Game.p
 	var worn := {}
 	for s in p.equip: if p.equip[s]: worn[s] = p.equip[s].id
-	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "pet": p.pet if Hero.count(p.pet) else ""}
+	return {"name": p.name if p.name else Classes.ALL[p.cls].name, "cls": p.cls, "variant": p.variant, "level": p.level, "worn": worn, "dyes": p.dyes, "job": p.job, "flair": Stickers.active(), "pet": p.pet if Hero.count(p.pet) else "", "aura": p.skills.get(Hero.party_skill(p.cls), 0)}
 
 ## Never trust a card: a wrong item id would try to load a picture that isn't there.
 static func _clean(c: Dictionary) -> Dictionary:
@@ -299,7 +302,7 @@ static func _clean(c: Dictionary) -> Dictionary:
 	var given: Variant = c.get("dyes")
 	if given is Dictionary: for k in given: if Items.DYE_PARTS.has(k) and given[k] is String and Items.DYES.has(given[k]): dyes[k] = given[k]
 	var name_ := str(c.get("name", "")).strip_edges().replace("\n", " ").left(16)
-	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else ""}
+	return {"name": name_ if name_ else Classes.ALL[cls].name, "cls": cls, "variant": "female" if c.get("variant") is String and c.variant == "female" else "male", "level": clampi(int(c.get("level", 1)) if c.get("level") is int else 1, 1, 999), "equip": equip, "dyes": dyes, "flair": _stuck(c.get("flair")), "job": c.job if c.get("job") is String and Jobs.ALL.has(c.job) and Jobs.ALL[c.job].from == cls else "", "pet": c.pet if c.get("pet") is String and Items.ALL.has(c.pet) and Items.ALL[c.pet].has("pet") else "", "aura": clampi(c.aura, 0, 10) if c.get("aura") is int else 0}
 
 static func _stuck(v: Variant) -> Array: return v.filter(func(k): return k is String and Stickers.ALL.has(k)).slice(0, Stickers.SLOTS) if v is Array else []
 
@@ -323,13 +326,13 @@ func _hello(version: int, c: Dictionary) -> void:
 	for other in crew: _meet.rpc_id(other, id, c)
 	_welcome(id, c)
 	var at := Game.player.global_position
-	_come_in.rpc_id(id, WorldMap.here(), Vector2(at.x, at.z), Game.player.facing)
+	_come_in.rpc_id(id, WorldMap.here(), Vector2(at.x, at.z), Game.player.facing, soil)
 	tell_storm(id)
 
 static func _wire(c: Dictionary) -> Dictionary:
 	var worn := {}
 	for s in c.equip: worn[s] = c.equip[s].id
-	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet}
+	return {"name": c.name, "cls": c.cls, "variant": c.variant, "level": c.level, "worn": worn, "dyes": c.dyes, "job": c.job, "flair": c.flair, "pet": c.pet, "aura": c.aura}
 
 func _welcome(id: int, c: Dictionary) -> void:
 	crew[id] = _clean(c)
@@ -352,8 +355,9 @@ func _refuse(why: String) -> void:
 	changed.emit()
 
 @rpc("authority", "call_remote", "reliable")
-func _come_in(map: String, at: Vector2, facing: float) -> void:
+func _come_in(map: String, at: Vector2, facing: float, earth: int) -> void:
 	if state != JOINING or not WorldMap.exists(map): return
+	soil = earth
 	state = JOINED
 	storm = []
 	note = "You're in %s's party." % crew[1].name
@@ -389,7 +393,8 @@ func _depart(map: String, at: Vector2, facing: float, who: String) -> void:
 	await get_tree().create_timer(3.0).timeout
 	_leaving = false
 	if not hosting(): return
-	_travel.rpc(map, at, facing)
+	soil = randi()
+	_travel.rpc(map, at, facing, soil)
 	main.travel(map, at, facing)
 
 @rpc("authority", "call_remote", "reliable")
@@ -398,7 +403,8 @@ func _all_aboard(who: String, map: String) -> void:
 	Sfx.play("portal")
 
 @rpc("authority", "call_remote", "reliable")
-func _travel(map: String, at: Vector2, facing: float) -> void:
+func _travel(map: String, at: Vector2, facing: float, earth: int) -> void:
+	if guest() and WorldMap.exists(map): soil = earth
 	if guest() and WorldMap.exists(map): main.travel(map, at + Vector2.from_angle(randf() * TAU) * 1.3, facing)
 
 # ---------- Every tick ----------
@@ -415,8 +421,9 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if not on() or crew.is_empty() or not Game.playing or not Game.player or main.crossing: return
 	_beat += 1
-	if _beat % 3 == 0: _me.rpc(Game.player.portrait())
-	if hosting() and _beat % 4 == 0: for id in allies: if allies[id].here: _send_mobs(id)
+	var big := int(crew.size() > 3) # a big party gets word a little less often, to spare the host's connection
+	if _beat % (3 + big) == 0: _me.rpc(Game.player.portrait())
+	if hosting() and _beat % (4 + big) == 0: for id in allies: if allies[id].here: _send_mobs(id, big and _beat % 10 == 0)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
 func _me(q: Array) -> void:
@@ -428,13 +435,14 @@ const MOB_BYTES := 30
 const STATES := ["idle", "walk", "chase", "windup", "strike", "recover", "home", "drink"]
 const POSES := ["idle", "move", "attack", "hurt", "drink"]
 
-func _send_mobs(id: int) -> void:
+## `close` leaves out the distant ones, which a big party hears about half as often.
+func _send_mobs(id: int, close := false) -> void:
 	var at: Vector3 = allies[id].global_position
 	var b := StreamPeerBuffer.new()
 	var kinds := Monsters.ALL.keys()
 	b.put_u8(WorldMap.names().find(WorldMap.id))
 	for m in Game.mobs:
-		if not m.alive() or Combat.flat_dist(m.global_position, at) > 72: continue
+		if not m.alive() or Combat.flat_dist(m.global_position, at) > (30 if close else 72): continue
 		b.put_u16(m.nid)
 		b.put_u8(kinds.find(m.id))
 		for v in [m.global_position.x, m.global_position.y, m.global_position.z]: b.put_float(v)
@@ -545,15 +553,68 @@ func _story(which: String, flags: Dictionary, clock: float) -> void:
 	_delve().catch_up(flags, clock)
 
 var _fallen := {}                ## monster number -> when it fell, so a late packet can't raise it
-func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior)
+func slain(m: Mob) -> void: if hosting(): _slain.rpc(m.nid, m.id, m.global_position, m.superior, m.helpers.keys())
 @rpc("authority", "call_remote", "reliable")
-func _slain(nid: int, id: String, at: Vector3, superior: bool) -> void:
+func _slain(nid: int, id: String, at: Vector3, superior: bool, helpers: Array) -> void:
 	if not guest() or not Monsters.ALL.has(id) or not Game.player: return
 	_fallen[nid] = Time.get_ticks_msec()
 	var m := mob(nid)
 	if m: m.drop_dead()
-	if Combat.flat_dist(Game.player.global_position, at) < NEAR and not main.crossing: Mob.spoils(id, at, superior)
+	if not main.crossing: share(id, at, superior, multiplayer.get_unique_id() in helpers)
 	if Monsters.ALL[id].has("boss"): Game.boss_slain.emit(id)
+
+## Your part in a kill: EXP if you're anywhere near, loot if you're close, and mastery only if you laid a hand on it.
+func share(id: String, at: Vector3, superior: bool, helped: bool) -> void:
+	var far := Combat.flat_dist(Game.player.global_position, at)
+	if far < NEAR or helped: Mob.spoils(id, at, superior, helped, far < LOOT)
+
+# ---------- What grows and what's buried ----------
+# Everyone works out the same places from the same numbers. After that, the party only has to hear which ones are used up.
+# The host alone decides where new dig spots turn up.
+var soil := 0                    ## changes with every trip, so a mine is never laid out the same way twice
+var _sown := false
+func took(key: String, sec: float, from: Vector3) -> void: if on() and key: _took.rpc(WorldMap.id, key, sec, from)
+@rpc("any_peer", "call_remote", "reliable")
+func _took(where: String, key: String, sec: float, from: Vector3) -> void:
+	if not crew.has(multiplayer.get_remote_sender_id()) or where != WorldMap.id or not Game.world or main.crossing or not is_finite(sec) or not from.is_finite(): return
+	var n := Game.world.patch(key)
+	if n == null or not n.ready_to_use: return
+	if Game.player and Game.player.act.get("node") == n: # you were both at it, so you both get something
+		Game.player.act = {}
+		n.reward()
+	n.use_up(clampf(sec, 1, 600), from)
+func moved(key: String, to: Vector3) -> void: if hosting(): _moved.rpc(WorldMap.id, key, to)
+@rpc("authority", "call_remote", "reliable")
+func _moved(where: String, key: String, to: Vector3) -> void:
+	if guest() and where == WorldMap.id and Game.world and not main.crossing and to.is_finite() and Game.world.patch(key) is DigSpot: Game.world.patch(key).settle(to)
+## Asks the host what's been used up here already, until it answers.
+func ask_soil() -> void:
+	var where := Game.world
+	_sown = false
+	while guest() and Game.world == where and not _sown:
+		_ask_soil.rpc_id(1, WorldMap.id)
+		await get_tree().create_timer(1.0).timeout
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_soil(which: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not hosting() or not crew.has(id) or WorldMap.id != which or main.crossing or not Game.playing: return
+	var spent := {}
+	var dug := {}
+	for t in Game.things:
+		if not (t is GatherNode or t is DigSpot) or not t.key: continue
+		if t is DigSpot: dug[t.key] = t.position
+		if not t.ready_to_use: spent[t.key] = maxf(1.0, t.back_at - Game.time)
+	_sow.rpc_id(id, which, spent, dug)
+@rpc("authority", "call_remote", "reliable")
+func _sow(which: String, spent: Dictionary, dug: Dictionary) -> void:
+	if not guest() or WorldMap.id != which or not Game.world or main.crossing: return
+	_sown = true
+	for k in dug: if k is String and dug[k] is Vector3 and dug[k].is_finite() and Game.world.patch(k) is DigSpot: Game.world.patch(k).settle(dug[k])
+	for t in Game.things: if t is GatherNode and not t.ready_to_use and not spent.has(t.key): t.reset()
+	for k in spent:
+		if not k is String or not spent[k] is float: continue
+		var n := Game.world.patch(k)
+		if n and n.ready_to_use: n.use_up(clampf(spent[k], 1, 600), Vector3.INF)
 
 func returned(id: String) -> void: if hosting(): _returned.rpc(id)
 @rpc("authority", "call_remote", "reliable")

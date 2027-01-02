@@ -49,7 +49,6 @@ func walk(x: float, z: float, jump_at := 0.0, limit := 1500) -> float:
 
 func _ready() -> void:
 	main = get_parent()
-	DungeonDoor.greets = false # the town's portal would open its page in the middle of things
 	await frames(5)
 	if "--synergies" in OS.get_cmdline_user_args():
 		await _synergies()
@@ -62,6 +61,12 @@ func _ready() -> void:
 		_check_marks()
 		end()
 		print("ELEMENTS: %d problems" % fails)
+		await _finish()
+		return
+	if "--field" in OS.get_cmdline_user_args():
+		await _field()
+		end()
+		print("FIELD: %d problems" % fails)
 		await _finish()
 		return
 	if "--places" in OS.get_cmdline_user_args():
@@ -1005,7 +1010,7 @@ func _gems() -> void:
 	check(Gems.damage(20) == 50 * Gems.damage(0) and range(20).all(func(i): return Gems.damage(i + 1) > Gems.damage(i)), "each better than the last, and Planetary is 50 times Poor")
 	for k in Keeper.WHO: check(Keeper.WHO[k].stock.all(func(q): return Gems.element(q[0]) == ""), "%s sells no gems" % Keeper.WHO[k].name)
 	var found := {}
-	for i in 1500:
+	for i in 6000:
 		var id := Gems.find(Gems.MOB, Game.player.global_position + Vector3(30, 0, 0))
 		if id: found[id] = found.get(id, 0) + 1
 		if i % 50 == 0: for l in get_tree().get_nodes_in_group("temporary"): l.queue_free()
@@ -1066,8 +1071,8 @@ func _gems() -> void:
 	for k in ["sockets", "upgrade", "sell"]: main.menu.go(k); await frames(2)
 	main.menu.close()
 	var mined := 0
-	for i in 400: if Gems.find(Gems.MINE, Vector3(200, 0, 200)): mined += 1
-	check(mined > 4 and mined < 36, "%d from 400 veins" % mined)
+	for i in 1200: if Gems.find(Gems.MINE, Vector3(200, 0, 200)): mined += 1
+	check(mined > 3 and mined < 34, "%d from 1200 veins" % mined)
 	for l in get_tree().get_nodes_in_group("temporary"): l.queue_free()
 
 ## Something that stands there and takes it.
@@ -1315,6 +1320,170 @@ func _combos() -> void:
 			m.queue_free()
 		stage.queue_free()
 
+## Loot, blocking, party skills, pits, getting unstuck and the drake.
+func _field() -> void:
+	if "--pits" not in OS.get_cmdline_user_args(): await _field_rules()
+	await _pits()
+func _field_rules() -> void:
+	print("Loot and credit")
+	await start("fighter")
+	quiet()
+	var p := Game.player
+	await warp(20, 12)
+	var loot := func() -> Array: return get_tree().get_nodes_in_group("temporary").filter(func(n): return n is Loot and not n.is_queued_for_deletion())
+	var xp: int = Game.p.exp
+	Net.share("slime", p.global_position + Vector3(60, 0, 0), false, false)
+	check(Game.p.exp > xp and loot.call().is_empty() and Game.p.best.slime.kills == 0, "a friend's kill far off is worth EXP, and nothing else")
+	Net.share("slime", p.global_position + Vector3(20, 0, 0), false, false)
+	check(not loot.call().is_empty() and Game.p.best.slime.kills == 0, "a close one drops loot, but isn't yours for mastery")
+	Net.share("slime", p.global_position + Vector3(20, 0, 0), false, true)
+	check(Game.p.best.slime.kills == 1, "a hit of your own makes it count")
+	for l in loot.call(): l._t = Loot.LASTS - 1.0
+	await frames(90)
+	check(loot.call().is_empty(), "loot is gone after %d seconds" % Loot.LASTS)
+	Loot.drop("moonpelt_cloak", 1, p.global_position + Vector3(20, 0, 0))
+	for l in loot.call(): l._t = Loot.LASTS + 1.0
+	await frames(5)
+	check(loot.call().size() == 1, "but something rare waits for three minutes")
+	for l in loot.call(): l.queue_free()
+	print("Blocking")
+	Game.p.level = 10
+	Hero.changed()
+	check(p.has_shield(), "the fighter starts with a shield")
+	await tap("heavy_attack")
+	check(not p.act, "so there's no heavy attack")
+	Input.action_press("heavy_attack")
+	await frames(4)
+	check(p.blocking and p.doll.bashing, "holding the button raises it")
+	var hits := [0.0, 0.0]
+	var clean := 0
+	for i in 400:
+		Game.p.hp = Game.stats.hp
+		p.invuln = 0
+		if p.hurt(40, p.global_position + Vector3.BACK):
+			hits[0] += Game.stats.hp - Game.p.hp
+			hits[1] += 1
+		else: clean += 1
+	Input.action_release("heavy_attack")
+	await frames(4)
+	p.invuln = 0
+	Game.p.hp = Game.stats.hp
+	p.hurt(40, p.global_position + Vector3.BACK)
+	var open: float = Game.stats.hp - Game.p.hp
+	check(absf(hits[0] / hits[1] / open - 0.5) < 0.08, "it takes half of every hit (%.1f of %.1f)" % [hits[0] / hits[1], open])
+	check(clean > 25 and clean < 75, "and %d of 400 were perfect" % clean)
+	Hero.unequip("off")
+	await tap("heavy_attack")
+	check(p.act.get("type") == "heavy", "without a shield, heavy attacks are back")
+	print("Party skills")
+	for cls in Classes.ALL:
+		var id := Hero.party_skill(cls)
+		check(Classes.SKILLS[id].max == 10 and ResourceLoader.exists("res://assets/icons/%s.png" % id), "%s has %s" % [cls, Classes.SKILLS[id].name])
+	Game.p.skills.hold_the_line = 10
+	var bare: float = Hero.stats_for(Game.p.merged({"skills": {}}, true)).def
+	Hero.changed()
+	check(Game.stats.def > bare * 1.15, "your own counts for you (%d, then %d defense)" % [bare, Game.stats.def])
+	print("Unstuck and the map key")
+	await warp(70, 4)
+	p.unstick()
+	await frames(200)
+	check(Combat.flat_dist(p.global_position, Vector3(6, 0, 10.8)) < 3, "outside, it takes you to the nearest waystone you know (%s)" % p.global_position.round())
+	var key := InputEventAction.new()
+	key.action = "map"
+	key.pressed = true
+	main._unhandled_input(key)
+	await frames(3)
+	check(main.menu.visible and main.menu.page == "map", "M opens the map")
+	main.menu.close()
+	print("The Cinder Drake")
+	await veteran("fighter", 24)
+	quiet()
+	p = Game.player
+	await warp(101, 109)
+	var d := Mob.spawn("cinder_drake", {"x": 101, "z": 101, "r": 1, "leash": 200.0})
+	d.join()
+	var saw := {}
+	var hurt_by := {}
+	for i in 60 * 75:
+		p.invuln = minf(p.invuln, 0.1)
+		if p.dead > 0: p.revive()
+		if Game.p.hp < Game.stats.hp - 1 and d._move: hurt_by[d._move] = true
+		Game.p.hp = Game.stats.hp
+		d.hp = d.def.hp
+		if d.state == "windup" and d._move: saw[d._move] = true
+		if i % 500 == 300: await warp(101 + 11 * sin(i), 101 + 11 * cos(i)) # back off, so it uses what it has for that
+		await frames(1)
+		if saw.size() >= 6 and hurt_by.size() >= 4: break
+	check(saw.size() == 6, "it uses everything it has: %s" % ", ".join(saw.keys()))
+	check(hurt_by.size() >= 3, "and it hurts: %s" % ", ".join(hurt_by.keys()))
+	d.superior = false
+	d.blame(p)
+	d.damage(99999, 0, 0, 0, 0)
+	await frames(60)
+	check(Game.p.best.cinder_drake.kills == 1 and (loot.call().any(func(l): return l.item == "drake_scale") or Hero.count("drake_scale")), "it drops its scales")
+func _pits() -> void:
+	print("Pits")
+	await start("fighter")
+	var p := Game.player
+	for trip in ["warren", "tomb", "course"]:
+		if trip != "warren": await veteran("fighter", 24)
+		if main.menu.visible: main.menu.close()
+		await enter(trip)
+		quiet()
+		for m in Game.mobs: m.queue_free()
+		Game.mobs.clear()
+		p = Game.player
+		p.invuln = 1e9
+		for g in Game.delve.gadgets: if g is Climbing.Steps:
+			await warp(g.spec.at[0][0], g.spec.at[0][1])
+			var floor_y := WorldMap.height(g.spec.at[1][0], g.spec.at[1][1])
+			var foot := Vector2(g.spec.at[0][0], g.spec.at[0][1])
+			for a in 16: # somewhere on the floor beside the first one
+				var q := foot + Vector2.from_angle(a * TAU / 16) * 1.9
+				if absf(WorldMap.height(q.x, q.y) - g.spec["from"]) < 0.3 and Utility.fits(Vector3(q.x, WorldMap.height(q.x, q.y) + 0.1, q.y)):
+					await warp(q.x, q.y)
+					break
+			var began := p.global_position
+			for tries in 3:
+				for q in g.spec.at: await hop(q[0], q[1])
+				if absf(p.global_position.y - g.spec.to) < 0.5: break
+			check(began.y < g.spec.to - 3.0 and absf(p.global_position.y - g.spec.to) < 0.5, "%s: up the steps at %d, %d, from %.1f to %.1f (floor %.1f)" % [trip, g.spec.at[0][0], g.spec.at[0][1], began.y, p.global_position.y, floor_y])
+			var last: Array = g.spec.at[-1]
+			var out := Vector2.ZERO
+			for a in 16: # every way that's level ground, and then the middle of them
+				var q := Vector2(last[0], last[1]) + Vector2.from_angle(a * TAU / 16) * 2.6
+				if absf(WorldMap.height(q.x, q.y) - g.spec.to) < 0.5 and Utility.fits(Vector3(q.x, WorldMap.height(q.x, q.y) + 0.15, q.y)): out += Vector2.from_angle(a * TAU / 16)
+			if out: out = Vector2(last[0], last[1]) + out.normalized() * 2.6
+			var off := await walk(out.x, out.y, 0, 120)
+			check(out != Vector2.ZERO and off < 0.8 and p.is_on_floor() and absf(p.global_position.y - g.spec.to) < 0.7, "and you walk off the top onto solid ground (%.1f off %s, at %s)" % [off, out, p.global_position])
+		p.global_position = Vector3(WorldMap.info(trip).PITS[0][0], 0, WorldMap.info(trip).PITS[0][1] + 3)
+		p.global_position.y = WorldMap.height(p.global_position.x, p.global_position.z) + 0.1
+		p.unstick()
+		await frames(200)
+		check(Combat.flat_dist(p.global_position, Game.delve.wake()) < 2.5, "%s: Unstuck takes you to the last fire or the door" % trip)
+		main.menu.open_map()
+		await frames(4)
+		check(main.menu._view.zoom >= 1.4 and Rect2(Vector2.ZERO, main.menu._view.size).grow(4).encloses(Rect2((MapArt.extent(trip).position - main.menu._view.middle()) * main.menu._view.zoom + main.menu._view.size / 2, MapArt.extent(trip).size * main.menu._view.zoom)), "%s: M shows all of it at once (zoom %.1f)" % [trip, main.menu._view.zoom])
+		main.menu.close()
+## A running jump onto something.
+func hop(x: float, z: float) -> void:
+	var p := Game.player
+	for i in 90:
+		if p.is_on_floor(): break
+		await frames(1)
+	Game.cam_yaw = atan2(p.global_position.x - x, p.global_position.z - z)
+	Input.action_press("jump")
+	await frames(2)
+	Input.action_release("jump")
+	await frames(12)
+	Input.action_press("move_up")
+	for i in 50:
+		Game.cam_yaw = atan2(p.global_position.x - x, p.global_position.z - z)
+		await frames(1)
+		if Combat.flat_dist(p.global_position, Vector3(x, 0, z)) < 0.25: break
+	Input.action_release("move_up")
+	await frames(10)
+
 func _advancement() -> void:
 	print("Class Advancement")
 	for cls in Classes.ALL:
@@ -1352,7 +1521,7 @@ func _advancement() -> void:
 	menu.page = "skills"
 	for deep in [true, false]:
 		menu._advanced = deep
-		for kind in ["active", "passive"]:
+		for kind in ["active", "passive", "party"]:
 			menu._skill_type = kind
 			menu.render()
 			await get_tree().process_frame
@@ -1361,7 +1530,9 @@ func _advancement() -> void:
 	old.level = 14
 	old.sp = 2
 	old.erase("job")
-	check(Game.upgrade(old).sp == 5 and old.job == "", "a level 14 save is owed 3 more points")
+	old.erase("aura")
+	check(Game.upgrade(old).sp == 12 and old.job == "", "a level 14 save is owed 10 more points")
+	check(Game.upgrade(old).sp == 12, "once")
 
 func _jobs(only := []) -> void:
 	print("Tier 2 classes")
@@ -1893,10 +2064,11 @@ func _dungeons() -> void:
 	await warp(0, 8)
 	await frames(4)
 	Game.player.invuln = 0
-	DungeonDoor.greets = true
 	await walk(0, 3.0, 0, 200)
-	DungeonDoor.greets = false
-	check(main.menu.mode == "dungeon" and main.menu.visible and main.menu.queue.dungeon == "warren", "walking up to the portal in town opens the dungeon's page")
+	await frames(30)
+	check(not main.menu.visible, "walking up to the portal in town leaves you alone")
+	await tap("interact")
+	check(main.menu.mode == "dungeon" and main.menu.visible and main.menu.queue.dungeon == "warren", "and F opens the dungeon's page")
 	check(main.menu.queue.tier == 1, "at the tier for your level")
 	main.menu.find_child("Tier2", true, false).pressed.emit()
 	main.menu.find_child("EnterDungeon", true, false).pressed.emit()
@@ -2031,7 +2203,7 @@ func _traps() -> void:
 	p.invuln = 0
 	p.global_position = Vector3(34, 6.5, 91)
 	await frames(120)
-	check(p.global_position.y > 5 and Game.p.hp < Game.stats.hp * 0.9, "falling in a pit hurts, and puts you back where you jumped (%s)" % p.global_position.round())
+	check(p.global_position.y < 2 and Game.p.hp >= Game.stats.hp - 1, "falling in a pit costs nothing, and you're down there (%s)" % p.global_position.round())
 	# monsters fall too
 	await warp(29, 84)
 	p.invuln = 1e9
@@ -2138,9 +2310,8 @@ func _tomb() -> void:
 	world().weather.process_mode = Node.PROCESS_MODE_DISABLED
 	await warp(-93, 12)
 	await frames(4)
-	DungeonDoor.greets = true
 	await walk(-88.7, 12, 0, 200)
-	DungeonDoor.greets = false
+	await tap("interact")
 	check(main.menu.mode == "dungeon" and main.menu.queue.dungeon == "tomb", "Amberwell has a portal too")
 	main.menu.close()
 	await enter("tomb")
@@ -2312,9 +2483,11 @@ func _mine() -> void:
 	check(short.is_empty() and nodes.all(func(n): return WorldMap.roofed(n.position.x, n.position.z)), "%d veins, all of them in rooms" % nodes.size())
 	Game.p.life.mining.lv = 9
 	var geode: GatherNode = nodes.filter(func(n): return n.kind == "geode")[0]
-	geode.finish()
+	for i in 24:
+		geode.ready_to_use = true
+		geode.reward()
 	await frames(150)
-	check(Game.p.bag.any(func(b): return Items.ALL[b.id].has("element")), "a geode holds a raw gem")
+	check(Game.p.bag.any(func(b): return Items.ALL[b.id].has("element")), "some geodes hold a raw gem")
 	await cross("hearthlands")
 
 func _course() -> void:
@@ -2423,23 +2596,23 @@ func _pets() -> void:
 	check(old.equip.chest.id == "spellwoven_chest", "an old save's iron turns into the same piece in its own type")
 	check(old.bag.size() == 1 and old.bag[0].id == "gorehorn_helm_light" and old.bag[0].n == 2, "and so do rares in the bag")
 
-## Drags across a page's crate the way a mouse would.
-func tear(o: BoxOpening, from: float, to: float) -> void:
-	var a := o._cam.unproject_position(BoxOpening.SEAM + Vector3(-BoxOpening.LONG / 2, 0, 0.09))
-	var b := o._cam.unproject_position(BoxOpening.SEAM + Vector3(BoxOpening.LONG / 2, 0, 0.09))
+## Takes hold of a box's lid and lifts it this far, the way a mouse would, then lets go.
+func heft(o: BoxOpening, by: float) -> void:
+	var at := o.grip()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = a.lerp(b, from)
+	click.position = at
 	o._on_crate(click)
 	for i in 41:
 		var move := InputEventMouseMotion.new()
 		move.button_mask = MOUSE_BUTTON_MASK_LEFT
-		move.position = a.lerp(b, lerpf(from, to, i / 40.0))
+		move.position = at + Vector2.UP * by * BoxOpening.PULL * i / 40.0
 		if not o.opened: o._on_crate(move)
 		await get_tree().process_frame
 	click = click.duplicate()
 	click.pressed = false
+	click.position = at + Vector2.UP * by * BoxOpening.PULL
 	o._on_crate(click)
 
 func _boxes() -> void:
@@ -2458,18 +2631,18 @@ func _boxes() -> void:
 	await frames(3)
 	var o: BoxOpening = m.find_child("BoxOpening", true, false)
 	var inside := Stickers.sealed("warren_box").duplicate(true)
-	await tear(o, 0.5, 1.0)
-	check(o.torn == 0.0, "you have to start at an end")
-	await tear(o, 0.0, 0.5)
-	check(o.torn > 0.4 and o.torn < 0.6 and not o.opened and Hero.count("warren_box") == 3, "half a drag tears half the seal")
+	await heft(o, 0.35)
+	check(o.lift > 0.25 and not o.opened and Hero.count("warren_box") == 3, "lifting the lid a little shows light, not prizes")
+	await frames(120)
+	check(o.lift == 0.0 and not o.opened, "and it drops shut when you let go")
 	m.close()
 	m.open_box("warren_box")
 	await frames(3)
 	check(Stickers.sealed("warren_box") == inside, "backing out doesn't change what's inside")
 	o = m.find_child("BoxOpening", true, false)
-	await tear(o, 1.0, 0.0)
+	await heft(o, 0.8)
 	await frames(200)
-	check(o.opened and Hero.count("warren_box") == 2, "a full drag opens it, from either end")
+	check(o.opened and Hero.count("warren_box") == 2, "a good lift opens it")
 	check(o.prizes.filter(func(q): return q.has("sticker")).size() >= 1 and Game.p.stickers.size() >= 1, "there's a sticker in it")
 	check(o.prizes.all(func(q): return q.has("sticker") or Hero.count(q.id) >= q.n), "and the rest is in your bag")
 	check(m.find_child("OpenAnother", true, false) != null, "the next one is a click away")

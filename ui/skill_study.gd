@@ -13,7 +13,7 @@ var utility: bool
 func _init(id: String) -> void:
 	name = "SkillStudy"
 	skill = id
-	passive = Classes.SKILLS[id].type == "passive"
+	passive = Classes.SKILLS[id].type in ["passive", "party"]
 	utility = Classes.SKILLS[id].type == "utility"
 	clip_contents = utility
 	custom_minimum_size = Vector2(W, H) * 2

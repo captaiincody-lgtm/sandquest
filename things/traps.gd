@@ -34,7 +34,7 @@ class Spikes extends Gadget:
 		_y = move_toward(_y, want, delta * (11.0 if up else 3.0))
 		_rack.position.y = _y
 		if _y < -0.4: return
-		if _over(p.global_position) and p.dead <= 0: Delve.sting(0.16, position)
+		if _over(p.global_position) and p.dead <= 0: Delve.sting(0.32, position)
 		if Net.guest() or Engine.get_physics_frames() % 6: return
 		for m in Game.mobs: if m.alive() and t < 0.15 and _over(m.global_position): Delve.bite(m, 0.2, position)
 	func _over(at: Vector3) -> bool: return absf(at.x - position.x) < spec.hx + 0.15 and absf(at.z - position.z) < spec.hz + 0.15 and at.y < WorldMap.height(at.x, at.z) + 0.7
@@ -78,7 +78,7 @@ class Jet extends Gadget:
 		if not on: return
 		_fire.scale = Vector3(1.0, 0.92 + 0.12 * sin(Game.time * 31), minf(1.0, t * 5.0) * (0.97 + 0.03 * sin(Game.time * 23)))
 		if randf() < 0.7: Game.fx.burst(position + Vector3.UP * 0.9 + ahead * randf_range(0.6, spec.reach), ["#ffc84a", "#ff8a2e", "#fff2b0"], 1, {"speed": 0.8, "up": 2.2, "size": 0.13, "life": 0.5, "grav": -2.0})
-		if p.dead <= 0 and p.act.get("type") != "roll" and _over(p.global_position): Delve.sting(0.15, position, "fire")
+		if p.dead <= 0 and p.act.get("type") != "roll" and _over(p.global_position): Delve.sting(0.3, position, "fire")
 		if Net.guest() or t > 0.4 or Engine.get_physics_frames() % 6: return
 		for m in Game.mobs: if m.alive() and _over(m.global_position) and Game.time - m._singed > 1.5:
 			m._singed = Game.time
@@ -140,7 +140,7 @@ class Boulder extends Gadget:
 				_rumble = 0.42
 				Sfx.play("thud", -d * 0.8)
 				if d < 9: Game.add_shake(0.12)
-			if d < spec.size * 0.85 + 0.3 and p.global_position.y < at.y + spec.size * 0.7 and p.dead <= 0 and Delve.sting(0.34, at - way):
+			if d < spec.size * 0.85 + 0.3 and p.global_position.y < at.y + spec.size * 0.7 and p.dead <= 0 and Delve.sting(0.8, at - way):
 				p.act = {}
 				p.shove(atan2(way.x, way.z), 26)
 			if d < 30 and randf() < 0.3: Game.fx.burst(at - way * spec.size * 0.6 + Vector3.DOWN * spec.size * 0.8, ["#a89a86", "#d8c8a8"], 2, {"speed": 1.5, "up": 1.6, "size": 0.15})

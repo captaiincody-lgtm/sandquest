@@ -55,6 +55,7 @@ var _mark := Vector3.ZERO ## where a leap or spell will land
 var foe: Node3D          ## who it's after: you, or a friend
 var nid := 0             ## its number, which is the same on every computer in the party
 var _blamed: Node3D      ## whoever hit it last
+var helpers := {}        ## the number of everyone who has hit it, for their bestiaries
 var _think := 0.0
 var mirrored := false    ## the host runs this one, and here it's only shown
 var _flags := 0
@@ -245,6 +246,7 @@ func place() -> void:
 	_home = spot
 	foe = null
 	_blamed = null
+	helpers = {}
 	hp = def.hp
 	facing = zone.get("face", randf() * TAU)
 	state = "idle"
@@ -290,7 +292,9 @@ func calm() -> void:
 	if alive(): state = "home"
 
 ## Remembers who hit it, so it goes for them.
-func blame(who: Node3D) -> void: _blamed = who
+func blame(who: Node3D) -> void:
+	_blamed = who
+	helpers[who.peer if who is Ally else (multiplayer.get_unique_id() if Net.on() else 1)] = true
 
 ## Who to go for: whoever hit it last, for a while, and otherwise whoever is closest.
 func _choose() -> Node3D:
@@ -432,7 +436,8 @@ func _die() -> void:
 	if _senses: _senses.visible = false
 	Net.slain(self)
 	if Game.delve: Game.delve.lost(self)
-	if not Net.on() or Combat.flat_dist(at, Game.player.global_position) < Net.NEAR: spoils(id, at, superior)
+	if Net.on(): Net.share(id, at, superior, helpers.has(1))
+	else: spoils(id, at, superior)
 	if def.has("boss"):
 		for m: Mob in Game.mobs.duplicate(): if m.zone.has("called") and m.alive(): m.damage(9999, 0, 0, 0, 0)
 		Game.boss_slain.emit(id)
@@ -441,13 +446,18 @@ func _die() -> void:
 		get_tree().create_timer(0.6, false).timeout.connect(queue_free)
 	else: Game.after(zone.respawn * randf_range(0.9, 1.1) if zone.has("respawn") else randf_range(9, 14), _return)
 
-## Your share of a kill: mastery, EXP and loot. Friends each get their own.
-static func spoils(kind: String, at: Vector3, was_superior := false) -> void: Net.speak("", at, _spoils.bind(kind, at, was_superior))
-static func _spoils(id: String, at: Vector3, was_superior: bool) -> void:
+## Your share of a kill. Friends each get their own: mastery if they `helped`, and loot if they're `close`. EXP comes either way.
+static func spoils(kind: String, at: Vector3, was_superior := false, helped := true, close := true) -> void: Net.speak("", at, _spoils.bind(kind, at, was_superior, helped, close))
+static func _spoils(id: String, at: Vector3, was_superior: bool, helped: bool, close: bool) -> void:
+	if helped: Hero.record_kill(id, was_superior)
+	var xp := roundi(Monsters.of(id, was_superior).exp * (1.0 + Game.stats.exp / 100.0))
+	Game.pop(at + Vector3.UP * 2, "+%d EXP" % xp, Color("#bfa6ff"), 0.85)
+	if close: _drops(id, at, was_superior)
+	Hero.gain_exp(xp)
+static func _drops(id: String, at: Vector3, was_superior: bool) -> void:
 	var def := Monsters.of(id, was_superior)
 	var times: int = Monsters.SUPERIOR.rewards if was_superior else 1
 	var luck: float = (1.0 + Game.stats.find / 100.0) * Spoils.luck()
-	Hero.record_kill(id, was_superior)
 	Loot.drop_coins(maxi(1, roundi(randi_range(def.coins[0], def.coins[1]) * (1 + Hero.coin_bonus(id) / 100.0) * (1 + Game.stats.coin / 100.0))), at)
 	var got := func(item: String, n: int):
 		Loot.drop(item, n, at)
@@ -467,9 +477,6 @@ static func _spoils(id: String, at: Vector3, was_superior: bool) -> void:
 			if Items.ALL[item].rarity in ["rare", "epic", "legendary"]:
 				Sfx.play("rare")
 				Game.banner.emit(Items.ALL[item].name, "From the rare drop table", Items.color(item))
-	var xp := roundi(def.exp * (1.0 + Game.stats.exp / 100.0))
-	Game.pop(at + Vector3.UP * 2, "+%d EXP" % xp, Color("#bfa6ff"), 0.85)
-	Hero.gain_exp(xp)
 
 ## Cave dwellers wait until you've moved on.
 func _return() -> void:
@@ -485,12 +492,14 @@ func _return() -> void:
 const RECOVERY := 0.35
 
 static func windup_seconds(spec: Dictionary, move: String) -> float:
-	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7, "leap": 0.75, "volley": 0.6, "gust": 0.7, "ripple": 0.8, "barrel": 0.7, "vanish": 0.4, "rain": 0.9, "rally": 0.6, "ward": 0.6, "cleave": 0.95, "rush": 1.0, "howl": 1.35, "moonfall": 0.7}.get(move, spec.windup)
+	return {"charge": 0.75, "slam": 1.05, "pounce": 0.95, "gaze": 0.8, "whirl": 0.7, "leap": 0.75, "volley": 0.6, "gust": 0.7, "ripple": 0.8, "barrel": 0.7, "vanish": 0.4, "rain": 0.9, "rally": 0.6, "ward": 0.6, "cleave": 0.95, "rush": 1.0, "howl": 1.35, "moonfall": 0.7, "breath": 1.1, "embers": 0.85, "buffet": 0.75}.get(move, spec.windup)
 
 static func strike_seconds(spec: Dictionary, move: String) -> float:
 	if move in ["charge", "pounce", "whirl", "gaze", "leap", "barrel"]: return {"leap": 0.55, "barrel": 0.75, "charge": 0.5, "pounce": 0.55, "whirl": 1.4, "gaze": 0.3}[move]
 	if move == "rush": return 0.5
-	if move in ["cleave", "howl", "moonfall", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"]: return 0.25
+	if move == "breath": return BREATH * 3
+	if move == "embers": return 0.3
+	if move in ["cleave", "howl", "moonfall", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward", "buffet"]: return 0.25
 	if spec.has("burrow"): return 0.3
 	return 0.26 if spec.has("lunge") else 0.16
 
@@ -515,6 +524,7 @@ func _pick_move(far: float) -> bool:
 		elif id == "sphinx": Game.fx.sphinx("pounce", _mark, 0.0, def.boss.slam * .75, duration)
 		else: Game.fx.arc(_mark + Vector3.UP * .2, 0, def.boss.slam * .75, 360, Color("#ff4a3c"), duration, .05)
 	facing = Combat.angle_to(global_position, p.global_position)
+	if id == "cinder_drake" and _move in ["breath", "buffet"]: Game.fx.arc(global_position + Vector3.UP * 0.2, facing, AREA[_move], 115 if _move == "breath" else 92, Color("#ff4a3c") if _move == "breath" else Color("#ffe0a0"), _t, 0.05)
 	if id == "goblin_chieftain": Game.fx.warren(self, _move, _t)
 	if id == "sandgoblin_chieftain": Game.fx.warlord(self, _move, _t)
 	if id == "sphinx" and _move != "pounce":
@@ -534,9 +544,10 @@ const ALPHA_POSES := {
 	"swing": [0,1,2,3], "cleave": [0,1,2,2,2,3], "rush": [0,1,1,2,1,2,3],
 	"howl": [0,1,2,3,4,4,4,4], "moonfall": [0,1,3,4,4], "pounce": [0,1,2,3,3,3,3]
 }
-const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0} ## meters
+const AREA := {"cleave": 7.5, "rush": 16.0, "howl": 11.0, "breath": 10.0, "buffet": 9.0} ## meters
+const BREATH := 0.3 ## seconds between gouts of fire. There are three
 ## Attacks that commit to a direction as they start, so the red shape tells the truth.
-const LOCKED := ["cleave", "rush", "howl", "moonfall"]
+const LOCKED := ["cleave", "rush", "howl", "moonfall", "breath", "buffet"]
 func _slam(radius: float) -> void:
 	var at := global_position
 	if id == "goblin_chieftain": Game.fx.warren(self, "slam_hit", .53)
@@ -792,6 +803,15 @@ func _strike_from(at: Vector3) -> void:
 		Game.add_shake(0.6)
 		Net.zone("donut", at, AREA.howl, hit * 1.1, def.level, 0.0, element())
 	elif _move == "moonfall": pass
+	elif _move == "breath": for n in 3: Game.after(n * BREATH, _exhale.bind(hit * 0.6))
+	elif _move == "embers":
+		_volley(at, 5, 14.0, "fire", 15.0, 19.0, hit * 0.75)
+		if hp < def.hp * 0.5: Game.after(0.35, func(): if alive() and stun <= 0: _volley(global_position, 4, 14.0, "fire", 15.0, 19.0, hit * 0.75))
+	elif _move == "buffet":
+		Sfx.play("swing")
+		Game.add_shake(0.3)
+		Game.fx.burst(at + Vector3.UP, ["#fff0c8", "#d8c8a8"], 40, {"speed": 12.0, "up": 1.5, "size": 0.16, "life": 0.5})
+		Net.zone("gust", at, AREA.buffet, hit * 0.5, def.level, facing, element())
 	elif _move == "gaze":
 		_volley(at, 7, 13.0, "fire", 13.0, 17.0, hit * 0.8)
 		if hp < def.hp * 0.5:
@@ -804,6 +824,17 @@ func _strike_from(at: Vector3) -> void:
 		for i in def.burst.count: Shot.fire("needle", at + Vector3.UP * 0.8, turn + i * TAU / def.burst.count, {"speed": def.burst.speed, "range": def.burst.range, "foe": hit * randf_range(0.8, 1.0), "level": def.level, "elem": element()})
 		Sfx.play("arrow")
 	elif def.has("shoots"): _volley(at, def.shoots.get("count", 1), def.shoots.get("spread", 0), def.shoots.get("kind", "arrow"), def.shoots.speed, 20.0, hit)
+
+## One gout of fire, over everything in front.
+func _exhale(dmg: float) -> void:
+	if not alive() or stun > 0: return
+	var at := global_position
+	Sfx.play("bolt")
+	Game.add_shake(0.18)
+	for i in 9:
+		var d := 2.2 + i * 0.9
+		Game.fx.burst(at + Combat.dir(facing + randf_range(-0.7, 0.7) * minf(1.0, d / 5.0)) * d + Vector3.UP * 0.7, ["#ffc84a", "#ff8a2e", "#fff2b0", "#e0452a"], 7, {"speed": 2.4, "up": 2.6, "size": 0.26, "life": 0.55, "grav": -2.5, "spread": 0.7})
+	Net.zone("cone", at, AREA.breath, dmg, def.level, facing, "fire")
 
 ## How much farther than its old limits a monster will follow you.
 const CHASE := 2.5
@@ -1002,7 +1033,7 @@ func _live(delta: float) -> void:
 					_t = strike_seconds(def, _move)
 					_strike_time = _t
 					frame = 4
-					_landed = _move in ["cleave", "rush", "howl", "moonfall", "slam", "gaze", "pounce", "leap", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"] or def.has("burrow") or def.has("shoots")
+					_landed = _move in ["breath", "embers", "buffet", "cleave", "rush", "howl", "moonfall", "slam", "gaze", "pounce", "leap", "volley", "gust", "ripple", "vanish", "rain", "rally", "ward"] or def.has("burrow") or def.has("shoots")
 					_strike_from(at)
 				elif _burst > 0: # snaps at your heels without breaking stride
 					go = Combat.dir(facing) * minf(Vector2(p.velocity.x, p.velocity.z).length() + 1.5, 14.0)
@@ -1026,7 +1057,7 @@ func _live(delta: float) -> void:
 						if id != "sandgoblin_chieftain": Game.fx.arc(at + Vector3.UP * 0.8 * grow, 0, 1.9 * girth(), 360, Color("#ffe0a8"), 0.25, 0.6)
 						Sfx.play("heavy")
 				elif _art and _move != "barrel": pass
-				else: go = Combat.dir(facing) * (28.0 if _move == "rush" else 0.0 if _landed and (_move in ["cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
+				else: go = Combat.dir(facing) * (28.0 if _move == "rush" else 0.0 if _landed and (_move in ["breath", "embers", "buffet", "cleave", "howl", "moonfall", "slam", "gaze"] or def.has("shoots") or def.has("burrow")) or def.has("burst") else (15.0 if _move in ["charge", "barrel"] else maxf(def.get("lunge", 5), 17.0 if _burst > 0 else 0.0)) * (1.0 if grow == 1.0 else 1.3))
 				if not _landed:
 					for h in Net.heroes():
 						if Combat.flat_dist(at, h.global_position) < (1.75 if _move == "whirl" else 1.25) * girth() and absf(h.global_position.y - at.y) < 1.2 * grow and h.hurt(might() * randf_range(0.9, 1.1), at, def.level, element()):

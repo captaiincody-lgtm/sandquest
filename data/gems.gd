@@ -27,8 +27,10 @@ static func best(lv: int) -> int: return clampi(floori(lv / 5.0), 0, QUALITY.siz
 static func level_for(q: int) -> int: return maxi(1, q * 5)
 ## How many times a Poor gem this one is worth. Planetary stands well clear of everything below it, at 50.
 static func might(q: int) -> float: return 50.0 if q >= QUALITY.size() - 1 else 1.0 + 29.0 * pow(q / 19.0, 1.5)
-static func damage(q: int) -> int: return roundi(DAMAGE * might(q))
-static func ward(q: int) -> int: return roundi(WARD * might(q))
+## Holy and dark stones turn up half as often as the rest, and are worth nearly two of them.
+const STRONGER := {"holy": 1.75, "dark": 1.75}
+static func damage(q: int, e := "") -> int: return roundi(DAMAGE * might(q) * STRONGER.get(e, 1.0))
+static func ward(q: int, e := "") -> int: return roundi(WARD * might(q) * STRONGER.get(e, 1.0))
 ## Share of an element's damage that gets through this much resistance.
 static func through(resist: float) -> float: return 100.0 / (100.0 + maxf(0.0, resist))
 
@@ -43,11 +45,12 @@ static func exp_for(id: String, lv: int) -> int: return ceili(Life.need(lv) / (1
 const LESSON := {"diamond": 1.2, "opal": 1.3, "onyx": 1.3, "dragonstone": 1.8}
 
 # ---------- Finding ----------
-const MOB := 1.0 / 25.0       ## per kill
-const BOSS := [1.0, 0.35]     ## the first gem, and a second
-const MINE := 1.0 / 25.0      ## per vein
-const DIG := 1.0 / 8.0        ## per spot
-const WEIGHTS := {"sapphire": 12.0, "aquamarine": 12.0, "tigers_eye": 12.0, "emerald": 12.0, "ruby": 12.0, "topaz": 11.0, "diamond": 9.0, "opal": 8.0, "onyx": 8.0, "dragonstone": 4.0}
+const MOB := 1.0 / 80.0       ## per kill
+const BOSS := [0.31, 0.11]    ## a boss gets two tries
+const MINE := 1.0 / 80.0      ## per vein
+const DIG := 1.0 / 26.0       ## per spot
+const GEODE := 0.3            ## per crystal geode
+const WEIGHTS := {"sapphire": 12.0, "aquamarine": 12.0, "tigers_eye": 12.0, "emerald": 12.0, "ruby": 12.0, "topaz": 11.0, "diamond": 9.0, "opal": 4.0, "onyx": 4.0, "dragonstone": 4.0}
 static func pick() -> String:
 	var r := randf() * total()
 	for k in WEIGHTS:
@@ -82,14 +85,14 @@ static func sum(pieces: Array, armor := false) -> Dictionary:
 		for g in it.get("gems", []):
 			if not g: continue
 			var e := element(g.id)
-			out[e] = out.get(e, 0.0) + (ward(g.plus) if armor else damage(g.plus))
+			out[e] = out.get(e, 0.0) + (ward(g.plus, e) if armor else damage(g.plus, e))
 	return out
 ## How many gems of an element are in a piece.
 static func tally(it: Variant, e: String) -> int: return it.get("gems", []).filter(func(g): return g and element(g.id) == e).size() if it else 0
 ## "+12 Fire damage" for a gem in this piece.
 static func line(g: Dictionary, weapon: bool) -> String:
-	var name_: String = ELEMENTS[element(g.id)].name
-	return "+%d %s damage" % [damage(g.plus), name_] if weapon else "+%d %s resistance" % [ward(g.plus), name_]
+	var e := element(g.id)
+	return "+%d %s damage" % [damage(g.plus, e), ELEMENTS[e].name] if weapon else "+%d %s resistance" % [ward(g.plus, e), ELEMENTS[e].name]
 
 ## A skill hits harder when the weapon holds its own element: 25% for one gem and 10% for each one after.
 static func resonance(n: int) -> float: return 1.0 if n <= 0 else 1.15 + 0.1 * n

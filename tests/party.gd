@@ -61,6 +61,7 @@ func _host() -> void:
 	check(Net.crew.values().map(func(f): return f.name).has("Ann"), "host: names come across")
 	await until(func(): return main.hud._party.rows.size() == 2 and main.hud._party.rows.values().all(func(r): return r.here and not r.face.is_empty()), "both portraits appear")
 	await meet("together")
+	await _ground()
 	# a tough coyote among everyone
 	for m in Game.mobs: m.queue_free()
 	Game.mobs.clear()
@@ -99,6 +100,12 @@ func _host() -> void:
 	pet.damage(50, 0, 0, 0, 0)
 	check(Game.p.best.coyote.kills == kills + 1, "host: the kill counts here")
 	await meet("killed")
+	var lone := Mob.spawn("giant_rat", {"x": 8, "z": 16, "r": 1})
+	await get_tree().create_timer(1.0).timeout
+	lone.blame(Game.player)
+	lone.damage(9999, 0, 0, 0, 0)
+	check(Game.p.best.giant_rat.kills == 1, "host: a rat of their own")
+	await meet("lone")
 	# storms and portals
 	await until(func(): return WorldMap.id == "sunscar" and not main.crossing, "Ann's portal takes everyone to the desert", 60)
 	await until(func(): return Net.allies.values().all(func(a): return a.here), "the others turn up too", 60)
@@ -146,6 +153,27 @@ func _host() -> void:
 	check(get_tree().paused, "host: alone, the menu pauses again")
 	main.menu.close()
 
+## Trees, ore and dig spots are in the same places for everyone, and one person's harvest is everyone's.
+func _ground() -> void:
+	await get_tree().create_timer(1.5).timeout
+	var lines := []
+	for t in Game.things: if (t is GatherNode or t is DigSpot) and not t.key.begins_with("t"): lines.append("%s %s %.1f %.1f" % [t.key, t.kind, t.position.x, t.position.z])
+	lines.sort()
+	note("soil." + me, "\n".join(lines))
+	await meet("mapped")
+	var theirs := ["host", "ann", "bob"].map(func(w): return FileAccess.get_file_as_string(folder + "/soil." + w))
+	check(lines.size() > 90 and theirs[0] == theirs[1] and theirs[0] == theirs[2], "%s: all %d nodes and dig spots are where everyone else has them" % [me, lines.size()])
+	var ore: GatherNode = Game.world.patch("n14")
+	var tree: GatherNode = Game.world.patch("t40")
+	if me == "ann":
+		ore.finish()
+		tree.finish()
+		Game.things.filter(func(t): return t is DigSpot)[0].finish()
+	await until(func(): return not ore.ready_to_use and not tree.ready_to_use and not Game.things.filter(func(t): return t is DigSpot)[0].ready_to_use, "what Ann took is gone here too", 10)
+	check(Game.world.patch("n15").ready_to_use, "%s: and nothing else is" % me)
+	await meet("reaped")
+	check(Game.p.bag.filter(func(b): return b.id == ore.spec.item).is_empty() == (me != "ann") or me == "ann", "%s: only Ann has the ore" % me)
+
 func _guest() -> void:
 	await until(func(): return seen("code"), "the host is up", 60)
 	if me == "bob": await get_tree().create_timer(1.5).timeout
@@ -154,6 +182,7 @@ func _guest() -> void:
 	await until(func(): return Game.mobs.size() > 3 and Game.mobs.all(func(m): return m.mirrored), "sees the host's monsters (%d)" % Game.mobs.size())
 	check(Net.crew[1].name == "Host" and Net.crew[1].level == 30, "%s: knows the host" % me)
 	await meet("together")
+	await _ground()
 	Game.player.invuln = 9999
 	await warp(4 if me == "ann" else 12, 20 if me == "ann" else 26)
 	await until(func(): return seen("pet"), "the coyote is let out")
@@ -205,7 +234,11 @@ func _guest() -> void:
 	await meet("fought")
 	await until(func(): return Game.p.best.coyote.kills > kills, "shares the kill")
 	await until(func(): return get_tree().get_nodes_in_group("temporary").any(func(n): return n is Loot) or Game.p.coins > 0, "and has loot of their own")
+	var xp: int = Game.p.exp + Game.p.level * 100000
 	await meet("killed")
+	await until(func(): return Game.p.exp + Game.p.level * 100000 > xp, "gets EXP for the host's rat")
+	check(Game.p.best.giant_rat.kills == 0, "%s: but no mastery, having never touched it" % me)
+	await meet("lone")
 	if me == "ann":
 		var out := Portal.exit("sunscar", load(WorldMap.MAPS.sunscar).get_script_constant_map().PORTALS[0].id)
 		Game.travel.emit("sunscar", out[0], out[1])

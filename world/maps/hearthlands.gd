@@ -1,7 +1,7 @@
 extends RefCounted
 ## The first map: Hearthmere and the lands around it. x runs west to east, z runs north to south.
 const NAME := "The Hearthlands"
-const SUB := "Levels 1 to 9"
+const SUB := "Levels 1 to 9, and one drake"
 const START := Vector2(1, 10)
 const SMITH := Vector2(-9, -7)
 const SMITH_ID := "brannoc"
@@ -21,6 +21,7 @@ const REGIONS := [
 	{"id": "hollow", "name": "Howling Hollow", "x": -72, "z": -112, "r": 24, "tile": "deepwood", "sub": "Direwolves, level 6"},
 	{"id": "rise", "name": "Bearclaw Rise", "x": 66, "z": -118, "r": 20, "tile": "deepwood", "sub": "Bears, level 8"},
 	{"id": "moonhowl", "name": "Moonhowl Clearing", "x": -37, "z": -82, "r": 14, "tile": "deepwood", "sub": "Field boss: the Alpha Wolf, level 9. Bring friends"},
+	{"id": "cinder", "name": "Cinderfall Hollow", "x": 100, "z": 100, "r": 17, "tile": "gravel", "sub": "Field boss: the Cinder Drake, level 17. Come back stronger"},
 	{"id": "stones", "name": "The Leaning Stones", "x": -74, "z": 86, "r": 14, "tile": "meadow", "sub": "Nobody remembers who leaned them"},
 	{"id": "gate", "name": "Sunward Gate", "x": 132, "z": 12, "r": 13, "tile": "sand", "sub": "The road ends at a door. Beyond it: level 10 and up"},
 ]
@@ -35,6 +36,7 @@ const SPAWNS := [
 	{"mob": "wolf", "x": 118, "z": -4, "r": 9, "count": 4},
 	{"mob": "bear", "x": 66, "z": -119, "r": 15, "count": 5},
 	{"mob": "alpha_wolf", "x": -37, "z": -82, "r": 2, "count": 1, "respawn": 60, "clear": 24, "leash": 40},
+	{"mob": "cinder_drake", "x": 101, "z": 101, "r": 2, "count": 1, "respawn": 90, "clear": 26, "leash": 44},
 ]
 
 const GATHER := [
@@ -62,6 +64,7 @@ const STONES := [
 	{"id": "duskwood", "name": "Duskwood", "x": 5, "z": -84},
 	{"id": "warren", "name": "Glimmerdeep Mine", "x": -77, "z": 27.5},
 	{"id": "gate", "name": "Sunward Gate", "x": 126, "z": 6},
+	{"id": "cinder", "name": "Cinderfall Hollow", "x": 74, "z": 78},
 ]
 
 ## "y" is height above the ground, for chests that sit on top of something.
@@ -85,6 +88,7 @@ const PATHS := [
 	[[-4, -112], [-38, -108], [-70, -112]],
 	[[2, -54], [-16, -70], [-30, -80]],
 	[[-4, -112], [30, -112], [60, -117]],
+	[[56, 48], [66, 66], [78, 80], [90, 91]],
 	[[-48, 30], [-66, 24], [-80, 22], [-92, 22]],
 	[[30, 2], [48, 18], [70, 22], [92, 16], [112, 20], [133, 12]],
 ]
@@ -122,6 +126,7 @@ static func raw_height(x: float, z: float) -> float:
 	if WorldMap._reaches(x, z, "glade", 1.3): h = WorldMap._flat(h, x, z, "glade", 2.0 + WorldMap.noise(x * 0.08, z * 0.08), 0.7, 1.3)
 	if WorldMap._reaches(x, z, "flats", 1.3): h = WorldMap._flat(h, x, z, "flats", 1.6 + WorldMap.noise(x * 0.06, z * 0.06) * 2.0, 0.7, 1.3)
 	h = WorldMap._flat(h, x, z, "stones", 3.4, 0.6, 1.6)
+	if WorldMap._reaches(x, z, "cinder", 1.5): h = WorldMap._flat(h, x, z, "cinder", 1.2 + WorldMap.noise(x * 0.09, z * 0.09) * 0.8, 0.85, 1.5)
 	if x > 100 and absf(z - 12) < 40: h = WorldMap._flat(h, x, z, "gate", 1.4, 0.8, 1.7)
 	if WorldMap._reaches(x, z, "duskwood", 1.3): h = WorldMap._flat(h, x, z, "duskwood", 1.8 + WorldMap.noise(x * 0.06, z * 0.06) * 2.6, 0.8, 1.3)
 	if WorldMap._reaches(x, z, "hollow", 1.3): h = WorldMap._flat(h, x, z, "hollow", 0.4 + WorldMap.noise(x * 0.08, z * 0.08) * 1.4, 0.7, 1.3)

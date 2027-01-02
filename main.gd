@@ -62,7 +62,7 @@ func _ready() -> void:
 	Game.travel.connect(func(map, at, facing): if Net.on(): Net.ask_travel(map, at, facing) else: travel(map, at, facing))
 	Settings.changed.connect(_on_setting)
 	_on_setting("")
-	for t in ["playtest", "screenshots", "balance", "party", "clips"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
+	for t in ["playtest", "screenshots", "balance", "party", "crowd", "clips"]: if "--" + t in OS.get_cmdline_user_args(): add_child(load("res://tests/%s.gd" % t).new())
 
 func _on_setting(_k: String) -> void:
 	_view.stretch_shrink = int(Settings.at("pixel"))
@@ -137,6 +137,7 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 		if Net.on(): _next_trip = [map, at, facing]
 		return
 	if not Game.playing: return
+	if not Net.on(): Net.soil = randi()
 	if menu.visible: menu.close()
 	crossing = true
 	_bring_chest()
@@ -163,6 +164,7 @@ func travel(map: String, at: Vector2, facing: float) -> void:
 	if Net.guest() and world.delve: Net.ask_delve()
 	if Net.guest() and Net.storm and world.weather: world.weather.obey(Net.storm[0], Net.storm[1])
 	_fill_map()
+	if Net.guest(): Net.ask_soil()
 	hud.arrive()
 	_cover.visible = false
 	crossing = false
@@ -240,6 +242,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("zoom_out"): _zoom_out()
 	elif e.is_action_pressed("menu") or e.is_action_pressed("ui_cancel"):
 		if Game.player.dead <= 0: menu.open()
+	elif e.is_action_pressed("map"): menu.open_map()
 	elif e is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 ## How far the view tilts: up at the sky, and down at your feet.

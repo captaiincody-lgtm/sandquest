@@ -1,20 +1,23 @@
 class_name BoxOpening extends VBoxContainer
-## Opening a Material Box: drag along the paper seal, from either end, and it tears as you go. Let go halfway and it stays torn.
-## The light that gets out has the color of the best thing inside.
+## Opening a Material Box: take hold of the lid and lift. The latch pops, the hinges creak, and it follows your hand. Let go too
+## soon and it drops shut again. Past halfway it swings open by itself. The light inside has the color of the best thing in there.
+## Clicking works too: each click gives it a heave.
 var menu: Menu
 var box := ""
-var torn := 0.0              ## 0 to 1 along the seal
+var lift := 0.0              ## 0 shut, 1 as far as it goes
 var opened := false
 var prizes := []
-var _way := 0                ## 1 tears left to right, -1 right to left
+var _held := false           ## the lid is in your hand
+var _from := Vector2.ZERO    ## where you took hold, and how far it was open then
+var _was := 0.0
+var _heave := 0.0            ## where a click is pushing it
 var _view := SubViewportContainer.new()
 var _stage := SubViewport.new()
 var _cam := Camera3D.new()
 var _crate := Node3D.new()
 var _lid := Node3D.new()
-var _strip := MeshInstance3D.new()
-var _curl := MeshInstance3D.new()
-var _gap := MeshInstance3D.new()
+var _latch := Node3D.new()
+var _glow := MeshInstance3D.new()
 var _light := OmniLight3D.new()
 var _shards := CPUParticles3D.new()
 var _cards: HBoxContainer
@@ -22,9 +25,10 @@ var _foot: HBoxContainer
 var _hint: Label
 var _shake := 0.0
 var _t := 0.0
-var _last_rip := 0.0
-const LONG := 2.5            ## length of the seal, in meters
-const SEAM := Vector3(0, 1.26, 0.83)
+var _creak := 0.0
+const WIDE := 1.95           ## how far the lid swings, in radians
+const ENOUGH := 0.52         ## it goes the rest of the way from here
+const PULL := 190.0          ## pixels of lifting for the whole swing
 
 func _init(m: Menu, which: String) -> void:
 	menu = m
@@ -47,7 +51,7 @@ func _ready() -> void:
 	_view.add_child(_stage)
 	_cam.fov = 34
 	_stage.add_child(_cam)
-	_cam.look_at_from_position(Vector3(0, 2.3, 4.9), Vector3(0, 0.98, 0))
+	_cam.look_at_from_position(Vector3(0, 3.0, 5.0), Vector3(0, 1.18, 0))
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.5, 0)
 	sun.light_energy = 0.9
@@ -77,16 +81,32 @@ func _ready() -> void:
 	_lid.add_child(l.node())
 	_lid.position = Vector3(0, 1.22, -0.83)
 	_crate.add_child(_lid)
-	# the seal over the seam, and what's behind it
-	var red := Color("#46b4ac") if tomb else Color("#d9443c")
-	for q in [[_strip, red, true], [_curl, red.lightened(0.2), true], [_gap, glow, false]]:
-		var m: MeshInstance3D = q[0]
-		m.material_override = Fx.flat(q[1])
-		_crate.add_child(m)
+	# the latch on the front, and the light waiting inside
+	var hasp := Shapes.Batch.new()
+	hasp.add(trim, Shapes.box(0.42, 0.5, 0.09), 0, -0.3, 0).add("darkwood", Shapes.box(0.12, 0.2, 0.06), 0, -0.2, 0.05).add(trim, Shapes.cyl(0.07, 0.07, 0.5, 8), -0.25, 0.1, 0, 0, 0, -PI / 2)
+	_latch.add_child(hasp.node())
+	_latch.position = Vector3(0, 1.44, 0.87)
+	_crate.add_child(_latch)
+	var pool := QuadMesh.new()
+	pool.size = Vector2(2.16, 1.36)
+	pool.orientation = PlaneMesh.FACE_Y
+	_glow.mesh = pool
+	_glow.position.y = 1.235
+	_glow.material_override = Fx.flat(glow.lightened(0.25))
+	_crate.add_child(_glow)
+	for i in 3: # brighter toward the middle
+		var core := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = pool.size * [0.78, 0.54, 0.3][i]
+		q.orientation = PlaneMesh.FACE_Y
+		core.mesh = q
+		core.position.y = 0.004 * (i + 1)
+		core.material_override = Fx.flat(glow.lightened([0.45, 0.68, 0.9][i]))
+		_glow.add_child(core)
 	_light.light_color = glow
 	_light.omni_range = 4.0
 	_light.light_energy = 0.0
-	_light.position = Vector3(0, 1.5, 1.6)
+	_light.position = Vector3(0, 1.55, 0.3)
 	_crate.add_child(_light)
 	var bit := QuadMesh.new()
 	bit.size = Vector2(0.07, 0.07)
@@ -115,14 +135,17 @@ func _ready() -> void:
 	var name_ := Kit.title(Items.ALL[box].name, 28, Items.color(box))
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for c in [name_, Kit.grow(_view, true), _hint, _cards, _foot]: add_child(c)
+	_shards.position = Vector3(0, 1.3, 0.3)
+	_shards.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_shards.emission_box_extents = Vector3(1.0, 0.05, 0.4)
 	_words()
-	_tear(0.0)
+	_swing(0.0)
 
 func _words() -> void:
 	for c in _foot.get_children(): c.queue_free()
 	var left := Hero.count(box)
 	if not opened:
-		_hint.text = "Drag along the seal to tear it open" if torn <= 0 else "Keep going"
+		_hint.text = "Take hold of the lid and lift" if lift <= 0 else "Keep lifting"
 		_foot.add_child(Kit.label("%d to open" % left, 20, Kit.DIM))
 		return
 	_hint.text = ""
@@ -138,98 +161,87 @@ func _words() -> void:
 		_foot.add_child(again)
 	_foot.add_child(Kit.button("Done", menu.close))
 
-## Draws the seal as it stands: what's left of it, the loose end curling away, and the light behind the part that's gone.
-func _tear(k: float) -> void:
-	torn = k
-	var gone := LONG * k
-	var from := -LONG / 2 if _way >= 0 else LONG / 2
-	var s := 1.0 if _way >= 0 else -1.0
-	var edge := from + s * gone
-	_bar(_strip, edge, from + s * LONG, 0.3, SEAM.y, SEAM.z + 0.09)
-	_bar(_gap, from, edge, 0.1, SEAM.y - 0.03, SEAM.z + 0.05)
-	_curl.visible = k > 0.0 and k < 1.0
-	if _curl.visible: # a spiral of paper, longer the more you've pulled
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var n := 6 + int(k * 26)
-		var at := Vector2(edge, SEAM.z + 0.1)
-		var a := 0.0
-		for i in n:
-			var next := at + Vector2(-s * cos(a), sin(a)) * 0.09
-			for v in [[at, -1], [at, 1], [next, 1], [at, -1], [next, 1], [next, -1]]:
-				st.set_color(Color.WHITE)
-				st.add_vertex(Vector3(v[0].x, SEAM.y + v[1] * 0.15 + i * 0.004, v[0].y))
-			at = next
-			a += 0.42 + i * 0.012
-		_curl.mesh = st.commit()
-		_curl.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_light.light_energy = k * 2.2
-	_light.position.x = lerpf(from, edge, 0.6)
-	_shards.position = Vector3(edge, SEAM.y, SEAM.z + 0.15)
-func _bar(m: MeshInstance3D, a: float, b: float, tall: float, y: float, z: float) -> void:
-	var q := QuadMesh.new()
-	q.size = Vector2(maxf(0.001, absf(b - a)), tall)
-	m.mesh = q
-	m.position = Vector3((a + b) / 2, y, z)
+## Puts the lid where it should be: how far up, how much light gets out, and whether the latch still holds.
+func _swing(k: float) -> void:
+	lift = clampf(k, 0, 1)
+	_lid.rotation.x = -WIDE * lift
+	_latch.rotation.x = minf(1.0, lift * 14.0) * 2.3
+	_light.light_energy = lift * 3.2
+	_glow.visible = lift > 0.01
 
-## How far along the seal a point on screen is, 0 to 1 from the left, and how far above or below it in pixels.
-func along(at: Vector2) -> Vector2:
-	var a := _cam.unproject_position(SEAM + Vector3(-LONG / 2, 0, 0.09))
-	var b := _cam.unproject_position(SEAM + Vector3(LONG / 2, 0, 0.09))
-	return Vector2((at.x - a.x) / (b.x - a.x), absf(at.y - a.y))
-
+## Where the front edge of the lid is on screen, for taking hold of it.
+func grip() -> Vector2: return _cam.unproject_position(_lid.global_transform * Vector3(0, 0.15, 1.7))
 func _on_crate(e: InputEvent) -> void:
 	if opened: return
-	var held: bool = e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
-		var q := along(e.position)
-		_grip = q.y < 60 and (absf(q.x - _edge()) < 0.16 or (torn <= 0 and (q.x < 0.16 or q.x > 0.84)))
-		if _grip and torn <= 0: _way = 1 if q.x < 0.5 else -1
-		if not _grip: _hint.text = "Start from an end of the seal" if torn <= 0 else "Pick up where the paper is loose"
-	elif held and _grip:
-		var q := along(e.position)
-		if q.y > 130: # wandered off it
-			_grip = false
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_held = true
+			_from = e.position
+			_was = lift
+			_heave = 0.0
+			if lift <= 0.01: _pop()
+		elif _held:
+			_held = false
+			if e.position.distance_to(_from) < 6: # a click, not a pull
+				_heave = minf(1.0, lift + 0.22)
+				Sfx.play("creak")
+			elif lift < ENOUGH: _hint.text = "Almost. Lift it a little higher"
+	elif e is InputEventMouseMotion and _held:
+		if not e.button_mask & MOUSE_BUTTON_MASK_LEFT: # let go outside the window
+			_held = false
 			return
-		var k := clampf(q.x if _way > 0 else 1.0 - q.x, 0, 1)
-		if k <= torn: return
-		var by := minf(k - torn, 0.12) # a flick can't skip the fun
-		_shake = minf(1.0, _shake + by * 3)
-		_shards.emitting = true
-		if _t - _last_rip > 0.07:
-			_last_rip = _t
-			Sfx.play("pick")
-		if torn <= 0: _hint.text = "Keep going"
-		_tear(torn + by)
-		if torn >= 0.96: _burst()
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: _grip = false
-var _grip := false
-func _edge() -> float: return torn if _way >= 0 else 1.0 - torn
+		_raise(_was + (_from.y - e.position.y) / PULL)
+
+## The latch springs loose.
+func _pop() -> void:
+	Sfx.play("pick")
+	_shake = 0.5
+	_hint.text = "Keep lifting"
+	_swing(0.03)
+
+func _raise(k: float) -> void:
+	k = maxf(k, 0.03)
+	var by := k - lift
+	if by > 0: _creak += by
+	if _creak > 0.16:
+		_creak = 0.0
+		Sfx.play("creak")
+	_swing(minf(k, lift + 0.14)) # it has some weight to it
+	_shards.emitting = lift > 0.12
+	if lift >= ENOUGH: _burst()
 
 func _process(delta: float) -> void:
 	_t += delta
 	_shake = maxf(0, _shake - delta * 2.5)
-	_crate.position = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.03 * (_shake + torn * 0.35 * float(not opened))
-	if not opened: _crate.rotation.y = sin(_t * 0.9) * 0.03 * (1.0 - torn)
-	if _shards.emitting and _shake <= 0 and not opened: _shards.emitting = false
+	_crate.position = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.03 * _shake
+	if opened: return
+	_crate.rotation.y = sin(_t * 0.9) * 0.03 * (1.0 - lift)
+	if _held: return
+	if _heave > lift: return _raise(minf(_heave, lift + delta * 1.6))
+	_heave = 0.0
+	if lift <= 0: return
+	_fall += delta * 5.0 # back down it comes
+	_swing(lift - _fall * delta)
+	if lift > 0: return
+	_fall = 0.0
+	_shake = 0.6
+	_shards.emitting = false
+	Sfx.play("thud")
+var _fall := 0.0
 
-## The last of the seal gives way.
+## The hinges take over, and everything comes out.
 func _burst() -> void:
 	opened = true
-	_tear(1.0)
-	_strip.visible = false
+	_held = false
 	prizes = Stickers.open(box)
 	Sfx.play("chest")
 	_shards.amount = 90
-	_shards.position = Vector3(0, 1.3, 0.2)
-	_shards.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_shards.emission_box_extents = Vector3(1.0, 0.1, 0.5)
 	_shards.direction = Vector3.UP
 	_shards.initial_velocity_max = 5.0
 	_shards.lifetime = 1.3
 	_shards.emitting = true
 	var t := create_tween().set_parallel()
-	t.tween_property(_lid, "rotation:x", -1.9, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(_lid, "rotation:x", -WIDE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(_light, "light_energy", 6.0, 0.18)
 	t.chain().tween_property(_light, "light_energy", 2.4, 0.6)
 	for i in prizes.size(): _reveal(prizes[i], 0.45 + i * 0.32)

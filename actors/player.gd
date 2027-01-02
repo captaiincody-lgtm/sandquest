@@ -38,6 +38,7 @@ var _aimed: Mob
 var _squared := 0.0        ## keeps you turned toward your aim between attacks
 var swimming := false
 var sneaking := false      ## flat on the ground, crawling
+var blocking := false      ## behind a shield
 var ambush := -9.0         ## until this time, hits on anyone who hasn't noticed you land harder
 var _running := false      ## sprint is toggled on
 var _crawl := 0.0
@@ -407,6 +408,19 @@ func gather(node: Node3D, kind: String) -> void:
 	facing = Combat.angle_to(global_position, node.global_position)
 	act = {"type": "gather", "node": node, "skill": skill, "spec": spec, "t": 0.0, "dur": spec.time / Life.speed(Game.p.life[skill].lv), "beat": 0}
 
+# ---------- Blocking ----------
+const BLOCKS := 0.5        ## share of a hit that a raised shield takes
+const PERFECT := 0.12      ## chance that it takes all of it
+## A Fighter with a shield on has no heavy attack. Holding the button raises the shield instead.
+func has_shield() -> bool:
+	var o: Variant = Game.p.equip.get("off")
+	return Game.p.cls == "fighter" and o and not Items.ALL[o.id].has("weapon")
+func _brace() -> void:
+	blocking = has_shield() and _hold("heavy_attack") and not act and not swimming and dead <= 0
+	if not blocking: return
+	sneaking = false
+	facing = look()
+
 func quick_use(ids: Array, stat: String) -> void:
 	if Game.p[stat] >= Game.stats[stat]:
 		Sfx.play("deny")
@@ -437,6 +451,16 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	if invuln > 0 or dead > 0: return false
 	if level: dmg *= Monsters.hurts(level)
 	dmg *= _tempo("guards")
+	if blocking:
+		var clean := randf() < PERFECT
+		Sfx.play("guard")
+		Game.fx.burst(global_position + Vector3.UP * 0.9 + Combat.dir(facing) * 0.5, ["#fff6cf", "#ffd98a", "#cfe6ff"], 22 if clean else 9, {"speed": 4.5, "up": 2.5, "size": 0.13, "life": 0.35})
+		if clean:
+			invuln = 0.5
+			Game.pop(global_position + Vector3.UP * 2.3, "Perfect block!", Color("#ffe25a"), 1.2)
+			return false
+		dmg *= 1.0 - BLOCKS
+		Game.pop(global_position + Vector3.UP * 2.5, "Blocked", Color("#b9c4cc"), 0.85)
 	dmg *= 60 / (60 + Game.stats.def * (0.8 if ails.has("earth") else 1.0) * 2)
 	var part := 0.0 # the element's share, less what your gems keep out
 	if elem:
@@ -452,7 +476,7 @@ func hurt(dmg: float, from: Vector3, level := 0, elem := "") -> bool:
 	invuln = 0.5
 	_hurt = 0.22
 	sneaking = false
-	_push = Combat.dir(Combat.angle_to(from, global_position)) * 6
+	_push = Combat.dir(Combat.angle_to(from, global_position)) * (2 if blocking else 6)
 	if elem: afflict(elem, part, from)
 	if act and act.type == "gather": act = {}
 	Game.add_shake(0.35)
@@ -523,6 +547,39 @@ func respawn() -> void:
 	for m in Game.mobs: if m.foe == self or not Net.on(): m.calm()
 	Game.player_respawned.emit()
 
+## Back to safe ground after three seconds: the last fire or the door in a dungeon, and the nearest waystone anywhere else.
+var _freeing := false
+func unstick() -> void:
+	if _freeing or dead > 0: return
+	_freeing = true
+	Game.toast.emit("Back to safe ground in 3 seconds")
+	await get_tree().create_timer(3.0, false).timeout
+	_freeing = false
+	if dead > 0 or not Game.playing or Net.main.crossing: return
+	Game.fx.burst(global_position + Vector3.UP, ["#e2c4ff", "#ffffff"], 24, {"grav": -3.0, "speed": 1.4, "up": 3.0})
+	global_position = haven()
+	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
+	surge = Vector3.ZERO
+	_dash_t = 0.0
+	act = {}
+	sneaking = false
+	invuln = maxf(invuln, 1.5)
+	reset_physics_interpolation()
+	Net.main._focus = global_position.y
+	Game.fx.burst(global_position + Vector3.UP, ["#e2c4ff", "#ffffff"], 24, {"grav": -3.0, "speed": 1.4, "up": 3.0})
+	Sfx.play("portal")
+func haven() -> Vector3:
+	if Game.delve: return Game.delve.wake()
+	var best := WorldMap.START
+	var far := 1e9
+	for s in WorldMap.STONES:
+		var d := Vector2(s.x - global_position.x, s.z - global_position.z).length()
+		if s.id in Game.p.stones and d < far:
+			far = d
+			best = Vector2(s.x, s.z + 1.8)
+	return Vector3(best.x, WorldMap.height(best.x, best.y) + 0.1, best.y)
+
 func revive() -> void:
 	ails = {}
 	shield = 0.0
@@ -531,6 +588,7 @@ func revive() -> void:
 	swimming = false
 	air = LUNGS
 	dead = 0.0
+	blocking = false
 	invuln = 2.0
 	velocity = Vector3.ZERO
 	Game.p.hp = Game.stats.hp
@@ -589,7 +647,7 @@ func _read_input() -> void:
 		if _tap("sneak") and not busy(): sneaking = not sneaking
 	else: sneaking = _hold("sneak") and not busy()
 	if _tap("attack") and not (act.get("type") == "attack" and act.t < 0.05): _queue = ["attack", Game.time] # one click, one swing
-	elif _tap("heavy_attack"): _queue = ["heavy", Game.time]
+	elif _tap("heavy_attack") and not has_shield(): _queue = ["heavy", Game.time]
 	for i in 6: if _tap("skill_%d" % (i + 1)): _queue = ["skill", Game.time, i]
 	if _tap("heal"): quick_use(HEALS, "hp")
 	if _tap("tonic"): quick_use(TONICS, "res")
@@ -600,7 +658,7 @@ func _read_input() -> void:
 		act = {}
 		if q[0] == "skill": cast(q[2])
 		else: attack(q[0] == "heavy")
-	elif _hold("attack"): attack(false)
+	elif _hold("attack") and not (has_shield() and _hold("heavy_attack")): attack(false)
 
 func _physics_process(delta: float) -> void: Net.speak("hero", global_position, _live.bind(delta))
 
@@ -615,6 +673,7 @@ func _live(delta: float) -> void:
 		if dead > 0 or _skill_age >= JobSkills.SKILL_TIMES[_skill_tail]: _skill_tail = ""
 	Game.p.played += delta
 	Hero.wear_off(delta)
+	if Engine.get_physics_frames() % 30 == 0: Hero.feel_auras()
 	s = Game.stats
 	_swim_check()
 	if not swimming: velocity.y -= GRAVITY * delta
@@ -635,6 +694,7 @@ func _live(delta: float) -> void:
 	if ails.is_empty() or Game.first_person(): doll.clear_marks()
 	else: doll.show_marks(ails.keys(), delta)
 	_read_input()
+	_brace()
 	var w: Variant = wish()
 	if act and act.type == "gather" and (w != null or _tap("jump")): act = {}
 	var speed: float = RUN * (1 + s.speed / 100)
@@ -654,6 +714,7 @@ func _live(delta: float) -> void:
 	else: _running = _hold("sprint")
 	if _tap("sprint"): sneaking = false
 	if sneaking: speed *= CRAWL
+	elif blocking: speed *= 0.45
 	elif _running and not act and not swimming: speed *= SPRINT
 	var flat := Vector3.ZERO
 	if act:
@@ -679,7 +740,7 @@ func _live(delta: float) -> void:
 	var wading := global_position.y < WorldMap.WATER
 	if w != null and act.get("type") not in ["roll", "emote"]:
 		flat = Combat.dir(w) * speed * (0.65 if wading else 1.0)
-		if not act and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
+		if not act and not blocking and _squared <= 0 and not Game.first_person(): facing = rotate_toward(facing, w, delta * 14)
 	if _dash_t > 0:
 		_dash_t -= delta
 		flat += _dash
@@ -884,7 +945,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 		_skill_age = act.t-act.hit
 	var skill: String = act.id if act.get("type") == "skill" else _skill_tail
 	var special := JobSkills.skill_pose(skill,act.t-act.hit if act else _skill_age) if skill else []
-	doll.bashing = skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"]
+	doll.bashing = skill in ["shield_bash","shield_wall","shield_charge","bulwark_slam"] or blocking
 	doll.position.y = 0.0
 	if special:
 		doll.play(special[0],special[1])
@@ -907,6 +968,7 @@ func _animate(delta: float, moving: bool, s: Dictionary) -> void:
 				var move: String = act.get("move","")
 				var pose := strike_pose(move,weapon_frame(move,act.t,act.hit,act.dur),act.type != "attack")
 				doll.play(pose[0],pose[1])
+	elif blocking: doll.play("brace", 2)
 	elif _hurt > 0: doll.play("hurt", 0 if _hurt > 0.12 else 1)
 	elif swimming: _water_motion(delta)
 	elif sneaking and is_on_floor():

@@ -6,6 +6,7 @@ var map := ""
 var zoom := 2.0          ## screen pixels per meter
 var _middle := Vector2.ZERO
 var _pull := false
+var fit := Rect2()        ## shows all of this until you move or zoom
 var _moved := 0.0
 var _hover := ""
 var _f := Kit.body()
@@ -26,13 +27,19 @@ func me() -> Vector2:
 	return Vector2(Game.player.global_position.x, Game.player.global_position.z)
 func middle() -> Vector2: return _middle
 func find_me() -> void:
+	fit = Rect2()
+	zoom = maxf(zoom, 3.0)
 	_middle = me()
 	queue_redraw()
 func set_zoom(z: float) -> void:
+	fit = Rect2()
 	zoom = clampf(z, 1.0, 6.0)
 	_keep_in()
 
 func _keep_in() -> void:
+	if fit.has_area() and size.x > 60 and size.y > 60:
+		zoom = clampf(minf(size.x / fit.size.x, size.y / fit.size.y), 1.0, 6.0)
+		_middle = fit.get_center()
 	var room := Vector2.ONE * WorldMap.HALF - (size / zoom / 2).min(Vector2.ONE * WorldMap.HALF)
 	_middle = _middle.clamp(-room, room)
 	queue_redraw()
@@ -45,6 +52,7 @@ func _gui_input(e: InputEvent) -> void:
 			_pull = e.pressed
 			accept_event()
 		elif e.pressed and not world and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			fit = Rect2()
 			var under: Vector2 = _middle + (e.position - size / 2) / zoom
 			zoom = clampf(zoom * (1.25 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 1.0, 6.0)
 			_middle = under - (e.position - size / 2) / zoom # keep the spot under the pointer still
@@ -54,6 +62,7 @@ func _gui_input(e: InputEvent) -> void:
 		if _pull:
 			_moved += e.relative.length()
 			if not world:
+				fit = Rect2()
 				_middle -= e.relative / zoom
 				_keep_in()
 		elif world:
@@ -150,9 +159,23 @@ func _draw_rooms(m: Dictionary, spot: Callable, box: Rect2, pin: Callable) -> vo
 		for g in d.gadgets:
 			if g.pin == "" or not (g.ready_to_use or g is Gadget.Camp or (g is Gadget.Gate and not g.open) or g.brittle): continue
 			pin.call(g.pin, g.position.x, g.position.z, g.dot)
+		for t in Game.things:
+			if t is Portal and t.visible: pin.call("portal", t.position.x, t.position.z, Color("#d3a4ff"))
+			elif (t is Chest or t is Hoard) and t.ready_to_use: pin.call("chest", t.position.x, t.position.z, Color("#ffd25a"))
+		for q in m.MOBS: if q[4].has("boss") and not d.did("done"): pin.call("boss", q[2], q[3], Color("#ff6a5e"))
+	var taken: Array[Rect2] = [Rect2(12, 6, 82, 98)]
 	for q in m.ROOMS:
 		var at: Vector2 = spot.call(q[1], q[2])
-		if box.grow(-20).has_point(at): _txt(q[0], at + Vector2(0, 6 - (30 if zoom > 2.6 else 0)), 21 if zoom > 1.6 else 16, Kit.INK)
+		if not box.grow(-10).has_point(at): continue
+		var px := 21 if zoom > 3.2 else 16
+		var wide := _f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		for offset in [-12 * zoom / 3.0, 20 * zoom / 3.0, -24, 34, -40, 50]: # wherever it doesn't cover another name
+			var base := at + Vector2(0, offset)
+			var area := Rect2(base - Vector2(wide / 2 + 3, px - 3), Vector2(wide + 6, px + 2))
+			if taken.any(func(other): return area.intersects(other)): continue
+			taken.append(area)
+			_txt(q[0], base, px, Kit.INK)
+			break
 
 func _draw_people(spot: Callable, box: Rect2, full: bool) -> void:
 	for who in Net.allies:

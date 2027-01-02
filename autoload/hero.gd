@@ -1,6 +1,7 @@
 extends Node
 ## Rules for the current character: stats, bag, gear, skills, mastery and life skills.
 signal improved ## your level or what you wear changed
+const AURA := 40.0 ## how near a friend has to be for your party skills to reach each other
 const BAG_SLOTS := 100 ## in each tab: equipment, consumables, valuables and cosmetics
 
 func exp_need(lv: int) -> int: return roundi(100.0 * pow(lv, 1.55))
@@ -16,10 +17,31 @@ func stats_for(p: Dictionary) -> Dictionary:
 	for slot in p.equip: if p.equip[slot]: add.call(Items.stats_of(p.equip[slot]), 1.0)
 	add.call(Outfits.bonus(p), 1.0)
 	for id in p.skills: if Classes.SKILLS[id].type == "passive": add.call(Classes.SKILLS[id].mods, p.skills[id])
+	var shared := auras(p)
+	for id in shared: add.call(Classes.SKILLS[id].mods, shared[id])
 	add.call(p.get("elixirs", {}), 1.0)
 	for b in p.get("buffs", {}).values(): add.call(b.stats, 1.0)
 	for k in ["atk", "def", "hp", "res"]: s[k] = roundf(s[k] * (1.0 + s[k + "Pct"] / 100.0))
 	return s
+
+## Every party skill reaching you, yours included: id -> rank. The best of each counts once.
+func auras(p: Dictionary = Game.p) -> Dictionary:
+	var out := {}
+	for id in p.skills: if Classes.SKILLS[id].type == "party" and p.skills[id]: out[id] = p.skills[id]
+	if not Game.player or p.get("id", "") != Game.p.get("id", ""): return out
+	for peer in Net.allies:
+		var a: Ally = Net.allies[peer]
+		var c: Dictionary = Net.crew.get(peer, {})
+		if c.get("aura", 0) > 0 and a.here and a.dead <= 0 and Combat.flat_dist(a.global_position, Game.player.global_position) < AURA: out[party_skill(c.cls)] = maxi(out.get(party_skill(c.cls), 0), c.aura)
+	return out
+static func party_skill(cls: String) -> String: return Classes.ALL[cls].skills.filter(func(id): return Classes.SKILLS[id].type == "party")[0]
+var _felt := {}
+## Friends come and go, so look again now and then.
+func feel_auras() -> void:
+	var now := auras()
+	if now == _felt: return
+	_felt = now
+	recalc()
 
 ## The price of falling: 5 to 10% of this level's EXP and a few coins. You never lose a level. Returns [exp, coins].
 func fall() -> Array:

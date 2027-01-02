@@ -4,7 +4,7 @@ var _book: Control
 var _options: Control
 var _switch: Button
 
-func _init(exit_label: String, exit_action: Callable) -> void:
+func _init(exit_label: String, exit_action: Callable, unstick := Callable()) -> void:
 	name = "Preferences"
 	texture_filter = TEXTURE_FILTER_NEAREST
 	add_theme_constant_override("separation", 14)
@@ -40,7 +40,13 @@ func _init(exit_label: String, exit_action: Callable) -> void:
 	add_child(Kit.grow(_book, true))
 	_switch = Kit.button("Controls", _toggle_book)
 	_switch.name = "ControlsGuide"
-	add_child(Kit.row([_switch, Kit.gap(), Kit.label("Changes save automatically", 19, Kit.DIM), Kit.primary(exit_label, exit_action)], 16))
+	var foot := [_switch]
+	if unstick.is_valid():
+		var free := Kit.button("Unstuck", unstick)
+		free.name = "Unstuck"
+		free.tooltip_text = "Carries you back to safe ground after 3 seconds"
+		foot.append(free)
+	add_child(Kit.row(foot + [Kit.gap(), Kit.label("Changes save automatically", 19, Kit.DIM), Kit.primary(exit_label, exit_action)], 16))
 
 func _style() -> StyleBox:
 	return Kit.frame(Kit.BG2, Kit.LINE, 18, 14)
@@ -91,7 +97,7 @@ func _choice(k: String, caption: String, opts: Array) -> Control:
 
 func _controls() -> Control:
 	var left := [["WASD", "Move"], ["Shift", "Sprint"], ["Space", "Jump, swim up, movement skill"], ["Left Ctrl", "Dodge roll"], ["C", "Crawl to sneak, dive in water"], ["F", "Interact or gather"], ["Mouse / arrows", "Look and aim"], ["Q / E", "Turn camera"], ["Wheel", "Zoom, right in for first person"]]
-	var right := [["Left click", "Attack"], ["Right click", "Heavy attack"], ["X", "Swap weapons"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["Q / E", "Switch menu tabs"]]
+	var right := [["Left click", "Attack"], ["Right click", "Heavy attack, or block with a shield"], ["X", "Swap weapons"], ["1 to 6", "Use skills"], ["R", "Healing item"], ["T", "Tonic"], ["Tab / Esc", "Open or close menu"], ["M", "Map of where you are"], ["Q / E", "Switch menu tabs"]]
 	return Kit.row([_guide("Exploration", left), _guide("Combat and menus", right)], 14)
 
 func _guide(caption: String, entries: Array) -> Control:

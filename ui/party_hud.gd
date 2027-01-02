@@ -86,6 +86,31 @@ func panel(h, r: Dictionary, pos: Vector2, c: Color) -> void:
 	h.draw_rect(Rect2(pos + Vector2(66,45), Vector2(roundf(136*k),4)), c)
 	h._txt("%d%%" % ceili(r.hp*100), pos + Vector2(247,43), 17, Kit.BAD if r.hp <= .25 else Kit.INK, HORIZONTAL_ALIGNMENT_RIGHT, font, 0)
 
+## How much room each friend gets. More than three share the space.
+static func step(n: int) -> float: return 65.0 if n <= 3 else 33.0
+static func height(n: int) -> float: return n * step(n)
+## One line: a face, a name and both bars.
+func slim(h, r: Dictionary, pos: Vector2, c: Color) -> void:
+	var rim := c.lerp(Kit.BAD, r.hit / .42)
+	var box := Rect2(pos, Vector2(256, 30))
+	h.draw_rect(box, Kit.DARK)
+	h.draw_rect(box.grow(-2), Kit.BG)
+	h.draw_rect(Rect2(pos + Vector2(2,2), Vector2(3,26)), rim)
+	var face := Rect2(pos + Vector2(7,3), Vector2(24,24))
+	h.draw_rect(face, Kit.BG3.lerp(c, .15))
+	for tex in r.face:
+		var n: float = tex.get_height() / 8.0
+		h.draw_texture_rect_region(tex, face, Rect2(.29*n, .19*n, .42*n, .42*n))
+	if not r.here or r.fallen: h.draw_rect(face, Color(Kit.DARK,.57))
+	h._txt(fit(r.label, 88, 17), pos + Vector2(36,20), 17, c, HORIZONTAL_ALIGNMENT_LEFT, font, 0)
+	if not r.here or r.fallen:
+		h._txt("Fallen" if r.fallen else "Traveling", pos + Vector2(246,20), 16, Kit.BAD if r.fallen else Kit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, font, 0)
+		return
+	meter(h, r, Rect2(pos + Vector2(128,7), Vector2(82,10)))
+	h.draw_rect(Rect2(pos + Vector2(128,19), Vector2(82,5)), Kit.DARK)
+	h.draw_rect(Rect2(pos + Vector2(129,20), Vector2(roundf(80*clampf(r.energy,0,1)),3)), c)
+	h._txt("%d%%" % ceili(r.hp*100), pos + Vector2(249,20), 15, Kit.BAD if r.hp <= .25 else Kit.INK, HORIZONTAL_ALIGNMENT_RIGHT, font, 0)
+
 func plate(h, r: Dictionary, anchor: Vector2, c: Color, used: Array[Rect2]) -> void:
 	var width := maxf(94, font.get_string_size(r.label,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x + 32)
 	var box := Rect2((anchor - Vector2(width/2,38)).round(), Vector2(width,34))

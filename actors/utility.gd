@@ -102,8 +102,9 @@ static func recoil(p: Player) -> void:
 	t.tween_property(gun, "scale", Vector3.ONE * 0.01, 0.16).set_delay(0.28)
 	t.chain().tween_callback(gun.queue_free)
 
-## The long roll that always follows a Recoil.
+## The long roll out of a Recoil, if you're heading somewhere as you land. Standing still, you just land.
 static func tumble(p: Player) -> void:
+	if p.wish() == null: return
 	_way(p)
 	p.act = TUMBLE.merged({"t": 0.0})
 	Game.fx.movement("tumble",p.global_position,p.facing,p)
